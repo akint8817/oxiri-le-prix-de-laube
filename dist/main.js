@@ -2539,7 +2539,7 @@ function gcDefaultStar() {
 }
 
 function gcBlank() {
-  return { cur: GC_START, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0, quotes: {}, stats: {}, duel: { w: 0, l: 0 }, starter: false, diff: 'normal', dmusic: '', dmusicVol: 60, dmusicOff: false, epoch: 0, deck: [] };
+  return { cur: GC_START, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0, quotes: {}, stats: {}, duel: { w: 0, l: 0 }, starter: false, diff: 'normal', dmusic: '', dmusicVol: 60, dmusicOff: false, epoch: 0, deck: [], sfxVol: 70, custom: [], story: { cleared: {} } };
 }
 
 // La base est-elle déjà chargée ? Tant qu'elle ne l'est pas, on ne réécrit jamais la sauvegarde distante.
@@ -2560,7 +2560,7 @@ function gcLoad() {
   // une remise à zéro (epoch plus récent) l'emporte toujours ; sinon on garde la sauvegarde avec le plus d'invocations
   if(!src || (local && ((local.epoch || 0) > (src.epoch || 0) || ((local.epoch || 0) === (src.epoch || 0) && (local.total || 0) > (src.total || 0))))) src = local || src;
   const b = gcBlank();
-  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, quotes: { ...(src.quotes || {}) }, stats: { ...(src.stats || {}) }, duel: { w: 0, l: 0, ...(src.duel || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
+  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, custom: (src.custom || []).slice(), story: { cleared: { ...((src.story && src.story.cleared) || {}) } }, quotes: { ...(src.quotes || {}) }, stats: { ...(src.stats || {}) }, duel: { w: 0, l: 0, ...(src.duel || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
   if(!gcState.star) gcState.star = gcDefaultStar();
   return gcState;
 }
@@ -2612,6 +2612,9 @@ function gcPool() {
   });
   ENTRIES.filter(e => e.cat === 'objets').forEach(e => {
     add({ id: 'e:' + e.id, kind: 'objet', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: '3', link: 'entry-' + e.id, no: 0 });
+  });
+  (st.custom || []).forEach((c) => {
+    add({ id: c.id, kind: c.kind, name: c.name, sub: c.sub || '', img: c.img || '', r: c.r || '4', link: '', no: 0, q: c.q || '', nopull: !!c.nopull });
   });
   out.forEach((c, i) => { c.no = i + 1; });
   return out;
@@ -2735,12 +2738,15 @@ function renderGachaPage() {
           <div class="gc-cur" title="Cristaux d'Essence">${gcCrystal()}<b id="gcCur">${gcFmt(st.cur)}</b></div>
           <button type="button" class="gc-btn ghost" id="gcDailyBtn" onclick="gcDaily()">${st.daily === gcToday() ? '✓ Bonus du jour' : '+ Bonus du jour'}</button>
           <button type="button" class="gc-btn ghost" onclick="gcRecharge()">+ Recharge test</button>
+          <button type="button" class="gc-btn ghost" onclick="gcZeroCur()" title="Remettre les cristaux à 0">⟲ 0</button>
+          <button type="button" class="gc-btn ghost" onclick="gcOpenSumMusic()" title="Musique d'ambiance des invocations">♪ Ambiance</button>
         </div>
       </div>
       <div class="gc-tabs" role="tablist">
         <button type="button" data-t="banner" onclick="gcSetTab('banner')">Bannière</button>
         <button type="button" data-t="coll" onclick="gcSetTab('coll')">Collection</button>
         <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
+        <button type="button" data-t="story" onclick="gcSetTab('story')">Histoire</button>
         <button type="button" data-t="hist" onclick="gcSetTab('hist')">Historique</button>
       </div>
       <div class="gc-view" id="gcView"></div>
@@ -2788,14 +2794,14 @@ function gcUpdateHud() {
 function gcSetTab(t) {
   gcTab = t;
   gcRenderView();
-  if(t === 'duel') gcCheckStarter();
+  if(t === 'duel' || t === 'story') gcCheckStarter();
 }
 
 function gcRenderView() {
   const v = document.getElementById('gcView');
   if(!v) return;
   document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
-  v.innerHTML = gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcBannerHtml();
+  v.innerHTML = gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcBannerHtml();
   gcUpdateHud();
 }
 
@@ -2856,7 +2862,7 @@ function gcCollHtml() {
   return `<section class="gc-coll">
     <div class="gc-coll-head">
       <div class="gc-prog"><b>${owned}</b> / ${pool.length} cartes <span>${pct} %</span><i style="--p:${pct / 100}"></i></div>
-      <div class="gc-reset"><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
+      <div class="gc-reset"><button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
       <div class="gc-filt">${kb.map(k => `<button type="button" class="${gcFilterK === k[0] ? 'on' : ''}" onclick="gcFilter('k','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
       <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcFilterR === k[0] ? 'on' : ''}" onclick="gcFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
     </div>
@@ -2968,7 +2974,7 @@ function gcOpenCard(id) {
       <div class="gc-m-act" style="margin:-4px 0 12px"><button type="button" class="gc-btn ghost" onclick="gcResetStats('${escAttr(id)}')">Stats auto</button><button type="button" class="gc-btn" onclick="gcSaveStats('${escAttr(id)}')">Enregistrer les stats</button></div>
       ${c.kind === 'perso' ? `<label class="gc-f"><span>Citation affichée avant la révélation Oxirienne</span><textarea id="gcQuoteIn" rows="3" placeholder="${escAttr(gcQuoteOf(c))}">${esc(st.quotes[id] || '')}</textarea></label><div class="gc-m-act" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="gc-btn ghost" onclick="gcSaveQuote('${escAttr(id)}')">Enregistrer la citation</button></div>` : ''}
       <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
-      <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button></div>
+      <div class="gc-m-act">${c.id.indexOf('c:') === 0 ? `<button type="button" class="gc-btn ghost" onclick="gcCustomForm('${escAttr(c.id)}')">✎ Modifier la carte</button>` : ''}${c.link ? `<button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button>` : ''}</div>
     </div></div>`, 'gc-m-card');
 }
 
@@ -3020,7 +3026,7 @@ function gcSummon(n) {
   const st = gcLoad();
   const cost = n * GC_COST;
   if(st.cur < cost){ gcToast('Pas assez de cristaux d’Essence.'); return; }
-  const pool = gcPool();
+  const pool = gcPool().filter(c => !c.nopull);
   if(!pool.length){ gcToast('Le portail est vide : aucune carte disponible.'); return; }
   st.cur -= cost;
   const before = { ...st.coll };
@@ -3040,7 +3046,7 @@ function gcPlay2D(res, before) {
   const top = res.some(p => p.r === 'o') ? 'o' : res.some(p => p.r === '5') ? '5' : res.some(p => p.r === '4') ? '4' : '3';
   const ov = document.createElement('div');
   ov.className = 'gc-sum top-' + top;
-  ov.innerHTML = `<canvas></canvas><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-mute" data-mute onclick="gaToggleMute()">${gaMuted ? '🔇' : '🔊'}</button><button type="button" class="gc-skip">Passer ›</button>`;
+  ov.innerHTML = `<canvas></canvas><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div>${gcLoad().smusic || gcLoad().sfile ? `<button type="button" class="gc-mute${gcLoad().smusicOff ? ' off' : ''}" data-smusic onclick="gcToggleSumMusic()" title="Musique d'ambiance">♪</button>` : ''}<button type="button" class="gc-skip">Passer ›</button>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   const cv = ov.querySelector('canvas');
@@ -3492,6 +3498,7 @@ function gcReveal(ov, ui, res, before, top) {
 function gcCloseSummon() {
   const ov = document.querySelector('.gc-sum');
   if(ov) ov.remove();
+  gcSumMusicStop();
   document.body.style.overflow = '';
   gcBusy = false;
   if(gcTab !== 'banner') gcRenderView();
@@ -3815,6 +3822,7 @@ function gcBannerFx() {
    (teinte de la rareté) → surcharge (gyroscope affolé, implosion, rayons, éclairs) → rupture (éclats, onde de choc, flash) ----- */
 function gcPlay(res, before) {
   gcBusy = true;
+  window.setTimeout(gcSumMusicStart, 60);
   gcThree().then(L => {
     try { gcPlay3D(L, res, before); } catch(e){ console.error(e); gcPlay2D(res, before); }
   }).catch(() => gcPlay2D(res, before));
@@ -3949,7 +3957,7 @@ function gcPlay3D(L, res, before) {
   const RC = { '3': '#5ab8ff', '4': '#b46cff', '5': '#ffb43c', 'o': '#ff2448' };
   const ov = document.createElement('div');
   ov.className = 'gc-sum gc-sum3 top-' + top;
-  ov.innerHTML = `<canvas></canvas><div class="gc-h3"><b>PORTAIL D'INVOCATION</b><span id="gcH3">SYNCHRONISATION…</span><i></i></div><div class="gc-scan3"></div><div class="gc-flash"></div><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-mute" data-mute onclick="gaToggleMute()">${gaMuted ? '🔇' : '🔊'}</button><button type="button" class="gc-skip">Passer ›</button>`;
+  ov.innerHTML = `<canvas></canvas><div class="gc-h3"><b>PORTAIL D'INVOCATION</b><span id="gcH3">SYNCHRONISATION…</span><i></i></div><div class="gc-scan3"></div><div class="gc-flash"></div><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div>${gcLoad().smusic || gcLoad().sfile ? `<button type="button" class="gc-mute${gcLoad().smusicOff ? ' off' : ''}" data-smusic onclick="gcToggleSumMusic()" title="Musique d'ambiance">♪</button>` : ''}<button type="button" class="gc-skip">Passer ›</button>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   const canvas = ov.querySelector('canvas');
@@ -4420,20 +4428,24 @@ function gcDeckAi() {
   return out;
 }
 
-function gcDuelStart() {
+function gcDuelStart(sto = -1) {
   const myDeck = gcDuelDeck();
   if(!myDeck){ gcToast('Il te faut au moins 15 unités dans ta collection (ou un deck valide) pour jouer.'); return; }
+  const ch = sto >= 0 ? gcStoryChapters()[sto] : null;
+  const dg = ch ? ch.diff : (gcLoad().diff || 'normal');
+  const lpe = ch ? ch.lp : dg === 'easy' ? 6000 : 8000;
   gcD = {
-    turn: 1, who: 'p', phase: 'main', diff: gcLoad().diff || 'normal', lp: { p: 8000, e: (gcLoad().diff || 'normal') === 'easy' ? 6000 : 8000 },
-    lpMax: { p: 8000, e: (gcLoad().diff || 'normal') === 'easy' ? 6000 : 8000 },
-    deck: { p: myDeck, e: gcBuildDeck(gcDeckAi()) },
+    turn: 1, who: 'p', phase: 'main', diff: dg, lp: { p: 8000, e: lpe }, lpMax: { p: 8000, e: lpe },
+    story: ch ? sto : -1, foe: ch ? { name: ch.foe.name, img: ch.foe.img } : null, reward: 0, storyLine: '', unlocked: '',
+    deck: { p: myDeck, e: gcBuildDeck(ch ? gcStoryDeck(ch) : gcDeckAi()) },
     hand: { p: [], e: [] }, field: { p: [null, null, null, null, null], e: [null, null, null, null, null] },
     spell: { p: [null, null, null, null, null], e: [null, null, null, null, null] }, gy: { p: 0, e: 0 },
     summoned: false, sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, fx: [], log: ['Le duel commence : tu joues en premier.'], over: '',
   };
   for(let i = 0; i < 5; i++){ gcDuelDraw('p', true); gcDuelDraw('e', true); }
   if(gcD.diff === 'hard') gcDuelDraw('e', true);
-  gcLog(gcD.diff === 'easy' ? 'Difficulté facile : l\u2019adversaire commence avec 6 000 LP.' : gcD.diff === 'hard' ? 'Difficulté difficile : l\u2019adversaire a un deck plus fort et une carte de plus.' : 'Difficulté normale.');
+  if(ch) gcLog('Chapitre ' + (sto + 1) + ' : ' + ch.foe.name + ' t\u2019attend.');
+  else gcLog(gcD.diff === 'easy' ? 'Difficulté facile : l\u2019adversaire commence avec 6 000 LP.' : gcD.diff === 'hard' ? 'Difficulté difficile : l\u2019adversaire a un deck plus fort et une carte de plus.' : 'Difficulté normale.');
   gcDBusy = false;
   gaInfo = null;
   const old = document.getElementById('gd3');
@@ -4470,6 +4482,7 @@ function gcDuelFinish(winner, why) {
   gcLog(why);
   const st = gcLoad();
   if(winner === 'p') st.duel.w++; else st.duel.l++;
+  gcStoryResult(winner === 'p');
   gcSave();
   window.setTimeout(() => gaSfx(winner === 'p' ? 'win' : 'lose'), 300);
 }
@@ -4845,7 +4858,7 @@ function gaAudio() {
     if(!AC) return null;
     gaAC = new AC();
     gaOut = gaAC.createGain();
-    gaOut.gain.value = 0.45;
+    gaOut.gain.value = 0.64 * gaSfxVol() / 100;
     const comp = gaAC.createDynamicsCompressor();
     gaOut.connect(comp);
     comp.connect(gaAC.destination);
@@ -4968,11 +4981,20 @@ function gaAmbStop() { gaAmb = null; }
 let gaMusic = null;
 let gaSiteWasPlaying = false;
 
-function gaMusicStart() {
+function gaMusicStart(over = '') {
   const st = gcLoad();
   if(musicPlaying && musicAudio){ gaSiteWasPlaying = true; musicAudio.pause(); }
-  const url = (st.dmusic || '').trim();
-  if(!url || st.dmusicOff || gaMusic) return;
+  if((st.dmusicOff && !over) || gaMusic) return;
+  gcIdbGet('duel').then(rec => {
+    if(gaMusic) return;
+    if(rec && rec.blob && (!over || over === '*')){ gaMusicPlay(URL.createObjectURL(rec.blob)); return; }
+    const url = (over && over !== '*' ? over : st.dmusic || '').trim();
+    if(url) gaMusicPlay(url);
+  });
+}
+
+function gaMusicPlay(url) {
+  const st = gcLoad();
   const vol = Math.max(0, Math.min(100, typeof st.dmusicVol === 'number' ? st.dmusicVol : 60));
   const host = document.createElement('div');
   host.className = 'gd3-music';
@@ -5036,9 +5058,8 @@ function gcTestDuelMusic() {
   const st = gcLoad();
   const before = st.dmusic;
   const u = ((document.getElementById('gdMusicIn'))?.value || '').trim();
-  if(!u){ gcToast('Colle d’abord un lien.'); return; }
-  st.dmusic = u;
-  gaMusicStart();
+  if(!u && !st.dfile){ gcToast('Importe un fichier ou colle d\u2019abord un lien.'); return; }
+  gaMusicStart(u || '*');
   st.dmusic = before;
   gcToast('Écoute… reclique sur « Écouter » pour arrêter');
 }
@@ -5439,11 +5460,14 @@ function gcDuelHtml() {
         ${units < 15 && !(st.deck && st.deck.length && !gcDeckCheck(st.deck)) ? `<p class="gd-warn">Il te faut au moins 15 unités pour jouer (tu en as ${units}). ${st.starter ? 'Fais quelques invocations pour compléter ton deck.' : '<button type="button" class="gc-btn" onclick="gcCheckStarter()">Récupérer le deck de départ</button>'}</p>` : ''}
         <div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>
         <div class="gd-opt"><span>Difficulté de l'IA</span><div class="gd-diff">${DIFF.map(d => `<button type="button" class="${dg === d[0] ? 'on' : ''}" onclick="gcSetDiff('${d[0]}')"><b>${d[1]}</b><small>${d[2]}</small></button>`).join('')}</div></div>
+        <div class="gd-opt"><span>Volume</span><div class="gd-vols">${gaVolHtml()}</div></div>
         <div class="gd-opt"><span>Musique de combat</span>
           <div class="gd-music"><input id="gdMusicIn" type="text" placeholder="Lien d'un fichier mp3, d'une piste SoundCloud ou d'une vidéo YouTube" value="${escAttr(st.dmusic || '')}">
           <label class="gd-vol">Volume <input id="gdMusicVol" type="range" min="0" max="100" value="${typeof st.dmusicVol === 'number' ? st.dmusicVol : 60}"></label>
+          <label class="gc-btn ghost gd-file">📁 Importer un fichier<input type="file" accept="audio/*" hidden onchange="gcMusicFile('duel', this)"></label>
           <button type="button" class="gc-btn ghost" onclick="gcTestDuelMusic()">Écouter</button><button type="button" class="gc-btn" onclick="gcSaveDuelMusic()">Enregistrer</button></div>
-          <small class="gd-hint">${st.dmusic ? 'Elle se lance à l\u2019entrée dans l\u2019arène (le bouton ♪ de l\u2019arène la coupe). Laisse vide et enregistre pour revenir au grondement d\u2019ambiance.' : 'Sans musique, l\u2019arène joue un grondement d\u2019ambiance. Le volume ne s\u2019applique pas aux vidéos YouTube.'}</small>
+          ${st.dfile ? `<div class="gd-filed">📁 ${esc(st.dfile)} <small>(gardé dans ce navigateur, prioritaire sur le lien)</small> <button type="button" class="gc-btn ghost danger" onclick="gcMusicDrop('duel')">Retirer</button></div>` : ''}
+          <small class="gd-hint">${st.dmusic || st.dfile ? 'Elle se lance à l\u2019entrée dans l\u2019arène (le bouton ♪ de l\u2019arène la coupe). Laisse vide et enregistre pour revenir au grondement d\u2019ambiance.' : 'Sans musique, l\u2019arène joue un grondement d\u2019ambiance. Le volume ne s\u2019applique pas aux vidéos YouTube.'}</small>
         </div>
         <details class="gd-rules-d"><summary>Règles du duel</summary><ul class="gd-rules">
           <li><b>8 000 points de vie</b> chacun, 5 cartes en main au départ, une pioche par tour.</li>
@@ -5542,6 +5566,7 @@ function gaOpen() {
       <div class="gd3-ui" id="gaUi"></div>
       <div class="gd3-floats" id="gaFloats"></div>
       <div class="gd3-cutl" id="gaCut"></div>
+      <div class="gd3-volp" id="gaVolP" hidden></div>
     </div>`;
     document.body.appendChild(ov);
     const cv = document.getElementById('gaEnv');
@@ -5552,6 +5577,7 @@ function gaOpen() {
   gaLp = { p: gcD ? gcD.lp.p : 8000, e: gcD ? gcD.lp.e : 8000 };
   gaSeen = {};
   gaMusicStart();
+  gaApplyVol();
   gaAmbStart();
   gaSfx('shuffle');
   gcDuelRender();
@@ -5667,7 +5693,7 @@ function gcDuelRender() {
   const ui = document.getElementById('gaUi');
   if(ui) ui.innerHTML = `
     <div class="gd3-ehand">${ehand}</div>
-    <div class="gd3-lp e" data-s="e"><div class="gd3-av e">IA</div><div><small>ADVERSAIRE · IA D'OXIRI</small><span>LP</span><b>${gaLp.e}</b><i style="--p:${(D.lp.e / D.lpMax.e).toFixed(3)}"></i></div></div>
+    <div class="gd3-lp e" data-s="e"><div class="gd3-av e">${D.foe && D.foe.img ? `<img src="${escAttr(D.foe.img)}" alt="">` : 'IA'}</div><div><small>${D.foe ? esc(D.foe.name.toUpperCase()) : 'ADVERSAIRE · IA D\u2019OXIRI'}</small><span>LP</span><b>${gaLp.e}</b><i style="--p:${(D.lp.e / D.lpMax.e).toFixed(3)}"></i></div></div>
     <div class="gd3-lp p" data-s="p"><div class="gd3-av">${av ? `<img src="${av}" alt="">` : 'A'}</div><div><small>AKI</small><span>LP</span><b>${gaLp.p}</b><i style="--p:${(D.lp.p / D.lpMax.p).toFixed(3)}"></i></div></div>
     <aside class="gd3-info" id="gaInfo">${gaInfoHtml()}</aside>
     <div class="gd3-side">
@@ -5682,12 +5708,12 @@ function gcDuelRender() {
     </div>
     <div class="gd3-prompt">${esc(prompt)}</div>
     <div class="gd3-hand" style="--n:${n}">${hand}</div>
-    <div class="gd3-top"><button type="button" class="gd3-quit" onclick="${D.over ? 'gaClose()' : 'gcDuelQuit()'}">${D.over ? '← Quitter l’arène' : '✕ Abandonner'}</button><button type="button" class="gd3-quit" id="gaMute" onclick="gaToggleMute()" title="Effets sonores">${gaMuted ? '🔇' : '🔊'}</button>${gcLoad().dmusic ? `<button type="button" class="gd3-quit${gcLoad().dmusicOff ? ' off' : ''}" id="gaMusicBtn" onclick="gaToggleMusic()" title="Musique de combat">♪</button>` : ''}<span class="gd3-diff">${({ easy: 'FACILE', normal: 'NORMAL', hard: 'DIFFICILE' })[D.diff] || 'NORMAL'}</span></div>
+    <div class="gd3-top"><button type="button" class="gd3-quit" onclick="${D.over ? 'gaClose()' : 'gcDuelQuit()'}">${D.over ? '← Quitter l’arène' : '✕ Abandonner'}</button><button type="button" class="gd3-quit" id="gaMute" onclick="gaToggleMute()" title="Couper les effets">${gaMuted ? '🔇' : '🔊'}</button><button type="button" class="gd3-quit" onclick="gaToggleVolPanel()" title="Volume">🎚 Volume</button>${gcLoad().dmusic || gcLoad().dfile ? `<button type="button" class="gd3-quit${gcLoad().dmusicOff ? ' off' : ''}" id="gaMusicBtn" onclick="gaToggleMusic()" title="Musique de combat">♪</button>` : ''}<span class="gd3-diff">${({ easy: 'FACILE', normal: 'NORMAL', hard: 'DIFFICILE' })[D.diff] || 'NORMAL'}</span></div>
     ${choosing && selU ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invoquer ${esc(selU.c.name)}</b><div class="gd3-choose-row">
       <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
       <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button></div></div>` : ''}
-    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b><div><button type="button" class="gd3-btn" onclick="gcDuelStart()">Rejouer</button><button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
+    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${escAttr(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div><button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button><button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
   gaCountLp('p', D.lp.p);
   gaCountLp('e', D.lp.e);
   const fx = D.fx || [];
@@ -5767,46 +5793,11 @@ function gaPad(freq, dur, type, vol, delay, attack, lp) {
 /* ----- Bande-son de l'invocation : souffle doux qui suit la vitesse de la plongée, cloches et carillons de rareté
    (gong grave et lent pour l'Oxirien), sorts cristallins à la matérialisation et à la rupture, cartes qui se posent. ----- */
 function gcWind() {
-  const ac = gaAudio();
-  if(!ac) return null;
-  if(!gaBuf.wind){ gaLoadSfx(); return null; }
-  const src = ac.createBufferSource();
-  src.buffer = gaBuf.wind;
-  src.loop = true;
-  const f = ac.createBiquadFilter();
-  f.type = 'lowpass';
-  f.frequency.value = 500;
-  const g = ac.createGain();
-  g.gain.value = 0.0001;
-  src.connect(f);
-  f.connect(g);
-  g.connect(gaOut);
-  src.start();
-  let stopped = false;
-  return {
-    set: (speed) => {
-      if(stopped) return;
-      const now = ac.currentTime;
-      const k = Math.min(1, speed / 45);
-      f.frequency.setTargetAtTime(400 + k * 1800, now, 0.25);
-      g.gain.setTargetAtTime(0.04 + k * 0.22, now, 0.25);
-      src.playbackRate.setTargetAtTime(0.85 + k * 0.4, now, 0.25);
-    },
-    stop: () => {
-      if(stopped) return;
-      stopped = true;
-      g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.15);
-      window.setTimeout(() => { try { src.stop(); } catch(e){ /* déjà arrêté */ } }, 900);
-    },
-  };
+  return null;
 }
 
-const GC_SVOL = { portal: 0.5, gate: 0.25, arrive: 0.5, mater: 0.4, tier3: 0.45, tier4: 0.5, tier5: 0.55, tiero: 0.6, rupture: 0.55, ruptureo: 0.6, quote: 0.45, word: 0.12, splash5: 0.55, splashO: 0.55, arc: 0.4, col: 0.3, best: 0.45 };
-
-function gcSnd(name) {
-  if(gaMuted || GC_SVOL[name] === undefined) return;
-  gaPlay(name === 'splashO' ? 'splasho' : name, GC_SVOL[name], 1, 0);
-}
+// Les invocations n'ont plus d'effets sonores : seule la musique d'ambiance choisie par le joueur les accompagne.
+function gcSnd(_name) { /* silencieux */ }
 
 /* ----- Éditeur de deck : 20 à 30 cartes, 3 exemplaires au plus par carte (et pas plus que dans la collection),
    au moins 12 unités, 8 équipements au plus. Sans deck enregistré, le duel compose un deck automatiquement. ----- */
@@ -5962,6 +5953,357 @@ function gcDeckHtml() {
       </aside>
     </div>
   </section>`;
+}
+
+/* ----- Volume en jeu : effets sonores et musique de combat, réglables depuis l'arène (et l'onglet Duel). ----- */
+function gaSfxVol() {
+  const v = gcLoad().sfxVol;
+  return typeof v === 'number' ? v : 70;
+}
+
+function gaApplyVol() {
+  if(gaOut) gaOut.gain.value = 0.64 * gaSfxVol() / 100;
+  const st = gcLoad();
+  const mv = typeof st.dmusicVol === 'number' ? st.dmusicVol : 60;
+  if(gaMusic){
+    if(gaMusic.audio) gaMusic.audio.volume = mv / 100;
+    if(gaMusic.w) gaMusic.w.setVolume(mv);
+    if(gaMusic.kind === 'yt'){
+      const fr = gaMusic.host.querySelector('iframe');
+      if(fr && fr.contentWindow) fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [mv] }), '*');
+    }
+  }
+}
+
+function gaSetVol(kind, v) {
+  const st = gcLoad();
+  const n = Math.max(0, Math.min(100, parseInt(v, 10) || 0));
+  if(kind === 'sfx') st.sfxVol = n; else st.dmusicVol = n;
+  gaApplyVol();
+  document.querySelectorAll(`[data-volv="${kind}"]`).forEach(e => { e.textContent = n + ' %'; });
+  clearTimeout(gaVolSave);
+  gaVolSave = window.setTimeout(() => gcSave(), 600);
+  if(kind === 'sfx') gaSfx('tick');
+}
+let gaVolSave = 0;
+
+function gaVolHtml() {
+  const st = gcLoad();
+  const sv = gaSfxVol();
+  const mv = typeof st.dmusicVol === 'number' ? st.dmusicVol : 60;
+  return `<label><span>Effets</span><input type="range" min="0" max="100" value="${sv}" oninput="gaSetVol('sfx', this.value)"><b data-volv="sfx">${sv} %</b></label>
+    <label><span>Musique</span><input type="range" min="0" max="100" value="${mv}" oninput="gaSetVol('music', this.value)"><b data-volv="music">${mv} %</b></label>
+    ${st.dmusic ? '' : '<small>Aucune musique de combat choisie (onglet Duel).</small>'}`;
+}
+
+function gaToggleVolPanel() {
+  const p = document.getElementById('gaVolP');
+  if(!p) return;
+  if(p.hasAttribute('hidden')){ p.innerHTML = gaVolHtml(); p.removeAttribute('hidden'); } else p.setAttribute('hidden', '');
+}
+
+/* ----- Cristaux à zéro (pour tester) ----- */
+function gcZeroCur() {
+  if(!confirm('Mettre tes cristaux d’Essence à 0 ?')) return;
+  const st = gcLoad();
+  st.cur = 0;
+  gcSave();
+  gcUpdateHud();
+  gcToast('Cristaux remis à 0');
+}
+
+/* ----- Cartes personnalisées : on choisit nom, type, rareté, image et statistiques. ----- */
+function gcCustomForm(id) {
+  const st = gcLoad();
+  const c = id ? (st.custom || []).find((x) => x.id === id) : null;
+  const k = c ? c.kind : 'perso';
+  const r = c ? c.r : '4';
+  const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
+  const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)']];
+  gcModal(`<h3>${c ? 'Modifier la carte' : 'Créer une carte'}</h3>
+    <div class="gc-cform">
+      <label class="gc-f"><span>Nom</span><input id="gcCfName" type="text" value="${escAttr(c ? c.name : '')}" placeholder="Nom de la carte"></label>
+      <label class="gc-f"><span>Sous-titre</span><input id="gcCfSub" type="text" value="${escAttr(c ? c.sub : '')}" placeholder="Ex. : Hybride de rang B"></label>
+      <div class="gc-cf2">
+        <label class="gc-f"><span>Type</span><select id="gcCfKind" onchange="gcCfKind()">${KINDS.map(o => `<option value="${o[0]}"${o[0] === k ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+        <label class="gc-f"><span>Rareté</span><select id="gcCfR">${[['3', '★★★'], ['4', '★★★★'], ['5', '★★★★★'], ['o', 'Oxirien']].map(o => `<option value="${o[0]}"${o[0] === r ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+      </div>
+      <label class="gc-f"><span>Image (lien d'une image en ligne, ou chemin d'une image du site)</span><input id="gcCfImg" type="text" value="${escAttr(c ? c.img : '')}" placeholder="https://… ou assets/characters/…"></label>
+      <div class="gc-dstats"><label id="gcCfLvW"><span>Niveau</span><input id="gcCfLv" type="number" min="1" max="10" value="${sv.lv || 4}"></label><label><span id="gcCfAtkL">ATK</span><input id="gcCfAtk" type="number" min="0" max="9999" step="50" value="${sv.atk}"></label><label><span id="gcCfDefL">DEF</span><input id="gcCfDef" type="number" min="0" max="9999" step="50" value="${sv.def}"></label></div>
+      <label class="gc-f"><span>Citation (affichée avant la révélation si la carte est Oxirienne)</span><input id="gcCfQ" type="text" value="${escAttr(c ? c.q || '' : '')}"></label>
+      <label class="gc-chk"><input id="gcCfPull" type="checkbox"${!c || !c.nopull ? ' checked' : ''}> Peut sortir dans les invocations</label>
+      ${c ? '' : '<label class="gc-chk"><input id="gcCfGive" type="checkbox" checked> Ajouter un exemplaire à ma collection</label>'}
+    </div>
+    <div class="gc-m-act">${c ? `<button type="button" class="gc-btn ghost danger" onclick="gcCustomDelete('${escAttr(c.id)}')">Supprimer la carte</button>` : ''}<button type="button" class="gc-btn" onclick="gcCustomSave('${c ? escAttr(c.id) : ''}')">${c ? 'Enregistrer' : 'Créer la carte'}</button></div>`, 'gc-m-form');
+  gcCfKind();
+}
+
+function gcCfKind() {
+  const k = (document.getElementById('gcCfKind'))?.value || 'perso';
+  const eq = k === 'arme' || k === 'artefact' || k === 'objet';
+  const w = document.getElementById('gcCfLvW');
+  if(w) w.style.display = eq ? 'none' : '';
+  const a = document.getElementById('gcCfAtkL');
+  if(a) a.textContent = eq ? 'Bonus ATK' : 'ATK';
+  const d = document.getElementById('gcCfDefL');
+  if(d) d.textContent = eq ? 'Bonus DEF' : 'DEF';
+}
+
+function gcCustomSave(id) {
+  const st = gcLoad();
+  function val(i) { return ((document.getElementById(i))?.value || '').trim(); }
+  const name = val('gcCfName');
+  if(!name){ gcToast('Donne un nom à la carte.'); return; }
+  if(!st.custom) st.custom = [];
+  const nid = id || 'c:' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
+  const card = { id: nid, kind: val('gcCfKind') || 'perso', name, sub: val('gcCfSub'), img: val('gcCfImg'), r: val('gcCfR') || '4', q: val('gcCfQ'), nopull: !(document.getElementById('gcCfPull'))?.checked };
+  const k = st.custom.findIndex((x) => x.id === nid);
+  if(k >= 0) st.custom[k] = card; else st.custom.push(card);
+  const lv = parseInt(val('gcCfLv'), 10);
+  const atk = parseInt(val('gcCfAtk'), 10);
+  const def = parseInt(val('gcCfDef'), 10);
+  st.stats[nid] = { lv: lv >= 1 && lv <= 10 ? lv : 4, atk: atk >= 0 ? atk : 0, def: def >= 0 ? def : 0 };
+  if(!id && (document.getElementById('gcCfGive'))?.checked) st.coll[nid] = (st.coll[nid] || 0) + 1;
+  gcSave();
+  gcCloseModal();
+  gcToast(id ? 'Carte modifiée' : 'Carte créée');
+  gcRenderView();
+}
+
+function gcCustomDelete(id) {
+  if(!confirm('Supprimer définitivement cette carte (et ses exemplaires) ?')) return;
+  const st = gcLoad();
+  st.custom = (st.custom || []).filter((x) => x.id !== id);
+  delete st.coll[id];
+  delete st.stats[id];
+  if(st.deck) st.deck = st.deck.filter(x => x !== id);
+  gcSave();
+  gcCloseModal();
+  gcRenderView();
+}
+
+/* ----- Mode Histoire : 8 adversaires tirés du lore, de plus en plus forts ; une victoire rapporte des cristaux
+   (gros gain la première fois, petit gain ensuite) et débloque le chapitre suivant. ----- */
+const GC_CHAP = ['Premier signal', 'Les ruelles de Novelance', 'Sous le regard de Halcyon', 'Échos souterrains', 'La frontière brisée', 'Le prix de l’Aube', 'Cœur d’Essence', 'Anomalie Oxirienne'];
+const GC_DIFFU = { easy: 'FACILE', normal: 'NORMAL', hard: 'DIFFICILE' };
+const GC_REWARD = [800, 1200, 1600, 2000, 2600, 3200, 4000, 6400];
+const GC_WIN = ['Pas mal… tu as du potentiel.', 'Je m’en souviendrai. La prochaine fois, je ne retiendrai rien.', 'Tu es plus coriace que tu en as l’air.', 'Va. Le portail te reconnaît, maintenant.', 'Hm. Oxiri t’a choisi, on dirait.'];
+const GC_LOSE = ['Reviens quand tu seras prêt.', 'C’est tout ? L’Essence attendait mieux.', 'Tu as encore beaucoup à apprendre.', 'Relève-toi. Le duel n’est jamais vraiment fini.'];
+
+function gcStoryChapters() {
+  const st = gcLoad();
+  const pool = gcPool().filter(c => c.kind === 'perso' && c.img && c.id.indexOf('c:') !== 0 && ENTRIES.some(e => 'p:' + e.id === c.id && e.cat === 'personnages'));
+  if(!pool.length) return [];
+  const sorted = pool.slice().sort((a, b) => (gcStats(a).atk + gcStats(a).def) - (gcStats(b).atk + gcStats(b).def) || a.id.localeCompare(b.id));
+  const star = pool.find(c => c.id === 'p:' + st.star) || sorted[sorted.length - 1];
+  const rest = sorted.filter(c => c.id !== star.id);
+  const foes = [];
+  for(let k = 0; k < 7 && rest.length; k++) foes.push(rest[Math.round(k * (rest.length - 1) / 6)]);
+  foes.push(star);
+  return foes.map((f, i) => ({
+    i, foe: f, title: GC_CHAP[i] || 'Chapitre ' + (i + 1), diff: i < 2 ? 'easy' : i < 5 ? 'normal' : 'hard',
+    lp: Math.min(8000, 4000 + i * 600), reward: GC_REWARD[i] || 2000,
+    intro: gcQuoteOf(f), win: GC_WIN[i % GC_WIN.length], lose: GC_LOSE[i % GC_LOSE.length],
+  }));
+}
+
+function gcStoryDeck(ch) {
+  const pool = gcPool();
+  const by = { '3': [], '4': [], '5': [], 'o': [] };
+  pool.forEach(c => by[c.r].push(c));
+  const k = ch.i / 7;
+  const W = [0.02 * k, 0.04 + 0.3 * k, 0.5 + 0.3 * k];
+  const out = [ch.foe, ch.foe];
+  for(let i = 0; i < 43; i++){
+    const x = Math.random();
+    const r = x < W[0] && by.o.length ? 'o' : x < W[1] && by['5'].length ? '5' : x < W[2] && by['4'].length ? '4' : '3';
+    const arr = by[r].length ? by[r] : pool;
+    out.push(arr[Math.floor(Math.random() * arr.length)]);
+  }
+  return out;
+}
+
+function gcStoryHtml() {
+  const st = gcLoad();
+  const chs = gcStoryChapters();
+  const cl = (st.story && st.story.cleared) || {};
+  const done = chs.filter(c => cl[c.i]).length;
+  return `<section class="gs">
+    <div class="gs-head"><div><div class="gc-bn-k">MODE HISTOIRE</div><h2>Les duels d'Oxiri</h2><p>Affronte les figures du monde, l'une après l'autre. Chaque victoire rapporte des cristaux d'Essence (beaucoup la première fois, un peu ensuite) et ouvre le chapitre suivant. Ton deck et le réglage du son sont ceux de l'onglet Duel.</p></div><div class="gs-prog"><b>${done}</b>/${chs.length}<small>chapitres terminés</small></div></div>
+    <div class="gs-path">${chs.map(c => {
+      const open = c.i === 0 || !!cl[c.i - 1];
+      const won = cl[c.i] || 0;
+      return `<button type="button" class="gs-ch${open ? '' : ' locked'}${won ? ' won' : ''}${c.i === chs.length - 1 ? ' boss' : ''}" ${open ? `onclick="gcStoryOpen(${c.i})"` : 'disabled'}>
+        <i style="background-image:url('${escAttr(c.foe.img)}')"></i>
+        <span class="gs-n">CHAPITRE ${c.i + 1}</span>
+        <b>${esc(c.title)}</b>
+        <small>${open ? esc(c.foe.name) : '???'}</small>
+        <em>${won ? `✓ Gagné ×${won} · rejouer : +${Math.round(c.reward / 4)} ◆` : `+${c.reward} ◆`}</em>
+        <u>${GC_DIFFU[c.diff]}</u>
+      </button>`;
+    }).join('') || '<p class="gc-empty">Aucun personnage avec image pour composer les chapitres.</p>'}</div>
+  </section>`;
+}
+
+function gcStoryOpen(i) {
+  const ch = gcStoryChapters()[i];
+  if(!ch) return;
+  const st = gcLoad();
+  const won = st.story && st.story.cleared && st.story.cleared[i];
+  gcModal(`<div class="gs-talk">
+      <i class="gs-talk-img" style="background-image:url('${escAttr(ch.foe.img)}')"></i>
+      <div class="gs-talk-txt">
+        <div class="gc-bn-k">CHAPITRE ${i + 1} · ${esc(ch.title.toUpperCase())}</div>
+        <b>${esc(ch.foe.name)}</b>
+        <p class="gs-line">« ${esc(ch.intro)} »</p>
+        <div class="gs-meta"><span>Adversaire : ${ch.lp} LP · ${GC_DIFFU[ch.diff].toLowerCase()}</span><span>Récompense : <b>+${won ? Math.round(ch.reward / 4) : ch.reward}</b> ◆</span></div>
+        <div class="gc-m-act"><button type="button" class="gc-btn ghost" onclick="gcCloseModal()">Plus tard</button><button type="button" class="gc-btn" onclick="gcCloseModal(); gcDuelStart(${i})">⚔ Combattre</button></div>
+      </div>
+    </div>`, 'gc-m-story');
+  gaSfx('turn');
+}
+
+// Récompense d'histoire, appelée quand un duel d'histoire se termine.
+function gcStoryResult(win) {
+  const D = gcD;
+  if(!D || D.story < 0) return;
+  const ch = gcStoryChapters()[D.story];
+  if(!ch) return;
+  const st = gcLoad();
+  if(!st.story) st.story = { cleared: {} };
+  if(!st.story.cleared) st.story.cleared = {};
+  D.storyLine = win ? ch.win : ch.lose;
+  if(win){
+    const first = !st.story.cleared[D.story];
+    const r = first ? ch.reward : Math.round(ch.reward / 4);
+    st.story.cleared[D.story] = (st.story.cleared[D.story] || 0) + 1;
+    st.cur += r;
+    D.reward = r;
+    D.unlocked = first && D.story + 1 < gcStoryChapters().length ? gcStoryChapters()[D.story + 1].title : '';
+    gcUpdateHud();
+  }
+}
+
+/* ----- Musiques importées : un fichier audio choisi sur l'ordinateur est gardé dans le navigateur (IndexedDB, sur cet appareil) ;
+   un lien reste possible et, lui, suit le compte. Sert à la musique d'ambiance des invocations et à la musique de combat. ----- */
+function gcIdb() {
+  return new Promise((res, rej) => {
+    if(!window.indexedDB){ rej(new Error('IndexedDB indisponible')); return; }
+    const r = indexedDB.open('akiGacha', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('files'); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function gcIdbGet(key) {
+  return gcIdb().then(db => new Promise(res => {
+    const q = db.transaction('files', 'readonly').objectStore('files').get(key);
+    q.onsuccess = () => res(q.result || null);
+    q.onerror = () => res(null);
+  })).catch(() => null);
+}
+
+function gcIdbPut(key, val) {
+  return gcIdb().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('files', 'readwrite');
+    if(val === null) tx.objectStore('files').delete(key); else tx.objectStore('files').put(val, key);
+    tx.oncomplete = () => res(true);
+    tx.onerror = () => rej(tx.error);
+  }));
+}
+
+function gcMusicFile(kind, input) {
+  const f = input.files && input.files[0];
+  if(!f) return;
+  if(f.size > 60 * 1024 * 1024){ gcToast('Fichier trop lourd (60 Mo maximum).'); return; }
+  gcIdbPut(kind, { blob: f, name: f.name }).then(() => {
+    const st = gcLoad();
+    if(kind === 'duel') st.dfile = f.name; else st.sfile = f.name;
+    gcSave();
+    gcToast('Musique importée : ' + f.name);
+    if(kind === 'summon') gcOpenSumMusic(); else gcRenderView();
+  }).catch(() => gcToast('Impossible d’enregistrer ce fichier dans le navigateur.'));
+}
+
+function gcMusicDrop(kind) {
+  gcIdbPut(kind, null).then(() => {
+    const st = gcLoad();
+    if(kind === 'duel') st.dfile = ''; else st.sfile = '';
+    gcSave();
+    gcToast('Fichier retiré');
+    if(kind === 'summon') gcOpenSumMusic(); else gcRenderView();
+  });
+}
+
+/* --- ambiance des invocations --- */
+let gcSm = null;
+let gcSmSite = false;
+
+function gcSumMusicStart() {
+  const st = gcLoad();
+  if(st.smusicOff || gcSm) return;
+  gcIdbGet('summon').then(rec => {
+    const url = rec && rec.blob ? URL.createObjectURL(rec.blob) : (st.smusic || '').trim();
+    if(!url || gcSm || !document.querySelector('.gc-sum')) return;
+    if(musicPlaying && musicAudio){ gcSmSite = true; musicAudio.pause(); }
+    const a = new Audio(url);
+    a.loop = true;
+    const v = (typeof st.smusicVol === 'number' ? st.smusicVol : 60) / 100;
+    a.volume = 0;
+    a.play().catch(() => { /* lecture bloquée */ });
+    gcSm = { a, v, blob: !!(rec && rec.blob), url };
+    let k = 0;
+    const fade = window.setInterval(() => { k++; if(gcSm && gcSm.a === a) a.volume = Math.min(v, v * k / 10); if(k >= 10) window.clearInterval(fade); }, 60);
+  });
+}
+
+function gcSumMusicStop() {
+  const m = gcSm;
+  gcSm = null;
+  if(m){
+    let k = 10;
+    const fade = window.setInterval(() => {
+      k--;
+      m.a.volume = Math.max(0, m.v * k / 10);
+      if(k <= 0){ window.clearInterval(fade); m.a.pause(); if(m.blob) URL.revokeObjectURL(m.url); }
+    }, 50);
+  }
+  if(gcSmSite && musicAudio){ musicAudio.play().catch(() => { /* lecture bloquée */ }); }
+  gcSmSite = false;
+}
+
+function gcToggleSumMusic() {
+  const st = gcLoad();
+  st.smusicOff = !st.smusicOff;
+  gcSave();
+  if(st.smusicOff) gcSumMusicStop(); else gcSumMusicStart();
+  document.querySelectorAll('[data-smusic]').forEach(b => { b.classList.toggle('off', !!st.smusicOff); });
+}
+
+function gcOpenSumMusic() {
+  const st = gcLoad();
+  gcIdbGet('summon').then(rec => {
+    const v = typeof st.smusicVol === 'number' ? st.smusicVol : 60;
+    gcModal(`<h3>Musique d'ambiance des invocations</h3>
+      <p class="gc-note" style="margin:0 0 14px">Elle se lance pendant l'animation d'invocation et la révélation des cartes, puis s'arrête en revenant à la bannière.</p>
+      <div class="gc-dl"><span>Musique actuelle</span><b>${rec && rec.blob ? '📁 ' + esc(rec.name || 'fichier importé') : st.smusic ? '🔗 lien' : 'aucune'}</b></div>
+      <label class="gc-f"><span>Importer un fichier audio (mp3, ogg, wav… — gardé dans ce navigateur, sur cet appareil)</span><input type="file" accept="audio/*" onchange="gcMusicFile('summon', this)"></label>
+      ${rec && rec.blob ? '<div class="gc-m-act" style="margin:-6px 0 12px"><button type="button" class="gc-btn ghost danger" onclick="gcMusicDrop(\'summon\')">Retirer le fichier</button></div>' : ''}
+      <label class="gc-f"><span>…ou un lien vers un fichier audio (suit ton compte sur tous tes appareils)</span><input id="gcSmUrl" type="text" value="${escAttr(st.smusic || '')}" placeholder="https://…/musique.mp3"></label>
+      <label class="gc-f"><span>Volume : <b id="gcSmVolV">${v} %</b></span><input id="gcSmVol" type="range" min="0" max="100" value="${v}" oninput="document.getElementById('gcSmVolV').textContent = this.value + ' %'"></label>
+      <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSaveSumMusic()">Enregistrer</button></div>`, 'gc-m-form');
+  });
+}
+
+function gcSaveSumMusic() {
+  const st = gcLoad();
+  st.smusic = ((document.getElementById('gcSmUrl'))?.value || '').trim();
+  st.smusicVol = parseInt((document.getElementById('gcSmVol'))?.value || '60', 10);
+  st.smusicOff = false;
+  gcSave();
+  gcCloseModal();
+  gcToast('Musique d’invocation enregistrée');
 }
 function renderCompte() {
     if (!isLoggedIn()) {

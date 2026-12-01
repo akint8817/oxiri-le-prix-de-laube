@@ -4839,6 +4839,61 @@ body.nav-open .sidebar .nav-link:nth-child(n+10){ transition-delay:.44s, .44s, 0
 @keyframes gd3Gy{ 0%{ box-shadow: 0 0 0 2px #ff4a6e, 0 0 40px rgba(255,40,80,0.9); } 100%{ box-shadow: 0 0 0 1px rgba(255,90,130,0.4), 0 18px 30px rgba(0,0,0,0.6); } }
 .gd3-card.hit{ animation: gd3Hit2 .5s ease; }
 @keyframes gd3Hit2{ 0%{ filter: brightness(3) saturate(0); } 25%{ translate: 10px 0; } 50%{ translate: -8px 0; filter: brightness(1.6); } 75%{ translate: 4px 0; } 100%{ filter:none; } }
+
+/* ---- volume, cartes personnalisées, mode histoire ---- */
+.gd3-volp{ position:absolute; left:18px; top:62px; z-index:60; width:260px; padding:14px; display:flex; flex-direction:column; gap:10px; background: rgba(12,8,26,0.95); border:1px solid rgba(200,170,255,0.25); border-radius:10px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+.gd3-volp[hidden]{ display:none; }
+.gd3-volp label, .gd-vols label{ display:grid; grid-template-columns: 70px 1fr 44px; align-items:center; gap:8px; font: 11px 'Share Tech Mono', monospace; letter-spacing:.1em; }
+.gd3-volp b, .gd-vols b{ font-family:'Orbitron', sans-serif; font-size:11px; text-align:right; }
+.gd3-volp small, .gd-vols small{ font-size:11px; opacity:.55; }
+.gd-vols{ display:flex; flex-direction:column; gap:8px; max-width:420px; }
+.gc-reset{ gap:8px; }
+.gc-cf2{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+.gc-chk{ display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0; }
+.gc-btn.danger{ border-color: rgba(255,90,130,0.6); color:#ff8aa0; }
+.gs-head{ display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:flex-end; margin-bottom:18px; }
+.gs-head h2{ font-family:'Orbitron', sans-serif; font-size:30px; margin:6px 0 8px; }
+.gs-head p{ max-width:640px; opacity:.75; margin:0; font-size:14px; line-height:1.5; }
+.gs-prog{ display:flex; flex-direction:column; align-items:flex-end; font-family:'Orbitron', sans-serif; font-size:30px; color:#ffc85a; }
+.gs-prog b{ font-size:42px; }
+.gs-prog small{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.14em; color:#fff; opacity:.6; }
+.gs-path{ display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:16px; counter-reset: ch; }
+.gs-ch{ position:relative; height:290px; padding:0; border:0; border-radius:14px; overflow:hidden; cursor:pointer; color:#fff; text-align:left; background:#0b0818; box-shadow: 0 0 0 1px rgba(200,170,255,0.2), 0 12px 26px rgba(0,0,0,0.5); transition: transform .25s ease, box-shadow .25s ease; display:flex; flex-direction:column; justify-content:flex-end; gap:4px; padding:14px; }
+.gs-ch i{ position:absolute; inset:0; background-size:cover; background-position:center 18%; transition: transform .4s ease; }
+.gs-ch i::after{ content:''; position:absolute; inset:0; background: linear-gradient(transparent 30%, rgba(5,3,12,0.95) 78%); }
+.gs-ch > *:not(i){ position:relative; z-index:1; }
+.gs-ch:hover{ transform: translateY(-4px); box-shadow: 0 0 0 2px #ffc85a, 0 16px 34px rgba(0,0,0,0.6); }
+.gs-ch:hover i{ transform: scale(1.06); }
+.gs-n{ font: 10px 'Share Tech Mono', monospace; letter-spacing:.24em; color:#ffc85a; }
+.gs-ch b{ font-family:'Orbitron', sans-serif; font-size:15px; line-height:1.2; }
+.gs-ch small{ opacity:.75; font-size:12px; }
+.gs-ch em{ font-style:normal; font: 11px 'Share Tech Mono', monospace; color:#9fd4ff; }
+.gs-ch u{ position:absolute; top:12px; right:12px; text-decoration:none; font: 9px 'Share Tech Mono', monospace; letter-spacing:.16em; padding:3px 7px; border-radius:99px; background: rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.2); }
+.gs-ch.won{ box-shadow: 0 0 0 1px rgba(92,240,196,0.5), 0 12px 26px rgba(0,0,0,0.5); }
+.gs-ch.won em{ color:#5cf0c4; }
+.gs-ch.boss{ box-shadow: 0 0 0 1px rgba(255,40,80,0.6), 0 0 30px rgba(255,40,80,0.25); }
+.gs-ch.boss .gs-n{ color:#ff6a8e; }
+.gs-ch.locked{ cursor:not-allowed; }
+.gs-ch.locked i{ filter: grayscale(1) brightness(.25) blur(2px); }
+.gs-ch.locked:hover{ transform:none; box-shadow: 0 0 0 1px rgba(200,170,255,0.2); }
+.gc-m-story .gc-modal-in{ width:min(820px, 100%); padding:0; overflow:hidden; }
+.gs-talk{ display:grid; grid-template-columns: 300px 1fr; min-height:340px; }
+.gs-talk-img{ background-size:cover; background-position:center 15%; -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent); mask-image: linear-gradient(90deg, #000 70%, transparent); }
+.gs-talk-txt{ padding:26px 26px 22px 10px; display:flex; flex-direction:column; gap:10px; }
+.gs-talk-txt > b{ font-family:'Orbitron', sans-serif; font-size:24px; }
+.gs-line{ margin:0; font-family: Georgia, serif; font-style:italic; font-size:17px; line-height:1.55; color:#f3e7f0; }
+.gs-meta{ display:flex; gap:16px; flex-wrap:wrap; font: 12px 'Share Tech Mono', monospace; opacity:.85; margin-top:auto; }
+.gs-meta b{ color:#ffc85a; }
+.gd3-end-line{ display:flex; align-items:center; gap:14px; max-width:620px; margin:0; font-family: Georgia, serif; font-style:italic; font-size:17px; color:#f3e7f0; animation: gcFade .6s .6s both; }
+.gd3-end-line i{ width:64px; height:64px; flex:none; border-radius:50%; background-size:cover; background-position:center 15%; box-shadow: 0 0 0 2px #ff4a6e; }
+.gd3-reward{ margin:0; font-family:'Orbitron', sans-serif; font-size:18px; color:#9fd4ff; text-shadow: 0 0 14px rgba(110,190,255,0.8); animation: gcFade .6s .9s both; }
+@media (max-width: 700px){ .gs-talk{ grid-template-columns:1fr; } .gs-talk-img{ height:220px; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } .gs-talk-txt{ padding:16px; } }
+
+.gd-file{ cursor:pointer; }
+.gd-filed{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; }
+.gd-filed small{ opacity:.55; }
+.gc-mute.off{ opacity:.4; text-decoration: line-through; }
+.gc-m-form input[type="file"]{ padding:8px; border-radius:8px; border:1px dashed rgba(255,255,255,0.25); background: rgba(255,255,255,0.03); color:#fff; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -6118,6 +6173,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=178"></script>
+<script src="dist/main.js?v=179"></script>
 </body>
 </html>
