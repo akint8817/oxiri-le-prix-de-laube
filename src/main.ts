@@ -1234,7 +1234,7 @@ function initFirestoreSync(): void {
     const m: Record<string, { music?: string | null; musicTitle?: string | null; blocks?: PoiBlock[] | null; images?: string[] | null; imageCaps?: string[] | null; zones?: Record<string, HyZoneOv> | null; elements?: HyElement[] | null; elementsC?: HyElement[] | null; ars?: ArsDoc | null; title?: string | null; tagline?: string | null; kicker?: string | null; heroImg?: string | null; accent?: string | null; motif?: string | null }> = {};
     snap.forEach((doc: any) => { m[doc.id] = doc.data(); });
     cityPagesCache = m;
-    if(document.querySelector('.city, .es-page')) render();
+    if(document.querySelector('.city, .es-page, #gcPage')) render();
   }, (err: any) => console.error('Firestore (cityPages) :', err));
 
   db.collection('novelancePois').onSnapshot((snap: any) => {
@@ -3070,13 +3070,22 @@ function gcBlank(): GcState {
   return { cur: GC_START, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0, quotes: {}, stats: {}, duel: { w: 0, l: 0 } };
 }
 
+// La base est-elle déjà chargée ? Tant qu'elle ne l'est pas, on ne réécrit jamais la sauvegarde distante.
+let gcFromDb = false;
+
+function gcDbReady(): boolean {
+  return Object.keys(cityPagesCache).length > 0;
+}
+
 function gcLoad(): GcState {
   if(gcState) return gcState;
   const doc = (cityPagesCache as any)[GC_DOC];
   let src: any = doc && doc.gc ? doc.gc : null;
-  if(!src){
-    try { const raw = localStorage.getItem(GC_LS); if(raw) src = JSON.parse(raw); } catch(e){ src = null; }
-  }
+  let local: any = null;
+  try { const raw = localStorage.getItem(GC_LS); if(raw) local = JSON.parse(raw); } catch(e){ local = null; }
+  if(gcDbReady()) gcFromDb = true;
+  // garde la sauvegarde la plus avancée (plus grand nombre d'invocations) entre la base et la copie locale
+  if(!src || (local && (local.total || 0) > (src.total || 0))) src = local || src;
   const b = gcBlank();
   gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, quotes: { ...(src.quotes || {}) }, stats: { ...(src.stats || {}) }, duel: { w: 0, l: 0, ...(src.duel || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
   if(!gcState!.star) gcState!.star = gcDefaultStar();
@@ -3087,6 +3096,7 @@ function gcSave(): void {
   const st = gcState;
   if(!st) return;
   try { localStorage.setItem(GC_LS, JSON.stringify(st)); } catch(e){ /* stockage local indisponible */ }
+  if(!gcFromDb) return;
   clearTimeout(gcSaveTimer);
   gcSaveTimer = window.setTimeout(() => {
     writeCityPatch(GC_DOC, { gc: JSON.parse(JSON.stringify(st)) }).catch(err => console.error('Gacha : sauvegarde impossible', err));
@@ -3272,6 +3282,15 @@ function initGachaPage(): void {
 
 // Une synchro Firestore relance render() : on ne reconstruit pas la page (animation en cours), on met juste à jour l'état s'il arrive.
 function gcSoftRefresh(): void {
+  if(gcState && !gcFromDb && gcDbReady()){
+    // la base vient d'arriver : on recharge en gardant la sauvegarde la plus avancée, puis on resynchronise
+    const busy = gcBusy || !!document.getElementById('gd3');
+    gcState = null;
+    gcLoad();
+    if(!busy){ gcRenderView(); gcUpdateHud(); }
+    gcSave();
+    return;
+  }
   if(!gcState && (cityPagesCache as any)[GC_DOC]){
     gcLoad();
     gcRenderView();
@@ -4894,14 +4913,17 @@ function gcDuelStart(): void {
   };
   for(let i = 0; i < 5; i++){ gcDuelDraw('p', true); gcDuelDraw('e', true); }
   gcDBusy = false;
-  gcRenderView();
+  gaInfo = null;
+  const old = document.getElementById('gd3');
+  if(old) old.remove();
+  gaOpen();
 }
 
 function gcDuelQuit(): void {
   if(gcD && !gcD.over && !confirm('Abandonner le duel en cours ?')) return;
   if(gcD && !gcD.over) gcDuelFinish('e', 'Tu as abandonné.');
   gcD = null;
-  gcRenderView();
+  gaClose();
 }
 
 function gcLog(s: string): void {
@@ -4949,7 +4971,7 @@ function gcKill(side: string, i: number): void {
   if(!s) return;
   gcD.field[side][i] = null;
   gcD.gy[side]++;
-  gcD.fx.push({ k: 'die', side, i, name: s.u.c.name });
+  gcD.fx.push({ k: 'die', side, i, name: s.u.c.name, img: s.u.c.img });
 }
 
 function gcPlace(side: string, hi: number, trib: number[], pos: string): void {
@@ -4989,79 +5011,103 @@ function gcFight(side: string, from: number, to: number): void {
 }
 
 // Animation d'attaque : la carte s'élance vers sa cible, puis on applique le combat.
+/* ----- Arène de duel en 3D : plateau incliné en perspective (zones lumineuses, emblème central), main en éventail,
+   points de vie dans les coins, panneau de détail de carte, phases à droite ; animations de pose, d'attaque et de destruction. ----- */
+const GA_MW = 980;
+const GA_MH = 700;
+const GA_ZW = 112;
+const GA_ZH = 156;
+const GA_GAP = 24;
+let gaTurnShown = 0;
+let gaLp: any = { p: 8000, e: 8000 };
+let gaSeen: Record<number, boolean> = {};
+let gaInfo: any = null;
+
+function gaZonePos(side: string, i: number): number[] {
+  const x0 = (GA_MW - (5 * GA_ZW + 4 * GA_GAP)) / 2;
+  return [x0 + i * (GA_ZW + GA_GAP), side === 'e' ? 92 : GA_MH - 92 - GA_ZH];
+}
+
 function gcAnimFight(side: string, from: number, to: number, cb: any): void {
   gcDBusy = true;
-  const a = document.querySelector<HTMLElement>(`.gd-zone[data-s="${side}"][data-i="${from}"] .gd-u`);
   const os = side === 'p' ? 'e' : 'p';
-  const b = to >= 0 ? document.querySelector<HTMLElement>(`.gd-zone[data-s="${os}"][data-i="${to}"] .gd-u`) : document.querySelector<HTMLElement>(`.gd-lp[data-s="${os}"]`);
-  if(a && b){
-    const ra = a.getBoundingClientRect();
-    const rb = b.getBoundingClientRect();
-    a.style.setProperty('--dx', ((rb.left + rb.width / 2) - (ra.left + ra.width / 2)) * 0.8 + 'px');
-    a.style.setProperty('--dy', ((rb.top + rb.height / 2) - (ra.top + ra.height / 2)) * 0.8 + 'px');
-    a.classList.add('lunge');
-    window.setTimeout(() => b.classList.add('hit'), 260);
+  const a = document.querySelector<HTMLElement>(`.gd3-z[data-s="${side}"][data-i="${from}"] .gd3-card`);
+  const P = gaZonePos(side, from);
+  const Q = to >= 0 ? gaZonePos(os, to) : [GA_MW / 2 - GA_ZW / 2, os === 'e' ? -260 : GA_MH + 120];
+  const dx = Q[0] - P[0];
+  const dy = (Q[1] - P[1]) * 0.86;
+  if(a && a.animate){
+    a.style.zIndex = '60';
+    a.animate([
+      { transform: 'translateZ(0) scale(1)' },
+      { transform: 'translateZ(110px) scale(1.12) rotateX(-12deg)', offset: 0.38 },
+      { transform: `translate3d(${dx}px, ${dy}px, 50px) scale(1.12)`, offset: 0.72 },
+      { transform: 'translateZ(0) scale(1)' },
+    ], { duration: 980, easing: 'cubic-bezier(.45,0,.25,1)' });
   }
-  window.setTimeout(() => { gcDBusy = false; cb(); }, 560);
-}
-
-function gcDuelRender(): void {
-  if(gcTab === 'duel') gcRenderView();
-  // effets : chiffres de dégâts, cartes détruites
-  const fx = gcD ? gcD.fx || [] : [];
-  if(gcD) gcD.fx = [];
-  fx.forEach((f: any) => {
-    if(f.k === 'lp'){
-      const el = document.querySelector<HTMLElement>(`.gd-lp[data-s="${f.side}"]`);
-      if(el){
-        const n = document.createElement('em');
-        n.className = 'gd-dmg';
-        n.textContent = f.txt;
-        el.appendChild(n);
-        el.classList.add('hurt');
-      }
-    } else if(f.k === 'in'){
-      const el = document.querySelector<HTMLElement>(`.gd-zone[data-s="${f.side}"][data-i="${f.i}"] .gd-u`);
-      if(el) el.classList.add('summon');
-    } else if(f.k === 'die'){
-      const z = document.querySelector<HTMLElement>(`.gd-zone[data-s="${f.side}"][data-i="${f.i}"]`);
-      if(z){
-        const g = document.createElement('div');
-        g.className = 'gd-ghost';
-        g.textContent = f.name;
-        z.appendChild(g);
-      }
+  window.setTimeout(() => {
+    const ar = document.querySelector('.gd3-arena');
+    if(ar){ ar.classList.remove('shake'); void (ar as HTMLElement).offsetWidth; ar.classList.add('shake'); }
+    const tz = to >= 0 ? document.querySelector<HTMLElement>(`.gd3-z[data-s="${os}"][data-i="${to}"]`) : null;
+    const host = tz || document.querySelector<HTMLElement>(`.gd3-edge[data-s="${os}"]`);
+    if(host){
+      const b = document.createElement('i');
+      b.className = 'gd3-boom';
+      host.appendChild(b);
+      window.setTimeout(() => b.remove(), 900);
+      const tc = tz ? tz.querySelector('.gd3-card') : null;
+      if(tc) tc.classList.add('hit');
     }
-  });
+    if(to < 0){
+      const f = document.querySelector('.gd3-redflash');
+      if(f){ f.classList.remove('on'); void (f as HTMLElement).offsetWidth; f.classList.add('on'); }
+    }
+  }, 700);
+  window.setTimeout(() => { gcDBusy = false; cb(); }, 1000);
 }
 
-function gcUnitHtml(s: any, side: string, i: number, cls: string): string {
+function gaCardHtml(s: any, side: string, i: number, cls: string): string {
   const u = s.u;
   const c = u.c;
-  return `<div class="gd-u r-${c.r} pos-${s.pos}${cls}">
-    <div class="gd-u-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
-    <div class="gd-u-lv">NIV ${u.lv}</div>
-    <b>${esc(c.name)}</b>
-    <div class="gd-u-ad"><span class="${s.pos === 'a' ? 'on' : ''}">${u.atk}</span><span class="${s.pos === 'd' ? 'on' : ''}">${u.def}</span></div>
+  return `<div class="gd3-card r-${c.r} pos-${s.pos}${cls}" onmouseenter="gaHover('f', '${side}', ${i})">
+    <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+    <div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>
+    <div class="gd3-name">${esc(c.name)}</div>
+    <div class="gd3-ad"><b class="${s.pos === 'a' ? 'on' : ''}">${u.atk}</b><em>/</em><b class="${s.pos === 'd' ? 'on' : ''}">${u.def}</b></div>
   </div>`;
 }
 
-function gcHandHtml(u: GcUnit, i: number, cls: string): string {
+function gaHover(kind: string, side: string, i: number): void {
+  if(!gcD) return;
+  if(kind === 'h') gaInfo = gcD.hand.p[i] ? { u: gcD.hand.p[i], pos: '' } : null;
+  else { const s = gcD.field[side][i]; gaInfo = s ? { u: s.u, pos: s.pos, side } : null; }
+  const el = document.getElementById('gaInfo');
+  if(el) el.innerHTML = gaInfoHtml();
+}
+
+function gaInfoHtml(): string {
+  if(!gaInfo) return '<div class="gd3-info-empty">Survole une carte pour voir ses détails.</div>';
+  const u = gaInfo.u;
   const c = u.c;
   const t = gcTrib(u.lv);
-  return `<div class="gd-h r-${c.r}${cls}" style="--k:${i}" onclick="gcDuelHand(${i})">
-    <div class="gd-u-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
-    <div class="gd-u-lv">NIV ${u.lv}${t ? ` · <i>${t} sacrifice${t > 1 ? 's' : ''}</i>` : ''}</div>
-    <b>${esc(c.name)}</b>
-    <small>${esc(GC_KINDS[c.kind] || '')}</small>
-    <div class="gd-u-ad"><span>ATK ${u.atk}</span><span>DEF ${u.def}</span></div>
-  </div>`;
+  return `<div class="gd3-info-card r-${c.r}">
+      <div class="gd3-info-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+    </div>
+    <div class="gd3-info-body">
+      <div class="gd3-info-k">${esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}${gaInfo.side === 'e' ? ' · ADVERSE' : ''}</div>
+      <b>${esc(c.name)}</b>
+      <div class="gd3-info-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}<span>NIV ${u.lv}</span></div>
+      <div class="gd3-info-ad"><span>ATK <b>${u.atk}</b></span><span>DEF <b>${u.def}</b></span></div>
+      <p>${t ? `Invocation : <b>${t} sacrifice${t > 1 ? 's' : ''}</b>` : 'Invocation sans sacrifice'}${gaInfo.pos ? ` · en ${gaInfo.pos === 'a' ? 'attaque' : 'défense'}` : ''}</p>
+      ${c.sub ? `<small>${esc(c.sub)}</small>` : ''}
+    </div>`;
 }
 
+// Le tableau « Duel » de la page : présentation, règles, bilan, et bouton pour entrer dans l'arène.
 function gcDuelHtml(): string {
   const st = gcLoad();
-  if(!gcD){
-    return `<section class="gd-intro">
+  const live = gcD && !gcD.over;
+  return `<section class="gd-intro">
       <div class="gd-intro-in">
         <div class="gc-bn-k">MODE DUEL · CONTRE L'ORDINATEUR</div>
         <h2>Duel d'Oxiri</h2>
@@ -5075,70 +5121,197 @@ function gcDuelHtml(): string {
           <li>Changer la position d'une carte : une fois par tour, pas le tour où elle est invoquée.</li>
           <li>Victoire : les points de vie adverses tombent à 0, ou l'adversaire ne peut plus piocher.</li>
         </ul>
-        <button type="button" class="gc-sbtn3 big" onclick="gcDuelStart()"><span>Lancer un duel</span><small>contre l'IA</small><i></i></button>
+        <div class="gd-intro-act">
+          ${live ? '<button type="button" class="gc-sbtn4 big" onclick="gaOpen()"><span>Reprendre le duel</span><small>partie en cours</small></button>' : ''}
+          <button type="button" class="gc-sbtn4${live ? '' : ' big'}" onclick="gcDuelStart()"><span>${live ? 'Nouveau duel' : 'Entrer dans l’arène'}</span><small>contre l'IA</small></button>
+        </div>
       </div>
     </section>`;
+}
+
+function gaOpen(): void {
+  let ov = document.getElementById('gd3');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'gd3';
+    ov.className = 'gd3';
+    document.body.appendChild(ov);
   }
+  document.body.style.overflow = 'hidden';
+  gaTurnShown = 0;
+  gaLp = { p: gcD ? gcD.lp.p : 8000, e: gcD ? gcD.lp.e : 8000 };
+  gaSeen = {};
+  gcDuelRender();
+}
+
+function gaClose(): void {
+  const ov = document.getElementById('gd3');
+  if(ov) ov.remove();
+  document.body.style.overflow = '';
+  gcRenderView();
+}
+
+function gaFit(): void {
+  const s = Math.min(1.08, Math.max(0.5, Math.min(window.innerWidth / 1320, window.innerHeight / 860)));
+  const ov = document.getElementById('gd3');
+  if(ov) ov.style.setProperty('--gs', s.toFixed(3));
+}
+
+function gaBanner(txt: string, cls: string): void {
+  const ov = document.getElementById('gd3');
+  if(!ov) return;
+  const b = document.createElement('div');
+  b.className = 'gd3-banner ' + cls;
+  b.innerHTML = `<i></i><b>${esc(txt)}</b><i></i>`;
+  ov.appendChild(b);
+  window.setTimeout(() => b.remove(), 1700);
+}
+
+function gaCountLp(side: string, to: number): void {
+  const el = document.querySelector<HTMLElement>(`.gd3-lp[data-s="${side}"] b`);
+  const from = gaLp[side];
+  gaLp[side] = to;
+  if(!el || from === to){ if(el) el.textContent = String(to); return; }
+  const t0 = performance.now();
+  function step(): void {
+    const k = Math.min(1, (performance.now() - t0) / 700);
+    if(el) el.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+    if(k < 1) requestAnimationFrame(step);
+  }
+  el.textContent = String(from);
+  requestAnimationFrame(step);
+}
+
+function gcDuelRender(): void {
+  const ov = document.getElementById('gd3');
+  if(!ov){ if(gcTab === 'duel') gcRenderView(); return; }
+  if(!gcD){ gaClose(); return; }
   const D = gcD;
+  gaFit();
   const myTurn = D.who === 'p' && !D.over;
   let prompt = '';
-  let actions = '';
-  if(D.over){
-    prompt = D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE';
-  } else if(!myTurn){
-    prompt = 'Tour de l’adversaire…';
-  } else if(D.sel >= 0 && D.trib.length < D.need){
-    prompt = `Choisis ${D.need - D.trib.length} carte${D.need - D.trib.length > 1 ? 's' : ''} à sacrifier sur ton terrain`;
-    actions = '<button type="button" class="gc-btn ghost" onclick="gcDuelCancel()">Annuler</button>';
-  } else if(D.sel >= 0){
-    prompt = 'Dans quelle position ?';
-    actions = '<button type="button" class="gc-btn" onclick="gcDuelPos(\'a\')">⚔ Attaque</button><button type="button" class="gc-btn" onclick="gcDuelPos(\'d\')">🛡 Défense</button><button type="button" class="gc-btn ghost" onclick="gcDuelCancel()">Annuler</button>';
-  } else if(D.phase === 'main'){
-    prompt = D.summoned ? 'Invocation faite. Tu peux changer la position d’une carte, ou passer au combat.' : 'Invoque une carte de ta main (clique dessus).';
-    actions = `${D.turn > 1 ? '<button type="button" class="gc-btn" onclick="gcDuelBattle()">⚔ Phase de combat</button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDuelEnd()">Fin du tour</button>`;
-  } else {
-    prompt = D.atk >= 0 ? (gcCount('e') ? 'Choisis la cible de l’attaque' : 'Le terrain adverse est vide') : 'Choisis une de tes cartes en attaque pour attaquer';
-    actions = `${D.atk >= 0 && !gcCount('e') ? '<button type="button" class="gc-btn" onclick="gcDuelDirect()">Attaque directe</button>' : ''}${D.atk >= 0 ? '<button type="button" class="gc-btn ghost" onclick="gcDuelCancel()">Annuler</button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDuelEnd()">Fin du tour</button>`;
-  }
+  if(D.over) prompt = D.over === 'p' ? 'Victoire !' : 'Défaite…';
+  else if(!myTurn) prompt = 'L’adversaire réfléchit…';
+  else if(D.sel >= 0 && D.trib.length < D.need) prompt = `Choisis ${D.need - D.trib.length} carte${D.need - D.trib.length > 1 ? 's' : ''} à sacrifier sur ton terrain`;
+  else if(D.phase === 'main') prompt = D.summoned ? 'Tu peux changer la position d’une carte (clique dessus), ou passer au combat.' : 'Choisis une carte de ta main à invoquer.';
+  else prompt = D.atk >= 0 ? (gcCount('e') ? 'Choisis la cible de l’attaque' : 'Le terrain adverse est vide : attaque directe !') : 'Choisis une de tes cartes en attaque';
   function zones(side: string): string {
     return D.field[side].map((s: any, i: number) => {
-    let cls = '';
-    if(s && myTurn){
-      if(side === 'p' && D.sel >= 0 && D.trib.length < D.need) cls = D.trib.indexOf(i) >= 0 ? ' picked' : ' pick';
-      else if(side === 'p' && D.phase === 'battle' && s.pos === 'a' && !s.attacked) cls = D.atk === i ? ' sel' : ' can';
-      else if(side === 'e' && D.atk >= 0) cls = ' tgt';
-      else if(side === 'p' && D.phase === 'main' && D.sel < 0 && s.sT !== D.turn && !s.changed) cls = ' turnable';
-    }
-    return `<div class="gd-zone" data-s="${side}" data-i="${i}" onclick="gcDuelSlot('${side}', ${i})">${s ? gcUnitHtml(s, side, i, cls) : ''}</div>`;
+      const pos = gaZonePos(side, i);
+      let cls = '';
+      if(s && myTurn){
+        if(side === 'p' && D.sel >= 0 && D.trib.length < D.need) cls = D.trib.indexOf(i) >= 0 ? ' picked' : ' pick';
+        else if(side === 'p' && D.phase === 'battle' && s.pos === 'a' && !s.attacked) cls = D.atk === i ? ' sel' : ' can';
+        else if(side === 'e' && D.atk >= 0) cls = ' tgt';
+        else if(side === 'p' && D.phase === 'main' && D.sel < 0 && s.sT !== D.turn && !s.changed) cls = ' turnable';
+      }
+      return `<div class="gd3-z ${side}" data-s="${side}" data-i="${i}" style="left:${pos[0]}px;top:${pos[1]}px" onclick="gcDuelSlot('${side}', ${i})"><i class="gd3-z-fr"></i>${s ? gaCardHtml(s, side, i, cls) : ''}</div>`;
+    }).join('');
+  }
+  const n = D.hand.p.length;
+  const hand = D.hand.p.map((u: GcUnit, i: number) => {
+    const t = gcTrib(u.lv);
+    const ok = myTurn && D.phase === 'main' && !D.summoned && D.sel < 0 && gcCount('p') >= t && (t > 0 || gcFree('p') >= 0);
+    const k = i - (n - 1) / 2;
+    const fresh = !gaSeen[u.uid];
+    gaSeen[u.uid] = true;
+    const c = u.c;
+    return `<div class="gd3-hc r-${c.r}${ok ? ' ok' : ''}${D.sel === i ? ' sel' : ''}${fresh ? ' fresh' : ''}" style="--k:${k.toFixed(2)};--z:${i}" onclick="gcDuelHand(${i})" onmouseenter="gaHover('h', 'p', ${i})">
+      <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+      <div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>
+      <div class="gd3-name">${esc(c.name)}</div>
+      ${t ? `<em class="gd3-trib">${t} SACRIFICE${t > 1 ? 'S' : ''}</em>` : ''}
+      <div class="gd3-ad"><b>${u.atk}</b><em>/</em><b>${u.def}</b></div>
+    </div>`;
   }).join('');
+  const ne = D.hand.e.length;
+  const ehand = D.hand.e.map((_u: any, i: number) => `<i style="--k:${(i - (ne - 1) / 2).toFixed(2)}"></i>`).join('');
+  const av = getAvatar();
+  const choosing = myTurn && D.sel >= 0 && D.trib.length >= D.need;
+  const selU = D.sel >= 0 ? D.hand.p[D.sel] : null;
+  ov.innerHTML = `<div class="gd3-arena">
+    <div class="gd3-sky" aria-hidden="true"><i></i><i></i></div>
+    <div class="gd3-redflash"></div>
+    <div class="gd3-table" style="--mw:${GA_MW}px;--mh:${GA_MH}px">
+      <div class="gd3-mat">
+        <div class="gd3-sigil" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <div class="gd3-line" aria-hidden="true"></div>
+        <div class="gd3-edge" data-s="e"></div><div class="gd3-edge p" data-s="p"></div>
+        <div class="gd3-pile e deck" title="Deck adverse"><b>${D.deck.e.length}</b><span>DECK</span></div>
+        <div class="gd3-pile e gy" title="Cimetière adverse"><b>${D.gy.e}</b><span>CIMET.</span></div>
+        <div class="gd3-pile p deck" title="Ton deck"><b>${D.deck.p.length}</b><span>DECK</span></div>
+        <div class="gd3-pile p gy" title="Ton cimetière"><b>${D.gy.p}</b><span>CIMET.</span></div>
+        ${zones('e')}${zones('p')}
+      </div>
+    </div>
+    <div class="gd3-ehand">${ehand}</div>
+    <div class="gd3-lp e" data-s="e"><div class="gd3-av e">IA</div><div><small>ADVERSAIRE · IA D'OXIRI</small><span>LP</span><b>${gaLp.e}</b><i style="--p:${(D.lp.e / 8000).toFixed(3)}"></i></div></div>
+    <div class="gd3-lp p" data-s="p"><div class="gd3-av">${av ? `<img src="${av}" alt="">` : 'A'}</div><div><small>AKI</small><span>LP</span><b>${gaLp.p}</b><i style="--p:${(D.lp.p / 8000).toFixed(3)}"></i></div></div>
+    <aside class="gd3-info" id="gaInfo">${gaInfoHtml()}</aside>
+    <div class="gd3-side">
+      <div class="gd3-turn"><em>TOUR ${D.turn}</em><b>${myTurn ? 'TON TOUR' : D.over ? 'FIN' : 'ADVERSAIRE'}</b></div>
+      <div class="gd3-ph${myTurn && D.phase === 'main' ? ' on' : ''}">PHASE PRINCIPALE</div>
+      <div class="gd3-ph${myTurn && D.phase === 'battle' ? ' on' : ''}">PHASE DE COMBAT</div>
+      ${myTurn && D.phase === 'main' && D.sel < 0 && D.turn > 1 ? '<button type="button" class="gd3-btn" onclick="gcDuelBattle()">⚔ Combat</button>' : ''}
+      ${myTurn && D.phase === 'battle' && D.atk >= 0 && !gcCount('e') ? '<button type="button" class="gd3-btn hot" onclick="gcDuelDirect()">Attaque directe</button>' : ''}
+      ${myTurn && (D.atk >= 0 || (D.sel >= 0 && !choosing)) ? '<button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button>' : ''}
+      ${myTurn && D.sel < 0 ? '<button type="button" class="gd3-btn end" onclick="gcDuelEnd()">Fin du tour</button>' : ''}
+      <div class="gd3-log">${D.log.slice(0, 4).map((l: string, i: number) => `<p style="opacity:${(1 - i * 0.2).toFixed(2)}">${esc(l)}</p>`).join('')}</div>
+    </div>
+    <div class="gd3-prompt">${esc(prompt)}</div>
+    <div class="gd3-hand" style="--n:${n}">${hand}</div>
+    <button type="button" class="gd3-quit" onclick="${D.over ? 'gaClose()' : 'gcDuelQuit()'}">${D.over ? '← Quitter l’arène' : '✕ Abandonner'}</button>
+    ${choosing && selU ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invoquer ${esc(selU.c.name)}</b><div class="gd3-choose-row">
+      <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
+      <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
+    </div><button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button></div></div>` : ''}
+    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b><div><button type="button" class="gd3-btn" onclick="gcDuelStart()">Rejouer</button><button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}
+  </div>`;
+  // points de vie animés, effets, bandeau de tour
+  gaCountLp('p', D.lp.p);
+  gaCountLp('e', D.lp.e);
+  const fx = D.fx || [];
+  D.fx = [];
+  fx.forEach((f: any) => {
+    if(f.k === 'lp'){
+      const el = document.querySelector<HTMLElement>(`.gd3-lp[data-s="${f.side}"]`);
+      if(el){
+        const m = document.createElement('em');
+        m.className = 'gd3-dmg';
+        m.textContent = f.txt;
+        el.appendChild(m);
+        el.classList.add('hurt');
+      }
+    } else if(f.k === 'in'){
+      const z = document.querySelector<HTMLElement>(`.gd3-z[data-s="${f.side}"][data-i="${f.i}"]`);
+      if(z){
+        z.classList.add('summon');
+        const p = document.createElement('i');
+        p.className = 'gd3-pillar';
+        z.appendChild(p);
+        const r = document.createElement('i');
+        r.className = 'gd3-ring';
+        z.appendChild(r);
+      }
+    } else if(f.k === 'die'){
+      const z = document.querySelector<HTMLElement>(`.gd3-z[data-s="${f.side}"][data-i="${f.i}"]`);
+      if(z){
+        const sh = document.createElement('div');
+        sh.className = 'gd3-shatter';
+        const shapes = ['0 0,55% 0,40% 45%,0 30%', '55% 0,100% 0,100% 35%,40% 45%', '0 30%,40% 45%,30% 75%,0 100%', '40% 45%,100% 35%,100% 70%,62% 72%', '30% 75%,62% 72%,70% 100%,0 100%', '62% 72%,100% 70%,100% 100%,70% 100%'];
+        sh.innerHTML = shapes.map((pg, k) => `<i style="clip-path:polygon(${pg});--a:${k * 60 + 20}deg;${f.img ? `background-image:url('${escAttr(f.img)}')` : ''}"></i>`).join('');
+        z.appendChild(sh);
+        window.setTimeout(() => sh.remove(), 1200);
+      }
+    }
+  });
+  if(!D.over && D.turn !== gaTurnShown){
+    gaTurnShown = D.turn;
+    gaBanner(D.turn === 1 ? 'DUEL !' : myTurn ? 'TON TOUR' : 'TOUR ADVERSE', D.turn === 1 ? 'duel' : myTurn ? 'me' : 'foe');
   }
-  function lp(side: string): string {
-    return `<div class="gd-lp" data-s="${side}"><span>LP</span><b>${D.lp[side]}</b><i style="--p:${(D.lp[side] / 8000).toFixed(3)}"></i></div>`;
-  }
-  return `<section class="gd${D.over ? ' over' : ''}">
-    <div class="gd-row e">
-      <div class="gd-who"><b>ADVERSAIRE · IA</b>${lp('e')}<small>Deck ${D.deck.e.length} · Cimetière ${D.gy.e}</small></div>
-      <div class="gd-ehand">${D.hand.e.map((_u: any, i: number) => `<i style="--k:${i}"></i>`).join('')}</div>
-    </div>
-    <div class="gd-field e">${zones('e')}</div>
-    <div class="gd-mid">
-      <div class="gd-phase"><em>TOUR ${D.turn}</em><b>${D.over ? (D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE') : myTurn ? (D.phase === 'main' ? 'PHASE PRINCIPALE' : 'PHASE DE COMBAT') : 'TOUR ADVERSE'}</b></div>
-      <div class="gd-prompt">${esc(prompt)}</div>
-      <div class="gd-act">${actions}${D.over ? '<button type="button" class="gc-btn" onclick="gcDuelStart()">Rejouer</button><button type="button" class="gc-btn ghost" onclick="gcDuelQuit()">Quitter</button>' : '<button type="button" class="gd-quit" onclick="gcDuelQuit()" title="Abandonner">✕</button>'}</div>
-    </div>
-    <div class="gd-field p">${zones('p')}</div>
-    <div class="gd-row p">
-      <div class="gd-who"><b>TOI · AKI</b>${lp('p')}<small>Deck ${D.deck.p.length} · Cimetière ${D.gy.p}</small></div>
-      <div class="gd-hand">${D.hand.p.map((u: GcUnit, i: number) => {
-        const t = gcTrib(u.lv);
-        const ok = myTurn && D.phase === 'main' && !D.summoned && D.sel < 0 && gcCount('p') >= t && (t > 0 || gcFree('p') >= 0);
-        return gcHandHtml(u, i, (D.sel === i ? ' sel' : '') + (ok ? ' ok' : ''));
-      }).join('')}</div>
-    </div>
-    <div class="gd-log">${D.log.map((l: string, i: number) => `<p style="opacity:${(1 - i * 0.13).toFixed(2)}">${esc(l)}</p>`).join('')}</div>
-    ${D.over ? `<div class="gd-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b></div>` : ''}
-  </section>`;
 }
+
+window.addEventListener('resize', () => { if(document.getElementById('gd3')) gaFit(); });
 
 function gcDuelHand(i: number): void {
   const D = gcD;
