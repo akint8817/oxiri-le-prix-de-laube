@@ -2539,7 +2539,7 @@ function gcDefaultStar() {
 }
 
 function gcBlank() {
-  return { cur: GC_START, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0, quotes: {} };
+  return { cur: GC_START, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0, quotes: {}, stats: {}, duel: { w: 0, l: 0 } };
 }
 
 function gcLoad() {
@@ -2550,7 +2550,7 @@ function gcLoad() {
     try { const raw = localStorage.getItem(GC_LS); if(raw) src = JSON.parse(raw); } catch(e){ src = null; }
   }
   const b = gcBlank();
-  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, quotes: { ...(src.quotes || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
+  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, quotes: { ...(src.quotes || {}) }, stats: { ...(src.stats || {}) }, duel: { w: 0, l: 0, ...(src.duel || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
   if(!gcState.star) gcState.star = gcDefaultStar();
   return gcState;
 }
@@ -2693,12 +2693,14 @@ function gcCardHtml(c, opts) {
     : `<div class="gc-art gc-art-ph"><span>${esc(gcInitials(c.name))}</span></div>`;
   const stars = c.r === 'o' ? '<span class="gc-ox">✦ OXIRIEN ✦</span>' : '<span class="gc-st">' + '★'.repeat(Number(c.r)) + '</span>';
   const click = opts.click ? ` onclick="${opts.click}"` : '';
+  const sv = gcStats(c);
   return `<div class="gc-card r-${c.r}${hid ? ' hid' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
     <div class="gc-cin">
       ${art}
       <div class="gc-holo"></div>
       <div class="gc-top"><span class="gc-kind">${gcIcon(c.kind)}${esc(GC_KINDS[c.kind] || '')}</span><span class="gc-no">OX-${String(c.no).padStart(3, '0')}</span></div>
-      <div class="gc-plate"><b>${hid ? '???' : esc(c.name)}</b><small>${hid ? '' : esc(c.sub)}</small>${stars}</div>
+      ${hid ? '' : `<div class="gc-lvl" title="Niveau ${sv.lv}">${'<i></i>'.repeat(sv.lv)}</div>`}
+      <div class="gc-plate"><b>${hid ? '???' : esc(c.name)}</b><small>${hid ? '' : esc(c.sub)}</small>${stars}<div class="gc-ad"><span>ATK/<b>${hid ? '????' : sv.atk}</b></span><span>DEF/<b>${hid ? '????' : sv.def}</b></span></div></div>
       <i class="gc-fr"></i>
       ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
       ${opts.isNew ? '<em class="gc-new">NOUVEAU</em>' : ''}
@@ -2727,6 +2729,7 @@ function renderGachaPage() {
       <div class="gc-tabs" role="tablist">
         <button type="button" data-t="banner" onclick="gcSetTab('banner')">Bannière</button>
         <button type="button" data-t="coll" onclick="gcSetTab('coll')">Collection</button>
+        <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
         <button type="button" data-t="hist" onclick="gcSetTab('hist')">Historique</button>
       </div>
       <div class="gc-view" id="gcView"></div>
@@ -2771,9 +2774,8 @@ function gcRenderView() {
   const v = document.getElementById('gcView');
   if(!v) return;
   document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
-  v.innerHTML = gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcBannerHtml();
+  v.innerHTML = gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcBannerHtml();
   gcUpdateHud();
-  if(gcTab === 'banner') gcBannerFx();
 }
 
 // Jauge de pity en segments (un par tirage) : zone de pity doux marquée à partir du 66e.
@@ -2790,42 +2792,34 @@ function gcBannerHtml() {
   const img = st.bimg || (star ? star.img : '');
   const feat5 = pool.filter(c => c.r === '5').slice(0, 4);
   const nm = star ? star.name : 'Aucune vedette';
-  const code = 'OX-' + String(star ? star.no : 0).padStart(3, '0');
-  return `<section class="gc-banner gc-b3" id="gcBanner">
-    <canvas class="gc-bn-3d" id="gcBn3d"></canvas>
-    <div class="gc-bn-vig" aria-hidden="true"></div>
-    <div class="gc-bn-art" aria-hidden="true">
-      <div class="gc-bn-halo"><i></i><i></i></div>
-      ${img ? `<div class="gc-bn-img" style="background-image:url('${escAttr(img)}')"></div><div class="gc-bn-img ghost" style="background-image:url('${escAttr(img)}')"></div>` : `<div class="gc-bn-img ph"><span>${esc(star ? gcInitials(star.name) : '?')}</span></div>`}
-      <div class="gc-bn-holo"></div>
-      <div class="gc-bn-hud">
-        <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
-        <em class="l1">SUJET // ${esc(nm.toUpperCase())}</em>
-        <em class="l2">${code} · CLASSE OXIRIENNE · SIGNAL ${(tmHash(nm) % 900 + 100)}.${tmHash(nm + 'x') % 90 + 10} THz</em>
-        <em class="l3">◉ CAPTURE HOLOGRAPHIQUE STABLE</em>
-      </div>
-    </div>
-    <div class="gc-bn-info">
-      <div class="gc-bn-k"><i></i>BANNIÈRE LIMITÉE · PORTAIL 01<i></i></div>
-      <h2 class="gc-bn-title" data-t="${escAttr(st.title)}">${esc(st.title)}</h2>
-      <div class="gc-bn-star">
-        <span class="gc-ox big" data-t="OXIRIEN">OXIRIEN</span>
-        <b data-t="${escAttr(nm)}">${esc(nm)}</b>
+  const sv = star ? gcStats(star) : null;
+  const first = nm.split(' ')[0];
+  return `<section class="gc-banner gc-b4" id="gcBanner">
+    <div class="gc-b4-word" aria-hidden="true">${esc(first.toUpperCase())}</div>
+    <div class="gc-b4-band" aria-hidden="true"></div>
+    <div class="gc-b4-art" aria-hidden="true">${img ? `<div class="gc-b4-img" style="background-image:url('${escAttr(img)}')"></div>` : `<div class="gc-b4-img ph"><span>${esc(star ? gcInitials(star.name) : '?')}</span></div>`}</div>
+    <div class="gc-b4-info">
+      <div class="gc-b4-k"><span>BANNIÈRE LIMITÉE</span><i></i><em>PORTAIL 01</em></div>
+      <h2 class="gc-b4-title">${esc(st.title)}</h2>
+      <div class="gc-b4-star">
+        <span class="gc-ox">OXIRIEN</span>
+        <b>${esc(nm)}</b>
         <small>${esc(star ? star.sub : '')}</small>
+        ${sv ? `<div class="gc-b4-stats"><span>NIV <b>${sv.lv}</b></span><span>ATK <b>${sv.atk}</b></span><span>DEF <b>${sv.def}</b></span></div>` : ''}
       </div>
-      <p class="gc-bn-desc">Une invocation Oxirienne fait apparaître la vedette en priorité. Chances fortement accrues dès le 66<sup>e</sup> tirage, garantie au 80<sup>e</sup>.</p>
+      <p class="gc-b4-desc">Une invocation Oxirienne fait apparaître la vedette en priorité. Chances fortement accrues dès le 66<sup>e</sup> tirage, garantie au 80<sup>e</sup>.</p>
       <div class="gc-pity3">
         <div class="gc-pity-row"><span>Oxirien garanti dans</span><b id="gcPityO">${80 - st.pO}</b></div>
         <div class="gc-segs" id="gcSegs">${gcPitySegs(st.pO)}</div>
         <div class="gc-pity-row sm"><span>4★ ou mieux garanti dans</span><b id="gcPity4">${10 - st.p4}</b></div>
       </div>
-      ${feat5.length ? `<div class="gc-bn-up"><span>Aussi dans le portail</span>${feat5.map(c => `<em>${esc(c.name)}</em>`).join('')}</div>` : ''}
       <div class="gc-bn-act">
-        <button type="button" class="gc-sbtn3" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small><i></i></button>
-        <button type="button" class="gc-sbtn3 big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small><i></i></button>
+        <button type="button" class="gc-sbtn4" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
+        <button type="button" class="gc-sbtn4 big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
       </div>
       <div class="gc-bn-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button><button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier la bannière</button></div>
     </div>
+    ${feat5.length ? `<div class="gc-b4-feat"><span>Aussi dans le portail</span>${feat5.map(c => `<button type="button" class="gc-b4-th" onclick="gcOpenCard('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><em>★★★★★</em></button>`).join('')}</div>` : ''}
   </section>`;
 }
 
@@ -2947,6 +2941,9 @@ function gcOpenCard(id) {
       <p>${esc(c.sub)}</p>
       <div class="gc-dl"><span>Rareté</span><b class="c${c.r}">${GC_RLABEL[c.r]}</b></div>
       <div class="gc-dl"><span>Exemplaires</span><b>${st.coll[id] || 0}</b></div>
+      <div class="gc-dl"><span>Niveau · sacrifices</span><b>${gcStats(c).lv} · ${gcTrib(gcStats(c).lv) || 'aucun'}</b></div>
+      <div class="gc-dstats"><label><span>Niveau</span><input id="gcStLv" type="number" min="1" max="10" value="${gcStats(c).lv}"></label><label><span>ATK</span><input id="gcStAtk" type="number" min="0" max="9999" step="50" value="${gcStats(c).atk}"></label><label><span>DEF</span><input id="gcStDef" type="number" min="0" max="9999" step="50" value="${gcStats(c).def}"></label></div>
+      <div class="gc-m-act" style="margin:-4px 0 12px"><button type="button" class="gc-btn ghost" onclick="gcResetStats('${escAttr(id)}')">Stats auto</button><button type="button" class="gc-btn" onclick="gcSaveStats('${escAttr(id)}')">Enregistrer les stats</button></div>
       ${c.kind === 'perso' ? `<label class="gc-f"><span>Citation affichée avant la révélation Oxirienne</span><textarea id="gcQuoteIn" rows="3" placeholder="${escAttr(gcQuoteOf(c))}">${esc(st.quotes[id] || '')}</textarea></label><div class="gc-m-act" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="gc-btn ghost" onclick="gcSaveQuote('${escAttr(id)}')">Enregistrer la citation</button></div>` : ''}
       <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
       <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button></div>
@@ -4262,6 +4259,539 @@ function gcPlay3D(L, res, before) {
   requestAnimationFrame(frame);
 }
 
+
+/* ----- Cartes jouables (façon jeu de cartes à duel) : niveau, ATK, DEF, sacrifices ; duel simple contre l'ordinateur ----- */
+
+// Statistiques d'une carte : tirées de sa rareté et de son type (stables pour une même carte), modifiables depuis la collection.
+function gcStats(c) {
+  const st = gcLoad();
+  const r = tmSeeded(tmHash('stat-' + c.id));
+  let lv = c.r === 'o' ? 9 + Math.floor(r() * 2) : c.r === '5' ? 5 + Math.floor(r() * 4) : c.r === '4' ? 3 + Math.floor(r() * 4) : 1 + Math.floor(r() * 4);
+  const MOD = { perso: [1.05, 0.95], artefact: [1.25, 0.7], arme: [1.2, 0.75], lieu: [0.6, 1.35], bete: [1.1, 1.0], objet: [0.85, 0.85] };
+  const m = MOD[c.kind] || [1, 1];
+  const base = lv * 330 + 150;
+  let atk = Math.max(0, Math.min(5000, Math.round((base * m[0] + (r() - 0.4) * 400) / 50) * 50));
+  let def = Math.max(0, Math.min(5000, Math.round((base * m[1] + (r() - 0.4) * 400) / 50) * 50));
+  const ov = st.stats[c.id];
+  if(ov){
+    if(ov.lv) lv = ov.lv;
+    if(typeof ov.atk === 'number') atk = ov.atk;
+    if(typeof ov.def === 'number') def = ov.def;
+  }
+  return { lv, atk, def };
+}
+
+// Sacrifices nécessaires pour invoquer : niveau 1-4 : aucun, 5-6 : 1, 7-8 : 2, 9-10 : 3.
+function gcTrib(lv) {
+  return lv <= 4 ? 0 : lv <= 6 ? 1 : lv <= 8 ? 2 : 3;
+}
+
+function gcSaveStats(id) {
+  const st = gcLoad();
+  const lv = parseInt((document.getElementById('gcStLv'))?.value || '', 10);
+  const atk = parseInt((document.getElementById('gcStAtk'))?.value || '', 10);
+  const def = parseInt((document.getElementById('gcStDef'))?.value || '', 10);
+  const o = {};
+  if(lv >= 1 && lv <= 10) o.lv = lv;
+  if(atk >= 0 && atk <= 9999) o.atk = atk;
+  if(def >= 0 && def <= 9999) o.def = def;
+  st.stats[id] = o;
+  gcSave();
+  gcToast('Statistiques enregistrées');
+  gcOpenCard(id);
+  gcRenderView();
+}
+
+function gcResetStats(id) {
+  const st = gcLoad();
+  delete st.stats[id];
+  gcSave();
+  gcOpenCard(id);
+  gcRenderView();
+}
+
+/* ----- Duel ----- */
+let gcD = null;
+let gcDBusy = false;
+let gcUid = 1;
+
+function gcShuffle(a) {
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const x = a[i];
+    a[i] = a[j];
+    a[j] = x;
+  }
+  return a;
+}
+
+function gcUnit(c) {
+  const s = gcStats(c);
+  return { uid: gcUid++, c, lv: s.lv, atk: s.atk, def: s.def };
+}
+
+function gcDeckOwned() {
+  const st = gcLoad();
+  const list = [];
+  gcPool().forEach(c => {
+    const n = Math.min(3, st.coll[c.id] || 0);
+    for(let i = 0; i < n; i++) list.push(c);
+  });
+  return list;
+}
+
+function gcDeckAi() {
+  const pool = gcPool();
+  const by = { '3': [], '4': [], '5': [], 'o': [] };
+  pool.forEach(c => by[c.r].push(c));
+  const out = [];
+  for(let i = 0; i < 30; i++){
+    const x = Math.random();
+    const r = x < 0.03 && by.o.length ? 'o' : x < 0.17 && by['5'].length ? '5' : x < 0.55 && by['4'].length ? '4' : '3';
+    const arr = by[r].length ? by[r] : pool;
+    out.push(arr[Math.floor(Math.random() * arr.length)]);
+  }
+  return out;
+}
+
+function gcDuelStart() {
+  const mine = gcDeckOwned();
+  if(mine.length < 20){ gcToast('Il te faut au moins 20 cartes dans ta collection pour jouer.'); return; }
+  gcD = {
+    turn: 1, who: 'p', phase: 'main', lp: { p: 8000, e: 8000 },
+    deck: { p: gcShuffle(mine).slice(0, 30).map(gcUnit), e: gcShuffle(gcDeckAi()).map(gcUnit) },
+    hand: { p: [], e: [] }, field: { p: [null, null, null, null, null], e: [null, null, null, null, null] }, gy: { p: 0, e: 0 },
+    summoned: false, sel: -1, need: 0, trib: [], pickPos: false, atk: -1, fx: [], log: ['Le duel commence : tu joues en premier.'], over: '',
+  };
+  for(let i = 0; i < 5; i++){ gcDuelDraw('p', true); gcDuelDraw('e', true); }
+  gcDBusy = false;
+  gcRenderView();
+}
+
+function gcDuelQuit() {
+  if(gcD && !gcD.over && !confirm('Abandonner le duel en cours ?')) return;
+  if(gcD && !gcD.over) gcDuelFinish('e', 'Tu as abandonné.');
+  gcD = null;
+  gcRenderView();
+}
+
+function gcLog(s) {
+  gcD.log.unshift(s);
+  if(gcD.log.length > 7) gcD.log.length = 7;
+}
+
+function gcDuelDraw(side, silent) {
+  const d = gcD.deck[side];
+  if(!d.length){
+    gcDuelFinish(side === 'p' ? 'e' : 'p', side === 'p' ? 'Ton deck est vide : tu ne peux plus piocher.' : 'Le deck adverse est vide.');
+    return false;
+  }
+  gcD.hand[side].push(d.pop());
+  if(!silent && side === 'p') gcLog('Tu pioches une carte.');
+  return true;
+}
+
+function gcDuelFinish(winner, why) {
+  if(gcD.over) return;
+  gcD.over = winner;
+  gcLog(why);
+  const st = gcLoad();
+  if(winner === 'p') st.duel.w++; else st.duel.l++;
+  gcSave();
+}
+
+function gcFree(side) {
+  return gcD.field[side].indexOf(null);
+}
+
+function gcCount(side) {
+  return gcD.field[side].filter((x) => x).length;
+}
+
+function gcDmg(side, n) {
+  if(n <= 0) return;
+  gcD.lp[side] = Math.max(0, gcD.lp[side] - n);
+  gcD.fx.push({ k: 'lp', side, txt: '-' + n });
+  if(gcD.lp[side] <= 0) gcDuelFinish(side === 'p' ? 'e' : 'p', side === 'p' ? 'Tes points de vie tombent à 0.' : 'Les points de vie adverses tombent à 0.');
+}
+
+function gcKill(side, i) {
+  const s = gcD.field[side][i];
+  if(!s) return;
+  gcD.field[side][i] = null;
+  gcD.gy[side]++;
+  gcD.fx.push({ k: 'die', side, i, name: s.u.c.name });
+}
+
+function gcPlace(side, hi, trib, pos) {
+  const u = gcD.hand[side][hi];
+  trib.forEach(i => { const s = gcD.field[side][i]; if(s){ gcD.field[side][i] = null; gcD.gy[side]++; } });
+  gcD.hand[side].splice(hi, 1);
+  const slot = gcFree(side);
+  gcD.field[side][slot] = { u, pos, sT: gcD.turn, attacked: false, changed: false };
+  gcD.summoned = true;
+  gcD.fx.push({ k: 'in', side, i: slot });
+  gcLog((side === 'p' ? 'Tu invoques ' : 'L’adversaire invoque ') + u.c.name + (trib.length ? ' en sacrifiant ' + trib.length + ' carte' + (trib.length > 1 ? 's' : '') : '') + (pos === 'a' ? ' en attaque.' : ' en défense.'));
+}
+
+// Combat : ATK contre ATK, le plus faible est détruit et son propriétaire perd la différence (égalité : les deux sont détruits) ;
+// ATK contre DEF : la défense est détruite si l'ATK est plus forte, sinon l'attaquant perd la différence.
+function gcFight(side, from, to) {
+  const os = side === 'p' ? 'e' : 'p';
+  const A = gcD.field[side][from];
+  if(!A) return;
+  A.attacked = true;
+  if(to < 0){
+    gcLog(A.u.c.name + ' attaque directement !');
+    gcDmg(os, A.u.atk);
+    return;
+  }
+  const D = gcD.field[os][to];
+  if(!D) return;
+  if(D.pos === 'a'){
+    if(A.u.atk > D.u.atk){ gcKill(os, to); gcLog(A.u.c.name + ' détruit ' + D.u.c.name + '.'); gcDmg(os, A.u.atk - D.u.atk); }
+    else if(A.u.atk < D.u.atk){ gcKill(side, from); gcLog(D.u.c.name + ' repousse ' + A.u.c.name + '.'); gcDmg(side, D.u.atk - A.u.atk); }
+    else { gcKill(side, from); gcKill(os, to); gcLog(A.u.c.name + ' et ' + D.u.c.name + ' se détruisent mutuellement.'); }
+  } else {
+    if(A.u.atk > D.u.def){ gcKill(os, to); gcLog(A.u.c.name + ' brise la défense de ' + D.u.c.name + '.'); }
+    else if(A.u.atk < D.u.def){ gcLog(D.u.c.name + ' tient bon.'); gcDmg(side, D.u.def - A.u.atk); }
+    else gcLog('Rien ne se passe : ATK et DEF sont égales.');
+  }
+}
+
+// Animation d'attaque : la carte s'élance vers sa cible, puis on applique le combat.
+function gcAnimFight(side, from, to, cb) {
+  gcDBusy = true;
+  const a = document.querySelector(`.gd-zone[data-s="${side}"][data-i="${from}"] .gd-u`);
+  const os = side === 'p' ? 'e' : 'p';
+  const b = to >= 0 ? document.querySelector(`.gd-zone[data-s="${os}"][data-i="${to}"] .gd-u`) : document.querySelector(`.gd-lp[data-s="${os}"]`);
+  if(a && b){
+    const ra = a.getBoundingClientRect();
+    const rb = b.getBoundingClientRect();
+    a.style.setProperty('--dx', ((rb.left + rb.width / 2) - (ra.left + ra.width / 2)) * 0.8 + 'px');
+    a.style.setProperty('--dy', ((rb.top + rb.height / 2) - (ra.top + ra.height / 2)) * 0.8 + 'px');
+    a.classList.add('lunge');
+    window.setTimeout(() => b.classList.add('hit'), 260);
+  }
+  window.setTimeout(() => { gcDBusy = false; cb(); }, 560);
+}
+
+function gcDuelRender() {
+  if(gcTab === 'duel') gcRenderView();
+  // effets : chiffres de dégâts, cartes détruites
+  const fx = gcD ? gcD.fx || [] : [];
+  if(gcD) gcD.fx = [];
+  fx.forEach((f) => {
+    if(f.k === 'lp'){
+      const el = document.querySelector(`.gd-lp[data-s="${f.side}"]`);
+      if(el){
+        const n = document.createElement('em');
+        n.className = 'gd-dmg';
+        n.textContent = f.txt;
+        el.appendChild(n);
+        el.classList.add('hurt');
+      }
+    } else if(f.k === 'in'){
+      const el = document.querySelector(`.gd-zone[data-s="${f.side}"][data-i="${f.i}"] .gd-u`);
+      if(el) el.classList.add('summon');
+    } else if(f.k === 'die'){
+      const z = document.querySelector(`.gd-zone[data-s="${f.side}"][data-i="${f.i}"]`);
+      if(z){
+        const g = document.createElement('div');
+        g.className = 'gd-ghost';
+        g.textContent = f.name;
+        z.appendChild(g);
+      }
+    }
+  });
+}
+
+function gcUnitHtml(s, side, i, cls) {
+  const u = s.u;
+  const c = u.c;
+  return `<div class="gd-u r-${c.r} pos-${s.pos}${cls}">
+    <div class="gd-u-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+    <div class="gd-u-lv">NIV ${u.lv}</div>
+    <b>${esc(c.name)}</b>
+    <div class="gd-u-ad"><span class="${s.pos === 'a' ? 'on' : ''}">${u.atk}</span><span class="${s.pos === 'd' ? 'on' : ''}">${u.def}</span></div>
+  </div>`;
+}
+
+function gcHandHtml(u, i, cls) {
+  const c = u.c;
+  const t = gcTrib(u.lv);
+  return `<div class="gd-h r-${c.r}${cls}" style="--k:${i}" onclick="gcDuelHand(${i})">
+    <div class="gd-u-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+    <div class="gd-u-lv">NIV ${u.lv}${t ? ` · <i>${t} sacrifice${t > 1 ? 's' : ''}</i>` : ''}</div>
+    <b>${esc(c.name)}</b>
+    <small>${esc(GC_KINDS[c.kind] || '')}</small>
+    <div class="gd-u-ad"><span>ATK ${u.atk}</span><span>DEF ${u.def}</span></div>
+  </div>`;
+}
+
+function gcDuelHtml() {
+  const st = gcLoad();
+  if(!gcD){
+    return `<section class="gd-intro">
+      <div class="gd-intro-in">
+        <div class="gc-bn-k">MODE DUEL · CONTRE L'ORDINATEUR</div>
+        <h2>Duel d'Oxiri</h2>
+        <p>Ton deck : 30 cartes tirées de ta collection (3 exemplaires maximum par carte). Bilan : <b>${st.duel.w}</b> victoire${st.duel.w > 1 ? 's' : ''} · <b>${st.duel.l}</b> défaite${st.duel.l > 1 ? 's' : ''}.</p>
+        <ul class="gd-rules">
+          <li><b>8 000 points de vie</b> chacun, 5 cartes en main au départ, une pioche par tour.</li>
+          <li><b>Une invocation par tour</b>, en attaque ou en défense. Niveau 1 à 4 : sans sacrifice · 5-6 : <b>1 sacrifice</b> · 7-8 : <b>2</b> · 9-10 : <b>3</b>.</li>
+          <li><b>ATK contre ATK</b> : la plus faible est détruite, son propriétaire perd la différence. Égalité : les deux sont détruites.</li>
+          <li><b>ATK contre DEF</b> : la défense est détruite si l'ATK est plus forte (sans dégâts), sinon l'attaquant perd la différence.</li>
+          <li>Pas d'adversaire sur le terrain : <b>attaque directe</b>. Personne n'attaque au tout premier tour.</li>
+          <li>Changer la position d'une carte : une fois par tour, pas le tour où elle est invoquée.</li>
+          <li>Victoire : les points de vie adverses tombent à 0, ou l'adversaire ne peut plus piocher.</li>
+        </ul>
+        <button type="button" class="gc-sbtn3 big" onclick="gcDuelStart()"><span>Lancer un duel</span><small>contre l'IA</small><i></i></button>
+      </div>
+    </section>`;
+  }
+  const D = gcD;
+  const myTurn = D.who === 'p' && !D.over;
+  let prompt = '';
+  let actions = '';
+  if(D.over){
+    prompt = D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE';
+  } else if(!myTurn){
+    prompt = 'Tour de l’adversaire…';
+  } else if(D.sel >= 0 && D.trib.length < D.need){
+    prompt = `Choisis ${D.need - D.trib.length} carte${D.need - D.trib.length > 1 ? 's' : ''} à sacrifier sur ton terrain`;
+    actions = '<button type="button" class="gc-btn ghost" onclick="gcDuelCancel()">Annuler</button>';
+  } else if(D.sel >= 0){
+    prompt = 'Dans quelle position ?';
+    actions = '<button type="button" class="gc-btn" onclick="gcDuelPos(\'a\')">⚔ Attaque</button><button type="button" class="gc-btn" onclick="gcDuelPos(\'d\')">🛡 Défense</button><button type="button" class="gc-btn ghost" onclick="gcDuelCancel()">Annuler</button>';
+  } else if(D.phase === 'main'){
+    prompt = D.summoned ? 'Invocation faite. Tu peux changer la position d’une carte, ou passer au combat.' : 'Invoque une carte de ta main (clique dessus).';
+    actions = `${D.turn > 1 ? '<button type="button" class="gc-btn" onclick="gcDuelBattle()">⚔ Phase de combat</button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDuelEnd()">Fin du tour</button>`;
+  } else {
+    prompt = D.atk >= 0 ? (gcCount('e') ? 'Choisis la cible de l’attaque' : 'Le terrain adverse est vide') : 'Choisis une de tes cartes en attaque pour attaquer';
+    actions = `${D.atk >= 0 && !gcCount('e') ? '<button type="button" class="gc-btn" onclick="gcDuelDirect()">Attaque directe</button>' : ''}${D.atk >= 0 ? '<button type="button" class="gc-btn ghost" onclick="gcDuelCancel()">Annuler</button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDuelEnd()">Fin du tour</button>`;
+  }
+  function zones(side) {
+    return D.field[side].map((s, i) => {
+    let cls = '';
+    if(s && myTurn){
+      if(side === 'p' && D.sel >= 0 && D.trib.length < D.need) cls = D.trib.indexOf(i) >= 0 ? ' picked' : ' pick';
+      else if(side === 'p' && D.phase === 'battle' && s.pos === 'a' && !s.attacked) cls = D.atk === i ? ' sel' : ' can';
+      else if(side === 'e' && D.atk >= 0) cls = ' tgt';
+      else if(side === 'p' && D.phase === 'main' && D.sel < 0 && s.sT !== D.turn && !s.changed) cls = ' turnable';
+    }
+    return `<div class="gd-zone" data-s="${side}" data-i="${i}" onclick="gcDuelSlot('${side}', ${i})">${s ? gcUnitHtml(s, side, i, cls) : ''}</div>`;
+  }).join('');
+  }
+  function lp(side) {
+    return `<div class="gd-lp" data-s="${side}"><span>LP</span><b>${D.lp[side]}</b><i style="--p:${(D.lp[side] / 8000).toFixed(3)}"></i></div>`;
+  }
+  return `<section class="gd${D.over ? ' over' : ''}">
+    <div class="gd-row e">
+      <div class="gd-who"><b>ADVERSAIRE · IA</b>${lp('e')}<small>Deck ${D.deck.e.length} · Cimetière ${D.gy.e}</small></div>
+      <div class="gd-ehand">${D.hand.e.map((_u, i) => `<i style="--k:${i}"></i>`).join('')}</div>
+    </div>
+    <div class="gd-field e">${zones('e')}</div>
+    <div class="gd-mid">
+      <div class="gd-phase"><em>TOUR ${D.turn}</em><b>${D.over ? (D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE') : myTurn ? (D.phase === 'main' ? 'PHASE PRINCIPALE' : 'PHASE DE COMBAT') : 'TOUR ADVERSE'}</b></div>
+      <div class="gd-prompt">${esc(prompt)}</div>
+      <div class="gd-act">${actions}${D.over ? '<button type="button" class="gc-btn" onclick="gcDuelStart()">Rejouer</button><button type="button" class="gc-btn ghost" onclick="gcDuelQuit()">Quitter</button>' : '<button type="button" class="gd-quit" onclick="gcDuelQuit()" title="Abandonner">✕</button>'}</div>
+    </div>
+    <div class="gd-field p">${zones('p')}</div>
+    <div class="gd-row p">
+      <div class="gd-who"><b>TOI · AKI</b>${lp('p')}<small>Deck ${D.deck.p.length} · Cimetière ${D.gy.p}</small></div>
+      <div class="gd-hand">${D.hand.p.map((u, i) => {
+        const t = gcTrib(u.lv);
+        const ok = myTurn && D.phase === 'main' && !D.summoned && D.sel < 0 && gcCount('p') >= t && (t > 0 || gcFree('p') >= 0);
+        return gcHandHtml(u, i, (D.sel === i ? ' sel' : '') + (ok ? ' ok' : ''));
+      }).join('')}</div>
+    </div>
+    <div class="gd-log">${D.log.map((l, i) => `<p style="opacity:${(1 - i * 0.13).toFixed(2)}">${esc(l)}</p>`).join('')}</div>
+    ${D.over ? `<div class="gd-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b></div>` : ''}
+  </section>`;
+}
+
+function gcDuelHand(i) {
+  const D = gcD;
+  if(!D || D.over || gcDBusy || D.who !== 'p' || D.phase !== 'main' || D.sel >= 0) return;
+  if(D.summoned){ gcToast('Une seule invocation par tour.'); return; }
+  const u = D.hand.p[i];
+  const t = gcTrib(u.lv);
+  if(gcCount('p') < t){ gcToast(`Niveau ${u.lv} : il faut ${t} carte${t > 1 ? 's' : ''} sur ton terrain à sacrifier.`); return; }
+  if(t === 0 && gcFree('p') < 0){ gcToast('Ton terrain est plein.'); return; }
+  D.sel = i;
+  D.need = t;
+  D.trib = [];
+  gcDuelRender();
+}
+
+function gcDuelCancel() {
+  if(!gcD) return;
+  gcD.sel = -1;
+  gcD.trib = [];
+  gcD.need = 0;
+  gcD.atk = -1;
+  gcDuelRender();
+}
+
+function gcDuelPos(pos) {
+  const D = gcD;
+  if(!D || D.sel < 0 || D.trib.length < D.need) return;
+  gcPlace('p', D.sel, D.trib, pos);
+  D.sel = -1;
+  D.trib = [];
+  D.need = 0;
+  gcDuelRender();
+}
+
+function gcDuelSlot(side, i) {
+  const D = gcD;
+  if(!D || D.over || gcDBusy || D.who !== 'p') return;
+  const s = D.field[side][i];
+  if(side === 'p' && D.sel >= 0 && D.trib.length < D.need){
+    if(!s) return;
+    const k = D.trib.indexOf(i);
+    if(k >= 0) D.trib.splice(k, 1); else D.trib.push(i);
+    gcDuelRender();
+    return;
+  }
+  if(side === 'p' && D.phase === 'main' && D.sel < 0 && s){
+    if(s.sT === D.turn){ gcToast('Une carte ne change pas de position le tour où elle est invoquée.'); return; }
+    if(s.changed){ gcToast('Position déjà changée ce tour-ci.'); return; }
+    s.pos = s.pos === 'a' ? 'd' : 'a';
+    s.changed = true;
+    gcLog(s.u.c.name + (s.pos === 'a' ? ' passe en attaque.' : ' passe en défense.'));
+    gcDuelRender();
+    return;
+  }
+  if(side === 'p' && D.phase === 'battle' && s){
+    if(s.pos !== 'a' || s.attacked) return;
+    D.atk = D.atk === i ? -1 : i;
+    gcDuelRender();
+    return;
+  }
+  if(side === 'e' && D.phase === 'battle' && D.atk >= 0 && s){
+    const from = D.atk;
+    D.atk = -1;
+    gcAnimFight('p', from, i, () => { gcFight('p', from, i); gcDuelRender(); });
+  }
+}
+
+function gcDuelDirect() {
+  const D = gcD;
+  if(!D || D.atk < 0 || gcCount('e')) return;
+  const from = D.atk;
+  D.atk = -1;
+  gcAnimFight('p', from, -1, () => { gcFight('p', from, -1); gcDuelRender(); });
+}
+
+function gcDuelBattle() {
+  if(!gcD || gcD.turn <= 1 || gcD.who !== 'p') return;
+  gcD.phase = 'battle';
+  gcD.atk = -1;
+  gcDuelRender();
+}
+
+function gcDuelEnd() {
+  const D = gcD;
+  if(!D || D.over || gcDBusy || D.who !== 'p') return;
+  D.sel = -1;
+  D.atk = -1;
+  gcAiTurn();
+}
+
+function gcResetFlags(side) {
+  gcD.field[side].forEach((s) => { if(s){ s.attacked = false; s.changed = false; } });
+}
+
+// Tour de l'ordinateur : pioche, invocation (avec sacrifices si ça vaut le coup), réglage des positions, puis attaques une par une.
+function gcAiTurn() {
+  const D = gcD;
+  D.who = 'e';
+  D.turn++;
+  D.phase = 'main';
+  D.summoned = false;
+  gcResetFlags('e');
+  gcDBusy = true;
+  if(!gcDuelDraw('e', true)){ gcDBusy = false; gcDuelRender(); return; }
+  gcLog('L’adversaire pioche.');
+  gcDuelRender();
+  window.setTimeout(() => {
+    if(!gcD || gcD !== D) return;
+    gcAiMain();
+    gcDuelRender();
+    window.setTimeout(() => { D.phase = 'battle'; gcAiBattle(D); }, 900);
+  }, 800);
+}
+
+function gcAiMain() {
+  const D = gcD;
+  const pMax = Math.max(0, ...D.field.p.filter((s) => s).map((s) => s.pos === 'a' ? s.u.atk : s.u.def));
+  const own = D.field.e.map((s, i) => s ? { s, i } : null).filter((x) => x).sort((a, b) => a.s.u.atk - b.s.u.atk);
+  const cands = D.hand.e.map((u, i) => ({ u, i })).sort((a, b) => b.u.atk - a.u.atk);
+  for(const c of cands){
+    const t = gcTrib(c.u.lv);
+    if(own.length < t) continue;
+    if(t === 0 && gcFree('e') < 0) continue;
+    const trib = own.slice(0, t);
+    const lost = trib.reduce((m, x) => Math.max(m, x.s.u.atk), 0);
+    if(t > 0 && c.u.atk <= lost + 300) continue;
+    const pos = c.u.atk >= pMax || c.u.atk >= c.u.def ? 'a' : 'd';
+    gcPlace('e', c.i, trib.map((x) => x.i), pos);
+    break;
+  }
+  D.field.e.forEach((s) => {
+    if(!s || s.sT === D.turn) return;
+    if(s.pos === 'd' && s.u.atk > pMax){ s.pos = 'a'; s.changed = true; gcLog(s.u.c.name + ' passe en attaque.'); }
+    else if(s.pos === 'a' && s.u.atk < pMax && s.u.def > s.u.atk){ s.pos = 'd'; s.changed = true; gcLog(s.u.c.name + ' passe en défense.'); }
+  });
+}
+
+function gcAiBattle(D) {
+  if(!gcD || gcD !== D || D.over){ gcDBusy = false; gcDuelRender(); return; }
+  let from = -1;
+  let to = -2;
+  for(let i = 0; i < 5 && from < 0; i++){
+    const s = D.field.e[i];
+    if(!s || s.pos !== 'a' || s.attacked) continue;
+    if(!gcCount('p')){ from = i; to = -1; break; }
+    let best = -1;
+    let bestV = -1;
+    D.field.p.forEach((t, j) => {
+      if(!t) return;
+      const v = t.pos === 'a' ? t.u.atk : t.u.def;
+      if(s.u.atk > v && v > bestV){ best = j; bestV = v; }
+    });
+    if(best >= 0){ from = i; to = best; }
+    else s.attacked = true;
+  }
+  if(from < 0){
+    window.setTimeout(() => gcStartPlayerTurn(D), 500);
+    return;
+  }
+  gcAnimFight('e', from, to, () => {
+    gcFight('e', from, to);
+    gcDDelayRender(D);
+  });
+}
+
+function gcDDelayRender(D) {
+  gcDBusy = true;
+  gcDuelRender();
+  window.setTimeout(() => gcAiBattle(D), 750);
+}
+
+function gcStartPlayerTurn(D) {
+  if(!gcD || gcD !== D || D.over){ gcDBusy = false; gcDuelRender(); return; }
+  D.who = 'p';
+  D.turn++;
+  D.phase = 'main';
+  D.summoned = false;
+  gcResetFlags('p');
+  gcDBusy = false;
+  if(gcDuelDraw('p', false)) gcLog('À toi de jouer.');
+  gcDuelRender();
+}
 function renderCompte() {
     if (!isLoggedIn()) {
         return `<div class="empty-state">Connecte-toi pour accéder à ton compte.</div>`;
