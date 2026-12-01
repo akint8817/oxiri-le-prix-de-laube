@@ -3737,11 +3737,133 @@ function gcPlay(res, before) {
   }).catch(() => gcPlay2D(res, before));
 }
 
+// Nuage de points d'un hologramme à partir d'une image : contours (Sobel) + reflets, dans un masque elliptique,
+// pour obtenir une silhouette « fil de lumière » reconnaissable quel que soit le fond.
+function gcHoloSample(src, w, h) {
+  const CW = 110;
+  const CH = 146;
+  const c = document.createElement('canvas');
+  c.width = CW;
+  c.height = CH;
+  const g = c.getContext('2d');
+  if(!g || !w || !h) return null;
+  const s = Math.max(CW / w, CH / h);
+  g.drawImage(src, (CW - w * s) / 2, 0, w * s, h * s);
+  let d = null;
+  try { d = g.getImageData(0, 0, CW, CH).data; } catch(e){ return null; }
+  const lum = new Float32Array(CW * CH);
+  for(let i = 0; i < CW * CH; i++) lum[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255;
+  const sc = [];
+  for(let y = 1; y < CH - 1; y++){
+    for(let x = 1; x < CW - 1; x++){
+      const i = y * CW + x;
+      const gx = lum[i - CW + 1] + 2 * lum[i + 1] + lum[i + CW + 1] - lum[i - CW - 1] - 2 * lum[i - 1] - lum[i + CW - 1];
+      const gy = lum[i + CW - 1] + 2 * lum[i + CW] + lum[i + CW + 1] - lum[i - CW - 1] - 2 * lum[i - CW] - lum[i - CW + 1];
+      const e = Math.sqrt(gx * gx + gy * gy);
+      const nx = x / CW - 0.5;
+      const ny = y / CH - 0.42;
+      const m = Math.max(0, Math.min(1, 1.35 - (nx * nx / 0.16 + ny * ny / 0.26)));
+      const v = (e * 1.0 + Math.max(0, lum[i] - 0.75) * 0.6) * m;
+      if(v > 0.02) sc.push([x / CW - 0.5, 0.5 - y / CH, Math.min(1, e * 1.6 + lum[i] * 0.3), v]);
+    }
+  }
+  if(sc.length < 300) return null;
+  sc.sort((q, r) => r[3] - q[3]);
+  return sc.slice(0, Math.floor(sc.length * 0.42)).map(q => [q[0], q[1], q[2]]);
+}
+
+// Repli quand l'image est absente ou illisible : initiales du nom dans un cadre de carte.
+function gcHoloText(name) {
+  const c = document.createElement('canvas');
+  c.width = 96;
+  c.height = 128;
+  const g = c.getContext('2d');
+  if(!g) return [];
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, 96, 128);
+  g.strokeStyle = '#fff';
+  g.lineWidth = 3;
+  g.strokeRect(8, 8, 80, 112);
+  g.lineWidth = 1;
+  g.strokeRect(14, 14, 68, 100);
+  g.fillStyle = '#fff';
+  g.font = '900 44px Orbitron, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(gcInitials(name) || '?', 48, 60);
+  g.beginPath();
+  g.moveTo(48, 92);
+  g.lineTo(58, 102);
+  g.lineTo(48, 112);
+  g.lineTo(38, 102);
+  g.closePath();
+  g.fill();
+  return gcHoloSample(c, 96, 128) || [];
+}
+
+function gcHoloLoad(c) {
+  return new Promise(resolve => {
+    let done = false;
+    function ok(p) { if(!done){ done = true; resolve(p); } }
+    function fb() { ok(gcHoloText(c.name)); }
+    if(!c.img){ fb(); return; }
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      const p = gcHoloSample(im, im.naturalWidth, im.naturalHeight);
+      if(p && p.length > 400) ok(p); else fb();
+    };
+    im.onerror = fb;
+    im.src = c.img;
+    setTimeout(fb, 2600);
+  });
+}
+
+// Anneaux de circuits : arcs concentriques interrompus par des décrochements à angle droit, façon piste de circuit imprimé.
+function gcCircuit(T, r0, n, color) {
+  const pts = [];
+  for(let i = 0; i < n; i++){
+    let r = r0 + i * 1.55;
+    let a = Math.random() * 6.2832;
+    const end = a + 6.2832;
+    while(a < end){
+      const l = 0.12 + Math.random() * 0.5;
+      const a2 = Math.min(end, a + l);
+      const st = Math.max(3, Math.round((a2 - a) * r * 2));
+      for(let k = 0; k < st; k++){
+        const b0 = a + (a2 - a) * k / st;
+        const b1 = a + (a2 - a) * (k + 1) / st;
+        pts.push(Math.cos(b0) * r, Math.sin(b0) * r, 0, Math.cos(b1) * r, Math.sin(b1) * r, 0);
+      }
+      const q = Math.random();
+      if(q < 0.35){
+        const r2 = r + (Math.random() < 0.5 ? -0.28 : 0.28);
+        pts.push(Math.cos(a2) * r, Math.sin(a2) * r, 0, Math.cos(a2) * r2, Math.sin(a2) * r2, 0);
+        r = r2;
+      } else if(q < 0.6){
+        a = a2 + 0.05 + Math.random() * 0.25;
+        continue;
+      }
+      a = a2;
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+  const m = new T.LineBasicMaterial({ color: new T.Color(color), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false });
+  const l = new T.LineSegments(g, m);
+  l.userData.mat = m;
+  return l;
+}
+
+/* ----- Invocation 3D : synchronisation → plongée dans le tunnel → acquisition du signal (anneaux de circuits) →
+   matérialisation d'un hologramme de la carte obtenue (particules) avec montée en rareté par paliers (bleu → violet → or → rouge) →
+   rupture (l'hologramme explose en étincelles) → coupure au noir → révélation. ----- */
 function gcPlay3D(L, res, before) {
   const T = L.T;
+  const ORDER = '345o';
   const top = res.some(p => p.r === 'o') ? 'o' : res.some(p => p.r === '5') ? '5' : res.some(p => p.r === '4') ? '4' : '3';
-  const RC = { '3': '#6ebeff', '4': '#b878ff', '5': '#ffc85a', 'o': '#ff2850' };
-  const rc = new T.Color(RC[top]);
+  const best = res.slice().sort((a, b) => ORDER.indexOf(b.r) - ORDER.indexOf(a.r))[0];
+  const RC = { '3': '#5ab8ff', '4': '#b46cff', '5': '#ffb43c', 'o': '#ff2448' };
   const ov = document.createElement('div');
   ov.className = 'gc-sum gc-sum3 top-' + top;
   ov.innerHTML = `<canvas></canvas><div class="gc-h3"><b>PORTAIL D'INVOCATION</b><span id="gcH3">SYNCHRONISATION…</span><i></i></div><div class="gc-scan3"></div><div class="gc-flash"></div><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-skip">Passer ›</button>`;
@@ -3757,8 +3879,10 @@ function gcPlay3D(L, res, before) {
   const cam = R.cam;
   const glow = gcGlowTex(T);
   scene.background = new T.Color(0x020108);
-  scene.fog = new T.FogExp2(0x020108, 0.018);
-  const CORE_Z = -82;
+  scene.fog = new T.FogExp2(0x020108, 0.016);
+  const HZ = -80;
+  let holoPts = null;
+  gcHoloLoad(best.c).then(p => { holoPts = p; });
   const tunnel = gcHexTunnel(T, glow, 9, 92, '#4a8cff');
   scene.add(tunnel);
   const gates = [];
@@ -3769,10 +3893,6 @@ function gcPlay3D(L, res, before) {
     scene.add(gt);
     gates.push(gt);
   }
-  const core = gcCore(T, glow, RC[top], top === 'o');
-  core.position.z = CORE_Z;
-  core.scale.setScalar(0.001);
-  scene.add(core);
   // traînées de vitesse
   const NS = 900;
   const sp = [];
@@ -3780,8 +3900,7 @@ function gcPlay3D(L, res, before) {
   for(let i = 0; i < NS; i++){
     const a = Math.random() * 6.2832;
     const r = 2.5 + Math.random() * 16;
-    const z = 20 - Math.random() * 110;
-    sd.push([Math.cos(a) * r, Math.sin(a) * r, z]);
+    sd.push([Math.cos(a) * r, Math.sin(a) * r, 20 - Math.random() * 110]);
     sp.push(0, 0, 0, 0, 0, 0);
   }
   const sg = new T.BufferGeometry();
@@ -3789,96 +3908,123 @@ function gcPlay3D(L, res, before) {
   sg.setAttribute('position', sAttr);
   const sMat = new T.LineBasicMaterial({ color: new T.Color('#bfe4ff'), transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false });
   scene.add(new T.LineSegments(sg, sMat));
-  // particules aspirées par le cœur
-  const NI = 1600;
-  const ip = [];
-  const io = [];
-  for(let i = 0; i < NI; i++){
-    const v = new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(14 + Math.random() * 18);
-    io.push([v.x, v.y, v.z]);
-    ip.push(v.x, v.y, CORE_Z + v.z);
+  // sanctuaire : anneaux de circuits derrière l'hologramme
+  const circuits = [gcCircuit(T, 4.2, 6, '#5ab8ff'), gcCircuit(T, 6.5, 5, '#5ab8ff'), gcCircuit(T, 3.2, 4, '#9fd8ff')];
+  circuits[0].position.z = HZ - 4;
+  circuits[1].position.z = HZ - 10;
+  circuits[2].position.z = HZ - 1.5;
+  circuits.forEach(c => scene.add(c));
+  // étincelles flottantes
+  const NK = 380;
+  const kp = [];
+  for(let i = 0; i < NK; i++) kp.push((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 20, HZ - 18 + Math.random() * 22);
+  const kg = new T.BufferGeometry();
+  const kAttr = new T.Float32BufferAttribute(kp, 3);
+  kg.setAttribute('position', kAttr);
+  const kMat = new T.PointsMaterial({ color: new T.Color(RC['3']), size: 0.32, map: glow, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending });
+  scene.add(new T.Points(kg, kMat));
+  // socle de projection
+  const base = new T.Group();
+  base.position.set(0, -4.6, HZ);
+  const baseMats = [];
+  [3.2, 3.6, 4.4].forEach((r, i) => {
+    const m = gcAdd(T, new T.Color(RC['3']).multiplyScalar(1.4), 0, null);
+    const ring = new T.Mesh(new T.TorusGeometry(r, i === 1 ? 0.05 : 0.02, 6, 140), m);
+    ring.rotation.x = Math.PI / 2;
+    base.add(ring);
+    baseMats.push(m);
+  });
+  scene.add(base);
+  // ondes des paliers de rareté
+  const waves = [];
+  for(let i = 0; i < 5; i++){
+    const w = new T.Mesh(new T.RingGeometry(0.96, 1, 160), gcAdd(T, new T.Color('#ffffff'), 0, null));
+    w.position.z = HZ - 0.5;
+    w.userData.t0 = -9;
+    scene.add(w);
+    waves.push(w);
   }
-  const ig = new T.BufferGeometry();
-  const iAttr = new T.Float32BufferAttribute(ip, 3);
-  ig.setAttribute('position', iAttr);
-  const iMat = new T.PointsMaterial({ color: rc.clone().multiplyScalar(0.9), size: 0.15, map: glow, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending });
-  scene.add(new T.Points(ig, iMat));
-  // rayons
-  const beams = [];
-  for(let i = 0; i < 14; i++){
-    const m = gcAdd(T, rc.clone().multiplyScalar(2), 0, null);
-    const b = new T.Mesh(new T.CylinderGeometry(0.05, 0.01, 1, 6, 1, true), m);
-    b.geometry.translate(0, 0.5, 0);
-    const piv = new T.Group();
-    piv.position.z = CORE_Z;
-    piv.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
-    piv.add(b);
-    piv.userData.len = 30 + Math.random() * 40;
-    scene.add(piv);
-    beams.push(piv);
+  let wi = 0;
+  function pulse(col) {
+    const w = waves[wi++ % waves.length];
+    w.material.color.copy(col).multiplyScalar(1.3);
+    w.userData.t0 = t;
   }
-  // onde de choc + éclats
-  const wave = new T.Mesh(new T.RingGeometry(0.92, 1, 128), gcAdd(T, rc.clone().multiplyScalar(2.2), 0, null));
-  wave.position.z = CORE_Z;
-  scene.add(wave);
-  const wave2 = new T.Mesh(new T.RingGeometry(0.97, 1, 128), gcAdd(T, new T.Color('#ffffff').multiplyScalar(2), 0, null));
-  wave2.position.z = CORE_Z;
-  scene.add(wave2);
-  const shards = [];
-  const shGeo = new T.TetrahedronGeometry(1, 0);
-  for(let i = 0; i < 110; i++){
-    const m = new T.MeshBasicMaterial({ color: (i % 4 === 0 ? new T.Color('#ffffff') : rc.clone()).multiplyScalar(1.6 + Math.random()), transparent: true, opacity: 1 });
-    const s = new T.Mesh(shGeo, m);
-    s.visible = false;
-    s.position.z = CORE_Z;
-    s.scale.setScalar(0.12 + Math.random() * 0.4);
-    s.userData.v = new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(10 + Math.random() * 26);
-    s.userData.w = new T.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-    scene.add(s);
-    shards.push(s);
-  }
-  // éclairs (5★ et Oxirien)
-  const bolts = [];
-  if(top === '5' || top === 'o'){
-    for(let i = 0; i < 7; i++){
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(new Array(22 * 3).fill(0), 3));
-      const m = new T.LineBasicMaterial({ color: (top === 'o' ? new T.Color('#ff5070') : new T.Color('#fff1c0')).multiplyScalar(2.5), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false });
-      const l = new T.Line(g, m);
-      scene.add(l);
-      bolts.push(l);
-    }
-  }
-  function rebolt() {
-    bolts.forEach(l => {
-      const a = l.geometry.attributes.position;
-      const dir = new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, (Math.random() - 0.5) * 0.6).normalize();
-      const len = 10 + Math.random() * 16;
-      for(let k = 0; k < 22; k++){
-        const f = k / 21;
-        const j = k === 0 ? 0 : 1.1;
-        a.setXYZ(k, dir.x * len * f + (Math.random() - 0.5) * j, dir.y * len * f + (Math.random() - 0.5) * j, CORE_Z + dir.z * len * f + (Math.random() - 0.5) * j);
-      }
-      a.needsUpdate = true;
+  // hologramme (créé quand le nuage de points est prêt)
+  let holo = null;
+  let hAttr = null;
+  let hMat = null;
+  let hT = [];
+  let hS = [];
+  let hV = [];
+  let hD = [];
+  let hStart = 0;
+  const scanM = gcAdd(T, new T.Color('#ffffff'), 0, null);
+  const scan = new T.Mesh(new T.PlaneGeometry(7.5, 0.06), scanM);
+  scan.position.z = HZ + 0.6;
+  scene.add(scan);
+  function buildHolo(pts) {
+    const N = Math.min(6500, pts.length);
+    const pick = [];
+    for(let i = 0; i < N; i++) pick.push(pts.length > N ? pts[Math.floor(Math.random() * pts.length)] : pts[i]);
+    const pos = [];
+    const col = [];
+    pick.forEach(p => {
+      const tx = p[0] * 6.2;
+      const ty = p[1] * 8.4 + 0.2;
+      const tz = (p[2] - 0.5) * 0.9 + (Math.random() - 0.5) * 0.12;
+      hT.push([tx, ty, tz]);
+      const a = Math.random() * 6.2832;
+      const r = 6 + Math.random() * 10;
+      hS.push([Math.cos(a) * r, Math.sin(a) * r, 8 + Math.random() * 16]);
+      hV.push([0, 0, 0]);
+      hD.push(Math.random() * 0.9 + (0.5 - p[1]) * 0.35);
+      pos.push(0, 0, 0);
+      const b = 0.45 + p[2] * 1.1;
+      col.push(b, b, b);
     });
+    const g = new T.BufferGeometry();
+    hAttr = new T.Float32BufferAttribute(pos, 3);
+    g.setAttribute('position', hAttr);
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    hMat = new T.PointsMaterial({ color: new T.Color(RC['3']).multiplyScalar(1.8), size: 0.1, map: glow, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, blending: T.AdditiveBlending });
+    holo = new T.Points(g, hMat);
+    holo.position.z = HZ;
+    scene.add(holo);
   }
+  // paliers : on part du bleu et on monte jusqu'à la rareté obtenue
+  const tiers = ORDER.slice(0, ORDER.indexOf(top) + 1).split('');
+  const T1 = 1.0;
+  const T2 = 3.5;
+  const TA = 3.9;
+  const steps = tiers.map((_r, i) => TA + 0.55 + i * 0.62);
+  const TB = Math.max(5.5, steps[steps.length - 1] + (top === 'o' ? 1.0 : 0.75));
+  const TE = TB + 0.8;
+  let tier = -1;
+  let curCol = new T.Color(RC['3']);
+  let tgtCol = new T.Color(RC['3']);
   function fit() { R.size(window.innerWidth, window.innerHeight); }
   fit();
   window.addEventListener('resize', fit);
-  const T1 = 1.0;
-  const T2 = 3.5;
-  const T3 = 4.6;
-  const T4 = 5.6;
-  const TE = 6.5;
   function ease(x) { const k = Math.max(0, Math.min(1, x)); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
   function eout(x) { const k = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - k, 3); }
   let t = 0;
   let last = performance.now();
   let done = false;
   let prevZ = 16;
-  let boltT = 0;
-  const labels = [[0, 'SYNCHRONISATION DU PORTAIL…'], [T1, 'PLONGÉE // FLUX D’ESSENCE'], [T2, 'CONVERGENCE DU NOYAU'], [T3, top === 'o' ? 'SIGNATURE : ██ OXIRIENNE ██' : 'SIGNATURE : ' + GC_RLABEL[top]], [T4, 'RUPTURE']];
-  let li = -1;
+  let kick = 0;
+  let boom = false;
+  let glT = 0;
+  let glBand = [0, 0];
+  let label = '';
+  function setLabel(s) {
+    if(s === label) return;
+    label = s;
+    hud.textContent = s;
+    hud.classList.remove('in');
+    void hud.offsetWidth;
+    hud.classList.add('in');
+  }
   function finish() {
     if(done) return;
     done = true;
@@ -3887,6 +4033,7 @@ function gcPlay3D(L, res, before) {
     R.composer.dispose && R.composer.dispose();
     R.renderer.dispose();
     R.renderer.forceContextLoss();
+    flash.style.opacity = '0';
     gcReveal(ov, ui, res, before, top);
   }
   (ov.querySelector('.gc-skip')).onclick = () => { ov.classList.add('skipped'); finish(); };
@@ -3896,40 +4043,52 @@ function gcPlay3D(L, res, before) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     t += dt;
-    const nl = labels.filter(l => t >= l[0]).length - 1;
-    if(nl !== li){ li = nl; hud.textContent = labels[li][1]; hud.classList.remove('in'); void hud.offsetWidth; hud.classList.add('in'); }
-    // trajectoire de la caméra
+    // libellés
+    if(t < T1) setLabel('SYNCHRONISATION DU PORTAIL…');
+    else if(t < T2) setLabel('PLONGÉE // FLUX D’ESSENCE');
+    else if(t < TA + 0.4) setLabel('ACQUISITION DU SIGNAL…');
+    else if(t < TB) setLabel(tier < 0 ? 'MATÉRIALISATION…' : 'SIGNAL ' + (tiers[tier] === 'o' ? '██ OXIRIEN ██' : GC_RLABEL[tiers[tier]]));
+    else setLabel('RUPTURE');
+    // paliers de rareté
+    while(tier + 1 < steps.length && t >= steps[tier + 1]){
+      tier++;
+      tgtCol = new T.Color(RC[tiers[tier]]);
+      pulse(tgtCol);
+      kick = tier === 0 ? 0.15 : 0.35 + tier * 0.12;
+      R.bloom.strength += 0.22;
+      if(tiers[tier] === 'o') ov.classList.add('alert');
+    }
+    curCol.lerp(tgtCol, Math.min(1, dt * 7));
+    // caméra
     let z = 16;
     if(t < T1) z = 16 - 4 * eout(t / T1);
     else if(t < T2) z = 12 - 74 * ease((t - T1) / (T2 - T1));
-    else z = -62 - 10 * eout((t - T2) / (T3 - T2));
+    else if(t < TA + 0.6) z = -62 - 8 * eout((t - T2) / (TA + 0.6 - T2));
+    else z = -70 + 1.4 * Math.min(1, (t - TA - 0.6) / Math.max(0.1, TB - TA - 0.6)) + (t > TB ? 1.5 * eout((t - TB) / 0.4) : 0);
     const speed = Math.abs(prevZ - z) / Math.max(dt, 0.001);
     prevZ = z;
-    let shake = 0;
-    if(t > T3) shake = (top === 'o' ? 0.35 : top === '5' ? 0.22 : 0.08) * Math.min(1, (t - T3) / 0.5);
-    cam.position.set(Math.sin(t * 0.9) * 0.6 + (Math.random() - 0.5) * shake, Math.cos(t * 0.7) * 0.4 + (Math.random() - 0.5) * shake, z);
+    kick *= Math.pow(0.02, dt);
+    const shake = kick + (t > TB && t < TB + 0.5 ? (top === 'o' ? 0.5 : 0.3) : 0) + (top === 'o' && tier >= 0 && tiers[tier] === 'o' ? 0.06 : 0);
+    cam.position.set(Math.sin(t * 0.9) * 0.5 * (t < TA ? 1 : 0.3) + (Math.random() - 0.5) * shake, Math.cos(t * 0.7) * 0.35 * (t < TA ? 1 : 0.3) + (Math.random() - 0.5) * shake, z);
     cam.fov = 58 + Math.min(34, speed * 0.75);
     cam.updateProjectionMatrix();
     cam.lookAt(0, 0, z - 20);
-    cam.rotation.z = Math.sin(t * 0.5) * 0.08 + (t > T1 && t < T2 ? (t - T1) * 0.25 : 0);
-    // hélices et portes
+    cam.rotation.z = t < TA ? Math.sin(t * 0.5) * 0.08 + (t > T1 && t < T2 ? (t - T1) * 0.25 : 0) * (t < T2 ? 1 : 0) : Math.sin(t * 0.5) * 0.02;
+    // tunnel et portes : s'effacent à l'arrivée dans le sanctuaire
+    const tunFade = t < T2 ? 1 : Math.max(0.18, 1 - (t - T2) / 0.7);
     tunnel.rotation.z = t * 0.12;
-    const tint = eout((t - T2 + 0.4) / 1.2);
     tunnel.userData.mats.forEach((m) => {
       if(!m.userData.base){ m.userData.base = m.color.clone(); m.userData.op = m.opacity; }
-      m.color.copy(m.userData.base).lerp(rc, tint);
-      m.opacity = m.userData.op * Math.min(1, t * 1.2) * (t > T4 ? Math.max(0, 1 - (t - T4) * 3) : 1);
+      m.color.copy(m.userData.base).lerp(curCol, t > TA ? 0.7 : 0);
+      m.opacity = m.userData.op * Math.min(1, t * 1.2) * tunFade * (t > TB ? Math.max(0, 1 - (t - TB) * 3) : 1);
     });
-    gates.forEach((gt, i) => {
+    gates.forEach(gt => {
       gt.rotation.z += dt * gt.userData.spin * (1 + speed * 0.02);
-      const d = gt.position.z - z;
-      const vis = d > 1.5 ? 0 : 1;
+      const vis = gt.position.z - z > 1.5 ? 0 : 1;
       gt.userData.mats.forEach((m) => {
         if(!m.userData.base){ m.userData.base = m.color.clone(); m.userData.op = m.opacity; }
-        m.color.copy(m.userData.base).lerp(rc.clone().multiplyScalar(1.6), tint);
-        m.opacity = m.userData.op * vis * Math.min(1, t * 1.5);
+        m.opacity = m.userData.op * vis * Math.min(1, t * 1.5) * (t < T2 ? 1 : Math.max(0, 1 - (t - T2) / 0.5));
       });
-      gt.scale.setScalar(1 + (i % 2) * 0.02 * Math.sin(t * 6 + i));
     });
     // traînées
     const len = 0.15 + speed * 0.045;
@@ -3940,65 +4099,100 @@ function gcPlay3D(L, res, before) {
       sAttr.setXYZ(i * 2 + 1, d[0], d[1], d[2] - len);
     }
     sAttr.needsUpdate = true;
-    sMat.opacity = Math.min(0.85, 0.2 + speed * 0.012) * (t > T4 ? 0 : 1);
-    sMat.color.set('#bfe4ff').lerp(rc, tint);
-    // cœur
-    const cs = t < T2 - 0.6 ? 0.001 : t < T3 ? eout((t - (T2 - 0.6)) / 1.2) : t < T4 ? 1 + 0.25 * eout((t - T3) / (T4 - T3)) + 0.08 * Math.sin(t * 40) * ((t - T3) / (T4 - T3)) : 0.001;
-    core.scale.setScalar(Math.max(0.001, cs));
-    core.rotation.y += dt * (0.8 + (t > T3 ? 6 * (t - T3) : 0));
-    core.rotation.x += dt * 0.5;
-    core.userData.rings.forEach((p) => p.rotateOnAxis(p.userData.ax, dt * p.userData.sp * (1 + (t > T3 ? 8 * (t - T3) : 0))));
-    core.userData.halo.material.opacity = 0.45 + 0.2 * Math.sin(t * 8) * (t > T3 ? 1 : 0.3);
-    if(top === 'o' && t > T3) core.userData.edgeMat.opacity = Math.random() < 0.15 ? 0.2 : 1;
-    R.bloom.strength = 0.85 + (t > T3 ? 0.65 * eout((t - T3) / (T4 - T3)) : 0) - (t > T4 ? 0.4 * Math.min(1, (t - T4) * 2) : 0);
-    // implosion
-    if(t > T2 && t < T4 + 0.1){
-      const k = ease((t - T2) / (T4 - T2));
-      iMat.opacity = Math.min(0.8, (t - T2) * 2) * (1 - 0.6 * k);
-      for(let i = 0; i < NI; i++){
-        const o = io[i];
-        const f = Math.max(0.02, 1 - k * (0.85 + (i % 7) * 0.02));
-        const sw = (1 - f) * 3 + t;
-        const c = Math.cos(sw * 0.6);
-        const s = Math.sin(sw * 0.6);
-        iAttr.setXYZ(i, (o[0] * c - o[1] * s) * f, (o[0] * s + o[1] * c) * f, CORE_Z + o[2] * f);
-      }
-      iAttr.needsUpdate = true;
-    } else if(t >= T4 + 0.1) iMat.opacity = 0;
-    // rayons
-    beams.forEach((b, i) => {
-      const k = t > T3 ? eout((t - T3 - i * 0.04) / 0.6) : 0;
-      b.scale.set(1 + k * 2.5, Math.max(0.001, k * b.userData.len), 1 + k * 2.5);
-      b.children[0].material.opacity = t > T4 ? Math.max(0, 0.45 - (t - T4) * 1.2) : k * 0.4;
-      b.rotation.z += dt * 0.4;
+    sMat.opacity = Math.min(0.85, 0.15 + speed * 0.012);
+    // sanctuaire
+    const sa = t < T2 ? 0 : Math.min(1, (t - T2) / 0.6) * (t > TB ? Math.max(0, 1 - (t - TB) * 2.5) : 1);
+    circuits.forEach((c, i) => {
+      c.rotation.z += dt * (i === 1 ? -0.08 : i === 2 ? 0.25 : 0.12) * (1 + (tier + 1) * 0.6);
+      c.userData.mat.opacity = sa * (i === 1 ? 0.35 : 0.7) * (0.85 + 0.15 * Math.sin(t * 9 + i));
+      c.userData.mat.color.copy(curCol).multiplyScalar(i === 2 ? 1.6 : 1.1);
     });
-    // éclairs
-    if(bolts.length && t > T3 && t < T4 + 0.4){
-      boltT -= dt;
-      if(boltT <= 0){ rebolt(); boltT = 0.06; }
-      bolts.forEach(l => { l.material.opacity = Math.random() < 0.7 ? 1 : 0.2; });
-    } else bolts.forEach(l => { l.material.opacity = 0; });
-    // rupture
-    if(t > T4){
-      const k = (t - T4) / (TE - T4);
-      core.visible = false;
-      shards.forEach(s => {
-        s.visible = true;
-        s.position.addScaledVector(s.userData.v, dt * (1 - k * 0.5));
-        s.rotation.x += s.userData.w.x * dt;
-        s.rotation.y += s.userData.w.y * dt;
-        s.material.opacity = 1 - k;
-      });
-      wave.scale.setScalar(1 + eout(k) * 40);
-      wave.material.opacity = (1 - k) * 0.9;
-      wave2.scale.setScalar(1 + eout(k * 1.3) * 26);
-      wave2.material.opacity = (1 - k) * 0.8;
-      wave.lookAt(cam.position);
-      wave2.lookAt(cam.position);
-      flash.style.opacity = String(k < 0.07 ? k / 0.07 * 0.9 : k > 0.72 ? (k - 0.72) / 0.28 : Math.max(0, 0.9 - (k - 0.07) * 3.2));
-      if(!ov.classList.contains('boom')) ov.classList.add('boom');
+    baseMats.forEach((m, i) => { m.opacity = sa * (0.7 - i * 0.15); m.color.copy(curCol).multiplyScalar(1.5); });
+    base.rotation.y += dt * 0.3;
+    kMat.opacity = sa * 0.9;
+    kMat.color.copy(curCol).multiplyScalar(1.3);
+    for(let i = 0; i < NK; i++){
+      let kz = kAttr.getZ(i) + dt * (1.2 + (tier + 1) * 1.5 + (t > TB ? 25 : 0));
+      if(kz > HZ + 9) kz -= 24;
+      kAttr.setZ(i, kz);
     }
-    if(top === 'o' && t > T2 && !ov.classList.contains('alert')) ov.classList.add('alert');
+    kAttr.needsUpdate = true;
+    waves.forEach(w => {
+      const k = (t - w.userData.t0) / 0.9;
+      if(k < 0 || k > 1){ w.material.opacity = 0; return; }
+      w.scale.setScalar(2.5 + eout(k) * 12);
+      w.material.opacity = (1 - k) * (1 - k) * 0.4;
+    });
+    // hologramme
+    if(!holo && holoPts && t >= TA){ buildHolo(holoPts); hStart = t; }
+    if(holo){
+      const at = t - hStart;
+      const N = hT.length;
+      if(t > TB && !boom){
+        boom = true;
+        for(let i = 0; i < N; i++){
+          const p = hT[i];
+          const l = Math.hypot(p[0], p[1], p[2] + 0.5) || 1;
+          const sp2 = 6 + Math.random() * 22;
+          hV[i] = [p[0] / l * sp2 + (Math.random() - 0.5) * 4, p[1] / l * sp2 + (Math.random() - 0.5) * 4, 4 + Math.random() * 14];
+          hT[i] = [hAttr.getX(i), hAttr.getY(i), hAttr.getZ(i)];
+        }
+        R.bloom.strength += 0.7;
+        pulse(curCol);
+        pulse(new T.Color('#ffffff'));
+      }
+      if(t >= steps[0] - 0.3 && !boom && top === 'o' && tier >= 0 && tiers[tier] === 'o'){
+        glT -= dt;
+        if(glT <= 0){ glT = 0.07; glBand = Math.random() < 0.6 ? [Math.random() * 8 - 4, 0.3 + Math.random() * 1.2] : [99, 0]; }
+      }
+      for(let i = 0; i < N; i++){
+        const tp = hT[i];
+        if(boom){
+          const v = hV[i];
+          tp[0] += v[0] * dt;
+          tp[1] += v[1] * dt;
+          tp[2] += v[2] * dt;
+          v[0] *= Math.pow(0.4, dt);
+          v[1] *= Math.pow(0.4, dt);
+          hAttr.setXYZ(i, tp[0], tp[1], tp[2]);
+          continue;
+        }
+        const k = eout((at - hD[i]) / 1.0);
+        const s = hS[i];
+        const sw = (1 - k) * 2.4;
+        const c = Math.cos(sw);
+        const sn = Math.sin(sw);
+        const x0 = s[0] * c - s[1] * sn;
+        const y0 = s[0] * sn + s[1] * c;
+        let x = x0 + (tp[0] - x0) * k;
+        const y = y0 + (tp[1] - y0) * k;
+        const zz = s[2] + (tp[2] - s[2]) * k;
+        if(Math.abs(y - glBand[0]) < glBand[1]) x += 0.45;
+        hAttr.setXYZ(i, x, y, zz + (k >= 1 ? Math.sin(t * 3 + y * 2) * 0.04 : 0));
+      }
+      hAttr.needsUpdate = true;
+      hMat.color.copy(curCol).multiplyScalar(boom ? 2.4 : 1.8);
+      hMat.opacity = boom ? Math.max(0, 1 - (t - TB) / 0.65) : (0.82 + 0.18 * Math.sin(t * 31) * Math.sin(t * 17));
+      hMat.size = boom ? 0.13 : 0.1;
+      holo.rotation.y = boom ? holo.rotation.y : Math.sin(t * 0.8) * 0.28;
+      // balayage de scan
+      scanM.opacity = boom ? 0 : Math.min(0.75, at * 0.8);
+      scanM.color.copy(curCol).multiplyScalar(2);
+      scan.position.y = Math.sin(t * 2.2) * 4.3 + 0.2;
+      scan.rotation.y = holo.rotation.y;
+    }
+    R.bloom.strength += ((t > TB ? 1.2 : 0.75 + (tier + 1) * 0.08) - R.bloom.strength) * Math.min(1, dt * 4);
+    // flash blanc à la rupture puis coupure au noir
+    if(t > TB){
+      const k = (t - TB) / (TE - TB);
+      if(k < 0.55){
+        flash.style.background = '#fff';
+        flash.style.opacity = String(k < 0.06 ? k / 0.06 * 0.85 : Math.max(0, 0.85 - (k - 0.06) * 2.4));
+      } else {
+        flash.style.background = '#000';
+        flash.style.opacity = String(Math.min(1, (k - 0.55) / 0.12));
+      }
+    }
     R.composer.render();
     if(t >= TE){ finish(); return; }
     requestAnimationFrame(frame);
