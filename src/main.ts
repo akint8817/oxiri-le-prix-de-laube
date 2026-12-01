@@ -3565,7 +3565,7 @@ function gcPlay2D(res: GcPull[], before: Record<string, number>): void {
   const top = res.some(p => p.r === 'o') ? 'o' : res.some(p => p.r === '5') ? '5' : res.some(p => p.r === '4') ? '4' : '3';
   const ov = document.createElement('div');
   ov.className = 'gc-sum top-' + top;
-  ov.innerHTML = `<canvas></canvas><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-skip">Passer ›</button>`;
+  ov.innerHTML = `<canvas></canvas><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-mute" data-mute onclick="gaToggleMute()">${gaMuted ? '🔇' : '🔊'}</button><button type="button" class="gc-skip">Passer ›</button>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   const cv = ov.querySelector('canvas') as HTMLCanvasElement;
@@ -3943,6 +3943,7 @@ function gcReveal(ov: HTMLElement, ui: HTMLElement, res: GcPull[], before: Recor
     const flat = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-res n${res.length}">${res.map((p, i) => `<div class="gc-slot r-${p.r}" style="--i:${i}"><i class="gc-beam"></i><svg class="gc-trace" viewBox="0 0 100 140" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="138" rx="7" pathLength="100"/></svg><div class="gc-mat">${gcCardHtml({ ...p.c, r: p.r }, { i, dup: p.dup, refund: p.refund, isNew: !before[p.c.id] && res.findIndex(q => q.c.id === p.c.id) === i })}</div><i class="gc-scanl"></i><i class="gc-burst"></i></div>`).join('')}</div>
       <div class="gc-res-act" style="--n:${res.length}"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
     const act = `<div class="gc-res-act" style="--n:${res.length}"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
+    gcSnd('arc');
     if(window.innerWidth < 760){ ui.innerHTML = flat; gcBindTilt(ui); return; }
     // grands panneaux verticaux en arc concave ; la caméra part tout près du centre puis recule
     const n = res.length;
@@ -3960,6 +3961,7 @@ function gcReveal(ov: HTMLElement, ui: HTMLElement, res: GcPull[], before: Recor
       const stars = q.r === 'o' ? '<span class="gc-ox">OXIRIEN</span>' : `<span class="gc-col-st">${'★'.repeat(Number(q.r))}</span>`;
       return `<div class="gc-col r-${q.r}${i === bestI && q.r !== '3' ? ' best' : ''}" style="--a:${(-(i - c0) * step).toFixed(2)}deg;--o:${Math.abs(i - c0).toFixed(1)}" onclick="gcOpenCard('${escAttr(c.id)}')"><i class="gc-col-beam"></i><div class="gc-col-in">${art}<i class="gc-col-sheen"></i><div class="gc-col-info"><small>${esc(GC_KINDS[c.kind] || '')}</small><b>${esc(c.name)}</b>${stars}${isNew ? '<em class="gc-col-tag new">NOUVEAU</em>' : q.dup && q.refund ? `<em class="gc-col-tag">+${q.refund} ◆</em>` : ''}</div></div></div>`;
     }).join('')}</div></div>${act}`;
+    res.forEach((q, i) => window.setTimeout(() => { if(ov.isConnected) gcSnd(i === bestI && q.r !== '3' ? 'best' : 'col'); }, 700 + Math.abs(i - c0) * 110));
     gcBindTilt(ui);
   }
   const quoted: Record<number, boolean> = {};
@@ -3984,12 +3986,15 @@ function gcReveal(ov: HTMLElement, ui: HTMLElement, res: GcPull[], before: Recor
         <div class="gc-sp-hint">Touchez pour continuer</div>
       </div>`;
       ov.classList.add('quote-on');
+      gcSnd('quote');
+      words.forEach((_w, wi) => window.setTimeout(() => { if(stage === my) gcSnd('word'); }, 600 + wi * 200));
       const dur = Math.min(11000, Math.max(4500, 3000 + words.length * 260));
       window.setTimeout(() => { if(stage === my && ov.isConnected) next(); }, dur);
       return;
     }
     ov.classList.remove('quote-on');
     const p = highs[k++];
+    gcSnd(p.r === 'o' ? 'splashO' : 'splash5');
     const c = p.c;
     ui.innerHTML = `<div class="gc-splash r-${p.r}" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
       <div class="gc-sp-bg"></div>
@@ -4469,7 +4474,7 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
   const RC: Record<string, string> = { '3': '#5ab8ff', '4': '#b46cff', '5': '#ffb43c', 'o': '#ff2448' };
   const ov = document.createElement('div');
   ov.className = 'gc-sum gc-sum3 top-' + top;
-  ov.innerHTML = `<canvas></canvas><div class="gc-h3"><b>PORTAIL D'INVOCATION</b><span id="gcH3">SYNCHRONISATION…</span><i></i></div><div class="gc-scan3"></div><div class="gc-flash"></div><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-skip">Passer ›</button>`;
+  ov.innerHTML = `<canvas></canvas><div class="gc-h3"><b>PORTAIL D'INVOCATION</b><span id="gcH3">SYNCHRONISATION…</span><i></i></div><div class="gc-scan3"></div><div class="gc-flash"></div><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-mute" data-mute onclick="gaToggleMute()">${gaMuted ? '🔇' : '🔊'}</button><button type="button" class="gc-skip">Passer ›</button>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   const canvas = ov.querySelector('canvas') as HTMLCanvasElement;
@@ -4486,6 +4491,7 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
   const HZ = -80;
   let holoPts: number[][] | null = null;
   gcHoloLoad(best.c).then(p => { holoPts = p; });
+  gcSnd('portal');
   const tunnel = gcHexTunnel(T, glow, 9, 92, '#4a8cff');
   scene.add(tunnel);
   const gates: any[] = [];
@@ -4618,6 +4624,9 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
   let roll = 0;
   let kick = 0;
   let boom = false;
+  let arrived = false;
+  let cutSnd = false;
+  const wind = gcWind();
   let glT = 0;
   let glBand = [0, 0];
   let label = '';
@@ -4638,6 +4647,7 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
     R.renderer.dispose();
     R.renderer.forceContextLoss();
     flash.style.opacity = '0';
+    if(wind) wind.stop();
     gcReveal(ov, ui, res, before, top);
   }
   (ov.querySelector('.gc-skip') as HTMLElement).onclick = () => { ov.classList.add('skipped'); finish(); };
@@ -4657,6 +4667,7 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
     while(tier + 1 < steps.length && t >= steps[tier + 1]){
       tier++;
       tgtCol = new T.Color(RC[tiers[tier]]);
+      gcSnd('tier' + tiers[tier]);
       pulse(tgtCol);
       kick = tier === 0 ? 0.15 : 0.35 + tier * 0.12;
       R.bloom.strength += 0.22;
@@ -4670,6 +4681,8 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
     else z = -70 + 1.4 * Math.min(1, (t - TA - 0.6) / Math.max(0.1, TB - TA - 0.6)) + (t > TB ? 1.5 * eout((t - TB) / 0.4) : 0);
     const speed = Math.abs(prevZ - z) / Math.max(dt, 0.001);
     prevZ = z;
+    if(wind && t < TB) wind.set(speed);
+    if(!arrived && t >= T2){ arrived = true; gcSnd('arrive'); }
     kick *= Math.pow(0.02, dt);
     const shake = kick + (t > TB && t < TB + 0.5 ? (top === 'o' ? 0.5 : 0.3) : 0) + (top === 'o' && tier >= 0 && tiers[tier] === 'o' ? 0.06 : 0);
     const blend = eout((t - T2 + 0.3) / (TA + 0.9 - T2));
@@ -4690,6 +4703,7 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
     });
     gates.forEach(gt => {
       gt.rotation.z += dt * gt.userData.spin * (1 + speed * 0.02);
+      if(!gt.userData.passed && gt.position.z > z - 1){ gt.userData.passed = true; if(t > 0.6) gcSnd('gate'); }
       const vis = gt.position.z - z > 1.5 ? 0 : 1;
       gt.userData.mats.forEach((m: any) => {
         if(!m.userData.base){ m.userData.base = m.color.clone(); m.userData.op = m.opacity; }
@@ -4730,7 +4744,7 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
       w.material.opacity = (1 - k) * (1 - k) * 0.4;
     });
     // hologramme
-    if(!holo && holoPts && t >= TA){ buildHolo(holoPts); hStart = t; }
+    if(!holo && holoPts && t >= TA){ buildHolo(holoPts); hStart = t; gcSnd('mater'); }
     if(holo){
       const at = t - hStart;
       const N = hT.length;
@@ -4744,6 +4758,8 @@ function gcPlay3D(L: any, res: GcPull[], before: Record<string, number>): void {
           hT[i] = [hAttr.getX(i), hAttr.getY(i), hAttr.getZ(i)];
         }
         R.bloom.strength += 0.7;
+        gcSnd(top === 'o' ? 'ruptureo' : 'rupture');
+        if(wind) wind.stop();
         pulse(curCol);
         pulse(new T.Color('#ffffff'));
       }
@@ -5349,6 +5365,19 @@ function gaAudio(): any {
     const comp = gaAC.createDynamicsCompressor();
     gaOut.connect(comp);
     comp.connect(gaAC.destination);
+    const len = Math.floor(gaAC.sampleRate * 2.6);
+    const ir = gaAC.createBuffer(2, len, gaAC.sampleRate);
+    for(let ch = 0; ch < 2; ch++){
+      const d = ir.getChannelData(ch);
+      for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    const conv = gaAC.createConvolver();
+    conv.buffer = ir;
+    const wet = gaAC.createGain();
+    wet.gain.value = 0.26;
+    gaOut.connect(conv);
+    conv.connect(wet);
+    wet.connect(comp);
   }
   if(gaAC.state === 'suspended') gaAC.resume();
   return gaAC;
@@ -5504,9 +5533,8 @@ function gaAmbStop(): void {
 function gaToggleMute(): void {
   gaMuted = !gaMuted;
   try { localStorage.setItem('akiDuelMute', gaMuted ? '1' : '0'); } catch(e){ /* stockage indisponible */ }
-  if(gaMuted) gaAmbStop(); else gaAmbStart();
-  const b = document.getElementById('gaMute');
-  if(b) b.textContent = gaMuted ? '🔇' : '🔊';
+  if(gaMuted) gaAmbStop(); else if(document.getElementById('gd3')) gaAmbStart();
+  document.querySelectorAll<HTMLElement>('#gaMute, [data-mute]').forEach(b => { b.textContent = gaMuted ? '🔇' : '🔊'; });
 }
 
 /* --- décor 3D (Three.js) --- */
@@ -6075,6 +6103,161 @@ function gcDuelRender(): void {
 }
 
 window.addEventListener('resize', () => { if(document.getElementById('gd3')) gaFit(); });
+
+/* ----- Bande-son de l'invocation (synthèse Web Audio, même moteur que l'arène) : montée du portail, souffle de la plongée
+   qui suit la vitesse, passage des portes, « braam » d'arrivée, scintillement de matérialisation, carillons de rareté
+   (le palier Oxirien est grave, dissonant et glitché), rupture, citation, révélation et apparition des panneaux. ----- */
+function gaPad(freq: number, dur: number, type: string, vol: number, delay: number, attack: number, lp: number): void {
+  const ac = gaAudio();
+  if(!ac) return;
+  const t = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator();
+  const f = ac.createBiquadFilter();
+  const g = ac.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  f.type = 'lowpass';
+  f.frequency.value = lp || 4000;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.max(0.01, attack));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f);
+  f.connect(g);
+  g.connect(gaOut);
+  o.start(t);
+  o.stop(t + dur + 0.1);
+}
+
+// Souffle continu de la plongée : bruit filtré dont la hauteur et le volume suivent la vitesse de la caméra.
+function gcWind(): any {
+  const ac = gaAudio();
+  if(!ac) return null;
+  const n = ac.sampleRate * 2;
+  const buf = ac.createBuffer(1, n, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  const f = ac.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.value = 200;
+  f.Q.value = 1.2;
+  const g = ac.createGain();
+  g.gain.value = 0.0001;
+  const hum = ac.createOscillator();
+  hum.type = 'sawtooth';
+  hum.frequency.value = 46;
+  const hf = ac.createBiquadFilter();
+  hf.type = 'lowpass';
+  hf.frequency.value = 180;
+  const hg = ac.createGain();
+  hg.gain.value = 0.0001;
+  hg.gain.setTargetAtTime(0.05, ac.currentTime, 0.6);
+  src.connect(f);
+  f.connect(g);
+  g.connect(gaOut);
+  hum.connect(hf);
+  hf.connect(hg);
+  hg.connect(gaOut);
+  src.start();
+  hum.start();
+  let stopped = false;
+  return {
+    set: (speed) => {
+      if(stopped) return;
+      const now = ac.currentTime;
+      f.frequency.setTargetAtTime(180 + Math.min(60, speed) * 45, now, 0.15);
+      g.gain.setTargetAtTime(Math.min(0.22, 0.01 + speed * 0.005), now, 0.15);
+      hum.frequency.setTargetAtTime(46 + Math.min(60, speed) * 0.6, now, 0.3);
+    },
+    stop: () => {
+      if(stopped) return;
+      stopped = true;
+      const now = ac.currentTime;
+      g.gain.setTargetAtTime(0.0001, now, 0.08);
+      hg.gain.setTargetAtTime(0.0001, now, 0.08);
+      window.setTimeout(() => { try { src.stop(); hum.stop(); } catch(e){ /* déjà arrêté */ } }, 600);
+    },
+  };
+}
+
+function gcSnd(name: string): void {
+  if(gaMuted) return;
+  if(name === 'portal'){
+    gaNoise(1.4, 0.12, 120, 2400, 'bandpass', 0);
+    gaPad(55, 2.2, 'sawtooth', 0.1, 0, 0.9, 500);
+    gaPad(82.4, 2.2, 'sawtooth', 0.06, 0.1, 0.9, 500);
+    gaTone(1046, 1.2, 'sine', 0.05, 0, 0.5);
+    gaTone(1568, 1.2, 'sine', 0.035, 0, 0.62);
+  } else if(name === 'gate'){
+    gaNoise(0.35, 0.09, 1400, 220, 'bandpass', 0);
+    gaTone(196, 0.3, 'triangle', 0.05, 98, 0);
+  } else if(name === 'arrive'){
+    [55, 55.6, 82.5, 110.3].forEach((f, i) => gaPad(f, 2.6, 'sawtooth', i < 2 ? 0.11 : 0.06, 0, 0.12, 900));
+    gaTone(36, 1.8, 'sine', 0.4, 30, 0);
+    gaNoise(1.6, 0.1, 3000, 400, 'lowpass', 0);
+  } else if(name === 'mater'){
+    const notes = [1046, 1175, 1397, 1568, 1760, 2093, 2349];
+    for(let i = 0; i < 14; i++) gaTone(notes[Math.floor(Math.random() * notes.length)], 0.5, 'sine', 0.03, 0, i * 0.07);
+    gaNoise(1.2, 0.05, 5000, 9000, 'highpass', 0);
+  } else if(name === 'tier3'){
+    gaTone(523, 1.6, 'sine', 0.12, 0, 0);
+    gaTone(784, 1.6, 'sine', 0.06, 0, 0.03);
+  } else if(name === 'tier4'){
+    gaTone(659, 1.8, 'triangle', 0.1, 0, 0);
+    gaTone(988, 1.8, 'sine', 0.07, 0, 0.04);
+    gaTone(1319, 1.4, 'sine', 0.04, 0, 0.08);
+    gaNoise(0.8, 0.06, 6000, 10000, 'highpass', 0);
+    gaPad(165, 1.8, 'sawtooth', 0.05, 0, 0.1, 900);
+  } else if(name === 'tier5'){
+    [784, 988, 1175, 1568].forEach((f, i) => gaTone(f, 2.2, i ? 'sine' : 'triangle', 0.1 - i * 0.015, 0, i * 0.05));
+    gaPad(98, 2.4, 'sawtooth', 0.09, 0, 0.08, 1400);
+    gaPad(196, 2.4, 'sawtooth', 0.05, 0, 0.08, 1400);
+    gaTone(48, 1.2, 'sine', 0.3, 36, 0);
+    gaNoise(1.2, 0.08, 7000, 12000, 'highpass', 0);
+  } else if(name === 'tiero'){
+    // palier Oxirien : impact grave, accord dissonant, crépitements de glitch
+    gaTone(41, 2.2, 'sine', 0.5, 28, 0);
+    [233, 247, 311, 330].forEach(f => gaPad(f, 2.6, 'sawtooth', 0.05, 0, 0.05, 1200));
+    gaPad(58, 2.6, 'square', 0.06, 0, 0.05, 300);
+    for(let i = 0; i < 9; i++) gaNoise(0.05, 0.14, 2000 + Math.random() * 6000, 800, 'bandpass', 0.25 + i * 0.11 + Math.random() * 0.05);
+    gaTone(932, 2.4, 'sine', 0.05, 900, 0.4);
+  } else if(name === 'rupture' || name === 'ruptureo'){
+    gaTone(52, 1.4, 'sine', 0.55, 28, 0);
+    gaNoise(1.8, 0.28, 9000, 250, 'lowpass', 0);
+    gaNoise(0.5, 0.2, 3000, 9000, 'highpass', 0);
+    const tail = name === 'ruptureo' ? [466, 554, 622, 932] : [1046, 1319, 1568, 2093];
+    tail.forEach((f, i) => gaTone(f, 2.4, 'sine', 0.04, 0, 0.25 + i * 0.08));
+  } else if(name === 'quote'){
+    gaPad(46, 6, 'sawtooth', 0.09, 0, 1.5, 260);
+    gaPad(69, 6, 'triangle', 0.05, 0.4, 1.5, 400);
+    gaNoise(5, 0.04, 700, 900, 'bandpass', 0);
+  } else if(name === 'word'){
+    gaTone(1480 + Math.random() * 300, 0.25, 'sine', 0.02, 0, 0);
+  } else if(name === 'splash5'){
+    [262, 330, 392, 494, 587].forEach((f, i) => gaPad(f, 3, 'triangle', 0.07, i * 0.03, 0.02, 3000));
+    gaTone(1568, 2.6, 'sine', 0.07, 0, 0.1);
+    gaTone(2093, 2.2, 'sine', 0.04, 0, 0.2);
+    gaTone(55, 1.4, 'sine', 0.35, 40, 0);
+    gaNoise(0.9, 0.1, 5000, 12000, 'highpass', 0);
+  } else if(name === 'splashO'){
+    [131, 156, 185, 233].forEach((f, i) => gaPad(f, 3.4, 'sawtooth', 0.06, i * 0.04, 0.02, 1600));
+    gaTone(38, 2, 'sine', 0.55, 26, 0);
+    gaTone(932, 3, 'sine', 0.05, 0, 0.15);
+    gaTone(988, 3, 'sine', 0.04, 0, 0.18);
+    for(let i = 0; i < 6; i++) gaNoise(0.04, 0.12, 4000, 1000, 'bandpass', 0.1 + i * 0.09);
+  } else if(name === 'arc'){
+    gaNoise(1.2, 0.1, 300, 3000, 'bandpass', 0);
+    gaPad(110, 1.6, 'sawtooth', 0.05, 0, 0.3, 700);
+  } else if(name === 'col'){
+    gaNoise(0.22, 0.07, 1800, 5000, 'bandpass', 0);
+    gaTone(880 + Math.random() * 120, 0.3, 'sine', 0.035, 0, 0.02);
+  } else if(name === 'best'){
+    gaNoise(0.3, 0.09, 1800, 6000, 'bandpass', 0);
+    [784, 1175, 1568].forEach((f, i) => gaTone(f, 1.4, 'sine', 0.07, 0, 0.02 + i * 0.05));
+  }
+}
 function renderCompte(): string {
   if(!isLoggedIn()){
     return `<div class="empty-state">Connecte-toi pour accéder à ton compte.</div>`;
