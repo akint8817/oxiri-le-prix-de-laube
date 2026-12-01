@@ -3396,8 +3396,26 @@ function gcReveal(ov, ui, res, before, top) {
     if(skip) skip.style.display = 'none';
     ov.classList.add('grid-on');
     ov.classList.remove('alert');
-    ui.innerHTML = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-res n${res.length}">${res.map((p, i) => `<div class="gc-slot r-${p.r}" style="--i:${i}"><i class="gc-beam"></i><svg class="gc-trace" viewBox="0 0 100 140" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="138" rx="7" pathLength="100"/></svg><div class="gc-mat">${gcCardHtml({ ...p.c, r: p.r }, { i, dup: p.dup, refund: p.refund, isNew: !before[p.c.id] && res.findIndex(q => q.c.id === p.c.id) === i })}</div><i class="gc-scanl"></i><i class="gc-burst"></i></div>`).join('')}</div>
+    const flat = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-res n${res.length}">${res.map((p, i) => `<div class="gc-slot r-${p.r}" style="--i:${i}"><i class="gc-beam"></i><svg class="gc-trace" viewBox="0 0 100 140" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="138" rx="7" pathLength="100"/></svg><div class="gc-mat">${gcCardHtml({ ...p.c, r: p.r }, { i, dup: p.dup, refund: p.refund, isNew: !before[p.c.id] && res.findIndex(q => q.c.id === p.c.id) === i })}</div><i class="gc-scanl"></i><i class="gc-burst"></i></div>`).join('')}</div>
       <div class="gc-res-act" style="--n:${res.length}"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
+    const act = `<div class="gc-res-act" style="--n:${res.length}"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
+    if(window.innerWidth < 760){ ui.innerHTML = flat; gcBindTilt(ui); return; }
+    // grands panneaux verticaux en arc concave ; la caméra part tout près du centre puis recule
+    const n = res.length;
+    const cw = Math.min(n === 1 ? 260 : 150, (window.innerWidth - 80) / n * 0.74);
+    const ch = Math.min(window.innerHeight * 0.66, cw * (n === 1 ? 1.7 : 4.4));
+    const R = 1500;
+    const step = (cw + 12) / R * 57.2958;
+    const c0 = (n - 1) / 2;
+    const ORD = '345o';
+    const bestI = res.reduce((m, q, i) => ORD.indexOf(q.r) > ORD.indexOf(res[m].r) ? i : m, 0);
+    ui.innerHTML = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-arc n${n}" style="--cw:${cw.toFixed(1)}px;--ch:${ch.toFixed(1)}px;--R:${R}px"><div class="gc-arc-in">${res.map((q, i) => {
+      const c = q.c;
+      const isNew = !before[c.id] && res.findIndex(x => x.c.id === c.id) === i;
+      const art = c.img ? `<div class="gc-col-art" style="background-image:url('${escAttr(c.img)}')"></div>` : `<div class="gc-col-art ph"><span>${esc(gcInitials(c.name))}</span></div>`;
+      const stars = q.r === 'o' ? '<span class="gc-ox">OXIRIEN</span>' : `<span class="gc-col-st">${'★'.repeat(Number(q.r))}</span>`;
+      return `<div class="gc-col r-${q.r}${i === bestI && q.r !== '3' ? ' best' : ''}" style="--a:${(-(i - c0) * step).toFixed(2)}deg;--o:${Math.abs(i - c0).toFixed(1)}" onclick="gcOpenCard('${escAttr(c.id)}')"><i class="gc-col-beam"></i><div class="gc-col-in">${art}<i class="gc-col-sheen"></i><div class="gc-col-info"><small>${esc(GC_KINDS[c.kind] || '')}</small><b>${esc(c.name)}</b>${stars}${isNew ? '<em class="gc-col-tag new">NOUVEAU</em>' : q.dup && q.refund ? `<em class="gc-col-tag">+${q.refund} ◆</em>` : ''}</div></div></div>`;
+    }).join('')}</div></div>${act}`;
     gcBindTilt(ui);
   }
   const quoted = {};
