@@ -2539,7 +2539,7 @@ function gcDefaultStar() {
 }
 
 function gcBlank() {
-  return { cur: GC_START, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0 };
+  return { cur: GC_START, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0, quotes: {} };
 }
 
 function gcLoad() {
@@ -2550,7 +2550,7 @@ function gcLoad() {
     try { const raw = localStorage.getItem(GC_LS); if(raw) src = JSON.parse(raw); } catch(e){ src = null; }
   }
   const b = gcBlank();
-  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
+  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, quotes: { ...(src.quotes || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
   if(!gcState.star) gcState.star = gcDefaultStar();
   return gcState;
 }
@@ -2576,11 +2576,12 @@ function gcPool() {
   function add(c) {
     const ov = st.rar[c.id];
     if(ov && /^(3|4|5|o)$/.test(ov)) c.r = ov;
+    if(st.quotes[c.id]) c.q = st.quotes[c.id];
     out.push(c);
   }
   ENTRIES.filter(e => e.cat === 'personnages' || e.cat === 'hybrides').forEach(e => {
     const lvl = ficheThreat(e.info['Rang'] || e.tagline || '', e.menace).lvl;
-    add({ id: 'p:' + e.id, kind: 'perso', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: e.id === st.star ? 'o' : (lvl >= 4 ? '5' : '4'), link: 'entry-' + e.id, no: 0 });
+    add({ id: 'p:' + e.id, kind: 'perso', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: e.id === st.star ? 'o' : (lvl >= 4 ? '5' : '4'), link: 'entry-' + e.id, no: 0, q: e.quote || '' });
   });
   WEAPONS.forEach(w => {
     add({ id: 'w:' + w.id, kind: 'artefact', name: w.name, sub: w.dossier || w.danger || '', img: w.image || '', r: arLevel(w.danger) >= 4 ? '5' : '4', link: 'arme-' + w.id, no: 0 });
@@ -2946,9 +2947,24 @@ function gcOpenCard(id) {
       <p>${esc(c.sub)}</p>
       <div class="gc-dl"><span>Rareté</span><b class="c${c.r}">${GC_RLABEL[c.r]}</b></div>
       <div class="gc-dl"><span>Exemplaires</span><b>${st.coll[id] || 0}</b></div>
+      ${c.kind === 'perso' ? `<label class="gc-f"><span>Citation affichée avant la révélation Oxirienne</span><textarea id="gcQuoteIn" rows="3" placeholder="${escAttr(gcQuoteOf(c))}">${esc(st.quotes[id] || '')}</textarea></label><div class="gc-m-act" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="gc-btn ghost" onclick="gcSaveQuote('${escAttr(id)}')">Enregistrer la citation</button></div>` : ''}
       <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
       <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button></div>
     </div></div>`, 'gc-m-card');
+}
+
+function gcSaveQuote(id) {
+  const st = gcLoad();
+  const v = ((document.getElementById('gcQuoteIn'))?.value || '').trim();
+  if(v) st.quotes[id] = v; else delete st.quotes[id];
+  gcSave();
+  gcToast(v ? 'Citation enregistrée' : 'Citation de la fiche rétablie');
+}
+
+// Citation d'un personnage : celle choisie dans le gacha, sinon celle de sa fiche, sinon une phrase par défaut.
+function gcQuoteOf(c) {
+  const q = (c.q || '').replace(/^[\s«“"'‘]+|[\s»”"'’]+$/g, '').trim();
+  return q || 'Le monde a oublié mon nom. Oxiri, lui, s\u2019en souvient.';
 }
 
 function gcSetRarity(id, v) {
@@ -3384,8 +3400,33 @@ function gcReveal(ov, ui, res, before, top) {
       <div class="gc-res-act" style="--n:${res.length}"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
     gcBindTilt(ui);
   }
+  const quoted = {};
+  let stage = 0;
   function next() {
     if(k >= highs.length){ grid(); return; }
+    stage++;
+    if(highs[k].r === 'o' && !quoted[k]){
+      quoted[k] = true;
+      const qc = highs[k].c;
+      const words = gcQuoteOf(qc).split(/\s+/);
+      const my = stage;
+      ui.innerHTML = `<div class="gc-quote" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
+        ${qc.img ? `<div class="gc-q-bg" style="background-image:url('${escAttr(qc.img)}')"></div>` : ''}
+        <div class="gc-q-in">
+          <span class="gc-q-mark">«</span>
+          <p class="gc-q-txt">${words.map((w, i) => `<span style="--w:${i}">${esc(w)}</span>`).join(' ')}</p>
+          <span class="gc-q-mark r" style="--w:${words.length}">»</span>
+          <i class="gc-q-line" style="--w:${words.length}"></i>
+          <div class="gc-q-who" style="--w:${words.length}">— ${esc(qc.name)}</div>
+        </div>
+        <div class="gc-sp-hint">Touchez pour continuer</div>
+      </div>`;
+      ov.classList.add('quote-on');
+      const dur = Math.min(11000, Math.max(4500, 3000 + words.length * 260));
+      window.setTimeout(() => { if(stage === my && ov.isConnected) next(); }, dur);
+      return;
+    }
+    ov.classList.remove('quote-on');
     const p = highs[k++];
     const c = p.c;
     ui.innerHTML = `<div class="gc-splash r-${p.r}" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
