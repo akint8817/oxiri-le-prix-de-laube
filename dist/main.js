@@ -1007,6 +1007,7 @@ function updateAuthUI() {
     const welcomeName = document.getElementById('authWelcomeName');
     const ecritureLink = document.getElementById('ecritureNavLink');
     const compteLink = document.getElementById('compteNavLink');
+    const gachaLink = document.getElementById('gachaNavLink');
     const avatar = getAvatar();
     if (btn) {
         btn.innerHTML = loggedIn
@@ -1018,6 +1019,7 @@ function updateAuthUI() {
     if (inn) inn.style.display = loggedIn ? '' : 'none';
     if (ecritureLink) ecritureLink.style.display = loggedIn ? '' : 'none';
     if (compteLink) compteLink.style.display = loggedIn ? '' : 'none';
+    if (gachaLink) gachaLink.style.display = isAki() ? '' : 'none';
 }
 function toggleAuthPanel() {
     document.getElementById('authPanel')?.classList.toggle('open');
@@ -2502,6 +2504,22 @@ function renderCustomPage(id) {
     </div>
   `;
 }
+// Onglet « Gacha » : réservé au compte d'Aki (masqué dans la navigation pour les autres, route renvoyée vers l'accueil).
+function isAki() {
+  return getCurrentUser() === 'aki';
+}
+
+function renderGachaPage() {
+  return `
+    <div class="crumbs"><span onclick="navigate('home')" style="cursor:pointer">Accueil</span> / Gacha</div>
+    <div class="gc-wip">
+      <div class="gc-star" aria-hidden="true"></div>
+      <div class="gc-k">ACCÈS PRIVÉ // AKI</div>
+      <h1>Gacha</h1>
+      <p>Bannière en préparation…</p>
+    </div>`;
+}
+
 function renderCompte() {
     if (!isLoggedIn()) {
         return `<div class="empty-state">Connecte-toi pour accéder à ton compte.</div>`;
@@ -12215,6 +12233,10 @@ function render() {
     else if (route === 'compte') {
         if (!isLoggedIn()) { navigate('home'); return; }
         content.innerHTML = renderCompte();
+    }
+    else if (route === 'gacha') {
+        if (!isAki()) { navigate('home'); return; }
+        content.innerHTML = renderGachaPage();
     }
     else if (route.startsWith('page-')) {
         content.innerHTML = renderCustomPage(route.replace('page-', ''));

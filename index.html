@@ -3962,6 +3962,15 @@ body.nav-open .sidebar .nav-link:nth-child(n+10){ transition-delay:.44s, .44s, 0
 .ar-gate-sec .dossier-gate-code-input{ border-radius:0; border-color: rgba(224,82,74,0.55); background:#07080a; }
 @media (max-width:900px){ .ar-nav{ grid-template-columns:1fr; } .ar-nav-idx{ order:-1; } }
 @media (prefers-reduced-motion: reduce){ .sq-arc .sq-omega, .sq-arc .sq-sweep, .ar-ban-track, .ar-redacts i, .ar-meter.unk i{ animation:none; } .ar-stamp{ opacity:1; } .ar-meter i.on{ transform: skewX(-20deg); } }
+/* ---- Onglet « Gacha » (compte Aki uniquement) ---- */
+.gc-wip{ position:relative; margin:40px auto; max-width:560px; padding:56px 28px 44px; text-align:center; border:1px solid rgba(200,170,255,0.25); border-radius:14px; background: radial-gradient(ellipse at 50% 0%, rgba(140,90,255,0.22), transparent 70%), rgba(10,8,20,0.7); overflow:hidden; }
+.gc-wip h1{ font-family:'Orbitron', sans-serif; font-size:34px; letter-spacing:.18em; margin:6px 0 10px; color:#f3eaff; text-shadow:0 0 18px rgba(170,120,255,0.7); }
+.gc-wip p{ color:rgba(220,210,240,0.7); margin:0; }
+.gc-k{ font-family:'Share Tech Mono', monospace; font-size:11px; letter-spacing:.3em; color:#ffd36b; }
+.gc-star{ width:64px; height:64px; margin:0 auto 18px; background: conic-gradient(from 0deg, #ffd36b, #ff8ad8, #8fd0ff, #b98bff, #ffd36b); clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); animation: gcSpin 6s linear infinite; filter: drop-shadow(0 0 12px rgba(255,210,120,0.8)); }
+@keyframes gcSpin{ to{ transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){ .gc-star{ animation:none; } }
+
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -5180,6 +5189,10 @@ footer.page-foot{
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Mon compte
       </a>
+      <a class="nav-link" data-route="gacha" id="gachaNavLink" style="display:none" onclick="navigate('gacha')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/><circle cx="12" cy="11.5" r="1.6"/></svg>
+        Gacha
+      </a>
       <div id="customNavLinksWrap"></div>
     </div>
 
@@ -5237,6 +5250,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=165"></script>
+<script src="dist/main.js?v=166"></script>
 </body>
 </html>

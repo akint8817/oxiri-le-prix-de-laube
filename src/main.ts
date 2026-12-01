@@ -1319,6 +1319,7 @@ function updateAuthUI(): void {
   const welcomeName = document.getElementById('authWelcomeName');
   const ecritureLink = document.getElementById('ecritureNavLink');
   const compteLink = document.getElementById('compteNavLink');
+  const gachaLink = document.getElementById('gachaNavLink');
   const avatar = getAvatar();
   if(btn){
     btn.innerHTML = loggedIn
@@ -1330,6 +1331,7 @@ function updateAuthUI(): void {
   if(inn) inn.style.display = loggedIn ? '' : 'none';
   if(ecritureLink) ecritureLink.style.display = loggedIn ? '' : 'none';
   if(compteLink) compteLink.style.display = loggedIn ? '' : 'none';
+  if(gachaLink) gachaLink.style.display = isAki() ? '' : 'none';
   // "Demande de fiche" reste visible sans compte : c'est le but, n'importe
   // quel visiteur peut proposer une fiche (voir renderFicheRequestForm).
 }
@@ -3024,6 +3026,22 @@ function renderCustomPage(id: string): string {
       ${page.body.length ? renderRichBody(page.body) : `<p style="color:var(--text-dim)">Page vide.</p>`}
     </div>
   `;
+}
+
+// Onglet « Gacha » : réservé au compte d'Aki (masqué dans la navigation pour les autres, route renvoyée vers l'accueil).
+function isAki(): boolean {
+  return getCurrentUser() === 'aki';
+}
+
+function renderGachaPage(): string {
+  return `
+    <div class="crumbs"><span onclick="navigate('home')" style="cursor:pointer">Accueil</span> / Gacha</div>
+    <div class="gc-wip">
+      <div class="gc-star" aria-hidden="true"></div>
+      <div class="gc-k">ACCÈS PRIVÉ // AKI</div>
+      <h1>Gacha</h1>
+      <p>Bannière en préparation…</p>
+    </div>`;
 }
 
 function renderCompte(): string {
@@ -12811,6 +12829,9 @@ function render(): void {
   } else if(route === 'compte'){
     if(!isLoggedIn()){ navigate('home'); return; }
     content.innerHTML = renderCompte();
+  } else if(route === 'gacha'){
+    if(!isAki()){ navigate('home'); return; }
+    content.innerHTML = renderGachaPage();
   } else if(route.startsWith('page-')){
     content.innerHTML = renderCustomPage(route.replace('page-',''));
   } else if(route.startsWith('poi-')){
