@@ -2757,8 +2757,8 @@ function gcUpdateHud() {
   if(p) p.textContent = String(80 - st.pO);
   const p4 = document.getElementById('gcPity4');
   if(p4) p4.textContent = String(10 - st.p4);
-  const pb = document.getElementById('gcPityBar');
-  if(pb) pb.style.setProperty('--p', (st.pO / 80).toFixed(3));
+  const sg = document.getElementById('gcSegs');
+  if(sg) sg.innerHTML = gcPitySegs(st.pO);
 }
 
 function gcSetTab(t) {
@@ -2772,6 +2772,14 @@ function gcRenderView() {
   document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
   v.innerHTML = gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcBannerHtml();
   gcUpdateHud();
+  if(gcTab === 'banner') gcBannerFx();
+}
+
+// Jauge de pity en segments (un par tirage) : zone de pity doux marquée à partir du 66e.
+function gcPitySegs(n) {
+  let h = '';
+  for(let i = 1; i <= 80; i++) h += `<i class="${i <= n ? 'on' : ''}${i > 65 ? ' soft' : ''}${i === 80 ? ' hard' : ''}"></i>`;
+  return h;
 }
 
 function gcBannerHtml() {
@@ -2779,23 +2787,41 @@ function gcBannerHtml() {
   const pool = gcPool();
   const star = pool.find(c => c.id === 'p:' + st.star);
   const img = st.bimg || (star ? star.img : '');
-  const feat5 = pool.filter(c => c.r === '5').slice(0, 3);
-  return `<section class="gc-banner">
-    <div class="gc-bn-art">${img ? `<div class="gc-bn-img" style="background-image:url('${escAttr(img)}')"></div>` : `<div class="gc-bn-img ph"><span>${esc(star ? gcInitials(star.name) : '?')}</span></div>`}<div class="gc-bn-rings" aria-hidden="true"><i></i><i></i><i></i></div></div>
+  const feat5 = pool.filter(c => c.r === '5').slice(0, 4);
+  const nm = star ? star.name : 'Aucune vedette';
+  const code = 'OX-' + String(star ? star.no : 0).padStart(3, '0');
+  return `<section class="gc-banner gc-b3" id="gcBanner">
+    <canvas class="gc-bn-3d" id="gcBn3d"></canvas>
+    <div class="gc-bn-vig" aria-hidden="true"></div>
+    <div class="gc-bn-art" aria-hidden="true">
+      <div class="gc-bn-halo"><i></i><i></i></div>
+      ${img ? `<div class="gc-bn-img" style="background-image:url('${escAttr(img)}')"></div><div class="gc-bn-img ghost" style="background-image:url('${escAttr(img)}')"></div>` : `<div class="gc-bn-img ph"><span>${esc(star ? gcInitials(star.name) : '?')}</span></div>`}
+      <div class="gc-bn-holo"></div>
+      <div class="gc-bn-hud">
+        <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+        <em class="l1">SUJET // ${esc(nm.toUpperCase())}</em>
+        <em class="l2">${code} · CLASSE OXIRIENNE · SIGNAL ${(tmHash(nm) % 900 + 100)}.${tmHash(nm + 'x') % 90 + 10} THz</em>
+        <em class="l3">◉ CAPTURE HOLOGRAPHIQUE STABLE</em>
+      </div>
+    </div>
     <div class="gc-bn-info">
-      <div class="gc-bn-k">BANNIÈRE LIMITÉE · VEDETTE</div>
-      <h2 class="gc-bn-title">${esc(st.title)}</h2>
-      <div class="gc-bn-star"><span class="gc-ox big" data-t="OXIRIEN">OXIRIEN</span><b>${esc(star ? star.name : 'Aucune vedette')}</b><small>${esc(star ? star.sub : '')}</small></div>
-      <p class="gc-bn-desc">La vedette apparaît en priorité à chaque invocation Oxirienne. Pity garanti au 80<sup>e</sup> tirage, chances fortement accrues à partir du 66<sup>e</sup>.</p>
-      <div class="gc-pity">
+      <div class="gc-bn-k"><i></i>BANNIÈRE LIMITÉE · PORTAIL 01<i></i></div>
+      <h2 class="gc-bn-title" data-t="${escAttr(st.title)}">${esc(st.title)}</h2>
+      <div class="gc-bn-star">
+        <span class="gc-ox big" data-t="OXIRIEN">OXIRIEN</span>
+        <b data-t="${escAttr(nm)}">${esc(nm)}</b>
+        <small>${esc(star ? star.sub : '')}</small>
+      </div>
+      <p class="gc-bn-desc">Une invocation Oxirienne fait apparaître la vedette en priorité. Chances fortement accrues dès le 66<sup>e</sup> tirage, garantie au 80<sup>e</sup>.</p>
+      <div class="gc-pity3">
         <div class="gc-pity-row"><span>Oxirien garanti dans</span><b id="gcPityO">${80 - st.pO}</b></div>
-        <div class="gc-pity-bar" id="gcPityBar" style="--p:${(st.pO / 80).toFixed(3)}"><i></i><em style="left:${(65 / 80 * 100).toFixed(2)}%"></em></div>
+        <div class="gc-segs" id="gcSegs">${gcPitySegs(st.pO)}</div>
         <div class="gc-pity-row sm"><span>4★ ou mieux garanti dans</span><b id="gcPity4">${10 - st.p4}</b></div>
       </div>
       ${feat5.length ? `<div class="gc-bn-up"><span>Aussi dans le portail</span>${feat5.map(c => `<em>${esc(c.name)}</em>`).join('')}</div>` : ''}
       <div class="gc-bn-act">
-        <button type="button" class="gc-sbtn" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
-        <button type="button" class="gc-sbtn big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
+        <button type="button" class="gc-sbtn3" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small><i></i></button>
+        <button type="button" class="gc-sbtn3 big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small><i></i></button>
       </div>
       <div class="gc-bn-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button><button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier la bannière</button></div>
     </div>
@@ -2974,7 +3000,7 @@ function gcSummon(n) {
    cœur d'énergie et anneaux HUD, saut en vitesse lumière, explosion à la couleur de la rareté, puis révélation des cartes. ----- */
 const GC_COL = { '3': [110, 190, 255], '4': [190, 120, 255], '5': [255, 200, 90], 'o': [255, 40, 80] };
 
-function gcPlay(res, before) {
+function gcPlay2D(res, before) {
   gcBusy = true;
   const top = res.some(p => p.r === 'o') ? 'o' : res.some(p => p.r === '5') ? '5' : res.some(p => p.r === '4') ? '4' : '3';
   const ov = document.createElement('div');
@@ -3387,6 +3413,597 @@ function gcCloseSummon() {
   gcBusy = false;
   if(gcTab !== 'banner') gcRenderView();
   gcUpdateHud();
+}
+
+/* ----- Gacha en vraie 3D (WebGL / Three.js + halo « bloom ») : double hélice d'ADN holographique, portes-anneaux, cœur cristallin,
+   gyroscope d'énergie, éclats. Chargé à la demande depuis le CDN ; si le chargement échoue, on retombe sur l'animation 2D. ----- */
+let gcThreeP = null;
+
+function gcThree() {
+  if(!gcThreeP){
+    const base = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
+    gcThreeP = Promise.all([
+      import(base + 'build/three.module.js'),
+      import(base + 'examples/jsm/postprocessing/EffectComposer.js'),
+      import(base + 'examples/jsm/postprocessing/RenderPass.js'),
+      import(base + 'examples/jsm/postprocessing/UnrealBloomPass.js'),
+      import(base + 'examples/jsm/postprocessing/OutputPass.js'),
+    ]).then(m => ({ T: m[0], EffectComposer: m[1].EffectComposer, RenderPass: m[2].RenderPass, UnrealBloomPass: m[3].UnrealBloomPass, OutputPass: m[4].OutputPass }));
+    gcThreeP.catch(() => { gcThreeP = null; });
+  }
+  return gcThreeP;
+}
+
+function gcGlowTex(T) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d');
+  if(g){
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.22, 'rgba(255,255,255,0.75)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,0.18)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+  }
+  return new T.CanvasTexture(c);
+}
+
+function gcAdd(T, color, opacity, extra) {
+  return new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, ...(extra || {}) });
+}
+
+// Double hélice le long de -z : poussière de points lumineux, filaments entremêlés, barreaux, nœuds à facettes. Les brins convergent au bout (taper).
+// Tunnel holographique : parois en alvéoles hexagonales (certaines manquantes), bandes de lumière le long du tunnel.
+function gcHexTunnel(T, glow, rad, len, color) {
+  const g = new T.Group();
+  const c = new T.Color(color);
+  const s = 1.25;
+  const nA = Math.round(6.2832 * rad / (s * 1.732));
+  const rows = Math.round(len / (s * 1.5));
+  const pts = [];
+  const fills = [];
+  for(let rI = 0; rI < rows; rI++){
+    const z = -rI * s * 1.5;
+    for(let k = 0; k < nA; k++){
+      if(Math.random() < 0.28) continue;
+      const a0 = (k + (rI % 2) * 0.5) / nA * 6.2832;
+      const hv = [];
+      for(let v = 0; v < 6; v++){
+        const ang = v / 6 * 6.2832 + Math.PI / 6;
+        const dx = Math.cos(ang) * s * 0.92;
+        const dz = Math.sin(ang) * s * 0.92;
+        const a = a0 + dx / rad;
+        hv.push([Math.cos(a) * rad, Math.sin(a) * rad, z + dz]);
+      }
+      for(let v = 0; v < 6; v++){
+        const A = hv[v];
+        const B = hv[(v + 1) % 6];
+        pts.push(A[0], A[1], A[2], B[0], B[1], B[2]);
+      }
+      if(Math.random() < 0.06){
+        for(let v = 0; v < 6; v++){
+          const A = hv[v];
+          const B = hv[(v + 1) % 6];
+          fills.push(Math.cos(a0) * rad, Math.sin(a0) * rad, z, A[0], A[1], A[2], B[0], B[1], B[2]);
+        }
+      }
+    }
+  }
+  const lg = new T.BufferGeometry();
+  lg.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+  const lm = new T.LineBasicMaterial({ color: c.clone(), transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false });
+  g.add(new T.LineSegments(lg, lm));
+  const fg = new T.BufferGeometry();
+  fg.setAttribute('position', new T.Float32BufferAttribute(fills, 3));
+  const fm = gcAdd(T, c.clone().multiplyScalar(0.9), 0.16, null);
+  g.add(new T.Mesh(fg, fm));
+  const sp = [];
+  for(let k = 0; k < 8; k++){
+    const a = k / 8 * 6.2832 + 0.2;
+    sp.push(Math.cos(a) * rad * 0.97, Math.sin(a) * rad * 0.97, 2, Math.cos(a) * rad * 0.97, Math.sin(a) * rad * 0.97, -len);
+  }
+  const sg = new T.BufferGeometry();
+  sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
+  const sm = new T.LineBasicMaterial({ color: c.clone().multiplyScalar(1.5), transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false });
+  g.add(new T.LineSegments(sg, sm));
+  g.userData = { mats: [lm, fm, sm] };
+  return g;
+}
+
+// Porte-anneau holographique : anneau fin lumineux, arcs épais, graduations, points de lumière.
+function gcGate(T, glow, r, color) {
+  const g = new T.Group();
+  const c = new T.Color(color);
+  const m1 = gcAdd(T, c.clone().multiplyScalar(1.8), 0.95, null);
+  g.add(new T.Mesh(new T.TorusGeometry(r, r * 0.006, 6, 180), m1));
+  const m2 = gcAdd(T, c.clone(), 0.32, null);
+  for(let i = 0; i < 3; i++){
+    const a0 = i * 2.094 + Math.random() * 0.6;
+    g.add(new T.Mesh(new T.RingGeometry(r * 1.03, r * 1.08, 48, 1, a0, 0.9 + Math.random() * 0.7), m2));
+  }
+  const m4 = gcAdd(T, c.clone().multiplyScalar(0.6), 0.14, null);
+  g.add(new T.Mesh(new T.RingGeometry(r * 0.86, r * 0.97, 96, 1), m4));
+  const tp = [];
+  for(let i = 0; i < 120; i++){
+    const a = i / 120 * 6.2832;
+    const l = i % 10 === 0 ? 0.1 : 0.04;
+    tp.push(Math.cos(a) * r * 0.97, Math.sin(a) * r * 0.97, 0, Math.cos(a) * r * (0.97 - l), Math.sin(a) * r * (0.97 - l), 0);
+  }
+  const tg = new T.BufferGeometry();
+  tg.setAttribute('position', new T.Float32BufferAttribute(tp, 3));
+  const m3 = new T.LineBasicMaterial({ color: c.clone().multiplyScalar(1.3), transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false });
+  g.add(new T.LineSegments(tg, m3));
+  const dp = [];
+  for(let i = 0; i < 24; i++){
+    const a = i / 24 * 6.2832;
+    dp.push(Math.cos(a) * r * 1.12, Math.sin(a) * r * 1.12, 0);
+  }
+  const dg = new T.BufferGeometry();
+  dg.setAttribute('position', new T.Float32BufferAttribute(dp, 3));
+  const m5 = new T.PointsMaterial({ color: c.clone().multiplyScalar(2), size: r * 0.05, map: glow, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+  g.add(new T.Points(dg, m5));
+  g.userData = { mats: [m1, m2, m3, m4, m5], spin: (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.4) };
+  return g;
+}
+
+// Cœur cristallin + gyroscope d'anneaux.
+function gcCore(T, glow, color, dark) {
+  const g = new T.Group();
+  const c = new T.Color(color);
+  const inner = new T.Mesh(new T.IcosahedronGeometry(1.4, 0), new T.MeshBasicMaterial({ color: dark ? new T.Color('#050005') : c.clone().multiplyScalar(0.35), transparent: true, opacity: 0.92 }));
+  g.add(inner);
+  const edgeMat = new T.LineBasicMaterial({ color: c.clone().multiplyScalar(2.4), transparent: true, opacity: 1, blending: T.AdditiveBlending, depthWrite: false });
+  const edges = new T.LineSegments(new T.EdgesGeometry(new T.IcosahedronGeometry(1.42, 0)), edgeMat);
+  g.add(edges);
+  const shell = new T.Mesh(new T.IcosahedronGeometry(2.1, 1), new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.2), wireframe: true, transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false }));
+  g.add(shell);
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: glow, color: c.clone().multiplyScalar(1.6), transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
+  halo.scale.setScalar(7);
+  g.add(halo);
+  const rings = [];
+  [2.8, 3.4, 4.1, 4.9].forEach((r, i) => {
+    const m = gcAdd(T, c.clone().multiplyScalar(i === 0 ? 2.2 : 1.4), i === 3 ? 0.45 : 0.85, null);
+    const ring = new T.Mesh(new T.TorusGeometry(r, i === 0 ? 0.035 : 0.022, 6, 160), m);
+    const piv = new T.Group();
+    piv.add(ring);
+    piv.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+    piv.userData.ax = new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+    piv.userData.sp = (i % 2 ? -1 : 1) * (0.6 + i * 0.25);
+    if(i === 2){
+      const dp = [];
+      for(let k = 0; k < 64; k++){ const a = k / 64 * 6.2832; dp.push(Math.cos(a) * r * 1.06, Math.sin(a) * r * 1.06, 0); }
+      const dg = new T.BufferGeometry();
+      dg.setAttribute('position', new T.Float32BufferAttribute(dp, 3));
+      piv.add(new T.Points(dg, new T.PointsMaterial({ color: c.clone().multiplyScalar(2), size: 0.16, map: glow, transparent: true, depthWrite: false, blending: T.AdditiveBlending })));
+    }
+    g.add(piv);
+    rings.push(piv);
+  });
+  g.userData = { inner, edges, edgeMat, shell, halo, rings };
+  return g;
+}
+
+function gcDispose(scene) {
+  scene.traverse((o) => {
+    if(o.geometry) o.geometry.dispose();
+    if(o.material){
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach((m) => { if(m.map) m.map.dispose(); m.dispose(); });
+    }
+  });
+}
+
+function gcRenderer(L, canvas, alpha, bloomS) {
+  const T = L.T;
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  if(alpha) renderer.setClearColor(0x000000, 0);
+  const scene = new T.Scene();
+  const cam = new T.PerspectiveCamera(60, 1, 0.05, 400);
+  const composer = new L.EffectComposer(renderer);
+  composer.addPass(new L.RenderPass(scene, cam));
+  const bloom = new L.UnrealBloomPass(new T.Vector2(256, 256), bloomS, 0.55, 0.04);
+  composer.addPass(bloom);
+  composer.addPass(new L.OutputPass());
+  function size(w, h) {
+    renderer.setSize(w, h, false);
+    composer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    composer.setSize(w, h);
+    cam.aspect = w / Math.max(1, h);
+    cam.updateProjectionMatrix();
+  }
+  return { renderer, scene, cam, composer, bloom, size };
+}
+
+/* ----- Bannière : décor 3D vivant derrière l'illustration (hélice vermillon-violet, gyroscope, poussière, sol quadrillé) ----- */
+function gcBannerFx() {
+  const canvas = document.getElementById('gcBn3d');
+  const host = document.getElementById('gcBanner');
+  if(!canvas || !host) return;
+  gcThree().then(L => {
+    if(!canvas.isConnected) return;
+    const T = L.T;
+    const R = gcRenderer(L, canvas, true, 0.5);
+    R.bloom.threshold = 0.45;
+    R.bloom.radius = 0.4;
+    const glow = gcGlowTex(T);
+    const scene = R.scene;
+    scene.fog = new T.FogExp2(0x05030c, 0.045);
+    // colonne d'énergie entre l'illustration et le panneau ; anneaux en orbite inclinée autour du personnage
+    const NP = 420;
+    const cp = [];
+    const cv = [];
+    for(let i = 0; i < NP; i++){
+      const a = Math.random() * 6.2832;
+      const r = Math.pow(Math.random(), 1.6) * 0.7;
+      cp.push(-0.6 + Math.cos(a) * r, (Math.random() - 0.5) * 12, -2.5 + Math.sin(a) * r);
+      cv.push(0.6 + Math.random() * 1.6);
+    }
+    const cg = new T.BufferGeometry();
+    const cAttr = new T.Float32BufferAttribute(cp, 3);
+    cg.setAttribute('position', cAttr);
+    scene.add(new T.Points(cg, new T.PointsMaterial({ color: new T.Color('#ff7a9c'), size: 0.09, map: glow, transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending })));
+    const lp = [-0.6, -6, -2.5, -0.6, 6, -2.5, -0.75, -6, -2.5, -0.75, 6, -2.5];
+    const lgeo = new T.BufferGeometry();
+    lgeo.setAttribute('position', new T.Float32BufferAttribute(lp, 3));
+    scene.add(new T.LineSegments(lgeo, new T.LineBasicMaterial({ color: new T.Color('#ff4a7a'), transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false })));
+    const core = gcCore(T, glow, '#ff3c6e', true);
+    core.scale.setScalar(0.34);
+    core.position.set(0.3, 2.3, -1.5);
+    core.userData.halo.material.opacity = 0.3;
+    scene.add(core);
+    const gate = gcGate(T, glow, 4.8, '#ffc85a');
+    gate.position.set(-4.3, -1.6, -1.5);
+    gate.rotation.x = 1.32;
+    scene.add(gate);
+    const gate2 = gcGate(T, glow, 3.3, '#ff6a8e');
+    gate2.position.set(-4.3, 2.3, -1.5);
+    gate2.rotation.x = 1.2;
+    scene.add(gate2);
+    const dp = [];
+    for(let i = 0; i < 900; i++) dp.push((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 16, -Math.random() * 22 + 4);
+    const dg = new T.BufferGeometry();
+    dg.setAttribute('position', new T.Float32BufferAttribute(dp, 3));
+    const dust = new T.Points(dg, new T.PointsMaterial({ color: new T.Color('#e8d8ff'), size: 0.07, map: glow, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
+    scene.add(dust);
+    const grid = new T.GridHelper(60, 60, 0x9a6bff, 0x3a2266);
+    grid.position.y = -4.2;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.18;
+    grid.material.blending = T.AdditiveBlending;
+    scene.add(grid);
+    const cam = R.cam;
+    cam.fov = 50;
+    let mx = 0;
+    let my = 0;
+    host.addEventListener('pointermove', ev => {
+      const b = host.getBoundingClientRect();
+      mx = (ev.clientX - b.left) / b.width - 0.5;
+      my = (ev.clientY - b.top) / b.height - 0.5;
+      host.style.setProperty('--mx', mx.toFixed(3));
+      host.style.setProperty('--my', my.toFixed(3));
+    });
+    function fit() {
+      R.size(host.clientWidth, host.clientHeight);
+    }
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(host);
+    host.classList.add('fx3d');
+    let t = 0;
+    let last = performance.now();
+    function loop() {
+      if(!canvas.isConnected){ ro.disconnect(); gcDispose(scene); R.composer.dispose && R.composer.dispose(); R.renderer.dispose(); return; }
+      requestAnimationFrame(loop);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if(gcBusy || document.hidden) return;
+      t += dt;
+      for(let i = 0; i < NP; i++){
+        let y = cAttr.getY(i) + dt * cv[i];
+        if(y > 6) y -= 12;
+        cAttr.setY(i, y);
+      }
+      cAttr.needsUpdate = true;
+      core.rotation.y = t * 0.5;
+      core.rotation.x = t * 0.3;
+      core.userData.rings.forEach((p) => p.rotateOnAxis(p.userData.ax, dt * p.userData.sp));
+      const pulse = 1 + 0.06 * Math.sin(t * 2.2);
+      core.scale.setScalar(0.34 * pulse);
+      gate.rotation.z += dt * gate.userData.spin;
+      gate2.rotation.z += dt * gate2.userData.spin * 0.6;
+      dust.rotation.y = t * 0.02;
+      grid.position.z = (t * 0.8) % 1;
+      cam.position.set(mx * 1.6, 0.4 - my * 0.9, 9);
+      cam.lookAt(-0.6, 0, -3);
+      R.composer.render();
+    }
+    loop();
+  }).catch(err => console.warn('Gacha 3D indisponible', err));
+}
+
+/* ----- Invocation 3D : activation → plongée dans l'hélice (portes-anneaux qui défilent, traînées) → convergence vers le cœur
+   (teinte de la rareté) → surcharge (gyroscope affolé, implosion, rayons, éclairs) → rupture (éclats, onde de choc, flash) ----- */
+function gcPlay(res, before) {
+  gcBusy = true;
+  gcThree().then(L => {
+    try { gcPlay3D(L, res, before); } catch(e){ console.error(e); gcPlay2D(res, before); }
+  }).catch(() => gcPlay2D(res, before));
+}
+
+function gcPlay3D(L, res, before) {
+  const T = L.T;
+  const top = res.some(p => p.r === 'o') ? 'o' : res.some(p => p.r === '5') ? '5' : res.some(p => p.r === '4') ? '4' : '3';
+  const RC = { '3': '#6ebeff', '4': '#b878ff', '5': '#ffc85a', 'o': '#ff2850' };
+  const rc = new T.Color(RC[top]);
+  const ov = document.createElement('div');
+  ov.className = 'gc-sum gc-sum3 top-' + top;
+  ov.innerHTML = `<canvas></canvas><div class="gc-h3"><b>PORTAIL D'INVOCATION</b><span id="gcH3">SYNCHRONISATION…</span><i></i></div><div class="gc-scan3"></div><div class="gc-flash"></div><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-skip">Passer ›</button>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  const canvas = ov.querySelector('canvas');
+  const ui = ov.querySelector('.gc-sum-ui');
+  const flash = ov.querySelector('.gc-flash');
+  const hud = ov.querySelector('#gcH3');
+  const R = gcRenderer(L, canvas, false, 0.9);
+  R.bloom.threshold = 0.12;
+  const scene = R.scene;
+  const cam = R.cam;
+  const glow = gcGlowTex(T);
+  scene.background = new T.Color(0x020108);
+  scene.fog = new T.FogExp2(0x020108, 0.018);
+  const CORE_Z = -82;
+  const tunnel = gcHexTunnel(T, glow, 9, 92, '#4a8cff');
+  scene.add(tunnel);
+  const gates = [];
+  for(let i = 0; i < 10; i++){
+    const gt = gcGate(T, glow, 7 + (i % 3) * 0.8, i % 2 ? '#6ebeff' : '#9a7bff');
+    gt.position.z = -6 - i * 7;
+    gt.rotation.z = Math.random() * 6;
+    scene.add(gt);
+    gates.push(gt);
+  }
+  const core = gcCore(T, glow, RC[top], top === 'o');
+  core.position.z = CORE_Z;
+  core.scale.setScalar(0.001);
+  scene.add(core);
+  // traînées de vitesse
+  const NS = 900;
+  const sp = [];
+  const sd = [];
+  for(let i = 0; i < NS; i++){
+    const a = Math.random() * 6.2832;
+    const r = 2.5 + Math.random() * 16;
+    const z = 20 - Math.random() * 110;
+    sd.push([Math.cos(a) * r, Math.sin(a) * r, z]);
+    sp.push(0, 0, 0, 0, 0, 0);
+  }
+  const sg = new T.BufferGeometry();
+  const sAttr = new T.Float32BufferAttribute(sp, 3);
+  sg.setAttribute('position', sAttr);
+  const sMat = new T.LineBasicMaterial({ color: new T.Color('#bfe4ff'), transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false });
+  scene.add(new T.LineSegments(sg, sMat));
+  // particules aspirées par le cœur
+  const NI = 1600;
+  const ip = [];
+  const io = [];
+  for(let i = 0; i < NI; i++){
+    const v = new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(14 + Math.random() * 18);
+    io.push([v.x, v.y, v.z]);
+    ip.push(v.x, v.y, CORE_Z + v.z);
+  }
+  const ig = new T.BufferGeometry();
+  const iAttr = new T.Float32BufferAttribute(ip, 3);
+  ig.setAttribute('position', iAttr);
+  const iMat = new T.PointsMaterial({ color: rc.clone().multiplyScalar(0.9), size: 0.15, map: glow, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending });
+  scene.add(new T.Points(ig, iMat));
+  // rayons
+  const beams = [];
+  for(let i = 0; i < 14; i++){
+    const m = gcAdd(T, rc.clone().multiplyScalar(2), 0, null);
+    const b = new T.Mesh(new T.CylinderGeometry(0.05, 0.01, 1, 6, 1, true), m);
+    b.geometry.translate(0, 0.5, 0);
+    const piv = new T.Group();
+    piv.position.z = CORE_Z;
+    piv.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+    piv.add(b);
+    piv.userData.len = 30 + Math.random() * 40;
+    scene.add(piv);
+    beams.push(piv);
+  }
+  // onde de choc + éclats
+  const wave = new T.Mesh(new T.RingGeometry(0.92, 1, 128), gcAdd(T, rc.clone().multiplyScalar(2.2), 0, null));
+  wave.position.z = CORE_Z;
+  scene.add(wave);
+  const wave2 = new T.Mesh(new T.RingGeometry(0.97, 1, 128), gcAdd(T, new T.Color('#ffffff').multiplyScalar(2), 0, null));
+  wave2.position.z = CORE_Z;
+  scene.add(wave2);
+  const shards = [];
+  const shGeo = new T.TetrahedronGeometry(1, 0);
+  for(let i = 0; i < 110; i++){
+    const m = new T.MeshBasicMaterial({ color: (i % 4 === 0 ? new T.Color('#ffffff') : rc.clone()).multiplyScalar(1.6 + Math.random()), transparent: true, opacity: 1 });
+    const s = new T.Mesh(shGeo, m);
+    s.visible = false;
+    s.position.z = CORE_Z;
+    s.scale.setScalar(0.12 + Math.random() * 0.4);
+    s.userData.v = new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(10 + Math.random() * 26);
+    s.userData.w = new T.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    scene.add(s);
+    shards.push(s);
+  }
+  // éclairs (5★ et Oxirien)
+  const bolts = [];
+  if(top === '5' || top === 'o'){
+    for(let i = 0; i < 7; i++){
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(new Array(22 * 3).fill(0), 3));
+      const m = new T.LineBasicMaterial({ color: (top === 'o' ? new T.Color('#ff5070') : new T.Color('#fff1c0')).multiplyScalar(2.5), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false });
+      const l = new T.Line(g, m);
+      scene.add(l);
+      bolts.push(l);
+    }
+  }
+  function rebolt() {
+    bolts.forEach(l => {
+      const a = l.geometry.attributes.position;
+      const dir = new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, (Math.random() - 0.5) * 0.6).normalize();
+      const len = 10 + Math.random() * 16;
+      for(let k = 0; k < 22; k++){
+        const f = k / 21;
+        const j = k === 0 ? 0 : 1.1;
+        a.setXYZ(k, dir.x * len * f + (Math.random() - 0.5) * j, dir.y * len * f + (Math.random() - 0.5) * j, CORE_Z + dir.z * len * f + (Math.random() - 0.5) * j);
+      }
+      a.needsUpdate = true;
+    });
+  }
+  function fit() { R.size(window.innerWidth, window.innerHeight); }
+  fit();
+  window.addEventListener('resize', fit);
+  const T1 = 1.0;
+  const T2 = 3.5;
+  const T3 = 4.6;
+  const T4 = 5.6;
+  const TE = 6.5;
+  function ease(x) { const k = Math.max(0, Math.min(1, x)); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+  function eout(x) { const k = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - k, 3); }
+  let t = 0;
+  let last = performance.now();
+  let done = false;
+  let prevZ = 16;
+  let boltT = 0;
+  const labels = [[0, 'SYNCHRONISATION DU PORTAIL…'], [T1, 'PLONGÉE // FLUX D’ESSENCE'], [T2, 'CONVERGENCE DU NOYAU'], [T3, top === 'o' ? 'SIGNATURE : ██ OXIRIENNE ██' : 'SIGNATURE : ' + GC_RLABEL[top]], [T4, 'RUPTURE']];
+  let li = -1;
+  function finish() {
+    if(done) return;
+    done = true;
+    window.removeEventListener('resize', fit);
+    gcDispose(scene);
+    R.composer.dispose && R.composer.dispose();
+    R.renderer.dispose();
+    R.renderer.forceContextLoss();
+    gcReveal(ov, ui, res, before, top);
+  }
+  (ov.querySelector('.gc-skip')).onclick = () => { ov.classList.add('skipped'); finish(); };
+  function frame() {
+    if(done) return;
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    t += dt;
+    const nl = labels.filter(l => t >= l[0]).length - 1;
+    if(nl !== li){ li = nl; hud.textContent = labels[li][1]; hud.classList.remove('in'); void hud.offsetWidth; hud.classList.add('in'); }
+    // trajectoire de la caméra
+    let z = 16;
+    if(t < T1) z = 16 - 4 * eout(t / T1);
+    else if(t < T2) z = 12 - 74 * ease((t - T1) / (T2 - T1));
+    else z = -62 - 10 * eout((t - T2) / (T3 - T2));
+    const speed = Math.abs(prevZ - z) / Math.max(dt, 0.001);
+    prevZ = z;
+    let shake = 0;
+    if(t > T3) shake = (top === 'o' ? 0.35 : top === '5' ? 0.22 : 0.08) * Math.min(1, (t - T3) / 0.5);
+    cam.position.set(Math.sin(t * 0.9) * 0.6 + (Math.random() - 0.5) * shake, Math.cos(t * 0.7) * 0.4 + (Math.random() - 0.5) * shake, z);
+    cam.fov = 58 + Math.min(34, speed * 0.75);
+    cam.updateProjectionMatrix();
+    cam.lookAt(0, 0, z - 20);
+    cam.rotation.z = Math.sin(t * 0.5) * 0.08 + (t > T1 && t < T2 ? (t - T1) * 0.25 : 0);
+    // hélices et portes
+    tunnel.rotation.z = t * 0.12;
+    const tint = eout((t - T2 + 0.4) / 1.2);
+    tunnel.userData.mats.forEach((m) => {
+      if(!m.userData.base){ m.userData.base = m.color.clone(); m.userData.op = m.opacity; }
+      m.color.copy(m.userData.base).lerp(rc, tint);
+      m.opacity = m.userData.op * Math.min(1, t * 1.2) * (t > T4 ? Math.max(0, 1 - (t - T4) * 3) : 1);
+    });
+    gates.forEach((gt, i) => {
+      gt.rotation.z += dt * gt.userData.spin * (1 + speed * 0.02);
+      const d = gt.position.z - z;
+      const vis = d > 1.5 ? 0 : 1;
+      gt.userData.mats.forEach((m) => {
+        if(!m.userData.base){ m.userData.base = m.color.clone(); m.userData.op = m.opacity; }
+        m.color.copy(m.userData.base).lerp(rc.clone().multiplyScalar(1.6), tint);
+        m.opacity = m.userData.op * vis * Math.min(1, t * 1.5);
+      });
+      gt.scale.setScalar(1 + (i % 2) * 0.02 * Math.sin(t * 6 + i));
+    });
+    // traînées
+    const len = 0.15 + speed * 0.045;
+    for(let i = 0; i < NS; i++){
+      const d = sd[i];
+      if(d[2] > z + 3) d[2] -= 110;
+      sAttr.setXYZ(i * 2, d[0], d[1], d[2]);
+      sAttr.setXYZ(i * 2 + 1, d[0], d[1], d[2] - len);
+    }
+    sAttr.needsUpdate = true;
+    sMat.opacity = Math.min(0.85, 0.2 + speed * 0.012) * (t > T4 ? 0 : 1);
+    sMat.color.set('#bfe4ff').lerp(rc, tint);
+    // cœur
+    const cs = t < T2 - 0.6 ? 0.001 : t < T3 ? eout((t - (T2 - 0.6)) / 1.2) : t < T4 ? 1 + 0.25 * eout((t - T3) / (T4 - T3)) + 0.08 * Math.sin(t * 40) * ((t - T3) / (T4 - T3)) : 0.001;
+    core.scale.setScalar(Math.max(0.001, cs));
+    core.rotation.y += dt * (0.8 + (t > T3 ? 6 * (t - T3) : 0));
+    core.rotation.x += dt * 0.5;
+    core.userData.rings.forEach((p) => p.rotateOnAxis(p.userData.ax, dt * p.userData.sp * (1 + (t > T3 ? 8 * (t - T3) : 0))));
+    core.userData.halo.material.opacity = 0.45 + 0.2 * Math.sin(t * 8) * (t > T3 ? 1 : 0.3);
+    if(top === 'o' && t > T3) core.userData.edgeMat.opacity = Math.random() < 0.15 ? 0.2 : 1;
+    R.bloom.strength = 0.85 + (t > T3 ? 0.65 * eout((t - T3) / (T4 - T3)) : 0) - (t > T4 ? 0.4 * Math.min(1, (t - T4) * 2) : 0);
+    // implosion
+    if(t > T2 && t < T4 + 0.1){
+      const k = ease((t - T2) / (T4 - T2));
+      iMat.opacity = Math.min(0.8, (t - T2) * 2) * (1 - 0.6 * k);
+      for(let i = 0; i < NI; i++){
+        const o = io[i];
+        const f = Math.max(0.02, 1 - k * (0.85 + (i % 7) * 0.02));
+        const sw = (1 - f) * 3 + t;
+        const c = Math.cos(sw * 0.6);
+        const s = Math.sin(sw * 0.6);
+        iAttr.setXYZ(i, (o[0] * c - o[1] * s) * f, (o[0] * s + o[1] * c) * f, CORE_Z + o[2] * f);
+      }
+      iAttr.needsUpdate = true;
+    } else if(t >= T4 + 0.1) iMat.opacity = 0;
+    // rayons
+    beams.forEach((b, i) => {
+      const k = t > T3 ? eout((t - T3 - i * 0.04) / 0.6) : 0;
+      b.scale.set(1 + k * 2.5, Math.max(0.001, k * b.userData.len), 1 + k * 2.5);
+      b.children[0].material.opacity = t > T4 ? Math.max(0, 0.45 - (t - T4) * 1.2) : k * 0.4;
+      b.rotation.z += dt * 0.4;
+    });
+    // éclairs
+    if(bolts.length && t > T3 && t < T4 + 0.4){
+      boltT -= dt;
+      if(boltT <= 0){ rebolt(); boltT = 0.06; }
+      bolts.forEach(l => { l.material.opacity = Math.random() < 0.7 ? 1 : 0.2; });
+    } else bolts.forEach(l => { l.material.opacity = 0; });
+    // rupture
+    if(t > T4){
+      const k = (t - T4) / (TE - T4);
+      core.visible = false;
+      shards.forEach(s => {
+        s.visible = true;
+        s.position.addScaledVector(s.userData.v, dt * (1 - k * 0.5));
+        s.rotation.x += s.userData.w.x * dt;
+        s.rotation.y += s.userData.w.y * dt;
+        s.material.opacity = 1 - k;
+      });
+      wave.scale.setScalar(1 + eout(k) * 40);
+      wave.material.opacity = (1 - k) * 0.9;
+      wave2.scale.setScalar(1 + eout(k * 1.3) * 26);
+      wave2.material.opacity = (1 - k) * 0.8;
+      wave.lookAt(cam.position);
+      wave2.lookAt(cam.position);
+      flash.style.opacity = String(k < 0.07 ? k / 0.07 * 0.9 : k > 0.72 ? (k - 0.72) / 0.28 : Math.max(0, 0.9 - (k - 0.07) * 3.2));
+      if(!ov.classList.contains('boom')) ov.classList.add('boom');
+    }
+    if(top === 'o' && t > T2 && !ov.classList.contains('alert')) ov.classList.add('alert');
+    R.composer.render();
+    if(t >= TE){ finish(); return; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 
 function renderCompte() {
