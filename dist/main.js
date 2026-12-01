@@ -3380,8 +3380,8 @@ function gcReveal(ov, ui, res, before, top) {
     if(skip) skip.style.display = 'none';
     ov.classList.add('grid-on');
     ov.classList.remove('alert');
-    ui.innerHTML = `<div class="gc-res n${res.length}">${res.map((p, i) => `<div class="gc-flip r-${p.r}" style="--i:${i}"><div class="gc-back"><span>${gcCrystal()}</span></div>${gcCardHtml({ ...p.c, r: p.r }, { i, dup: p.dup, refund: p.refund, isNew: !before[p.c.id] && res.findIndex(q => q.c.id === p.c.id) === i })}</div>`).join('')}</div>
-      <div class="gc-res-act"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
+    ui.innerHTML = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-res n${res.length}">${res.map((p, i) => `<div class="gc-slot r-${p.r}" style="--i:${i}"><i class="gc-beam"></i><svg class="gc-trace" viewBox="0 0 100 140" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="138" rx="7" pathLength="100"/></svg><div class="gc-mat">${gcCardHtml({ ...p.c, r: p.r }, { i, dup: p.dup, refund: p.refund, isNew: !before[p.c.id] && res.findIndex(q => q.c.id === p.c.id) === i })}</div><i class="gc-scanl"></i><i class="gc-burst"></i></div>`).join('')}</div>
+      <div class="gc-res-act" style="--n:${res.length}"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
     gcBindTilt(ui);
   }
   function next() {
@@ -4012,6 +4012,7 @@ function gcPlay3D(L, res, before) {
   let last = performance.now();
   let done = false;
   let prevZ = 16;
+  let roll = 0;
   let kick = 0;
   let boom = false;
   let glT = 0;
@@ -4062,20 +4063,22 @@ function gcPlay3D(L, res, before) {
     // caméra
     let z = 16;
     if(t < T1) z = 16 - 4 * eout(t / T1);
-    else if(t < T2) z = 12 - 74 * ease((t - T1) / (T2 - T1));
-    else if(t < TA + 0.6) z = -62 - 8 * eout((t - T2) / (TA + 0.6 - T2));
+    else if(t < TA + 0.6) z = 12 - 82 * ease((t - T1) / (TA + 0.6 - T1));
     else z = -70 + 1.4 * Math.min(1, (t - TA - 0.6) / Math.max(0.1, TB - TA - 0.6)) + (t > TB ? 1.5 * eout((t - TB) / 0.4) : 0);
     const speed = Math.abs(prevZ - z) / Math.max(dt, 0.001);
     prevZ = z;
     kick *= Math.pow(0.02, dt);
     const shake = kick + (t > TB && t < TB + 0.5 ? (top === 'o' ? 0.5 : 0.3) : 0) + (top === 'o' && tier >= 0 && tiers[tier] === 'o' ? 0.06 : 0);
-    cam.position.set(Math.sin(t * 0.9) * 0.5 * (t < TA ? 1 : 0.3) + (Math.random() - 0.5) * shake, Math.cos(t * 0.7) * 0.35 * (t < TA ? 1 : 0.3) + (Math.random() - 0.5) * shake, z);
+    const blend = eout((t - T2 + 0.3) / (TA + 0.9 - T2));
+    const amp = 1 - 0.7 * blend;
+    cam.position.set(Math.sin(t * 0.9) * 0.5 * amp + (Math.random() - 0.5) * shake, Math.cos(t * 0.7) * 0.35 * amp + (Math.random() - 0.5) * shake, z);
     cam.fov = 58 + Math.min(34, speed * 0.75);
     cam.updateProjectionMatrix();
     cam.lookAt(0, 0, z - 20);
-    cam.rotation.z = t < TA ? Math.sin(t * 0.5) * 0.08 + (t > T1 && t < T2 ? (t - T1) * 0.25 : 0) * (t < T2 ? 1 : 0) : Math.sin(t * 0.5) * 0.02;
+    roll += dt * 0.3 * Math.min(1, speed / 28);
+    cam.rotation.z = roll + Math.sin(t * 0.5) * (0.08 - 0.06 * blend);
     // tunnel et portes : s'effacent à l'arrivée dans le sanctuaire
-    const tunFade = t < T2 ? 1 : Math.max(0.18, 1 - (t - T2) / 0.7);
+    const tunFade = 1 - 0.82 * eout((t - T2 + 0.2) / 1.2);
     tunnel.rotation.z = t * 0.12;
     tunnel.userData.mats.forEach((m) => {
       if(!m.userData.base){ m.userData.base = m.color.clone(); m.userData.op = m.opacity; }
@@ -4087,7 +4090,7 @@ function gcPlay3D(L, res, before) {
       const vis = gt.position.z - z > 1.5 ? 0 : 1;
       gt.userData.mats.forEach((m) => {
         if(!m.userData.base){ m.userData.base = m.color.clone(); m.userData.op = m.opacity; }
-        m.opacity = m.userData.op * vis * Math.min(1, t * 1.5) * (t < T2 ? 1 : Math.max(0, 1 - (t - T2) / 0.5));
+        m.opacity = m.userData.op * vis * Math.min(1, t * 1.5) * (1 - eout((t - T2 + 0.3) / 0.9));
       });
     });
     // traînées
@@ -4101,7 +4104,7 @@ function gcPlay3D(L, res, before) {
     sAttr.needsUpdate = true;
     sMat.opacity = Math.min(0.85, 0.15 + speed * 0.012);
     // sanctuaire
-    const sa = t < T2 ? 0 : Math.min(1, (t - T2) / 0.6) * (t > TB ? Math.max(0, 1 - (t - TB) * 2.5) : 1);
+    const sa = eout((t - T2 + 0.4) / 1.2) * (t > TB ? Math.max(0, 1 - (t - TB) * 2.5) : 1);
     circuits.forEach((c, i) => {
       c.rotation.z += dt * (i === 1 ? -0.08 : i === 2 ? 0.25 : 0.12) * (1 + (tier + 1) * 0.6);
       c.userData.mat.opacity = sa * (i === 1 ? 0.35 : 0.7) * (0.85 + 0.15 * Math.sin(t * 9 + i));
