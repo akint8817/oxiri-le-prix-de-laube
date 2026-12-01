@@ -3142,7 +3142,7 @@ function gcPool(): GcCard[] {
     add({ id: 'e:' + e.id, kind: 'objet', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: '3', link: 'entry-' + e.id, no: 0 });
   });
   (st.custom || []).forEach((c: any) => {
-    add({ id: c.id, kind: c.kind, name: c.name, sub: c.sub || '', img: c.img || '', r: c.r || '4', link: '', no: 0, q: c.q || '', nopull: !!c.nopull });
+    add({ id: c.id, kind: c.kind, name: c.name, sub: c.sub || '', img: gcImgOf(c.img), r: c.r || '4', link: '', no: 0, q: c.q || '', nopull: !!c.nopull });
   });
   out.forEach((c, i) => { c.no = i + 1; });
   return out;
@@ -3344,7 +3344,7 @@ function gcBannerHtml(): string {
   const st = gcLoad();
   const pool = gcPool();
   const star = pool.find(c => c.id === 'p:' + st.star);
-  const img = st.bimg || (star ? star.img : '');
+  const img = gcImgOf(st.bimg) || (star ? star.img : '');
   const feat5 = pool.filter(c => c.r === '5').slice(0, 4);
   const nm = star ? star.name : 'Aucune vedette';
   const sv = star ? gcStats(star) : null;
@@ -3467,7 +3467,7 @@ function gcOpenBannerEditor(): void {
   gcModal(`<h3>Modifier la bannière</h3>
     <label class="gc-f"><span>Titre de la bannière</span><input id="gcBnTitle" type="text" value="${escAttr(st.title)}"></label>
     <label class="gc-f"><span>Personnage en vedette (rareté Oxirienne)</span><select id="gcBnStar">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
-    <label class="gc-f"><span>Image de la bannière (URL, facultatif — sinon l'image du personnage)</span><input id="gcBnImg" type="text" value="${escAttr(st.bimg)}" placeholder="https://…"></label>
+    <div class="gc-f"><span>Image de la bannière (facultatif — sinon l'image du personnage en vedette)</span>${gcUpHtml('gcBnImg', st.bimg, 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
     <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSaveBanner()">Enregistrer</button></div>`, 'gc-m-form');
 }
 
@@ -3475,9 +3475,10 @@ function gcSaveBanner(): void {
   const st = gcLoad();
   const t = (document.getElementById('gcBnTitle') as HTMLInputElement | null)?.value.trim();
   const s = (document.getElementById('gcBnStar') as HTMLSelectElement | null)?.value;
-  const im = (document.getElementById('gcBnImg') as HTMLInputElement | null)?.value.trim();
+  const im = gcUpCommit('gcBnImg', 'banner');
   if(t) st.title = t;
   if(s) st.star = s;
+  if(st.bimg && st.bimg !== im) gcUpDelete(st.bimg);
   st.bimg = im || '';
   gcSave();
   gcCloseModal();
@@ -6557,7 +6558,7 @@ function gcCustomForm(id: string): void {
         <label class="gc-f"><span>Type</span><select id="gcCfKind" onchange="gcCfKind()">${KINDS.map(o => `<option value="${o[0]}"${o[0] === k ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
         <label class="gc-f"><span>Rareté</span><select id="gcCfR">${[['3', '★★★'], ['4', '★★★★'], ['5', '★★★★★'], ['o', 'Oxirien']].map(o => `<option value="${o[0]}"${o[0] === r ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
       </div>
-      <label class="gc-f"><span>Image (lien d'une image en ligne, ou chemin d'une image du site)</span><input id="gcCfImg" type="text" value="${escAttr(c ? c.img : '')}" placeholder="https://… ou assets/characters/…"></label>
+      <div class="gc-f"><span>Image de la carte</span>${gcUpHtml('gcCfImg', c ? c.img : '', 'JPG, PNG, WebP… L\u2019image est redimensionnée et compressée automatiquement.')}</div>
       <div class="gc-dstats"><label id="gcCfLvW"><span>Niveau</span><input id="gcCfLv" type="number" min="1" max="10" value="${sv.lv || 4}"></label><label><span id="gcCfAtkL">ATK</span><input id="gcCfAtk" type="number" min="0" max="9999" step="50" value="${sv.atk}"></label><label><span id="gcCfDefL">DEF</span><input id="gcCfDef" type="number" min="0" max="9999" step="50" value="${sv.def}"></label></div>
       <label class="gc-f"><span>Citation (affichée avant la révélation si la carte est Oxirienne)</span><input id="gcCfQ" type="text" value="${escAttr(c ? c.q || '' : '')}"></label>
       <label class="gc-chk"><input id="gcCfPull" type="checkbox"${!c || !c.nopull ? ' checked' : ''}> Peut sortir dans les invocations</label>
@@ -6585,7 +6586,10 @@ function gcCustomSave(id: string): void {
   if(!name){ gcToast('Donne un nom à la carte.'); return; }
   if(!st.custom) st.custom = [];
   const nid = id || 'c:' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
-  const card: any = { id: nid, kind: val('gcCfKind') || 'perso', name, sub: val('gcCfSub'), img: val('gcCfImg'), r: val('gcCfR') || '4', q: val('gcCfQ'), nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
+  const old = id ? (st.custom || []).find((x: any) => x.id === id) : null;
+  const img = gcUpCommit('gcCfImg', nid);
+  if(old && old.img && old.img !== img) gcUpDelete(old.img);
+  const card: any = { id: nid, kind: val('gcCfKind') || 'perso', name, sub: val('gcCfSub'), img, r: val('gcCfR') || '4', q: val('gcCfQ'), nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
   const k = st.custom.findIndex((x: any) => x.id === nid);
   if(k >= 0) st.custom[k] = card; else st.custom.push(card);
   const lv = parseInt(val('gcCfLv'), 10);
@@ -6602,6 +6606,8 @@ function gcCustomSave(id: string): void {
 function gcCustomDelete(id: string): void {
   if(!confirm('Supprimer définitivement cette carte (et ses exemplaires) ?')) return;
   const st = gcLoad();
+  const old = (st.custom || []).find((x: any) => x.id === id);
+  if(old) gcUpDelete(old.img);
   st.custom = (st.custom || []).filter((x: any) => x.id !== id);
   delete st.coll[id];
   delete st.stats[id];
@@ -6833,6 +6839,81 @@ function gcSaveSumMusic(): void {
   gcSave();
   gcCloseModal();
   gcToast('Musique d’invocation enregistrée');
+}
+
+/* ----- Images envoyées depuis l'ordinateur (cartes personnalisées, bannière) : compressées en JPEG puis rangées
+   chacune dans son propre document (cityPages/gcimg-…), pour ne pas alourdir la sauvegarde du gacha. ----- */
+const gcUpData: Record<string, string> = {};
+
+function gcImgOf(ref: string): string {
+  if(ref && ref.indexOf('gcimg:') === 0){
+    const d = (cityPagesCache as any)['gcimg-' + ref.slice(6)];
+    return (d && d.img) || '';
+  }
+  return ref || '';
+}
+
+function gcSlug(id: string): string {
+  return id.replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function gcUpHtml(hid: string, ref: string, hint: string): string {
+  const cur = gcImgOf(ref);
+  return `<div class="gc-up">
+      <div class="gc-up-prev" id="${hid}Prev"${cur ? ` style="background-image:url('${escAttr(cur)}')"` : ''}>${cur ? '' : '<em>Aucune image</em>'}</div>
+      <div class="gc-up-act">
+        <label class="gc-btn">📁 Choisir une image<input type="file" accept="image/*" hidden onchange="gcUpFile(this, '${hid}')"></label>
+        <button type="button" class="gc-btn ghost" onclick="gcUpClear('${hid}')">Retirer</button>
+        <small>${hint}</small>
+      </div>
+      <input id="${hid}" type="hidden" value="${escAttr(ref || '')}">
+    </div>`;
+}
+
+function gcUpFile(input: HTMLInputElement, hid: string): void {
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const prev = document.getElementById(hid + 'Prev');
+  if(prev) prev.innerHTML = '<em>Compression…</em>';
+  nvCompressImage(f).then(data => {
+    gcUpData[hid] = data;
+    const h = document.getElementById(hid) as HTMLInputElement | null;
+    if(h) h.value = '__new__';
+    if(prev){ prev.style.backgroundImage = `url('${data}')`; prev.innerHTML = ''; }
+  }).catch(() => {
+    gcToast('Image illisible.');
+    if(prev) prev.innerHTML = '<em>Aucune image</em>';
+  });
+}
+
+function gcUpClear(hid: string): void {
+  delete gcUpData[hid];
+  const h = document.getElementById(hid) as HTMLInputElement | null;
+  if(h) h.value = '';
+  const prev = document.getElementById(hid + 'Prev');
+  if(prev){ prev.style.backgroundImage = ''; prev.innerHTML = '<em>Aucune image</em>'; }
+}
+
+// Renvoie la référence d'image à enregistrer (et envoie l'image si elle vient d'être choisie).
+function gcUpCommit(hid: string, slug: string): string {
+  const h = document.getElementById(hid) as HTMLInputElement | null;
+  const v = h ? h.value : '';
+  if(v !== '__new__') return v;
+  const data = gcUpData[hid];
+  if(!data) return '';
+  const key = 'gcimg-' + gcSlug(slug);
+  (cityPagesCache as any)[key] = { img: data };
+  writeCityPatch(key, { img: data }).catch(err => { console.error('Gacha : image non enregistrée', err); gcToast('L\u2019image n\u2019a pas pu être enregistrée en ligne.'); });
+  delete gcUpData[hid];
+  return 'gcimg:' + gcSlug(slug);
+}
+
+function gcUpDelete(ref: string): void {
+  if(!ref || ref.indexOf('gcimg:') !== 0) return;
+  const db = getFirestoreDb();
+  const key = 'gcimg-' + ref.slice(6);
+  delete (cityPagesCache as any)[key];
+  if(db && isLoggedIn()) db.collection('cityPages').doc(key).delete().catch(() => { /* déjà supprimé */ });
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
