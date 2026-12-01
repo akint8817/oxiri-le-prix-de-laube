@@ -4806,6 +4806,39 @@ body.nav-open .sidebar .nav-link:nth-child(n+10){ transition-delay:.44s, .44s, 0
 .gk-row small{ font: 10px 'Share Tech Mono', monospace; opacity:.7; }
 .gk-row em{ font-style:normal; font-family:'Orbitron', sans-serif; font-size:13px; color:#ffc85a; }
 @media (max-width: 900px){ .gk-body{ grid-template-columns:1fr; } .gk-deck{ position:static; max-height:none; } }
+
+/* ---- animations d'attaque et de destruction ---- */
+.gd3-card.charge{ box-shadow: 0 0 0 2px var(--ac, #ffd27a), 0 0 30px var(--ac, #ffd27a), 0 14px 22px rgba(0,0,0,0.6) !important; filter: brightness(1.25); }
+.gd3-fxl .gd3-aura::before{ content:''; position:absolute; inset:-14px; border-radius:14px; border:2px solid var(--ac); box-shadow: 0 0 26px var(--ac), inset 0 0 20px var(--ac); animation: gd3Aura 1s ease-out both; }
+@keyframes gd3Aura{ 0%{ opacity:0; transform: scale(1.4); } 25%{ opacity:1; transform: scale(1); } 60%{ opacity:.8; transform: scale(1.05); } 100%{ opacity:0; transform: scale(.9); } }
+.gd3-fxl .gd3-trail{ width:0; height:6px; margin-top:-3px; transform-origin:0 50%; border-radius:6px; background: linear-gradient(90deg, transparent, var(--ac) 30%, #fff 80%, transparent); box-shadow: 0 0 18px 4px var(--ac); animation: gd3Trail .9s cubic-bezier(.3,.7,.2,1) both; }
+@keyframes gd3Trail{ 0%{ clip-path: inset(0 100% 0 0); opacity:0; } 25%{ opacity:1; } 55%{ clip-path: inset(0 0 0 0); opacity:1; } 100%{ clip-path: inset(0 0 0 100%); opacity:0; } }
+.gd3-fxl .gd3-slash::before, .gd3-fxl .gd3-slash::after{ content:''; position:absolute; left:50%; top:50%; width:220px; height:5px; margin:-2.5px 0 0 -110px; border-radius:5px; background: linear-gradient(90deg, transparent, #fff 40%, var(--ac) 60%, transparent); box-shadow: 0 0 16px var(--ac); transform: translateZ(50px) rotate(40deg) scaleX(0); animation: gd3Slash .55s cubic-bezier(.2,.8,.2,1) forwards; }
+.gd3-fxl .gd3-slash::after{ transform: translateZ(50px) rotate(-40deg) scaleX(0); animation-name: gd3Slash2; animation-delay:.08s; }
+@keyframes gd3Slash{ 0%{ transform: translateZ(50px) rotate(40deg) scaleX(0); opacity:1; } 45%{ transform: translateZ(50px) rotate(40deg) scaleX(1); opacity:1; } 100%{ transform: translateZ(50px) rotate(40deg) scaleX(1.1); opacity:0; } }
+@keyframes gd3Slash2{ 0%{ transform: translateZ(50px) rotate(-40deg) scaleX(0); opacity:1; } 45%{ transform: translateZ(50px) rotate(-40deg) scaleX(1); opacity:1; } 100%{ transform: translateZ(50px) rotate(-40deg) scaleX(1.1); opacity:0; } }
+.gd3-fxl .gd3-sparks i{ position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px; border-radius:50%; background:#fff; box-shadow: 0 0 10px 2px var(--ac); animation: gd3Spark .8s cubic-bezier(.1,.7,.3,1) forwards; }
+@keyframes gd3Spark{ 0%{ transform: rotate(var(--an)) translateX(0) translateZ(30px); opacity:1; } 100%{ transform: rotate(var(--an)) translateX(var(--d)) translateZ(var(--z)); opacity:0; } }
+.gd3-bigslash{ position:absolute; left:-20%; right:-20%; top:46%; height:10px; background: linear-gradient(90deg, transparent, #ffe3a0 30%, #fff 50%, #ffe3a0 70%, transparent); box-shadow: 0 0 40px 10px rgba(255,210,120,0.8); transform: rotate(-12deg) scaleX(0); animation: gd3BigSlash .8s cubic-bezier(.2,.8,.2,1) forwards; }
+.gd3-bigslash.foe{ background: linear-gradient(90deg, transparent, #ff8aa0 30%, #fff 50%, #ff8aa0 70%, transparent); box-shadow: 0 0 40px 10px rgba(255,40,80,0.8); transform: rotate(12deg) scaleX(0); animation-name: gd3BigSlashF; }
+@keyframes gd3BigSlash{ 0%{ transform: rotate(-12deg) scaleX(0); opacity:1; } 40%{ transform: rotate(-12deg) scaleX(1); opacity:1; } 100%{ transform: rotate(-12deg) scaleX(1) scaleY(.2); opacity:0; } }
+@keyframes gd3BigSlashF{ 0%{ transform: rotate(12deg) scaleX(0); opacity:1; } 40%{ transform: rotate(12deg) scaleX(1); opacity:1; } 100%{ transform: rotate(12deg) scaleX(1) scaleY(.2); opacity:0; } }
+.gd3-fxl .gd3-shatter{ transform-style: preserve-3d; }
+.gd3-cracked{ position:absolute; inset:0; border-radius:7px; background: #2a1830 center 16%/cover; box-shadow: 0 0 0 2px #ff4a6e, 0 0 26px rgba(255,40,80,0.8); animation: gd3Crack .32s steps(2) both; }
+.gd3-cracked svg{ position:absolute; inset:0; width:100%; height:100%; }
+.gd3-cracked path{ fill:none; stroke:#fff; stroke-width:1.6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px #ff4a6e); stroke-dasharray:300; stroke-dashoffset:300; animation: gd3CrackLine .25s ease-out forwards; }
+@keyframes gd3Crack{ 0%{ opacity:1; translate: 0 0; } 50%{ translate: 3px -2px; } 99%{ opacity:1; } 100%{ opacity:0; } }
+@keyframes gd3CrackLine{ to{ stroke-dashoffset:0; } }
+.gd3-fxl .gd3-shatter i{ opacity:0; animation: gd3Shard2 1.2s cubic-bezier(.2,.7,.3,1) .3s forwards; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7), 0 0 8px rgba(255,90,130,0.6); }
+@keyframes gd3Shard2{ 0%{ opacity:1; transform:none; filter: brightness(2.2); } 100%{ opacity:0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) translateZ(160px) rotateX(var(--r)) rotateY(var(--r)); filter: brightness(1) blur(1px); } }
+.gd3-shatter u{ position:absolute; left:var(--x); bottom:30%; width:4px; height:4px; border-radius:50%; background:#ffb36a; box-shadow: 0 0 8px 2px rgba(255,120,80,0.9); opacity:0; animation: gd3Ember 1.2s ease-out forwards; animation-delay: var(--d); }
+@keyframes gd3Ember{ 0%{ opacity:0; transform: translateZ(10px); } 20%{ opacity:1; } 100%{ opacity:0; transform: translateZ(var(--h)) translateY(-30px); } }
+.gd3-shatter em{ position:absolute; left:50%; top:30%; translate:-50% 0; font-style:normal; font-family:'Orbitron', sans-serif; font-weight:900; font-size:18px; letter-spacing:.2em; color:#ff4a6e; text-shadow: 0 0 14px rgba(255,40,80,0.9), 0 2px 4px #000; white-space:nowrap; transform: translateZ(80px); opacity:0; animation: gd3Dead 1.4s ease-out .3s forwards; }
+@keyframes gd3Dead{ 0%{ opacity:0; transform: translateZ(80px) scale(1.6); } 20%{ opacity:1; transform: translateZ(80px) scale(1); } 75%{ opacity:1; } 100%{ opacity:0; transform: translateZ(120px) translateY(-20px); } }
+.gd3-pile.gy.pulse{ animation: gd3Gy .8s ease-out; }
+@keyframes gd3Gy{ 0%{ box-shadow: 0 0 0 2px #ff4a6e, 0 0 40px rgba(255,40,80,0.9); } 100%{ box-shadow: 0 0 0 1px rgba(255,90,130,0.4), 0 18px 30px rgba(0,0,0,0.6); } }
+.gd3-card.hit{ animation: gd3Hit2 .5s ease; }
+@keyframes gd3Hit2{ 0%{ filter: brightness(3) saturate(0); } 25%{ translate: 10px 0; } 50%{ translate: -8px 0; filter: brightness(1.6); } 75%{ translate: 4px 0; } 100%{ filter:none; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -6085,6 +6118,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=177"></script>
+<script src="dist/main.js?v=178"></script>
 </body>
 </html>

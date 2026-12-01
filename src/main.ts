@@ -5374,7 +5374,7 @@ function gaAudio(): any {
     if(!AC) return null;
     gaAC = new AC();
     gaOut = gaAC.createGain();
-    gaOut.gain.value = 0.55;
+    gaOut.gain.value = 0.45;
     const comp = gaAC.createDynamicsCompressor();
     gaOut.connect(comp);
     comp.connect(gaAC.destination);
@@ -5387,7 +5387,7 @@ function gaAudio(): any {
     const conv = gaAC.createConvolver();
     conv.buffer = ir;
     const wet = gaAC.createGain();
-    wet.gain.value = 0.26;
+    wet.gain.value = 0.07;
     gaOut.connect(conv);
     conv.connect(wet);
     wet.connect(comp);
@@ -5439,8 +5439,8 @@ function gaNoise(dur: number, vol: number, f0: number, f1: number, type: string,
   src.start(t);
 }
 
-// Sons enregistrés (packs CC0 de Kenney, dossier assets/sfx) : cartes, interface, impacts, champs de force, explosions.
-const GA_SFX = ['place1', 'place2', 'place3', 'place4', 'slide1', 'slide2', 'slide3', 'shove', 'shuffle', 'fan1', 'fan2', 'click', 'tick', 'back', 'confirm', 'up1', 'up2', 'up3', 'open', 'glass1', 'glass2', 'glass3', 'glass4', 'glass5', 'glass6', 'glitch1', 'glitch2', 'glitch3', 'bong', 'err', 'boom1', 'boom2', 'crunch1', 'crunch2', 'crunch3', 'field1', 'field2', 'field3', 'metal', 'laser', 'thrust', 'door', 'data', 'rumble', 'engine'];
+// Sons doux pré-mixés (cartes, carillons, sorts, cloches ; packs CC0, dossier assets/sfx), joués à volume modéré.
+const GA_SFX = ['hover', 'click', 'select', 'cancel', 'draw', 'shuffle', 'flip', 'phase', 'turn', 'tick', 'summon', 'summonbig', 'equip', 'attack', 'hit', 'shatter', 'win', 'lose', 'portal', 'gate', 'arrive', 'mater', 'tier3', 'tier4', 'tier5', 'tiero', 'rupture', 'ruptureo', 'quote', 'word', 'splash5', 'splasho', 'arc', 'col', 'best', 'wind'];
 const gaBuf: Record<string, any> = {};
 let gaSfxLoading = false;
 
@@ -5460,7 +5460,7 @@ function gaPlay(n: string, vol: number, rate: number, delay: number): any {
   if(!buf){ gaLoadSfx(); return null; }
   const src = ac.createBufferSource();
   src.buffer = buf;
-  src.playbackRate.value = rate || 1;
+  src.playbackRate.value = (rate || 1) * (0.97 + Math.random() * 0.06);
   const g = ac.createGain();
   g.gain.value = vol;
   src.connect(g);
@@ -5469,107 +5469,29 @@ function gaPlay(n: string, vol: number, rate: number, delay: number): any {
   return { src, g };
 }
 
-function gaPick(base: string, n: number): string {
-  return base + (1 + Math.floor(Math.random() * n));
-}
+// Volume de chaque effet (0 à 1).
+const GA_VOL: Record<string, number> = { hover: 0.12, click: 0.3, select: 0.35, cancel: 0.3, draw: 0.4, shuffle: 0.35, flip: 0.4, phase: 0.35, turn: 0.4, tick: 0.14, summon: 0.55, summonbig: 0.6, equip: 0.45, attack: 0.45, hit: 0.5, shatter: 0.45, win: 0.55, lose: 0.5 };
 
 function gaSfx(name: string): void {
   if(gaMuted) return;
   if(name === 'hover' || name === 'tick'){
     const now = performance.now();
-    if(now - gaLastTick < 70) return;
+    if(now - gaLastTick < 80) return;
     gaLastTick = now;
-    gaPlay('tick', name === 'hover' ? 0.18 : 0.3, 1, 0);
-  } else if(name === 'select'){
-    gaPlay('click', 0.45, 1, 0);
-    gaPlay(gaPick('slide', 3), 0.45, 1.05, 0.02);
-  } else if(name === 'cancel'){
-    gaPlay('back', 0.45, 1, 0);
-  } else if(name === 'draw'){
-    gaPlay(gaPick('slide', 3), 0.75, 1, 0);
-  } else if(name === 'shuffle'){
-    gaPlay('shuffle', 0.7, 1, 0);
-  } else if(name === 'flip'){
-    gaPlay('shove', 0.7, 1, 0);
-    gaPlay('click', 0.25, 0.8, 0.05);
-  } else if(name === 'phase'){
-    gaPlay('open', 0.5, 1, 0);
-    gaPlay('fan1', 0.4, 1, 0.05);
-  } else if(name === 'turn'){
-    gaPlay('up2', 0.45, 1, 0);
-    gaPlay('fan2', 0.5, 1, 0.08);
-  } else if(name === 'summon'){
-    gaPlay(gaPick('place', 4), 0.9, 1, 0);
-    gaPlay('field1', 0.5, 1, 0.05);
-    gaPlay('boom1', 0.65, 1, 0.22);
-    gaPlay('glass1', 0.28, 1.1, 0.35);
-  } else if(name === 'summonBig'){
-    gaPlay(gaPick('place', 4), 0.9, 0.9, 0);
-    gaPlay('field3', 0.6, 0.9, 0.05);
-    gaPlay('boom2', 0.9, 1, 0.3);
-    gaPlay('up3', 0.5, 1, 0.5);
-    gaPlay('glass3', 0.4, 1, 0.55);
-  } else if(name === 'equip'){
-    gaPlay(gaPick('place', 4), 0.6, 1.1, 0);
-    gaPlay('field2', 0.55, 1.1, 0.05);
-    gaPlay('up1', 0.45, 1, 0.12);
-    gaPlay('glass2', 0.3, 1, 0.25);
-  } else if(name === 'attack'){
-    gaPlay('thrust', 0.7, 1.25, 0);
-    gaPlay('laser', 0.3, 0.8, 0.18);
-  } else if(name === 'hit'){
-    gaPlay('crunch1', 0.8, 1, 0);
-    gaPlay('metal', 0.45, 0.9, 0);
-    gaPlay('boom1', 0.5, 1.2, 0.02);
-  } else if(name === 'shatter'){
-    gaPlay(gaPick('glass', 6), 0.6, 0.9, 0);
-    gaPlay(gaPick('glass', 6), 0.4, 1.2, 0.07);
-    gaPlay('crunch2', 0.45, 1.1, 0);
-  } else if(name === 'damage'){
-    // compteur de points de vie qui défile
-    for(let i = 0; i < 12; i++) gaPlay('tick', 0.22, 1.3, i * 0.055);
-    gaPlay('err', 0.25, 0.9, 0.7);
-  } else if(name === 'win'){
-    gaPlay('confirm', 0.6, 1, 0);
-    gaPlay('up3', 0.5, 1, 0.2);
-    gaPlay('bong', 0.5, 1, 0.45);
-  } else if(name === 'lose'){
-    gaPlay('err', 0.5, 0.8, 0);
-    gaPlay('boom2', 0.6, 0.7, 0.2);
   }
+  if(name === 'damage'){
+    for(let i = 0; i < 8; i++) gaPlay('tick', 0.1, 1.2, i * 0.07);
+    return;
+  }
+  const key = name === 'summonBig' ? 'summonbig' : name;
+  if(GA_VOL[key] === undefined) return;
+  gaPlay(key, GA_VOL[key], 1, 0);
 }
 
-// Ambiance de l'arène (si aucune musique de combat n'est choisie) : grondement grave en boucle.
-function gaAmbStart(): void {
-  const ac = gaAudio();
-  if(!ac || gaAmb) return;
-  if(!gaBuf.rumble){ gaLoadSfx(); window.setTimeout(() => { if(document.getElementById('gd3') && !gaAmb) gaAmbStart(); }, 900); return; }
-  const src = ac.createBufferSource();
-  src.buffer = gaBuf.rumble;
-  src.loop = true;
-  src.playbackRate.value = 0.8;
-  const f = ac.createBiquadFilter();
-  f.type = 'lowpass';
-  f.frequency.value = 500;
-  const g = ac.createGain();
-  g.gain.value = 0.0001;
-  g.gain.setTargetAtTime(gaMusic ? 0.06 : 0.22, ac.currentTime, 0.8);
-  src.connect(f);
-  f.connect(g);
-  g.connect(gaOut);
-  src.start();
-  gaAmb = { g, src };
-}
+// Pas de bourdon d'ambiance : l'arène reste calme, sauf si une musique de combat est choisie.
+function gaAmbStart(): void { /* volontairement silencieux */ }
 
-function gaAmbStop(): void {
-  const a = gaAmb;
-  gaAmb = null;
-  if(!a || !gaAC) return;
-  try {
-    a.g.gain.setTargetAtTime(0.0001, gaAC.currentTime, 0.25);
-    window.setTimeout(() => { try { a.src.stop(); } catch(e){ /* déjà arrêté */ } }, 1200);
-  } catch(e){ /* déjà arrêté */ }
-}
+function gaAmbStop(): void { gaAmb = null; }
 
 /* --- musique de combat choisie par le joueur : fichier audio (mp3/ogg), SoundCloud ou YouTube --- */
 let gaMusic: any = null;
@@ -5840,6 +5762,8 @@ function gaEnv(canvas: HTMLCanvasElement): void {
 }
 
 /* --- animations --- */
+// Attaque : la carte se charge d'énergie, une traînée lumineuse file vers la cible, la carte s'élance ;
+// à l'impact : entaille en X, gerbe d'étincelles, onde de choc, secousse et éclair dans le décor.
 function gcAnimFight(side: string, from: number, to: number, cb: any): void {
   gcDBusy = true;
   const os = side === 'p' ? 'e' : 'p';
@@ -5848,31 +5772,68 @@ function gcAnimFight(side: string, from: number, to: number, cb: any): void {
   const Q = to >= 0 ? gaZonePos(os, to, 'm') : [GA_MW / 2 - GA_ZW / 2, os === 'e' ? -300 : GA_MH + 140];
   const dx = Q[0] - P[0];
   const dy = (Q[1] - P[1]) * 0.86;
-  gaSfx('attack');
+  const col = side === 'p' ? '#ffd27a' : '#ff4a6e';
+  if(a){ a.classList.add('charge'); a.style.setProperty('--ac', col); }
+  const aura = gaFxAt('gd3-aura', P[0], P[1], 1000);
+  if(aura) aura.style.setProperty('--ac', col);
+  window.setTimeout(() => {
+    gaSfx('attack');
+    const tr = gaFxAt('gd3-trail', P[0] + GA_ZW / 2, P[1] + GA_ZH / 2, 900);
+    if(tr){
+      const tq = to >= 0 ? Q : [Q[0], os === 'e' ? -120 : GA_MH + 60];
+      const ddx = tq[0] - P[0];
+      const ddy = tq[1] - P[1];
+      tr.style.width = Math.hypot(ddx, ddy) + 'px';
+      tr.style.transform = `rotate(${Math.atan2(ddy, ddx)}rad)`;
+      tr.style.setProperty('--ac', col);
+    }
+  }, 250);
   if(a && a.animate){
     a.style.zIndex = '60';
     a.animate([
       { transform: 'translateZ(0) scale(1)' },
-      { transform: 'translateZ(120px) scale(1.14) rotateX(-14deg)', offset: 0.38 },
-      { transform: `translate3d(${dx}px, ${dy}px, 50px) scale(1.12)`, offset: 0.72 },
+      { transform: 'translateZ(40px) scale(1.06) rotateX(-6deg)', offset: 0.25 },
+      { transform: 'translateZ(130px) scale(1.16) rotateX(-14deg)', offset: 0.45 },
+      { transform: `translate3d(${dx}px, ${dy}px, 50px) scale(1.12) rotateZ(${dx > 0 ? 6 : -6}deg)`, offset: 0.72 },
+      { transform: `translate3d(${dx * 0.85}px, ${dy * 0.85}px, 60px) scale(1.1)`, offset: 0.8 },
       { transform: 'translateZ(0) scale(1)' },
-    ], { duration: 980, easing: 'cubic-bezier(.45,0,.25,1)' });
+    ], { duration: 1150, easing: 'cubic-bezier(.45,0,.25,1)' });
   }
   window.setTimeout(() => {
     gaSfx('hit');
-    if(gaEnvCtl) gaEnvCtl.pulse(side === 'p' ? '#ffd27a' : '#ff3c6e', 1);
+    if(gaEnvCtl) gaEnvCtl.pulse(col, 1);
     const ar = document.querySelector('.gd3-arena');
     if(ar){ ar.classList.remove('shake'); void (ar as HTMLElement).offsetWidth; ar.classList.add('shake'); }
-    const q = to >= 0 ? gaZonePos(os, to, 'm') : [GA_MW / 2 - GA_ZW / 2, os === 'e' ? -230 : GA_MH + 80];
+    const q = to >= 0 ? Q : [GA_MW / 2 - GA_ZW / 2, os === 'e' ? -230 : GA_MH + 80];
     gaFxAt('gd3-boom', q[0], q[1], 900);
+    const sl = gaFxAt('gd3-slash', q[0], q[1], 800);
+    if(sl) sl.style.setProperty('--ac', col);
+    const sp = gaFxAt('gd3-sparks', q[0], q[1], 1000);
+    if(sp){
+      sp.style.setProperty('--ac', col);
+      let h = '';
+      for(let k = 0; k < 16; k++){
+        const an = Math.random() * 360;
+        const d = 60 + Math.random() * 110;
+        h += `<i style="--an:${an.toFixed(0)}deg;--d:${d.toFixed(0)}px;--z:${(20 + Math.random() * 90).toFixed(0)}px;animation-delay:${(Math.random() * 0.06).toFixed(2)}s"></i>`;
+      }
+      sp.innerHTML = h;
+    }
     const tc = to >= 0 ? document.querySelector(`.gd3-z[data-s="${os}"][data-r="m"][data-i="${to}"] .gd3-card`) : null;
     if(tc) tc.classList.add('hit');
     if(to < 0){
       const f = document.querySelector('.gd3-redflash');
       if(f){ f.classList.remove('on'); void (f as HTMLElement).offsetWidth; f.classList.add('on'); }
+      const l = document.getElementById('gaCut');
+      if(l){
+        const b = document.createElement('div');
+        b.className = 'gd3-bigslash' + (side === 'e' ? ' foe' : '');
+        l.appendChild(b);
+        window.setTimeout(() => b.remove(), 900);
+      }
     }
-  }, 700);
-  window.setTimeout(() => { gcDBusy = false; cb(); }, 1000);
+  }, 830);
+  window.setTimeout(() => { if(a) a.classList.remove('charge'); gcDBusy = false; cb(); }, 1180);
 }
 
 // Effet posé sur le plateau (couche persistante, non effacée par les re-rendus).
@@ -6283,12 +6244,20 @@ function gcDuelRender(): void {
       gaEquipFx(f.side, f.i, f.mi);
     } else if(f.k === 'die'){
       const p = gaZonePos(f.side, f.i, f.row || 'm');
-      const sh = gaFxAt('gd3-shatter', p[0], p[1], 1200);
+      const sh = gaFxAt('gd3-shatter', p[0], p[1], 1700);
       if(sh){
-        const shapes = ['0 0,55% 0,40% 45%,0 30%', '55% 0,100% 0,100% 35%,40% 45%', '0 30%,40% 45%,30% 75%,0 100%', '40% 45%,100% 35%,100% 70%,62% 72%', '30% 75%,62% 72%,70% 100%,0 100%', '62% 72%,100% 70%,100% 100%,70% 100%'];
-        sh.innerHTML = shapes.map((pg, k) => `<i style="clip-path:polygon(${pg});--a:${k * 60 + 20}deg;${f.img ? `background-image:url('${escAttr(f.img)}')` : ''}"></i>`).join('');
+        const shapes = ['0 0,38% 0,30% 28%,0 22%', '38% 0,72% 0,55% 32%,30% 28%', '72% 0,100% 0,100% 30%,55% 32%', '0 22%,30% 28%,24% 55%,0 52%', '30% 28%,55% 32%,62% 58%,24% 55%', '55% 32%,100% 30%,100% 60%,62% 58%', '0 52%,24% 55%,32% 80%,0 82%', '24% 55%,62% 58%,58% 84%,32% 80%', '62% 58%,100% 60%,100% 85%,58% 84%', '0 82%,32% 80%,40% 100%,0 100%', '32% 80%,58% 84%,70% 100%,40% 100%', '58% 84%,100% 85%,100% 100%,70% 100%'];
+        const bg = f.img ? `background-image:url('${escAttr(f.img)}');` : '';
+        sh.innerHTML = `<b class="gd3-cracked" style="${bg}"><svg viewBox="0 0 100 140" preserveAspectRatio="none"><path d="M50 70 L30 28 L38 0 M50 70 L72 0 M50 70 L100 30 M50 70 L100 85 M50 70 L58 140 M50 70 L32 140 M50 70 L0 52 M50 70 L0 22"/></svg></b>`
+          + shapes.map((pg, k) => `<i style="clip-path:polygon(${pg});--a:${Math.round(Math.random() * 360)}deg;--d:${(80 + Math.random() * 90).toFixed(0)}px;--r:${Math.round((Math.random() - 0.5) * 540)}deg;${bg}"></i>`).join('')
+          + Array.from({ length: 14 }, () => `<u style="--x:${(Math.random() * 100).toFixed(0)}%;--d:${(0.5 + Math.random() * 0.6).toFixed(2)}s;--h:${(60 + Math.random() * 120).toFixed(0)}px"></u>`).join('')
+          + (f.row === 's' ? '' : '<em>DÉTRUIT</em>');
       }
-      gaSfx('shatter');
+      window.setTimeout(() => {
+        const gy = document.querySelector('.gd3-pile.' + f.side + '.gy');
+        if(gy){ gy.classList.remove('pulse'); void (gy as HTMLElement).offsetWidth; gy.classList.add('pulse'); }
+      }, 700);
+      window.setTimeout(() => gaSfx('shatter'), 200);
     }
   });
   if(!D.over && D.turn !== gaTurnShown){
@@ -6324,20 +6293,18 @@ function gaPad(freq: number, dur: number, type: string, vol: number, delay: numb
 }
 
 // Souffle continu de la plongée : bruit filtré dont la hauteur et le volume suivent la vitesse de la caméra.
-/* ----- Bande-son de l'invocation, faite de sons enregistrés : moteur qui suit la vitesse de la plongée, portes, impact d'arrivée,
-   données qui se matérialisent, éclats de rareté (cristal, montée d'énergie, gong ; glitch et impact grave pour l'Oxirien),
-   rupture, révélation et cartes qui se posent. ----- */
+/* ----- Bande-son de l'invocation : souffle doux qui suit la vitesse de la plongée, cloches et carillons de rareté
+   (gong grave et lent pour l'Oxirien), sorts cristallins à la matérialisation et à la rupture, cartes qui se posent. ----- */
 function gcWind(): any {
   const ac = gaAudio();
   if(!ac) return null;
-  if(!gaBuf.engine){ gaLoadSfx(); return null; }
+  if(!gaBuf.wind){ gaLoadSfx(); return null; }
   const src = ac.createBufferSource();
-  src.buffer = gaBuf.engine;
+  src.buffer = gaBuf.wind;
   src.loop = true;
-  src.playbackRate.value = 0.6;
   const f = ac.createBiquadFilter();
   f.type = 'lowpass';
-  f.frequency.value = 900;
+  f.frequency.value = 500;
   const g = ac.createGain();
   g.gain.value = 0.0001;
   src.connect(f);
@@ -6350,80 +6317,24 @@ function gcWind(): any {
       if(stopped) return;
       const now = ac.currentTime;
       const k = Math.min(1, speed / 45);
-      src.playbackRate.setTargetAtTime(0.55 + k * 1.1, now, 0.2);
-      f.frequency.setTargetAtTime(600 + k * 4000, now, 0.2);
-      g.gain.setTargetAtTime(0.05 + k * 0.35, now, 0.2);
+      f.frequency.setTargetAtTime(400 + k * 1800, now, 0.25);
+      g.gain.setTargetAtTime(0.04 + k * 0.22, now, 0.25);
+      src.playbackRate.setTargetAtTime(0.85 + k * 0.4, now, 0.25);
     },
     stop: () => {
       if(stopped) return;
       stopped = true;
-      g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.1);
-      window.setTimeout(() => { try { src.stop(); } catch(e){ /* déjà arrêté */ } }, 700);
+      g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.15);
+      window.setTimeout(() => { try { src.stop(); } catch(e){ /* déjà arrêté */ } }, 900);
     },
   };
 }
 
+const GC_SVOL: Record<string, number> = { portal: 0.5, gate: 0.25, arrive: 0.5, mater: 0.4, tier3: 0.45, tier4: 0.5, tier5: 0.55, tiero: 0.6, rupture: 0.55, ruptureo: 0.6, quote: 0.45, word: 0.12, splash5: 0.55, splashO: 0.55, arc: 0.4, col: 0.3, best: 0.45 };
+
 function gcSnd(name: string): void {
-  if(gaMuted) return;
-  if(name === 'portal'){
-    gaPlay('door', 0.6, 0.85, 0);
-    gaPlay('field1', 0.45, 0.8, 0.25);
-    gaPlay('up1', 0.3, 0.9, 0.55);
-  } else if(name === 'gate'){
-    gaPlay('thrust', 0.28, 1.5, 0);
-  } else if(name === 'arrive'){
-    gaPlay('boom1', 0.85, 0.8, 0);
-    gaPlay('field3', 0.45, 0.85, 0.1);
-  } else if(name === 'mater'){
-    gaPlay('data', 0.45, 1, 0);
-    gaPlay('glass2', 0.3, 1.2, 0.35);
-    gaPlay('glass4', 0.22, 1.4, 0.7);
-  } else if(name === 'tier3'){
-    gaPlay('glass1', 0.6, 1, 0);
-    gaPlay('bong', 0.25, 1.3, 0.03);
-  } else if(name === 'tier4'){
-    gaPlay('up1', 0.6, 1, 0);
-    gaPlay('glass3', 0.5, 1.1, 0.05);
-  } else if(name === 'tier5'){
-    gaPlay('up3', 0.7, 1, 0);
-    gaPlay('glass5', 0.55, 1, 0.05);
-    gaPlay('bong', 0.45, 1, 0.1);
-    gaPlay('boom1', 0.45, 1.3, 0);
-  } else if(name === 'tiero'){
-    gaPlay('boom2', 0.9, 0.8, 0);
-    gaPlay('glitch1', 0.7, 1, 0.05);
-    gaPlay('glitch2', 0.6, 0.9, 0.3);
-    gaPlay('glitch3', 0.6, 1.1, 0.55);
-    gaPlay('err', 0.4, 0.6, 0.12);
-  } else if(name === 'rupture' || name === 'ruptureo'){
-    gaPlay('crunch3', 0.9, 0.9, 0);
-    gaPlay('boom2', 0.8, 1, 0);
-    gaPlay('glass6', 0.6, 0.9, 0.1);
-    gaPlay('glass4', 0.4, 1.1, 0.25);
-    if(name === 'ruptureo') gaPlay('glitch1', 0.6, 0.8, 0.2);
-  } else if(name === 'quote'){
-    gaPlay('rumble', 0.55, 0.7, 0);
-    gaPlay('data', 0.2, 0.6, 0.3);
-  } else if(name === 'word'){
-    gaPlay('tick', 0.1, 1.5, 0);
-  } else if(name === 'splash5'){
-    gaPlay('up3', 0.6, 1, 0);
-    gaPlay(gaPick('place', 4), 0.8, 0.9, 0);
-    gaPlay('glass5', 0.5, 1, 0.1);
-    gaPlay('bong', 0.5, 1, 0.2);
-  } else if(name === 'splashO'){
-    gaPlay('boom2', 0.8, 0.85, 0);
-    gaPlay('glitch2', 0.6, 1, 0.05);
-    gaPlay('bong', 0.5, 0.7, 0.15);
-  } else if(name === 'arc'){
-    gaPlay('fan2', 0.7, 1, 0);
-    gaPlay('shuffle', 0.3, 1.1, 0.1);
-  } else if(name === 'col'){
-    gaPlay(gaPick('place', 4), 0.45, 1.05, 0);
-  } else if(name === 'best'){
-    gaPlay('up2', 0.55, 1, 0);
-    gaPlay('glass3', 0.5, 1, 0.05);
-  }
+  if(gaMuted || GC_SVOL[name] === undefined) return;
+  gaPlay(name === 'splashO' ? 'splasho' : name, GC_SVOL[name], 1, 0);
 }
 
 /* ----- Éditeur de deck : 20 à 30 cartes, 3 exemplaires au plus par carte (et pas plus que dans la collection),
