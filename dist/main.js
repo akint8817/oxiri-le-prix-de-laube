@@ -2504,20 +2504,889 @@ function renderCustomPage(id) {
     </div>
   `;
 }
-// Onglet « Gacha » : réservé au compte d'Aki (masqué dans la navigation pour les autres, route renvoyée vers l'accueil).
+/* ---------------- Gacha (compte d'Aki uniquement) ----------------
+   Portail d'invocation : cartes à collectionner façon TCG tirées de l'univers (personnages, armes, artefacts, lieux, bestiaire, objets).
+   Raretés 3★ / 4★ / 5★ et « Oxirien » (la vedette de bannière). Pity Oxirien à 80, pity doux à partir de 66 ; 4★ garanti toutes les 10.
+   Monnaie : cristaux d'Essence (160 par invocation). État sauvegardé dans cityPages/gacha-aki (+ copie locale). */
+
+const GC_DOC = 'gacha-aki';
+const GC_LS = 'akiGachaState';
+const GC_COST = 160;
+const GC_START = 160000;
+const GC_DAILY = 1600;
+const GC_REFUND = { '3': 10, '4': 40, '5': 160, 'o': 480 };
+const GC_KINDS = { perso: 'Personnage', artefact: 'Artefact', arme: 'Arme', lieu: 'Lieu', bete: 'Bestiaire', objet: 'Objet' };
+const GC_RLABEL = { '3': '★★★', '4': '★★★★', '5': '★★★★★', 'o': 'OXIRIEN' };
+let gcState = null;
+let gcTab = 'banner';
+let gcFilterK = 'all';
+let gcFilterR = 'all';
+let gcSaveTimer = 0;
+let gcBusy = false;
+
 function isAki() {
   return getCurrentUser() === 'aki';
 }
 
+function gcNorm(s) {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+function gcDefaultStar() {
+  const ch = ENTRIES.filter(e => e.cat === 'personnages');
+  const a = ch.find(e => gcNorm(e.name).indexOf('aelys') >= 0);
+  return a ? a.id : (ch[0] ? ch[0].id : '');
+}
+
+function gcBlank() {
+  return { cur: GC_START, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0 };
+}
+
+function gcLoad() {
+  if(gcState) return gcState;
+  const doc = (cityPagesCache)[GC_DOC];
+  let src = doc && doc.gc ? doc.gc : null;
+  if(!src){
+    try { const raw = localStorage.getItem(GC_LS); if(raw) src = JSON.parse(raw); } catch(e){ src = null; }
+  }
+  const b = gcBlank();
+  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
+  if(!gcState.star) gcState.star = gcDefaultStar();
+  return gcState;
+}
+
+function gcSave() {
+  const st = gcState;
+  if(!st) return;
+  try { localStorage.setItem(GC_LS, JSON.stringify(st)); } catch(e){ /* stockage local indisponible */ }
+  clearTimeout(gcSaveTimer);
+  gcSaveTimer = window.setTimeout(() => {
+    writeCityPatch(GC_DOC, { gc: JSON.parse(JSON.stringify(st)) }).catch(err => console.error('Gacha : sauvegarde impossible', err));
+  }, 500);
+}
+
+function gcEntryImg(e) {
+  return e.image || (e.images && e.images[0] ? e.images[0].url : '') || '';
+}
+
+// Toutes les cartes du pool, numérotées dans un ordre stable (personnages, artefacts, armes, lieux, bestiaire, objets).
+function gcPool() {
+  const st = gcLoad();
+  const out = [];
+  function add(c) {
+    const ov = st.rar[c.id];
+    if(ov && /^(3|4|5|o)$/.test(ov)) c.r = ov;
+    out.push(c);
+  }
+  ENTRIES.filter(e => e.cat === 'personnages' || e.cat === 'hybrides').forEach(e => {
+    const lvl = ficheThreat(e.info['Rang'] || e.tagline || '', e.menace).lvl;
+    add({ id: 'p:' + e.id, kind: 'perso', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: e.id === st.star ? 'o' : (lvl >= 4 ? '5' : '4'), link: 'entry-' + e.id, no: 0 });
+  });
+  WEAPONS.forEach(w => {
+    add({ id: 'w:' + w.id, kind: 'artefact', name: w.name, sub: w.dossier || w.danger || '', img: w.image || '', r: arLevel(w.danger) >= 4 ? '5' : '4', link: 'arme-' + w.id, no: 0 });
+  });
+  arsDocs().forEach(x => {
+    add({ id: 'a:' + x.id, kind: 'arme', name: x.d.name || '', sub: x.d.sub || '', img: x.d.image || '', r: '4', link: 'cat-objets', no: 0 });
+  });
+  ENTRIES.filter(e => e.cat === 'lieux').forEach(e => {
+    add({ id: 'e:' + e.id, kind: 'lieu', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: '4', link: 'entry-' + e.id, no: 0 });
+  });
+  nvListPois().forEach(p => {
+    const im = p.images && p.images.length ? p.images[p.mainImg || 0] || p.images[0] : (p.logo || '');
+    add({ id: 'l:' + p.id, kind: 'lieu', name: p.name, sub: p.tagline || lieuDistrictLabel(p.district) || '', img: im || '', r: p.important ? '4' : '3', link: 'poi-' + p.id, no: 0 });
+  });
+  ENTRIES.filter(e => e.cat === 'bestiaire').forEach(e => {
+    add({ id: 'e:' + e.id, kind: 'bete', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: '4', link: 'entry-' + e.id, no: 0 });
+  });
+  ENTRIES.filter(e => e.cat === 'objets').forEach(e => {
+    add({ id: 'e:' + e.id, kind: 'objet', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: '3', link: 'entry-' + e.id, no: 0 });
+  });
+  out.forEach((c, i) => { c.no = i + 1; });
+  return out;
+}
+
+function gcFind(id) {
+  return gcPool().find(c => c.id === id);
+}
+
+// Probabilité d'Oxirien au n-ième tirage depuis le dernier : 0,6 %, puis +6,5 % par tirage à partir du 66e, garanti au 80e.
+function gcRateO(n) {
+  if(n >= 80) return 1;
+  return Math.min(1, 0.006 + Math.max(0, n - 65) * 0.065);
+}
+
+function gcRoll(st, pool) {
+  const nO = st.pO + 1;
+  const n4 = st.p4 + 1;
+  const has = (r) => pool.some(c => c.r === r);
+  const x = Math.random();
+  let r = '3';
+  const pO = gcRateO(nO);
+  if(x < pO && has('o')) r = 'o';
+  else if(x < pO + 0.025 && has('5')) r = '5';
+  else if(x < pO + 0.025 + 0.13 || n4 >= 10) r = has('4') ? '4' : (has('5') ? '5' : '3');
+  if(r === '3' && !has('3')) r = has('4') ? '4' : '5';
+  st.pO = r === 'o' ? 0 : nO;
+  st.p4 = r === '3' ? n4 : 0;
+  let cands = pool.filter(c => c.r === r);
+  if(r === 'o'){
+    const star = cands.find(c => c.id === 'p:' + st.star);
+    if(star && (cands.length === 1 || Math.random() < 0.75)) cands = [star];
+  }
+  const c = cands[Math.floor(Math.random() * cands.length)];
+  const dup = (st.coll[c.id] || 0) > 0;
+  st.coll[c.id] = (st.coll[c.id] || 0) + 1;
+  const refund = dup ? GC_REFUND[r] : 0;
+  st.cur += refund;
+  st.total += 1;
+  st.hist.unshift(c.id + '|' + r + '|' + Date.now());
+  if(st.hist.length > 150) st.hist.length = 150;
+  return { c, r, dup, refund };
+}
+
+function gcToday() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+
+function gcFmt(n) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+function gcToast(msg) {
+  let el = document.getElementById('gcToast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'gcToast';
+    el.className = 'gc-toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.remove('on');
+  void el.offsetWidth;
+  el.classList.add('on');
+}
+
+const GC_KIND_ICONS = {
+  perso: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+  artefact: '<path d="M12 2l6 7-6 13-6-13z"/><path d="M6 9h12"/>',
+  arme: '<path d="M4 20l9-9M14 4l6 6-7 7-6-6z"/>',
+  lieu: '<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  bete: '<path d="M4 12c0-4 3-7 8-7s8 3 8 7-3 7-8 7-8-3-8-7z"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/>',
+  objet: '<path d="M10 2h4v5l4 9a3 3 0 0 1-3 4H9a3 3 0 0 1-3-4l4-9z"/>',
+};
+
+function gcIcon(kind) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GC_KIND_ICONS[kind] || GC_KIND_ICONS.objet}</svg>`;
+}
+
+function gcInitials(name) {
+  return name.split(/[\s'’-]+/).filter(Boolean).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('');
+}
+
+// Carte TCG. opts.hidden : silhouette d'une carte pas encore obtenue ; opts.count : nombre d'exemplaires.
+function gcCardHtml(c, opts) {
+  const hid = !!opts.hidden;
+  const art = hid ? '<div class="gc-art gc-art-q"><span>?</span></div>'
+    : c.img ? `<div class="gc-art" style="background-image:url('${escAttr(c.img)}')"></div>`
+    : `<div class="gc-art gc-art-ph"><span>${esc(gcInitials(c.name))}</span></div>`;
+  const stars = c.r === 'o' ? '<span class="gc-ox">✦ OXIRIEN ✦</span>' : '<span class="gc-st">' + '★'.repeat(Number(c.r)) + '</span>';
+  const click = opts.click ? ` onclick="${opts.click}"` : '';
+  return `<div class="gc-card r-${c.r}${hid ? ' hid' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
+    <div class="gc-cin">
+      ${art}
+      <div class="gc-holo"></div>
+      <div class="gc-top"><span class="gc-kind">${gcIcon(c.kind)}${esc(GC_KINDS[c.kind] || '')}</span><span class="gc-no">OX-${String(c.no).padStart(3, '0')}</span></div>
+      <div class="gc-plate"><b>${hid ? '???' : esc(c.name)}</b><small>${hid ? '' : esc(c.sub)}</small>${stars}</div>
+      <i class="gc-fr"></i>
+      ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
+      ${opts.isNew ? '<em class="gc-new">NOUVEAU</em>' : ''}
+      ${opts.dup && opts.refund ? `<em class="gc-ref">+${opts.refund} ◆</em>` : ''}
+    </div>
+  </div>`;
+}
+
+function gcCrystal() {
+  return '<svg class="gc-cry" viewBox="0 0 24 24"><path d="M12 2l6 7-6 13-6-13z" fill="currentColor" opacity=".35"/><path d="M12 2l6 7-6 13-6-13zM6 9h12M12 2l-2 7 2 13 2-13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+}
+
 function renderGachaPage() {
+  const st = gcLoad();
   return `
-    <div class="crumbs"><span onclick="navigate('home')" style="cursor:pointer">Accueil</span> / Gacha</div>
-    <div class="gc-wip">
-      <div class="gc-star" aria-hidden="true"></div>
-      <div class="gc-k">ACCÈS PRIVÉ // AKI</div>
-      <h1>Gacha</h1>
-      <p>Bannière en préparation…</p>
+    <div class="gc-page" id="gcPage">
+      <div class="gc-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="gc-bar">
+        <div class="gc-brand"><span class="gc-k">PORTAIL D'INVOCATION // ACCÈS PRIVÉ AKI</span><h1>Gacha</h1></div>
+        <div class="gc-wallet">
+          <div class="gc-cur" title="Cristaux d'Essence">${gcCrystal()}<b id="gcCur">${gcFmt(st.cur)}</b></div>
+          <button type="button" class="gc-btn ghost" id="gcDailyBtn" onclick="gcDaily()">${st.daily === gcToday() ? '✓ Bonus du jour' : '+ Bonus du jour'}</button>
+          <button type="button" class="gc-btn ghost" onclick="gcRecharge()">+ Recharge test</button>
+        </div>
+      </div>
+      <div class="gc-tabs" role="tablist">
+        <button type="button" data-t="banner" onclick="gcSetTab('banner')">Bannière</button>
+        <button type="button" data-t="coll" onclick="gcSetTab('coll')">Collection</button>
+        <button type="button" data-t="hist" onclick="gcSetTab('hist')">Historique</button>
+      </div>
+      <div class="gc-view" id="gcView"></div>
     </div>`;
+}
+
+function initGachaPage() {
+  gcRenderView();
+  const page = document.getElementById('gcPage');
+  if(page) gcBindTilt(page);
+}
+
+// Une synchro Firestore relance render() : on ne reconstruit pas la page (animation en cours), on met juste à jour l'état s'il arrive.
+function gcSoftRefresh() {
+  if(!gcState && (cityPagesCache)[GC_DOC]){
+    gcLoad();
+    gcRenderView();
+    gcUpdateHud();
+  }
+}
+
+function gcUpdateHud() {
+  const st = gcLoad();
+  const c = document.getElementById('gcCur');
+  if(c) c.textContent = gcFmt(st.cur);
+  const d = document.getElementById('gcDailyBtn');
+  if(d) d.textContent = st.daily === gcToday() ? '✓ Bonus du jour' : '+ Bonus du jour';
+  const p = document.getElementById('gcPityO');
+  if(p) p.textContent = String(80 - st.pO);
+  const p4 = document.getElementById('gcPity4');
+  if(p4) p4.textContent = String(10 - st.p4);
+  const pb = document.getElementById('gcPityBar');
+  if(pb) pb.style.setProperty('--p', (st.pO / 80).toFixed(3));
+}
+
+function gcSetTab(t) {
+  gcTab = t;
+  gcRenderView();
+}
+
+function gcRenderView() {
+  const v = document.getElementById('gcView');
+  if(!v) return;
+  document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
+  v.innerHTML = gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcBannerHtml();
+  gcUpdateHud();
+}
+
+function gcBannerHtml() {
+  const st = gcLoad();
+  const pool = gcPool();
+  const star = pool.find(c => c.id === 'p:' + st.star);
+  const img = st.bimg || (star ? star.img : '');
+  const feat5 = pool.filter(c => c.r === '5').slice(0, 3);
+  return `<section class="gc-banner">
+    <div class="gc-bn-art">${img ? `<div class="gc-bn-img" style="background-image:url('${escAttr(img)}')"></div>` : `<div class="gc-bn-img ph"><span>${esc(star ? gcInitials(star.name) : '?')}</span></div>`}<div class="gc-bn-rings" aria-hidden="true"><i></i><i></i><i></i></div></div>
+    <div class="gc-bn-info">
+      <div class="gc-bn-k">BANNIÈRE LIMITÉE · VEDETTE</div>
+      <h2 class="gc-bn-title">${esc(st.title)}</h2>
+      <div class="gc-bn-star"><span class="gc-ox big" data-t="OXIRIEN">OXIRIEN</span><b>${esc(star ? star.name : 'Aucune vedette')}</b><small>${esc(star ? star.sub : '')}</small></div>
+      <p class="gc-bn-desc">La vedette apparaît en priorité à chaque invocation Oxirienne. Pity garanti au 80<sup>e</sup> tirage, chances fortement accrues à partir du 66<sup>e</sup>.</p>
+      <div class="gc-pity">
+        <div class="gc-pity-row"><span>Oxirien garanti dans</span><b id="gcPityO">${80 - st.pO}</b></div>
+        <div class="gc-pity-bar" id="gcPityBar" style="--p:${(st.pO / 80).toFixed(3)}"><i></i><em style="left:${(65 / 80 * 100).toFixed(2)}%"></em></div>
+        <div class="gc-pity-row sm"><span>4★ ou mieux garanti dans</span><b id="gcPity4">${10 - st.p4}</b></div>
+      </div>
+      ${feat5.length ? `<div class="gc-bn-up"><span>Aussi dans le portail</span>${feat5.map(c => `<em>${esc(c.name)}</em>`).join('')}</div>` : ''}
+      <div class="gc-bn-act">
+        <button type="button" class="gc-sbtn" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
+        <button type="button" class="gc-sbtn big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
+      </div>
+      <div class="gc-bn-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button><button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier la bannière</button></div>
+    </div>
+  </section>`;
+}
+
+function gcCollHtml() {
+  const st = gcLoad();
+  const pool = gcPool();
+  const owned = pool.filter(c => st.coll[c.id]).length;
+  const pct = pool.length ? Math.round(owned / pool.length * 100) : 0;
+  const list = pool.filter(c => (gcFilterK === 'all' || c.kind === gcFilterK) && (gcFilterR === 'all' || c.r === gcFilterR))
+    .sort((a, b) => 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r) || a.no - b.no);
+  const kb = [['all', 'Tout']].concat(Object.keys(GC_KINDS).filter(k => pool.some(c => c.kind === k)).map(k => [k, GC_KINDS[k]]));
+  const rb = [['all', 'Toutes'], ['o', 'Oxirien'], ['5', '5★'], ['4', '4★'], ['3', '3★']];
+  return `<section class="gc-coll">
+    <div class="gc-coll-head">
+      <div class="gc-prog"><b>${owned}</b> / ${pool.length} cartes <span>${pct} %</span><i style="--p:${pct / 100}"></i></div>
+      <div class="gc-filt">${kb.map(k => `<button type="button" class="${gcFilterK === k[0] ? 'on' : ''}" onclick="gcFilter('k','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
+      <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcFilterR === k[0] ? 'on' : ''}" onclick="gcFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
+    </div>
+    <div class="gc-grid">${list.map((c, i) => gcCardHtml(c, { hidden: !st.coll[c.id], count: st.coll[c.id] || 0, i: Math.min(i, 30), click: st.coll[c.id] ? `gcOpenCard('${escAttr(c.id)}')` : '' })).join('') || '<p class="gc-empty">Aucune carte dans cette sélection.</p>'}</div>
+  </section>`;
+}
+
+function gcFilter(kind, val) {
+  if(kind === 'k') gcFilterK = val; else gcFilterR = val;
+  gcRenderView();
+}
+
+function gcHistHtml() {
+  const st = gcLoad();
+  const pool = gcPool();
+  if(!st.hist.length) return '<p class="gc-empty">Aucune invocation pour le moment.</p>';
+  const rows = st.hist.map(h => {
+    const p = h.split('|');
+    const c = pool.find(x => x.id === p[0]);
+    const d = new Date(Number(p[2]));
+    const when = d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return `<tr class="r-${p[1]}"><td><span class="gc-hr">${GC_RLABEL[p[1]] || ''}</span></td><td>${esc(c ? c.name : '(carte retirée)')}</td><td>${esc(c ? GC_KINDS[c.kind] : '')}</td><td>${when}</td></tr>`;
+  }).join('');
+  return `<section class="gc-hist"><div class="gc-hist-sum">${gcFmt(st.total)} invocations au total · ${st.hist.length} dernières affichées</div><table><thead><tr><th>Rareté</th><th>Carte</th><th>Type</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+}
+
+function gcDaily() {
+  const st = gcLoad();
+  if(st.daily === gcToday()){ gcToast('Bonus déjà récupéré aujourd’hui.'); return; }
+  st.daily = gcToday();
+  st.cur += GC_DAILY;
+  gcSave();
+  gcUpdateHud();
+  gcToast('+' + gcFmt(GC_DAILY) + ' cristaux d’Essence');
+}
+
+function gcRecharge() {
+  const st = gcLoad();
+  st.cur += 16000;
+  gcSave();
+  gcUpdateHud();
+  gcToast('+16 000 cristaux (recharge de test)');
+}
+
+function gcModal(html, cls) {
+  gcCloseModal();
+  const m = document.createElement('div');
+  m.className = 'gc-modal ' + cls;
+  m.id = 'gcModal';
+  m.innerHTML = `<div class="gc-modal-in">${html}<button type="button" class="gc-x" onclick="gcCloseModal()" aria-label="Fermer">×</button></div>`;
+  m.addEventListener('click', ev => { if(ev.target === m) gcCloseModal(); });
+  document.body.appendChild(m);
+  gcBindTilt(m);
+  return m;
+}
+
+function gcCloseModal() {
+  const m = document.getElementById('gcModal');
+  if(m) m.remove();
+}
+
+function gcOpenRates() {
+  gcModal(`<h3>Taux d'invocation</h3>
+    <table class="gc-rates"><tr><td><span class="gc-ox">OXIRIEN</span></td><td>0,6 %</td><td>Pity doux dès le 66<sup>e</sup> tirage (+6,5 % par tirage), garanti au 80<sup>e</sup>. 75 % de chances que ce soit la vedette.</td></tr>
+    <tr><td class="c5">★★★★★</td><td>2,5 %</td><td>Hybrides de rang A/S, artefacts les plus dangereux…</td></tr>
+    <tr><td class="c4">★★★★</td><td>13 %</td><td>Garanti au moins une fois toutes les 10 invocations.</td></tr>
+    <tr><td class="c3">★★★</td><td>reste</td><td>Lieux, objets…</td></tr></table>
+    <p class="gc-note">Doublons convertis en cristaux : 3★ +10, 4★ +40, 5★ +160, Oxirien +480. Une invocation coûte ${GC_COST} cristaux.</p>`, 'gc-m-rates');
+}
+
+function gcOpenBannerEditor() {
+  const st = gcLoad();
+  const ch = ENTRIES.filter(e => e.cat === 'personnages' || e.cat === 'hybrides');
+  gcModal(`<h3>Modifier la bannière</h3>
+    <label class="gc-f"><span>Titre de la bannière</span><input id="gcBnTitle" type="text" value="${escAttr(st.title)}"></label>
+    <label class="gc-f"><span>Personnage en vedette (rareté Oxirienne)</span><select id="gcBnStar">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
+    <label class="gc-f"><span>Image de la bannière (URL, facultatif — sinon l'image du personnage)</span><input id="gcBnImg" type="text" value="${escAttr(st.bimg)}" placeholder="https://…"></label>
+    <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSaveBanner()">Enregistrer</button></div>`, 'gc-m-form');
+}
+
+function gcSaveBanner() {
+  const st = gcLoad();
+  const t = (document.getElementById('gcBnTitle'))?.value.trim();
+  const s = (document.getElementById('gcBnStar'))?.value;
+  const im = (document.getElementById('gcBnImg'))?.value.trim();
+  if(t) st.title = t;
+  if(s) st.star = s;
+  st.bimg = im || '';
+  gcSave();
+  gcCloseModal();
+  gcRenderView();
+}
+
+function gcOpenCard(id) {
+  const st = gcLoad();
+  const c = gcFind(id);
+  if(!c) return;
+  const opts = [['', 'Auto'], ['3', '3★'], ['4', '4★'], ['5', '5★'], ['o', 'Oxirien']];
+  const cur = st.rar[id] || '';
+  gcModal(`<div class="gc-detail">${gcCardHtml(c, { count: st.coll[id] || 0 })}
+    <div class="gc-dinfo">
+      <div class="gc-bn-k">${esc(GC_KINDS[c.kind] || '')} · OX-${String(c.no).padStart(3, '0')}</div>
+      <h3>${esc(c.name)}</h3>
+      <p>${esc(c.sub)}</p>
+      <div class="gc-dl"><span>Rareté</span><b class="c${c.r}">${GC_RLABEL[c.r]}</b></div>
+      <div class="gc-dl"><span>Exemplaires</span><b>${st.coll[id] || 0}</b></div>
+      <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+      <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button></div>
+    </div></div>`, 'gc-m-card');
+}
+
+function gcSetRarity(id, v) {
+  const st = gcLoad();
+  if(v) st.rar[id] = v; else delete st.rar[id];
+  gcSave();
+  gcOpenCard(id);
+  gcRenderView();
+}
+
+// Inclinaison 3D + reflet holographique qui suit la souris.
+function gcBindTilt(root) {
+  root.addEventListener('pointermove', ev => {
+    const card = (ev.target).closest('.gc-card');
+    if(!card || card.classList.contains('hid')) return;
+    const b = card.getBoundingClientRect();
+    const x = (ev.clientX - b.left) / b.width;
+    const y = (ev.clientY - b.top) / b.height;
+    card.style.setProperty('--rx', ((0.5 - y) * 16).toFixed(2) + 'deg');
+    card.style.setProperty('--ry', ((x - 0.5) * 20).toFixed(2) + 'deg');
+    card.style.setProperty('--hx', (x * 100).toFixed(1) + '%');
+    card.style.setProperty('--hy', (y * 100).toFixed(1) + '%');
+  });
+  root.addEventListener('pointerout', ev => {
+    const card = (ev.target).closest('.gc-card');
+    if(!card || (ev.relatedTarget && card.contains(ev.relatedTarget))) return;
+    card.style.removeProperty('--rx');
+    card.style.removeProperty('--ry');
+  });
+}
+
+function gcSummon(n) {
+  if(gcBusy) return;
+  const st = gcLoad();
+  const cost = n * GC_COST;
+  if(st.cur < cost){ gcToast('Pas assez de cristaux d’Essence.'); return; }
+  const pool = gcPool();
+  if(!pool.length){ gcToast('Le portail est vide : aucune carte disponible.'); return; }
+  st.cur -= cost;
+  const before = { ...st.coll };
+  const res = [];
+  for(let i = 0; i < n; i++) res.push(gcRoll(st, pool));
+  gcSave();
+  gcUpdateHud();
+  gcPlay(res, before);
+}
+
+/* ----- Animation d'invocation : approche d'une planète au milieu de débris, porte-anneau, tunnel d'anneaux mécaniques,
+   cœur d'énergie et anneaux HUD, saut en vitesse lumière, explosion à la couleur de la rareté, puis révélation des cartes. ----- */
+const GC_COL = { '3': [110, 190, 255], '4': [190, 120, 255], '5': [255, 200, 90], 'o': [255, 40, 80] };
+
+function gcPlay(res, before) {
+  gcBusy = true;
+  const top = res.some(p => p.r === 'o') ? 'o' : res.some(p => p.r === '5') ? '5' : res.some(p => p.r === '4') ? '4' : '3';
+  const ov = document.createElement('div');
+  ov.className = 'gc-sum top-' + top;
+  ov.innerHTML = `<canvas></canvas><div class="gc-sum-ui"></div><div class="gc-alert" aria-hidden="true">ANOMALIE OXIRIENNE DÉTECTÉE</div><button type="button" class="gc-skip">Passer ›</button>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  const cv = ov.querySelector('canvas');
+  const g = cv.getContext('2d');
+  const ui = ov.querySelector('.gc-sum-ui');
+  if(!g){ gcReveal(ov, ui, res, before, top); return; }
+  const ctx = g;
+  let W = 0;
+  let H = 0;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  function size() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    cv.style.width = W + 'px';
+    cv.style.height = H + 'px';
+  }
+  size();
+  window.addEventListener('resize', size);
+  const stars = [];
+  for(let i = 0; i < 380; i++) stars.push([Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 1 + 0.05, Math.random()]);
+  const rocks = [];
+  for(let i = 0; i < 46; i++){
+    const nv = 6 + Math.floor(Math.random() * 4);
+    const shape = [];
+    for(let k = 0; k < nv; k++) shape.push(0.65 + Math.random() * 0.5);
+    rocks.push({ x: (Math.random() * 2 - 1) * 1.6, y: (Math.random() * 2 - 1) * 1.0, z: 0.2 + Math.random() * 2.6, s: 0.03 + Math.random() * 0.09, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 2, shape });
+  }
+  const bolts = [];
+  const tc = GC_COL[top];
+  const T_GATE = 1.7;
+  const T_TUN = 3.7;
+  const T_CORE = 4.8;
+  const T_WARP = 5.6;
+  const T_END = 6.5;
+  let t = 0;
+  let last = performance.now();
+  let done = false;
+  let shake = 0;
+  function rgba(c, a) {
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+  }
+  function ease(x) {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  }
+  function finish() {
+    if(done) return;
+    done = true;
+    window.removeEventListener('resize', size);
+    gcReveal(ov, ui, res, before, top);
+  }
+  (ov.querySelector('.gc-skip')).onclick = () => { ov.classList.add('skipped'); finish(); };
+  function bolt(x0, y0, x1, y1, depth) {
+    const pts = [[x0, y0]];
+    const n = 9;
+    for(let i = 1; i < n; i++){
+      const k = i / n;
+      const off = (Math.random() - 0.5) * Math.hypot(x1 - x0, y1 - y0) * 0.16;
+      const nx = -(y1 - y0);
+      const ny = x1 - x0;
+      const l = Math.hypot(nx, ny) || 1;
+      pts.push([x0 + (x1 - x0) * k + nx / l * off, y0 + (y1 - y0) * k + ny / l * off]);
+    }
+    pts.push([x1, y1]);
+    if(depth > 0 && Math.random() < 0.7){
+      const p = pts[3 + Math.floor(Math.random() * 4)];
+      bolts.push(bolt(p[0], p[1], p[0] + (x1 - x0) * 0.35 + (Math.random() - 0.5) * 120, p[1] + (y1 - y0) * 0.35 + (Math.random() - 0.5) * 120, depth - 1));
+    }
+    return pts;
+  }
+  // Un anneau du tunnel : couronne métallique ombrée (dégradé radial), joints, blocs en relief, rangées de voyants, liseré lumineux.
+  function ring(rr, rot, fog, idx, z) {
+    const cx = W / 2;
+    const cy = H / 2;
+    const th = rr * 0.13;
+    const r0 = rr - th / 2;
+    const r1 = rr + th / 2;
+    if(r0 > Math.max(W, H) * 1.6) return;
+    ctx.save();
+    ctx.globalAlpha = fog;
+    ctx.globalCompositeOperation = 'source-over';
+    const mg = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
+    mg.addColorStop(0, '#0c0f18');
+    mg.addColorStop(0.12, '#8a96b4');
+    mg.addColorStop(0.3, '#3d4660');
+    mg.addColorStop(0.55, '#5c6784');
+    mg.addColorStop(0.78, '#a9b4cf');
+    mg.addColorStop(0.9, '#2b3246');
+    mg.addColorStop(1, '#07090f');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r1, 0, 6.2832);
+    ctx.arc(cx, cy, r0, 0, 6.2832, true);
+    ctx.fill();
+    // ombre portée : la moitié basse de l'anneau est plus sombre (lumière venant du haut)
+    const sh = ctx.createLinearGradient(cx, cy - r1, cx, cy + r1);
+    sh.addColorStop(0, 'rgba(0,0,0,0)');
+    sh.addColorStop(1, 'rgba(0,0,10,0.55)');
+    ctx.fillStyle = sh;
+    ctx.fill();
+    // joints entre les plaques
+    const seg = 24;
+    ctx.strokeStyle = 'rgba(5,6,12,0.85)';
+    ctx.lineWidth = Math.max(1, rr * 0.006);
+    ctx.beginPath();
+    for(let s = 0; s < seg; s++){
+      const a = rot + s * 6.2832 / seg;
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    }
+    ctx.stroke();
+    // blocs en relief
+    ctx.lineWidth = th * 0.28;
+    for(let s = 0; s < 6; s++){
+      const a = rot * 1.0 + s * 1.047 + (idx % 3) * 0.3;
+      ctx.strokeStyle = s % 2 ? 'rgba(180,192,220,0.55)' : 'rgba(20,24,36,0.7)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr + th * 0.18, a, a + 0.32);
+      ctx.stroke();
+    }
+    // voyants et liseré
+    ctx.globalCompositeOperation = 'lighter';
+    const nl = 48;
+    const lr = rr - th * 0.3;
+    const ls = Math.max(1.2, rr * 0.008);
+    for(let s = 0; s < nl; s++){
+      if(s % 4 === 3) continue;
+      const a = -rot * 0.6 + s * 6.2832 / nl;
+      const blink = 0.55 + 0.45 * Math.sin(t * 7 + s * 0.9 + idx);
+      ctx.fillStyle = 'rgba(110,215,255,' + (0.9 * blink).toFixed(3) + ')';
+      ctx.fillRect(cx + Math.cos(a) * lr - ls / 2, cy + Math.sin(a) * lr - ls / 2, ls, ls);
+    }
+    ctx.lineWidth = Math.max(1, rr * 0.004);
+    ctx.strokeStyle = 'rgba(120,200,255,0.6)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r0 + 1, rot, rot + 4.6);
+    ctx.stroke();
+    ctx.restore();
+    if(z > 2.2){
+      // au loin, la porte se fond dans la brume bleue
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = Math.min(0.85, (z - 2.2) * 0.7);
+      ctx.strokeStyle = '#020208';
+      ctx.lineWidth = th + 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, 6.2832);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  function frame() {
+    if(done) return;
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    t += dt;
+    const cx = W / 2;
+    const cy = H / 2;
+    const R = Math.max(W, H);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if(shake > 0.01){ ctx.translate((Math.random() - 0.5) * 30 * shake, (Math.random() - 0.5) * 30 * shake); shake *= 0.9; }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#020208';
+    ctx.fillRect(-40, -40, W + 80, H + 80);
+    // vitesse de la caméra : lente à l'approche, rapide dans le tunnel, folle pendant le saut
+    const spd = t < T_GATE ? 0.35 : t < T_TUN ? 1.1 : t < T_CORE ? 0.5 : 3.5;
+    ctx.globalCompositeOperation = 'lighter';
+    // étoiles (deviennent des traînées pendant le saut)
+    const warp = ease((t - T_CORE) / (T_WARP - T_CORE));
+    for(let i = 0; i < stars.length; i++){
+      const s = stars[i];
+      s[2] -= dt * spd * 0.25;
+      if(s[2] < 0.03){ s[2] = 1.05; s[0] = Math.random() * 2 - 1; s[1] = Math.random() * 2 - 1; }
+      const px = cx + s[0] / s[2] * R * 0.18;
+      const py = cy + s[1] / s[2] * R * 0.18;
+      const a = Math.min(1, (1.05 - s[2]) * 1.6) * (0.5 + s[3] * 0.5);
+      if(warp > 0.02){
+        const z2 = s[2] + 0.05 + warp * 0.25;
+        ctx.strokeStyle = t > T_CORE ? rgba(tc, a) : 'rgba(200,220,255,' + a.toFixed(3) + ')';
+        ctx.lineWidth = 1 + warp * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + s[0] / z2 * R * 0.18, cy + s[1] / z2 * R * 0.18);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(210,225,255,' + a.toFixed(3) + ')';
+        ctx.fillRect(px, py, 1.4, 1.4);
+      }
+    }
+    // planète : énorme sphère sombre au liseré lumineux, qui glisse vers le bas pendant l'approche
+    if(t < T_GATE + 0.6){
+      const k = ease(t / (T_GATE + 0.6));
+      const pr = R * (0.7 + k * 0.6);
+      const py = cy + pr * 0.55 + k * R * 0.6;
+      ctx.globalCompositeOperation = 'source-over';
+      const pg = ctx.createRadialGradient(cx - pr * 0.25, py - pr * 0.35, pr * 0.1, cx, py, pr);
+      pg.addColorStop(0, 'rgba(70,40,120,' + (1 - k) + ')');
+      pg.addColorStop(0.7, 'rgba(18,10,40,' + (1 - k) + ')');
+      pg.addColorStop(1, 'rgba(6,4,16,' + (1 - k) + ')');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(cx, py, pr, 0, 6.2832);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      const rim = ctx.createRadialGradient(cx, py, pr * 0.96, cx, py, pr * 1.08);
+      rim.addColorStop(0, 'rgba(120,170,255,0)');
+      rim.addColorStop(0.4, 'rgba(140,190,255,' + (0.55 * (1 - k)).toFixed(3) + ')');
+      rim.addColorStop(1, 'rgba(120,80,255,0)');
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.arc(cx, py, pr * 1.08, 0, 6.2832);
+      ctx.fill();
+    }
+    // porte puis tunnel d'anneaux mécaniques : la porte grossit seule au-dessus de la planète, puis on s'engouffre dans le tunnel
+    if(t < T_GATE){
+      const k = ease(t / T_GATE);
+      const z = 3.4 - k * 3.05;
+      ring(R * 0.22 / z, t * 0.25, Math.min(1, k * 2.5), 0, z);
+    } else {
+      const tunA = t < T_CORE ? Math.min(1, (t - T_GATE) / 0.25) : 1 - ease((t - T_CORE) / 0.5);
+      if(tunA > 0.01){
+        const travel = (t - T_GATE) * (t < T_TUN ? 1.5 : 0.7);
+        const NR = 12;
+        const gap = 0.55;
+        for(let i = NR - 1; i >= 0; i--){
+          const z = i * gap - (travel % gap) + 0.2;
+          if(z < 0.12) continue;
+          const fog = Math.max(0, Math.min(1, 1.5 - z * 0.24)) * tunA;
+          if(fog < 0.01) continue;
+          const idx = i + Math.floor(travel / gap);
+          ring(R * 0.22 / z, t * (idx % 2 ? 0.5 : -0.4) + idx * 0.9, fog, idx, z);
+        }
+      }
+    }
+    // débris qui défilent vers la caméra pendant l'approche
+    if(t < T_TUN){
+      const ra = t < T_GATE ? 1 : 1 - ease((t - T_GATE) / 0.8);
+      ctx.globalCompositeOperation = 'source-over';
+      rocks.forEach(rk => {
+        rk.z -= dt * (0.5 + spd * 0.6);
+        rk.a += rk.va * dt;
+        if(rk.z < 0.08){ rk.z = 2.8; rk.x = (Math.random() * 2 - 1) * 1.6; rk.y = (Math.random() * 2 - 1); }
+        const px = cx + rk.x / rk.z * R * 0.22;
+        const py = cy + rk.y / rk.z * R * 0.22;
+        const sz = rk.s / rk.z * R * 0.22;
+        const al = Math.min(1, (2.8 - rk.z) * 0.8) * ra;
+        if(al < 0.02) return;
+        ctx.beginPath();
+        rk.shape.forEach((m, k) => {
+          const an = rk.a + k * 6.2832 / rk.shape.length;
+          const x = px + Math.cos(an) * sz * m;
+          const y = py + Math.sin(an) * sz * m * 0.8;
+          if(k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        const rg = ctx.createLinearGradient(px - sz, py - sz, px + sz, py + sz);
+        rg.addColorStop(0, 'rgba(120,125,150,' + al.toFixed(3) + ')');
+        rg.addColorStop(1, 'rgba(20,20,32,' + al.toFixed(3) + ')');
+        ctx.fillStyle = rg;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(170,190,240,' + (0.25 * al).toFixed(3) + ')';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+    }
+    // cœur d'énergie au fond du tunnel
+    ctx.globalCompositeOperation = 'lighter';
+    const coreK = t < T_GATE ? 0.15 * ease(t / T_GATE) : t < T_TUN ? 0.15 + 0.5 * ease((t - T_GATE) / (T_TUN - T_GATE)) : t < T_CORE ? 0.65 + 0.35 * ease((t - T_TUN) / (T_CORE - T_TUN)) : 1;
+    const ccol = t < T_TUN ? [110, 190, 255] : [Math.round(110 + (tc[0] - 110) * ease((t - T_TUN) / 0.8)), Math.round(190 + (tc[1] - 190) * ease((t - T_TUN) / 0.8)), Math.round(255 + (tc[2] - 255) * ease((t - T_TUN) / 0.8))];
+    const cr = R * (0.05 + coreK * 0.12) * (1 + warp * 1.5);
+    const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr * 3);
+    cg.addColorStop(0, 'rgba(255,255,255,' + (0.9 * coreK + 0.1) + ')');
+    cg.addColorStop(0.15, rgba(ccol, 0.9 * coreK + 0.1));
+    cg.addColorStop(0.5, rgba(ccol, 0.25 * coreK));
+    cg.addColorStop(1, rgba(ccol, 0));
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr * 3, 0, 6.2832);
+    ctx.fill();
+    // anneaux HUD d'énergie autour du cœur
+    if(t > T_TUN - 0.4 && t < T_WARP + 0.3){
+      const k = ease((t - (T_TUN - 0.4)) / 0.9);
+      const fa = t > T_WARP - 0.2 ? 1 - ease((t - (T_WARP - 0.2)) / 0.5) : 1;
+      for(let i = 0; i < 6; i++){
+        const rr = R * (0.06 + i * 0.045) * (0.6 + 0.4 * k) * (1 + warp * 0.8);
+        ctx.strokeStyle = rgba(ccol, (0.7 - i * 0.08) * k * fa);
+        ctx.lineWidth = i % 2 ? 1.2 : 2.6;
+        ctx.setLineDash(i % 3 === 0 ? [2, 6] : i % 3 === 1 ? [26, 10] : []);
+        const rot = t * (i % 2 ? 1.4 : -1) * (1 + i * 0.2);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rr, rot, rot + (i % 3 === 2 ? 4.2 : 6.2832));
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      // pixels de données aspirés vers le cœur
+      for(let i = 0; i < 40; i++){
+        const an = i * 2.4 + t * 0.6;
+        const d = (1 - ((t * 0.9 + i * 0.137) % 1)) * R * 0.4;
+        ctx.fillStyle = rgba(ccol, 0.8 * k * fa);
+        ctx.fillRect(cx + Math.cos(an) * d, cy + Math.sin(an) * d, 3, 3);
+      }
+    }
+    // explosion finale
+    if(t > T_WARP){
+      const k = (t - T_WARP) / (T_END - T_WARP);
+      if(bolts.length === 0 && (top === '5' || top === 'o')){
+        for(let i = 0; i < (top === 'o' ? 12 : 8); i++){
+          const an = Math.random() * 6.2832;
+          bolts.push(bolt(cx, cy, cx + Math.cos(an) * R * 0.7, cy + Math.sin(an) * R * 0.7, 2));
+        }
+        shake = top === 'o' ? 1.2 : 0.6;
+      }
+      const fl = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * (0.2 + k * 1.2));
+      fl.addColorStop(0, 'rgba(255,255,255,' + Math.min(1, 0.4 + k) + ')');
+      fl.addColorStop(0.35, rgba(tc, 0.85));
+      fl.addColorStop(1, rgba(tc, 0));
+      ctx.fillStyle = fl;
+      ctx.fillRect(-40, -40, W + 80, H + 80);
+      // rayons
+      for(let i = 0; i < 18; i++){
+        const an = i * 0.349 + t * 0.3;
+        ctx.strokeStyle = rgba(tc, 0.35 * (1 - k));
+        ctx.lineWidth = 10 + (i % 3) * 14;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R);
+        ctx.stroke();
+      }
+      bolts.forEach(b => {
+        for(let pass = 0; pass < 2; pass++){
+          ctx.strokeStyle = pass === 0 ? rgba(tc, 0.5 * (1 - k * 0.6)) : 'rgba(255,255,240,' + (0.95 * (1 - k * 0.6)).toFixed(3) + ')';
+          ctx.lineWidth = pass === 0 ? 7 : 2;
+          ctx.beginPath();
+          b.forEach((p, i) => { if(i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+          ctx.stroke();
+        }
+      });
+      if(top === 'o'){
+        // corruption : bandes décalées rouges et noires
+        ctx.globalCompositeOperation = 'source-over';
+        for(let i = 0; i < 14; i++){
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(0,0,0,0.75)' : 'rgba(255,30,70,' + (0.3 + Math.random() * 0.4).toFixed(2) + ')';
+          ctx.fillRect(Math.random() * W - 100, Math.random() * H, 80 + Math.random() * W * 0.5, 2 + Math.random() * 18);
+        }
+      }
+      if(k > 0.7){
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = 'rgba(255,255,255,' + ((k - 0.7) / 0.3).toFixed(3) + ')';
+        ctx.fillRect(-40, -40, W + 80, H + 80);
+      }
+    }
+    if(top === 'o' && t > T_TUN + 0.3 && !ov.classList.contains('alert')) ov.classList.add('alert');
+    if(t >= T_END){ finish(); return; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// Révélation : chaque 5★ / Oxirien a droit à son écran plein (« splash »), puis toutes les cartes se retournent.
+function gcReveal(ov, ui, res, before, top) {
+  ov.classList.add('reveal');
+  const cv = ov.querySelector('canvas');
+  if(cv) cv.remove();
+  const skip = ov.querySelector('.gc-skip');
+  const skipped = ov.classList.contains('skipped');
+  const highs = skipped ? [] : res.filter(p => p.r === 'o' || p.r === '5').sort((a, b) => (a.r === 'o' ? -1 : 0) - (b.r === 'o' ? -1 : 0));
+  let k = 0;
+  function grid() {
+    if(skip) skip.style.display = 'none';
+    ov.classList.add('grid-on');
+    ov.classList.remove('alert');
+    ui.innerHTML = `<div class="gc-res n${res.length}">${res.map((p, i) => `<div class="gc-flip r-${p.r}" style="--i:${i}"><div class="gc-back"><span>${gcCrystal()}</span></div>${gcCardHtml({ ...p.c, r: p.r }, { i, dup: p.dup, refund: p.refund, isNew: !before[p.c.id] && res.findIndex(q => q.c.id === p.c.id) === i })}</div>`).join('')}</div>
+      <div class="gc-res-act"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
+    gcBindTilt(ui);
+  }
+  function next() {
+    if(k >= highs.length){ grid(); return; }
+    const p = highs[k++];
+    const c = p.c;
+    ui.innerHTML = `<div class="gc-splash r-${p.r}" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
+      <div class="gc-sp-bg"></div>
+      ${c.img ? `<div class="gc-sp-art" style="background-image:url('${escAttr(c.img)}')"></div>` : `<div class="gc-sp-art ph"><span>${esc(gcInitials(c.name))}</span></div>`}
+      <div class="gc-sp-txt">
+        <div class="gc-sp-r">${p.r === 'o' ? '<span class="gc-ox big" data-t="OXIRIEN">OXIRIEN</span>' : '<span class="gc-st">★★★★★</span>'}</div>
+        <h2>${esc(c.name)}</h2>
+        <p>${esc(GC_KINDS[c.kind] || '')}${c.sub ? ' · ' + esc(c.sub) : ''}</p>
+        ${!before[c.id] ? '<em class="gc-new">NOUVEAU</em>' : `<em class="gc-ref">Doublon · +${p.refund} ◆</em>`}
+      </div>
+      <div class="gc-sp-hint">Touchez pour continuer</div>
+    </div>`;
+  }
+  ui.addEventListener('gcnext', () => next());
+  ov.classList.remove('alert');
+  if(skip) skip.onclick = () => grid();
+  next();
+}
+
+function gcCloseSummon() {
+  const ov = document.querySelector('.gc-sum');
+  if(ov) ov.remove();
+  document.body.style.overflow = '';
+  gcBusy = false;
+  if(gcTab !== 'banner') gcRenderView();
+  gcUpdateHud();
 }
 
 function renderCompte() {
@@ -12236,7 +13105,8 @@ function render() {
     }
     else if (route === 'gacha') {
         if (!isAki()) { navigate('home'); return; }
-        content.innerHTML = renderGachaPage();
+        if (!isNavigation && document.getElementById('gcPage')) gcSoftRefresh();
+        else { content.innerHTML = renderGachaPage(); initGachaPage(); }
     }
     else if (route.startsWith('page-')) {
         content.innerHTML = renderCustomPage(route.replace('page-', ''));
