@@ -3484,6 +3484,7 @@ function renderGachaPage(): string {
         <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
         <button type="button" data-t="story" onclick="gcSetTab('story')">Histoire</button>
         <button type="button" data-t="hist" onclick="gcSetTab('hist')">Historique</button>
+        <button type="button" data-t="players" onclick="gcSetTab('players')">Joueurs</button>
         <button type="button" data-t="edit" onclick="gcSetTab('edit')">Modification</button>
       </div>
       <div class="gc-view" id="gcView"></div>
@@ -3545,7 +3546,7 @@ function gcRenderView(): void {
   const v = document.getElementById('gcView');
   if(!v) return;
   document.querySelectorAll<HTMLElement>('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
-  v.innerHTML = gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
+  v.innerHTML = gcTab === 'players' ? gcPlayersHtml() : gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
   gcUpdateHud();
 }
 
@@ -8087,6 +8088,76 @@ function gaDragEnd(): void {
   if(g && g.ghost) g.ghost.remove();
   document.querySelectorAll('.gd3-drop.hot').forEach(el => el.classList.remove('hot'));
   gaDragTargets(false);
+}
+
+/* ----- Onglet « Joueurs » : la fiche de chaque joueur du gacha (invocations, collection, raretés obtenues,
+   derniers tirages, duels contre l'IA et en ligne, mode Histoire), lue dans sa sauvegarde. ----- */
+function gcPlayerStats(u: string): any {
+  const d: any = u === gcMe() ? gcLoad() : gcDocState(u);
+  if(!d) return null;
+  const pool = gcPool(true);
+  const map: any = {};
+  pool.forEach(c => { map[c.id] = c; });
+  const coll = d.coll || {};
+  const by: any = { o: 0, '5': 0, '4': 0, '3': 0 };
+  const uniq: any = { o: 0, '5': 0, '4': 0, '3': 0 };
+  let copies = 0;
+  let unique = 0;
+  const ox: GcCard[] = [];
+  Object.keys(coll).forEach(id => {
+    const n = coll[id] || 0;
+    const c = map[id];
+    if(!n || !c) return;
+    copies += n;
+    unique++;
+    by[c.r] = (by[c.r] || 0) + n;
+    uniq[c.r] = (uniq[c.r] || 0) + 1;
+    if(c.r === 'o') ox.push(c);
+  });
+  const hist = (d.hist || []).slice(0, 8).map((h: string) => { const p = h.split('|'); return { c: map[p[0]], r: p[1], t: Number(p[2]) || 0 }; }).filter((x: any) => x.c);
+  const oxPulls = (d.hist || []).filter((h: string) => h.split('|')[1] === 'o').length;
+  const duel = d.duel || { w: 0, l: 0 };
+  const pvp = d.pvp || { w: 0, l: 0 };
+  const cleared = d.story && d.story.cleared ? Object.keys(d.story.cleared).filter(k => d.story.cleared[k]).length : 0;
+  return { total: d.total || 0, cur: d.cur || 0, copies, unique, poolN: pool.filter(c => !c.nopull).length, by, uniq, ox, hist, oxPulls, duel, pvp, cleared, chapters: gcStoryChapters().length, pO: d.pO || 0 };
+}
+
+function gcPlayersHtml(): string {
+  const me = gcMe();
+  const order = [me].concat(GC_PLAYERS.filter(u => u !== me));
+  return `<section class="gc-players">
+    <div class="gc-bn-k">JOUEURS DU PORTAIL</div>
+    <div class="gc-pl-grid">${order.map(u => gcPlayerCardHtml(u, u === me)).join('')}</div>
+  </section>`;
+}
+
+function gcPlayerCardHtml(u: string, mine: boolean): string {
+  const S = gcPlayerStats(u);
+  const on = mine || gcPvOnline(u);
+  const head = `<div class="gc-pl-head"><i class="gc-pl-av">${esc(gcName(u).charAt(0))}</i><div><b>${esc(gcName(u))}</b><small class="${on ? 'on' : ''}">${mine ? 'C\u2019EST TOI' : on ? 'EN LIGNE' : 'HORS LIGNE'}</small></div>${!mine ? `<button type="button" class="gc-btn ghost" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button>` : ''}</div>`;
+  if(!S) return `<article class="gc-pl${mine ? ' me' : ''}">${head}<p class="gc-empty">Pas encore entré dans le portail.</p></article>`;
+  const pct = S.poolN ? Math.min(100, Math.round(S.unique / S.poolN * 100)) : 0;
+  const ratio = (w: number, l: number) => w + l ? Math.round(w / (w + l) * 100) + ' %' : '—';
+  const R = [['o', 'OXIRIEN'], ['5', '★★★★★'], ['4', '★★★★'], ['3', '★★★']];
+  const luck = S.oxPulls && S.total ? 'environ 1 Oxirien tous les ' + Math.round(Math.min(S.total, 150) / S.oxPulls) + ' tirages (150 derniers)' : '';
+  return `<article class="gc-pl${mine ? ' me' : ''}">
+    ${head}
+    <div class="gc-pl-big">
+      <div><b>${gcFmt(S.total)}</b><span>invocations</span></div>
+      <div><b>${gcFmt(S.copies)}</b><span>cartes obtenues</span></div>
+      <div><b>${gcFmt(S.cur)}</b><span>cristaux</span></div>
+    </div>
+    <div class="gc-pl-coll"><div class="gc-pl-row"><span>Collection</span><b>${S.unique} / ${S.poolN} <small>(${pct} %)</small></b></div><i style="--p:${pct}%"></i></div>
+    <div class="gc-pl-rar">${R.map(r => `<div class="r-${r[0]}"><em>${r[1]}</em><b>${S.by[r[0]] || 0}</b><small>${S.uniq[r[0]] || 0} différente${(S.uniq[r[0]] || 0) > 1 ? 's' : ''}</small></div>`).join('')}</div>
+    ${S.ox.length ? `<div class="gc-pl-sec"><span>Oxiriens obtenus</span><div class="gc-pl-ox">${S.ox.map((c: GcCard) => `<button type="button" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b></button>`).join('')}</div>${luck ? `<small class="gc-pl-luck">${luck}</small>` : ''}</div>` : ''}
+    ${S.hist.length ? `<div class="gc-pl-sec"><span>Derniers tirages</span><div class="gc-pl-hist">${S.hist.map((h: any) => `<button type="button" class="r-${h.r}" onclick="gcOpenCard('${escAttr(h.c.id)}')" title="${escAttr(h.c.name)}">${h.c.img ? `<i style="background-image:url('${escAttr(h.c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(h.c.name))}</i>`}</button>`).join('')}</div></div>` : ''}
+    <div class="gc-pl-duels">
+      <div><span>Duels contre l'IA</span><b>${S.duel.w} V · ${S.duel.l} D</b><small>${ratio(S.duel.w, S.duel.l)} de victoires</small></div>
+      <div><span>Duels en ligne</span><b>${S.pvp.w} V · ${S.pvp.l} D</b><small>${ratio(S.pvp.w, S.pvp.l)} de victoires</small></div>
+      <div><span>Mode Histoire</span><b>${S.cleared} / ${S.chapters}</b><small>chapitres gagnés</small></div>
+    </div>
+    <div class="gc-pl-pity"><span>Pity Oxirien</span><b>${80 - S.pO}</b><small>tirages avant l'Oxirien garanti</small></div>
+  </article>`;
 }
 function renderCompte(): string {
   if(!isLoggedIn()){

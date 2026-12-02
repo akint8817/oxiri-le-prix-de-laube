@@ -5741,6 +5741,53 @@ html.lite .gd3-ox-art i.r, html.lite .gd3-ox-art i.c, html.lite .gd3-ox-glitch{ 
 @media (max-width: 700px){ .bx-sel{ flex-direction:column; align-items:stretch; gap:6px; } }
 .gc-gift-to{ display:flex; gap:16px; flex-wrap:wrap; padding:6px 0; }
 .gc-gift-to label{ display:flex; align-items:center; gap:6px; font: 13px 'Share Tech Mono', monospace; letter-spacing:.08em; color:#eaf6ff; cursor:pointer; }
+/* ===== Onglet Joueurs ===== */
+.gc-players{ display:flex; flex-direction:column; gap:14px; }
+.gc-pl-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+.gc-pl{ display:flex; flex-direction:column; gap:14px; padding:18px; background: linear-gradient(180deg, rgba(10,16,24,0.92), rgba(5,8,12,0.92)); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.2); clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
+.gc-pl.me{ box-shadow: inset 0 0 0 1px rgba(111,231,255,0.55), inset 0 3px 0 #6fe7ff; }
+.gc-pl-head{ display:flex; align-items:center; gap:12px; }
+.gc-pl-head > div{ flex:1; min-width:0; }
+.gc-pl-av{ flex:none; width:46px; height:46px; display:grid; place-items:center; font: 900 18px 'Orbitron', sans-serif; font-style:normal; color:#eaf6ff; background: linear-gradient(160deg, #11374a, #050a10); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.gc-pl-head b{ display:block; font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:26px; letter-spacing:.06em; text-transform:uppercase; color:#fff; line-height:1; }
+.gc-pl-head small{ font: 10px 'Share Tech Mono', monospace; letter-spacing:.24em; color:#6f8597; }
+.gc-pl-head small.on{ color:#6fe7ff; }
+.gc-pl-head .gc-btn{ padding:8px 12px !important; }
+.gc-pl-big{ display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
+.gc-pl-big div{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; background: rgba(111,231,255,0.04); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.12); }
+.gc-pl-big b{ font: 700 20px 'Orbitron', sans-serif; color:#eaf6ff; text-shadow: 0 0 10px rgba(111,231,255,0.4); }
+.gc-pl-big span{ font: 10px 'Share Tech Mono', monospace; letter-spacing:.12em; text-transform:uppercase; color:#8fa3b5; }
+.gc-pl-coll{ display:flex; flex-direction:column; gap:6px; }
+.gc-pl-row{ display:flex; justify-content:space-between; align-items:baseline; font: 11px 'Share Tech Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:#8fa3b5; }
+.gc-pl-row b{ font: 700 14px 'Orbitron', sans-serif; color:#eaf6ff; letter-spacing:0; }
+.gc-pl-row small{ font-size:11px; color:#8fa3b5; }
+.gc-pl-coll > i{ height:6px; background: linear-gradient(90deg, #6fe7ff var(--p), rgba(255,255,255,0.08) var(--p)); box-shadow: 0 0 8px rgba(111,231,255,0.35); }
+.gc-pl-rar{ display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; }
+.gc-pl-rar div{ --rc:#9fb4c8; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; background: rgba(0,0,0,0.35); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 40%, transparent), inset 0 2px 0 var(--rc); }
+.gc-pl-rar .r-4{ --rc:#b48cff; } .gc-pl-rar .r-5{ --rc:#ffcf6e; } .gc-pl-rar .r-o{ --rc:#ff3b5c; }
+.gc-pl-rar em{ font-style:normal; font: 9px 'Share Tech Mono', monospace; letter-spacing:.06em; color: var(--rc); white-space:nowrap; }
+.gc-pl-rar b{ font: 700 18px 'Orbitron', sans-serif; color:#fff; }
+.gc-pl-rar small{ font: 9px 'Share Tech Mono', monospace; color:#6f8597; }
+.gc-pl-sec{ display:flex; flex-direction:column; gap:8px; }
+.gc-pl-sec > span{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.2em; text-transform:uppercase; color:#8fa3b5; }
+.gc-pl-ox{ display:flex; flex-wrap:wrap; gap:8px; }
+.gc-pl-ox button{ display:flex; align-items:center; gap:8px; padding:4px 10px 4px 4px; border:0; cursor:pointer; color:#fff; background: linear-gradient(90deg, rgba(255,59,92,0.25), rgba(5,8,12,0.8)); box-shadow: inset 0 0 0 1px rgba(255,59,92,0.6); }
+.gc-pl-ox i, .gc-pl-hist i{ display:grid; place-items:center; background:#0a0f16 center 18%/cover; font: 700 11px 'Orbitron', sans-serif; font-style:normal; color: rgba(255,255,255,0.4); }
+.gc-pl-ox i{ width:30px; height:30px; }
+.gc-pl-ox b{ font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:15px; letter-spacing:.04em; text-transform:uppercase; }
+.gc-pl-luck{ font: 10px 'Share Tech Mono', monospace; color:#6f8597; }
+.gc-pl-hist{ display:flex; gap:6px; flex-wrap:wrap; }
+.gc-pl-hist button{ --rc:#9fb4c8; width:36px; height:48px; padding:0; border:0; cursor:pointer; background:none; box-shadow: 0 0 0 1px var(--rc); }
+.gc-pl-hist button.r-4{ --rc:#b48cff; } .gc-pl-hist button.r-5{ --rc:#ffcf6e; box-shadow: 0 0 0 1px var(--rc), 0 0 8px rgba(255,207,110,0.5); } .gc-pl-hist button.r-o{ --rc:#ff3b5c; box-shadow: 0 0 0 1px var(--rc), 0 0 10px rgba(255,59,92,0.7); }
+.gc-pl-hist i{ width:100%; height:100%; }
+.gc-pl-duels{ display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; }
+.gc-pl-duels div, .gc-pl-pity{ display:flex; flex-direction:column; gap:2px; padding:8px 10px; background: rgba(0,0,0,0.3); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.1); }
+.gc-pl-duels span, .gc-pl-pity span{ font: 9px 'Share Tech Mono', monospace; letter-spacing:.12em; text-transform:uppercase; color:#8fa3b5; }
+.gc-pl-duels b{ font: 700 14px 'Orbitron', sans-serif; color:#eaf6ff; }
+.gc-pl-duels small, .gc-pl-pity small{ font: 10px 'Share Tech Mono', monospace; color:#6f8597; }
+.gc-pl-pity{ flex-direction:row; align-items:baseline; gap:10px; }
+.gc-pl-pity b{ font: 700 18px 'Orbitron', sans-serif; color:#ff7a92; }
+@media (max-width: 420px){ .gc-pl-duels{ grid-template-columns:1fr; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7024,6 +7071,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=197"></script>
+<script src="dist/main.js?v=198"></script>
 </body>
 </html>
