@@ -2979,6 +2979,8 @@ function gcCardHtml(c, opts) {
   const ct = gcCType(c);
   const ff = gcFxOf(c.id);
   const fxt = ff && ff.what ? gcFxText(ff) : '';
+  const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : '';
+  const tl = fxt.length + (fml ? fml.length + 30 : 0);
   const art = c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`;
   const rar = c.r === 'o' ? '<em class="tc-ox">OXIRIEN</em>' : `<em class="tc-st">${'★'.repeat(Number(c.r))}</em>`;
   const spk = ct === 'magie' ? (ff && ff.type === 'magiec' ? 'MAGIE CONTINUE' : 'MAGIE') : ct === 'piege' ? 'PIÈGE' : '';
@@ -2988,7 +2990,7 @@ function gcCardHtml(c, opts) {
       <div class="tc-lvrow">${spk ? `<span class="tc-spell ${ct}">CARTE ${spk}</span>` : sv.eq ? '<span class="tc-spell">MAGIE · ÉQUIPEMENT</span>' : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
       <div class="tc-art">${art}</div>
       <div class="tc-type">${gcIcon(c.kind)}<span>${spk ? 'CARTE ' + spk : ff && ff.type === 'fusion' ? 'FRACTURE · FUSION' : esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
-      <div class="tc-text${fxt ? ' fx' + (fxt.length > 190 ? ' l5' : fxt.length > 140 ? ' l4' : fxt.length > 95 ? ' l3' : fxt.length > 60 ? ' l2' : '') : ''}">${fxt ? (spk ? '' : '✦ ') + esc(fxt) : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
+      <div class="tc-text${fxt || fml ? ' fx' + (tl > 190 ? ' l5' : tl > 140 ? ' l4' : tl > 95 ? ' l3' : tl > 60 ? ' l2' : '') : ''}">${fml ? `<span class="tc-fmat">⟁ ${esc(fml)}</span>` : ''}${fxt ? (spk ? '' : '✦ ') + esc(fxt) : fml ? '' : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
       <div class="tc-foot"><span>${no}</span><b>${spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${sv.atk} <small>ATK</small> · ${sv.def} <small>DEF</small>`}</b></div>
       <div class="gc-holo"></div>
       ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
@@ -3324,7 +3326,7 @@ function gcOpenCard(id) {
       <div class="gc-dl"><span>Exemplaires</span><b>${st.coll[id] || 0}</b></div>
       ${c.r === 'o' && gcNorm(c.name).indexOf('aelys') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Aelys</span><p>${esc(GC_AELYS_TXT)}</p></div>` : ''}
       ${c.r === 'o' && gcNorm(c.name).indexOf('isolde') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Isolde</span><p>${esc(GC_ISOLDE_TXT)}</p></div>` : ''}
-      ${gcIsFusion(c) ? `<div class="gc-dfx fus"><span>⟁ Fracture · fusion</span><p>${esc(gcFusText(c.id))}</p></div>` : ''}
+      ${gcIsFusion(c) ? gcFusMatsHtml(c.id) : ''}
       ${gcFxOf(id) && gcFxOf(id).what ? `<div class="gc-dfx"><span>✦ Effet</span><p>${esc(gcFxText(gcFxOf(id)))}</p></div>` : ''}
       ${gcCType(c) === 'magie' || gcCType(c) === 'piege' ? `<div class="gc-dl"><span>Type de carte</span><b>${gcCType(c) === 'magie' ? 'Magie' : 'Piège'}</b></div>` : gcIsEquip(c) ? '<div class="gc-dl"><span>Type de carte</span><b>Magie d\u2019équipement</b></div>' : `<div class="gc-dl"><span>Niveau · sacrifices</span><b>${gcStats(c).lv} · ${gcTrib(gcStats(c).lv) || 'aucun'}</b></div>`}
       <div class="gc-dstats"><label${gcIsEquip(c) ? ' style="display:none"' : ''}><span>Niveau</span><input id="gcStLv" type="number" min="1" max="10" value="${gcStats(c).lv}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}ATK</span><input id="gcStAtk" type="number" min="0" max="9999" step="50" value="${gcStats(c).atk}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}DEF</span><input id="gcStDef" type="number" min="0" max="9999" step="50" value="${gcStats(c).def}"></label></div>
@@ -8084,7 +8086,11 @@ function gcDuelSpecial(hi) {
 let gcFxFrozen = null;
 
 function gcFxOf(id) {
-  if(gcFxFrozen) return gcFxFrozen[id] || GC_BUILTIN_FX[id] || null;
+  if(gcFxFrozen){
+    if(gcFxFrozen[id]) return gcFxFrozen[id];
+    const lv = gcPv ? null : gcLoad().fx;
+    return (lv && lv[id]) || GC_BUILTIN_FX[id] || null;
+  }
   const st = gcLoad();
   return st.fx && st.fx[id] ? st.fx[id] : (GC_BUILTIN_FX[id] || null);
 }
@@ -9882,6 +9888,22 @@ function gcFrSave() {
   gcCloseModal();
   gcToast('Portail Fracture enregistré');
   gcRenderView();
+}
+
+// Fiche d'une carte Fracture : les deux monstres exacts à fusionner, en vignettes (clic = leur fiche).
+function gcFusMatsHtml(id) {
+  const st = gcLoad();
+  const f = gcFxOf(id);
+  const m = (f && f.mats) || [];
+  const th = (x) => {
+    const c = x ? gcCardById(x) : null;
+    if(!c) return '<div class="gc-fmat off"><i>?</i><span><b>Monstre manquant</b><small>à choisir dans « Modifier la carte »</small></span></div>';
+    const n = st.coll[c.id] || 0;
+    return `<button type="button" class="gc-fmat r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="Voir la carte">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i>${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.r === 'o' ? 'Oxirien' : c.r + '★'} · ${esc(GC_KINDS[c.kind] || '')}</small><small class="${n ? '' : 'no'}">${n ? 'Possédée ×' + n : 'Pas encore obtenue'}</small></span></button>`;
+  };
+  return `<div class="gc-dfx fus"><span>⟁ Fracture · cartes nécessaires</span>
+    <div class="gc-fmats">${th(m[0])}<em>+</em>${th(m[1])}</div>
+    <p class="sm">S’invoque depuis l’extra deck avec une magie de Fusion, en envoyant ces deux monstres exacts au cimetière (main ou terrain, ou cimetière / deck selon la magie).</p></div>`;
 }
 function renderCompte() {
     if (!isLoggedIn()) {
