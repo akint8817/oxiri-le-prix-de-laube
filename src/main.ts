@@ -3446,13 +3446,13 @@ function gcCardHtml(c: GcCard, opts: GcOpts): string {
   const fxt = ff && ff.what ? gcFxText(ff) : '';
   const art = c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`;
   const rar = c.r === 'o' ? '<em class="tc-ox">OXIRIEN</em>' : `<em class="tc-st">${'★'.repeat(Number(c.r))}</em>`;
-  const spk = ct === 'magie' ? 'MAGIE' : ct === 'piege' ? 'PIÈGE' : '';
+  const spk = ct === 'magie' ? (ff && ff.type === 'magiec' ? 'MAGIE CONTINUE' : 'MAGIE') : ct === 'piege' ? 'PIÈGE' : '';
   return `<div class="gc-card tc r-${c.r}${sv.eq ? ' eq' : ''}${spk ? ' sp-' + ct : ''}${fxt && !spk ? ' has-fx' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
     <div class="gc-cin">
       <div class="tc-head"><b>${esc(c.name)}</b><span class="tc-gem"></span></div>
       <div class="tc-lvrow">${spk ? `<span class="tc-spell ${ct}">CARTE ${spk}</span>` : sv.eq ? '<span class="tc-spell">MAGIE · ÉQUIPEMENT</span>' : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
       <div class="tc-art">${art}</div>
-      <div class="tc-type">${gcIcon(c.kind)}<span>${esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
+      <div class="tc-type">${gcIcon(c.kind)}<span>${spk ? 'CARTE ' + spk : esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
       <div class="tc-text${fxt ? ' fx' + (fxt.length > 190 ? ' l5' : fxt.length > 140 ? ' l4' : fxt.length > 95 ? ' l3' : fxt.length > 60 ? ' l2' : '') : ''}">${fxt ? (spk ? '' : '✦ ') + esc(fxt) : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
       <div class="tc-foot"><span>${no}</span><b>${spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${sv.atk} <small>ATK</small> · ${sv.def} <small>DEF</small>`}</b></div>
       <div class="gc-holo"></div>
@@ -7181,10 +7181,11 @@ function gcCustomForm(id: string): void {
   const base = id && !cu ? gcFind(id) : null;
   const co = base && st.cardOv ? st.cardOv[id] : null;
   const c: any = cu || (base ? { ...base, img: co && typeof co.img === 'string' ? co.img : base.img, nopull: !!base.nopull } : null);
-  const k = c ? c.kind : 'perso';
+  const cf = c ? gcFxOf(c.id) : null;
+  const k = cf && cf.what === 'isolde' ? 'magiec' : cf && ['magie', 'magiec', 'piege'].indexOf(cf.type) >= 0 ? cf.type : c ? c.kind : 'perso';
   const r = c ? c.r : '4';
   const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
-  const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)']];
+  const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['magie', 'Magie normale'], ['magiec', 'Magie continue'], ['piege', 'Piège']];
   gcModal(`<h3>${c ? 'Modifier la carte' : 'Créer une carte'}</h3>
     <div class="gc-cform">
       <label class="gc-f"><span>Nom</span><input id="gcCfName" type="text" value="${escAttr(c ? c.name : '')}" placeholder="Nom de la carte"></label>
@@ -7207,6 +7208,9 @@ function gcCustomForm(id: string): void {
 function gcCfKind(): void {
   const k = (document.getElementById('gcCfKind') as HTMLSelectElement | null)?.value || 'perso';
   const eq = k === 'arme' || k === 'artefact' || k === 'objet';
+  const sp = k === 'magie' || k === 'magiec' || k === 'piege';
+  const st0 = document.querySelector('.gc-cform .gc-dstats') as HTMLElement | null;
+  if(st0) st0.style.display = sp ? 'none' : '';
   const w = document.getElementById('gcCfLvW');
   if(w) w.style.display = eq ? 'none' : '';
   const a = document.getElementById('gcCfAtkL');
@@ -7227,7 +7231,8 @@ function gcCustomSave(id: string): void {
   const old = id ? (st.custom || []).find((x: any) => x.id === id) : null;
   const img = gcUpCommit('gcCfImg', nid);
   if(old && old.img && old.img !== img) gcUpDelete(old.img);
-  const card: any = { id: nid, kind: val('gcCfKind') || 'perso', name, sub: val('gcCfSub'), img, r: val('gcCfR') || '4', q: val('gcCfQ'), nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
+  const sel = val('gcCfKind') || 'perso';
+  const card: any = { id: nid, kind: gcCfApplyType(nid, sel), name, sub: val('gcCfSub'), img, r: val('gcCfR') || '4', q: val('gcCfQ'), nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
   const k = st.custom.findIndex((x: any) => x.id === nid);
   if(k >= 0) st.custom[k] = card; else st.custom.push(card);
   const lv = parseInt(val('gcCfLv'), 10);
@@ -7239,6 +7244,7 @@ function gcCustomSave(id: string): void {
   gcCloseModal();
   gcToast(id ? 'Carte modifiée' : 'Carte créée');
   gcRenderView();
+  gcCfAfter(nid, sel);
 }
 
 function gcCustomDelete(id: string): void {
@@ -7654,7 +7660,8 @@ function gcCardOvSave(id: string): void {
   const img = gcUpCommit('gcCfImg', id);
   if(old.img && old.img !== img) gcUpDelete(old.img);
   const q = val('gcCfQ');
-  st.cardOv[id] = { name: val('gcCfName'), sub: val('gcCfSub'), kind: val('gcCfKind') || 'perso', img, r: val('gcCfR') || '4', q, nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
+  const sel = val('gcCfKind') || 'perso';
+  st.cardOv[id] = { name: val('gcCfName'), sub: val('gcCfSub'), kind: gcCfApplyType(id, sel), img, r: val('gcCfR') || '4', q, nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
   delete st.rar[id];
   if(q) st.quotes[id] = q; else delete st.quotes[id];
   const lv = parseInt(val('gcCfLv'), 10);
@@ -7665,6 +7672,7 @@ function gcCardOvSave(id: string): void {
   gcCloseModal();
   gcToast('Carte modifiée');
   gcRenderView();
+  gcCfAfter(id, sel);
 }
 
 function gcCardRestore(id: string): void {
@@ -8325,10 +8333,11 @@ function gaEfx(f: any, n: number): void {
    Un effet = quand (déclencheur) + quoi (action) + sur qui (cible) + valeur, plus un texte libre facultatif.
    Les cibles sont choisies automatiquement (la plus forte, la plus faible, au hasard…) et les pièges se déclenchent tout
    seuls : rien n'attend la réponse de l'autre joueur, ce qui marche aussi contre l'IA et en duel en ligne. ----- */
-const GC_CTYPES: any = [['auto', 'Automatique (unité, ou équipement pour les armes, artefacts et objets)'], ['unit', 'Unité'], ['equip', 'Magie d’équipement'], ['magie', 'Magie (effet immédiat)'], ['piege', 'Piège (posé face cachée)']];
+const GC_CTYPES: any = [['auto', 'Automatique (unité, ou équipement pour les armes, artefacts et objets)'], ['unit', 'Unité'], ['equip', 'Magie d’équipement'], ['magie', 'Magie normale (effet immédiat)'], ['magiec', 'Magie continue (reste sur le terrain)'], ['piege', 'Piège (posé face cachée)']];
 const GC_FX_WHEN: any = {
   unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain']],
   magie: [['play', 'Quand tu la joues']],
+  magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie']],
 };
 const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Défausser 2 cartes : un monstre adverse peut servir de sacrifice pour une carte']];
@@ -8380,6 +8389,7 @@ function gcFxOf(id: string): any {
 
 function gcCType(c: GcCard): string {
   const f = gcFxOf(c.id);
+  if(f && f.type === 'magiec') return 'magie';
   if(f && f.type && f.type !== 'auto') return f.type;
   return c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet' ? 'equip' : 'unit';
 }
@@ -8401,7 +8411,7 @@ function gcFxText(f: any): string {
   const W: Record<string, string> = { summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité', oppspell: 'Quand l’adversaire active une magie' };
   const who = f.who || 'strong';
   const tg = who === 'attacker' ? 'l’unité qui attaque' : who === 'summoned' ? 'l’unité invoquée' : who === 'weak' ? 'l’unité adverse la plus faible' : who === 'rand' ? 'une unité adverse au hasard' : who === 'all' ? 'toutes les unités adverses' : 'l’unité adverse la plus forte';
-  const mine = who === 'self' ? 'cette unité gagne' : who === 'mine' ? (f.when === 'cont' ? 'tes autres unités gagnent' : 'toutes tes unités gagnent') : 'ta meilleure unité gagne';
+  const mine = who === 'self' ? 'cette unité gagne' : who === 'mine' ? (f.when === 'cont' && f.type !== 'magiec' ? 'tes autres unités gagnent' : 'toutes tes unités gagnent') : 'ta meilleure unité gagne';
   const D: Record<string, string> = {
     dmg: `inflige ${v || 500} dégâts à l’adversaire`,
     heal: `tu regagnes ${v || 500} LP`,
@@ -8458,6 +8468,7 @@ function gcBounce(sd: string, i: number): void {
 function gcFxCanPlay(side: string, f: any): boolean {
   const D = gcD;
   if(!f || !f.what) return false;
+  if(f.type === 'magiec') return gcFreeS(side) >= 0;
   const os = side === 'p' ? 'e' : 'p';
   if(['destroy', 'destroyall', 'bounce', 'debuff'].indexOf(f.what) >= 0) return gcCount(os) > 0;
   if(f.what === 'nuke') return gcCount(os) + gcCount(side) > 0;
@@ -8583,6 +8594,11 @@ function gcTrapCheck(owner: string, whens: string[], ctx: any): any {
 function gcTurnStart(side: string): void {
   if(!gcD) return;
   gcD.field[side].forEach((s: any, i: number) => { if(s) gcFxUnit(side, i, 'turn'); });
+  gcD.spell[side].forEach((e: any) => {
+    if(!e || !e.cont) return;
+    const f = gcFxOf(e.u.c.id);
+    if(f && f.type === 'magiec' && f.when === 'turn' && f.what) gcFxRun(side, e.u.c, f, { type: 'magie' });
+  });
 }
 
 // Bonus d'ATK/DEF venant des effets continus des autres unités face visible.
@@ -8592,6 +8608,9 @@ function gcAura(side: string, s: any): number {
   const os = side === 'p' ? 'e' : 'p';
   D.field[side].forEach((x: any) => { if(x && x !== s && !x.down){ const f = gcFxOf(x.u.c.id); if(f && f.when === 'cont' && f.what === 'buff' && (f.who || 'mine') === 'mine') a += Number(f.v) || 300; } });
   if(!(gcIsDivineU(s.u) && !s.down)) D.field[os].forEach((x: any) => { if(x && !x.down){ const f = gcFxOf(x.u.c.id); if(f && f.when === 'cont' && f.what === 'debuff') a -= Number(f.v) || 300; } });
+  // magies continues posées : bonus pour mes unités, malus pour celles d'en face (sauf monstre divin)
+  D.spell[side].forEach((e: any) => { if(e && e.cont){ const f = gcFxOf(e.u.c.id); if(f && f.type === 'magiec' && f.when === 'cont' && f.what === 'buff') a += Number(f.v) || 300; } });
+  if(!(gcIsDivineU(s.u) && !s.down)) D.spell[os].forEach((e: any) => { if(e && e.cont){ const f = gcFxOf(e.u.c.id); if(f && f.type === 'magiec' && f.when === 'cont' && f.what === 'debuff') a -= Number(f.v) || 300; } });
   return a;
 }
 
@@ -8605,7 +8624,7 @@ function gcPlayMagie(side: string, hi: number): boolean {
     if(side === 'p') gcToast(f && f.what ? 'Pas de cible possible pour cette magie maintenant.' : 'Cette magie n’a pas encore d’effet (onglet Modification).');
     return false;
   }
-  if(f.what === 'isolde'){
+  if(f.what === 'isolde' || f.type === 'magiec'){
     const k = gcFreeS(side);
     D.hand[side].splice(hi, 1);
     gcLog((gcPv ? gcPvN(side) + ' active ' : side === 'p' ? 'Tu actives ' : 'L’adversaire active ') + 'la magie continue ' + u.c.name + '.');
@@ -9115,6 +9134,28 @@ function gcAiFil(): void {
     const w = ids.sort((a: number, b: number) => D.hand.e[a].atk - D.hand.e[b].atk)[0];
     gcCharResolve('e', 'fil', [w], { key: 'fil' + e.u.uid, target: tg });
   });
+}
+
+// Type choisi dans le formulaire de carte : les magies et pièges passent par l'effet (le « genre » de la carte devient Sortilège).
+function gcCfApplyType(id: string, sel: string): string {
+  const st = gcLoad();
+  if(!st.fx) st.fx = {};
+  const cur = st.fx[id] || GC_BUILTIN_FX[id] || null;
+  if(sel === 'magie' || sel === 'magiec' || sel === 'piege'){
+    const W: any = { magie: 'play', magiec: 'cont', piege: 'oppattack' };
+    const ok = cur && (cur.type === sel || (sel === 'magiec' && cur.what === 'isolde'));
+    st.fx[id] = ok ? { ...cur } : { type: sel, when: W[sel], what: '', who: 'strong', v: 0, txt: cur && cur.txt ? cur.txt : '' };
+    return 'sort';
+  }
+  if(cur && ['magie', 'magiec', 'piege'].indexOf(cur.type) >= 0) delete st.fx[id];
+  return sel;
+}
+
+// Après l'enregistrement d'une magie ou d'un piège sans effet : on ouvre directement l'éditeur d'effet.
+function gcCfAfter(id: string, sel: string): void {
+  if(sel !== 'magie' && sel !== 'magiec' && sel !== 'piege') return;
+  const f = gcFxOf(id);
+  if(!f || !f.what) window.setTimeout(() => gcOpenFx(id), 150);
 }
 function renderCompte(): string {
   if(!isLoggedIn()){

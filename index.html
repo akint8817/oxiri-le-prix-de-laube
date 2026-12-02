@@ -5864,6 +5864,10 @@ html.lite .gd3-ox-art i.r, html.lite .gd3-ox-art i.c, html.lite .gd3-ox-glitch{ 
 .tc-text.fx.l3{ font-size:3.3cqw; line-height:1.18; }
 .tc-text.fx.l4{ font-size:2.85cqw; line-height:1.15; }
 .tc-text.fx.l5{ font-size:2.55cqw; line-height:1.12; }
+/* magies et pièges : étiquette centrée, illustration centrée, compteur sous l'étiquette */
+.gc-card.tc.sp-magie .tc-lvrow, .gc-card.tc.sp-piege .tc-lvrow{ justify-content:center; }
+.gc-card.tc.sp-magie .tc-art i, .gc-card.tc.sp-piege .tc-art i{ background-position:center; }
+.gc-card.tc.sp-magie .gc-cnt, .gc-card.tc.sp-piege .gc-cnt{ top:22%; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7147,6 +7151,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=206"></script>
+<script src="dist/main.js?v=207"></script>
 </body>
 </html>
