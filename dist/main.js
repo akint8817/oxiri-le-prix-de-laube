@@ -3174,6 +3174,7 @@ function gcCollHtml() {
     <div class="gc-coll-head">
       <div class="gc-prog"><b>${owned}</b> / ${pool.length} cartes <span>${pct} %</span><i style="--p:${pct / 100}"></i></div>
       <div class="gc-reset"${isAki() ? '' : ' hidden'}>${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length ? `<button type="button" class="gc-btn ghost" onclick="gcOpenHidden()">Cartes retirées (${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length})</button>` : ''}<button type="button" class="gc-btn ghost" onclick="gcUnlockAll()" title="Met 3 exemplaires de chaque carte dans ta collection, pour tester">🔓 Tout débloquer</button>${st.collBak ? '<button type="button" class="gc-btn ghost" onclick="gcUnlockUndo()" title="Rend ta collection d’avant le déblocage">↺ Annuler le déblocage</button>' : ''}<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
+      ${gcAllowed() ? `<div class="gc-arch-bar"><button type="button" class="gc-btn ghost" onclick="gcArchMgr(gcFilterA !== 'all' && gcFilterA !== 'none' ? gcFilterA : (gcArchList()[0] || ''))">🏷 Gérer les archétypes</button></div>` : ''}
       <div class="gc-filt">${kb.map(k => `<button type="button" class="${gcFilterK === k[0] ? 'on' : ''}" onclick="gcFilter('k','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
       <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcFilterR === k[0] ? 'on' : ''}" onclick="gcFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
       ${archs.length ? `<div class="gc-filt a"><span>ARCHÉTYPE</span>${[['all', 'Tous']].concat(archs.map(a => [a, a])).concat([['none', 'Sans archétype']]).map(k => `<button type="button" class="${gcFilterA === k[0] ? 'on' : ''}" data-v="${escAttr(k[0])}" onclick="gcFilter('a', this.dataset.v)">${esc(k[1])}${k[0] !== 'all' && k[0] !== 'none' ? ` <small>${pool.filter(c => gcArchOf(c.id) === k[0]).length}</small>` : ''}</button>`).join('')}</div>` : ''}
@@ -10391,6 +10392,85 @@ function gcAiInvade() {
     gcInvade('e', hi, best);
     return;
   }
+}
+
+/* ----- Gestion des archétypes : choisir (ou créer) un archétype, puis cocher toutes ses cartes d'un coup. ----- */
+let gcArSel = '';
+let gcArDraft = [];
+
+function gcArchMgr(name) {
+  if(!gcAllowed()) return;
+  const st = gcLoad();
+  const archs = gcArchList();
+  gcArSel = name && archs.indexOf(name) >= 0 ? name : '';
+  const pool = gcPool();
+  gcArDraft = gcArSel ? pool.filter(c => gcArchOf(c.id) === gcArSel).map(c => c.id) : [];
+  const list = pool.slice().sort((a, b) => (gcArDraft.indexOf(b.id) >= 0 ? 1 : 0) - (gcArDraft.indexOf(a.id) >= 0 ? 1 : 0) || 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r) || a.name.localeCompare(b.name));
+  const cnt = (a) => pool.filter(c => gcArchOf(c.id) === a).length;
+  gcModal(`<h3>Archétypes</h3>
+    <div class="gc-am-chips">${archs.map(a => `<button type="button" class="${a === gcArSel ? 'on' : ''}" data-v="${escAttr(a)}" onclick="gcArchMgr(this.dataset.v)">${esc(a)} <small>${cnt(a)}</small></button>`).join('')}<button type="button" class="nw${gcArSel ? '' : ' on'}" onclick="gcArchMgr('')">+ Nouvel archétype</button></div>
+    <label class="gc-f"><span>${gcArSel ? 'Nom de l’archétype (tu peux le renommer)' : 'Nom du nouvel archétype'}</span><input id="gcArName" type="text" maxlength="40" value="${escAttr(gcArSel)}" placeholder="ex. Lames d’Helix"></label>
+    <div class="gc-f"><span>Cartes de cet archétype — <b id="gcArN">${gcArDraft.length}</b> cochée${gcArDraft.length > 1 ? 's' : ''} · coche toutes les cartes à mettre dedans (une carte n’a qu’un archétype : en cocher une qui en a déjà un la déplace ici)</span>
+      <div class="gc-am-tools"><input type="search" placeholder="Chercher une carte…" oninput="gcArFilter(this.value)"><label class="gc-chk"><input type="checkbox" id="gcArFree" onchange="gcArFilter('')"> Seulement les cartes sans archétype</label></div>
+      <div class="gc-fr-pick am" id="gcArPick">${list.map(c => {
+        const o = gcArchOf(c.id);
+        const other = o && o !== gcArSel ? o : '';
+        return `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name + ' ' + (c.sub || '')))}" data-a="${o ? 1 : 0}" data-s="${gcArDraft.indexOf(c.id) >= 0 ? 1 : 0}"><input type="checkbox" value="${escAttr(c.id)}"${gcArDraft.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcArToggle(this)">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}${other ? ` · <em>déjà : ${esc(other)}</em>` : ''}</small></span></label>`;
+      }).join('')}</div>
+    </div>
+    <div class="gc-am-btns"><button type="button" class="gc-btn" onclick="gcArchMgrSave()">Enregistrer</button>${gcArSel ? `<button type="button" class="gc-btn ghost danger" onclick="gcArchMgrDel()">Supprimer cet archétype</button>` : ''}<button type="button" class="gc-btn ghost" onclick="gcCloseModal()">Fermer</button></div>`, 'gc-arch-mgr');
+}
+
+function gcArFilter(q) {
+  const box = document.querySelector('.gc-am-tools input[type=search]');
+  const n = gcNorm((box && box.value) || q || '');
+  const free = !!(document.getElementById('gcArFree'))?.checked;
+  document.querySelectorAll('#gcArPick .gc-fr-o').forEach(el => {
+    el.hidden = (!!n && (el.dataset.n || '').indexOf(n) < 0) || (free && el.dataset.a === '1' && el.dataset.s !== '1');
+  });
+}
+
+function gcArToggle(el) {
+  const id = el.value;
+  if(el.checked){ if(gcArDraft.indexOf(id) < 0) gcArDraft.push(id); }
+  else gcArDraft = gcArDraft.filter(x => x !== id);
+  const n = document.getElementById('gcArN');
+  if(n) n.textContent = String(gcArDraft.length);
+}
+
+function gcArchMgrSave() {
+  if(!gcAllowed()) return;
+  const el = document.getElementById('gcArName');
+  let name = ((el && el.value) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if(!name){ gcToast('Donne un nom à l’archétype.'); return; }
+  // même nom qu'un autre archétype, à la casse près : on reprend son écriture (les deux sont fusionnés)
+  const ex = gcArchList().find(a => gcNorm(a) === gcNorm(name));
+  if(ex) name = ex;
+  if(!gcArDraft.length && !gcArSel){ gcToast('Coche au moins une carte.'); return; }
+  const st = gcLoad();
+  if(!st.arch) st.arch = {};
+  const A = st.arch;
+  // les cartes décochées quittent l'archétype (l'ancien nom s'il a été renommé)
+  Object.keys(A).forEach(id => { if(gcArSel && A[id] === gcArSel && gcArDraft.indexOf(id) < 0) delete A[id]; });
+  gcArDraft.forEach(id => { A[id] = name; });
+  gcSave();
+  gcToast(gcArDraft.length ? 'Archétype « ' + name + ' » enregistré · ' + gcArDraft.length + ' carte' + (gcArDraft.length > 1 ? 's' : '') : 'Archétype « ' + name + ' » vidé');
+  if(gcFilterA === gcArSel && gcArSel !== name) gcFilterA = gcArDraft.length ? name : 'all';
+  gcRenderView();
+  gcArchMgr(gcArDraft.length ? name : (gcArchList()[0] || ''));
+}
+
+function gcArchMgrDel() {
+  if(!gcAllowed() || !gcArSel) return;
+  if(!confirm('Supprimer l’archétype « ' + gcArSel + ' » ? Ses cartes n’auront plus d’archétype (elles ne sont pas supprimées).')) return;
+  const st = gcLoad();
+  const A = st.arch || {};
+  Object.keys(A).forEach(id => { if(A[id] === gcArSel) delete A[id]; });
+  gcSave();
+  gcToast('Archétype « ' + gcArSel + ' » supprimé');
+  if(gcFilterA === gcArSel) gcFilterA = 'all';
+  gcRenderView();
+  gcArchMgr(gcArchList()[0] || '');
 }
 function renderCompte() {
     if (!isLoggedIn()) {
