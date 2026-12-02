@@ -4989,7 +4989,7 @@ function gcKill(side, i, force = false) {
   if(s) gcAelysOnDestroy(side);
   if(s && f && f.when === 'destroyed'){
     if(gcRoyaume(side)) gcLog('L’effet de ' + s.u.c.name + ' est étouffé par le Royaume de l’éternité.');
-    else gcFxRun(side, s.u.c, f, { type: 'unit' });
+    else if(!gcEffectCountered(side, i, s.u.c.name, false) && gcD && !gcD.over) gcFxRun(side, s.u.c, f, { type: 'unit' });
   }
 }
 
@@ -7439,7 +7439,7 @@ function gcPvSer(D, flip) {
   const P = flip ? 'e' : 'p';
   const E = flip ? 'p' : 'e';
   const fld = (arr) => arr.map((s) => s ? { u: gcPvSerU(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down, ba: s.ba || 0, bd: s.bd || 0, xa: s.xa || 0, xaUsed: !!s.xaUsed, stl: s.stl ? { from: gcPvSw(s.stl.from, flip), t: s.stl.t } : null } : null);
-  const spl = (arr) => arr.map((s) => s ? { u: gcPvSerU(s.u), host: s.host, set: !!s.set, cont: !!s.cont, pu: s.pu || 0 } : null);
+  const spl = (arr) => arr.map((s) => s ? { u: gcPvSerU(s.u), host: s.host, set: !!s.set, cont: !!s.cont, pu: s.pu || 0, ct: s.ct || 0 } : null);
   return {
     turn: D.turn, peace: D.peace || 0, coin: gcPvSw(D.coin || '', flip), absorb: D.absorb ? { side: gcPvSw(D.absorb.side, flip) } : null,
     tb: { p: ((D.tb || {})[P]) || null, e: ((D.tb || {})[E]) || null }, rit: { p: ((D.rit || {})[P]) || 0, e: ((D.rit || {})[E]) || 0 }, opt: { p: ((D.opt || {})[P]) || {}, e: ((D.opt || {})[E]) || {} },
@@ -7467,7 +7467,7 @@ function gcPvDe(o, flip) {
   const E = flip ? 'p' : 'e';
   const U = (u) => gcPvDeU(u, map);
   const fld = (arr) => arr.map((s) => s ? { u: U(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down, ba: s.ba || 0, bd: s.bd || 0, xa: s.xa || 0, xaUsed: !!s.xaUsed, stl: s.stl ? { from: gcPvSw(s.stl.from, flip), t: s.stl.t } : null } : null);
-  const spl = (arr) => arr.map((s) => s ? { u: U(s.u), host: s.host, set: !!s.set, cont: !!s.cont, pu: s.pu || 0 } : null);
+  const spl = (arr) => arr.map((s) => s ? { u: U(s.u), host: s.host, set: !!s.set, cont: !!s.cont, pu: s.pu || 0, ct: s.ct || 0 } : null);
   return {
     turn: o.turn, peace: o.peace || 0, coin: gcPvSw(o.coin || '', flip), absorb: o.absorb ? { side: gcPvSw(o.absorb.side, flip) } : null, who: gcPvSw(o.who, flip), phase: o.phase, over: gcPvSw(o.over || '', flip), summoned: !!o.summoned,
     lp: { p: o.lp[P], e: o.lp[E] }, lpMax: { p: o.lpMax[P], e: o.lpMax[E] }, gy: { p: o.gy[P], e: o.gy[E] },
@@ -8045,10 +8045,10 @@ const GC_CTYPES = [['auto', 'Automatique (unité, ou équipement pour les armes,
 const GC_FX_WHEN = {
   unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain']],
   magie: [['play', 'Quand tu la joues']],
-  magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours']],
-  piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie']],
+  magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours'], ['oppspell', 'Contre, 1 fois par tour : quand l’adversaire active une magie'], ['opptrap', 'Contre, 1 fois par tour : quand l’adversaire active un piège'], ['oppst', 'Contre, 1 fois par tour : quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Contre, 1 fois par tour : quand un monstre adverse active son effet']],
+  piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie'], ['opptrap', 'Quand l’adversaire active un piège'], ['oppst', 'Quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Quand un monstre adverse active son effet']],
 };
-const GC_FX_DO = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice'], ['peek', 'Regarder les cartes du dessus de ton deck (5 au plus)'], ['absorb', 'Convertir les dégâts de combat subis en PV'], ['steal', 'Prendre le contrôle d’une unité adverse pendant un tour (elle ne peut pas attaquer)'], ['sdestroy', 'Détruire une ou plusieurs magies / pièges adverses (nombre à choisir)'], ['sdestroyall', 'Détruire toutes les magies / pièges adverses'], ['fusion', 'Fusion : fusionner les deux monstres demandés (main ou terrain) pour invoquer une carte Fracture de l’extra deck'], ['fusiongy', 'Fusion : l’un des deux monstres peut venir du cimetière ou directement du deck'], ['fusiondeck', 'Fusion : les deux monstres peuvent venir directement du deck']];
+const GC_FX_DO = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler / contrer (selon le « Quand ») : l’attaque, la magie, le piège, l’invocation ou l’effet de monstre adverse'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice'], ['peek', 'Regarder les cartes du dessus de ton deck (5 au plus)'], ['absorb', 'Convertir les dégâts de combat subis en PV'], ['steal', 'Prendre le contrôle d’une unité adverse pendant un tour (elle ne peut pas attaquer)'], ['sdestroy', 'Détruire une ou plusieurs magies / pièges adverses (nombre à choisir)'], ['sdestroyall', 'Détruire toutes les magies / pièges adverses'], ['fusion', 'Fusion : fusionner les deux monstres demandés (main ou terrain) pour invoquer une carte Fracture de l’extra deck'], ['fusiongy', 'Fusion : l’un des deux monstres peut venir du cimetière ou directement du deck'], ['fusiondeck', 'Fusion : les deux monstres peuvent venir directement du deck']];
 const GC_FX_WHO = [['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)'], ['self', 'cette unité'], ['mine', 'toutes tes unités'], ['all', 'toutes les unités adverses']];
 
 function gcFxCardName(id) {
@@ -8125,7 +8125,7 @@ function gcFxText(f) {
   if(!f || !f.what) return '';
   if(f.txt) return f.txt;
   const v = Number(f.v) || 0;
-  const W = { summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité', oppspell: 'Quand l’adversaire active une magie' };
+  const W = { summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité', oppspell: 'Quand l’adversaire active une magie', opptrap: 'Quand l’adversaire active un piège', oppst: 'Quand l’adversaire active une magie ou un piège', oppeffect: 'Quand un monstre adverse active son effet' };
   const who = f.who || 'strong';
   const tg = who === 'attacker' ? 'l’unité qui attaque' : who === 'summoned' ? 'l’unité invoquée' : who === 'weak' ? 'l’unité adverse la plus faible' : who === 'rand' ? 'une unité adverse au hasard' : who === 'all' ? 'toutes les unités adverses' : 'l’unité adverse la plus forte';
   const mine = who === 'self' ? 'cette unité gagne' : who === 'mine' ? (f.when === 'cont' && f.type !== 'magiec' ? 'tes autres unités gagnent' : 'toutes tes unités gagnent') : 'ta meilleure unité gagne';
@@ -8140,7 +8140,7 @@ function gcFxText(f) {
     bounce: `renvoie ${tg} dans la main de son propriétaire`,
     buff: `${mine} ${v || 300} ATK`,
     debuff: `${who === 'all' ? 'toutes les unités adverses perdent' : tg + ' perd'} ${v || 300} ATK`,
-    negate: f.when === 'oppspell' ? 'annule cette magie et la détruit' : 'annule l’attaque',
+    negate: f.when === 'oppspell' ? 'annule cette magie et la détruit' : f.when === 'opptrap' ? 'annule ce piège et le détruit' : f.when === 'oppst' ? 'annule cette carte et la détruit' : f.when === 'oppeffect' ? 'annule cet effet et détruit ce monstre' : f.when === 'oppsummon' ? 'annule cette invocation et détruit l’unité' : 'annule l’attaque',
     revive: 'reprends en main la meilleure unité de ton cimetière',
     search: `ajoute « ${gcFxCardName(f.card)} » de ton deck à ta main, puis mélange ton deck`,
     isolde: `magie continue — une fois par tour, envoie un monstre de ta main au cimetière : il compte comme un sacrifice pour l’invocation de « ${gcFxCardName(gcFxTarget(f))} ». Si cette carte va au cimetière, pioche une carte`,
@@ -8161,7 +8161,9 @@ function gcFxText(f) {
     absorb: f.when === 'cont' ? 'les dégâts de combat que tu subis quand tu es attaqué te rendent autant de PV à la place' : f.when === 'oppattack' || f.when === 'oppdirect' ? 'les dégâts de combat de cette attaque te rendent autant de PV à la place' : 'les dégâts de combat de la prochaine attaque que tu reçois te rendent autant de PV à la place',
     steal: `prends le contrôle de ${tg} ${f.type === 'piege' || f.when === 'oppattack' || f.when === 'oppdirect' || f.when === 'oppsummon' || f.when === 'oppspell' ? 'jusqu’à la fin de ton prochain tour' : 'jusqu’à la fin du tour'} ; elle ne peut pas attaquer, puis revient à son propriétaire`,
   };
-  return (W[f.when] || 'Effet') + ' : ' + (D[f.what] || '') + '.';
+  const wt = W[f.when] || 'Effet';
+  const pre = f.type === 'magiec' && GC_COUNTER_W.indexOf(f.when) >= 0 ? 'Une fois par tour, ' + wt.charAt(0).toLowerCase() + wt.slice(1) : wt;
+  return pre + ' : ' + (D[f.what] || '') + '.';
 }
 
 // Choix automatique d'une cible sur un côté du terrain.
@@ -8264,7 +8266,12 @@ function gcFxRun(side, c, f, ctx) {
     tg.forEach((i) => { const s = i >= 0 ? D.field[os][i] : null; if(s) s.ba = (s.ba || 0) - n; });
   } else if(f.what === 'negate'){
     // une attaque d'un monstre divin ne peut pas être annulée par l'adversaire
-    if(!(ctx.attacker && gcImmune(ctx.attacker.side, ctx.attacker.i, side))) res.negated = true;
+    if(f.when === 'oppsummon' && ctx.summoned){
+      const t = ctx.summoned;
+      const ts = D.field[t.side] && D.field[t.side][t.i];
+      if(ts && !gcImmune(t.side, t.i, side)){ gcLog('L’invocation de ' + ts.u.c.name + ' est annulée : l’unité est détruite.'); gcKill(t.side, t.i); }
+      else if(ts) gcLog(ts.u.c.name + ' ignore l’effet.');
+    } else if(!(ctx.attacker && gcImmune(ctx.attacker.side, ctx.attacker.i, side))) res.negated = true;
     else gcLog('Le monstre divin ignore l’effet.');
   } else if(['prep', 'tribut', 'ancients', 'ritual', 'altar'].indexOf(f.what) >= 0){
     gcFxDivine(side, f);
@@ -8331,6 +8338,7 @@ function gcFxUnit(side, i, when) {
   const f = gcFxOf(s.u.c.id);
   if(!f || f.when !== when || gcCType(s.u.c) !== 'unit') return {};
   if(gcRoyaume(side)){ gcLog('L’effet de ' + s.u.c.name + ' est étouffé par le Royaume de l’éternité.'); return {}; }
+  if(gcEffectCountered(side, i, s.u.c.name, true) || !gcD || gcD.over || gcD.field[side][i] !== s) return {};
   return gcFxRun(side, s.u.c, f, { self: { side, i }, type: 'unit' });
 }
 
@@ -8338,18 +8346,53 @@ function gcFxUnit(side, i, when) {
 function gcTrapCheck(owner, whens, ctx) {
   const D = gcD;
   if(!D || D.over || gcDecreeActive(owner)) return {};
+  const depth = (ctx && ctx.depth) || 0;
+  const os = owner === 'p' ? 'e' : 'p';
   for(let k = 0; k < 5; k++){
     const e = D.spell[owner][k];
-    if(!e || !e.set) continue;
+    if(!e) continue;
     const f = gcFxOf(e.u.c.id);
     if(!f || whens.indexOf(f.when) < 0) continue;
-    D.spell[owner][k] = null;
-    D.gy[owner]++;
-    D.gyc[owner].push(e.u);
-    D.fx.push({ k: 'die', side: owner, row: 's', i: k, img: '' });
-    return gcFxRun(owner, e.u.c, f, { ...ctx, type: 'piege' });
+    if(e.set){
+      D.spell[owner][k] = null;
+      D.gy[owner]++;
+      D.gyc[owner].push(e.u);
+      D.fx.push({ k: 'die', side: owner, row: 's', i: k, img: '' });
+      // l'adversaire peut contrer l'activation de ce piège (contre-piège, magie continue de contre)
+      if(depth < 3){
+        const cn = gcTrapCheck(os, ['opptrap', 'oppst'], { trap: true, depth: depth + 1 });
+        if(D.over) return {};
+        if(cn.negated){
+          gcLog('Le piège ' + e.u.c.name + ' est annulé et détruit.');
+          D.fx.push({ k: 'efx', side: owner, name: e.u.c.name, img: e.u.c.img && String(e.u.c.img).indexOf('data:') === 0 ? '' : e.u.c.img, txt: 'Piège annulé et détruit.', t: 'piege' });
+          return {};
+        }
+      }
+      return gcFxRun(owner, e.u.c, f, { ...ctx, type: 'piege' });
+    }
+    // magie continue de contre, face visible : une fois par tour
+    if(e.cont && f.type === 'magiec' && GC_COUNTER_W.indexOf(f.when) >= 0 && e.ct !== D.turn){
+      e.ct = D.turn;
+      return gcFxRun(owner, e.u.c, f, { ...ctx, type: 'magie' });
+    }
   }
   return {};
+}
+
+// Déclencheurs « contre » : activation adverse d'une magie, d'un piège ou d'un effet de monstre.
+const GC_COUNTER_W = ['oppspell', 'opptrap', 'oppst', 'oppeffect'];
+
+// Avant qu'un effet de monstre ne s'applique : l'adversaire peut l'annuler (le monstre est alors détruit, sauf s'il est insensible).
+function gcEffectCountered(side, i, name, kill) {
+  const os = side === 'p' ? 'e' : 'p';
+  const cn = gcTrapCheck(os, ['oppeffect'], { effect: { side, i } });
+  if(!cn.negated) return false;
+  gcLog('L’effet de ' + name + ' est annulé.');
+  if(kill && gcD && !gcD.over && gcD.field[side][i]){
+    if(gcImmune(side, i, os)) gcLog(name + ' ignore la destruction.');
+    else gcKill(side, i);
+  }
+  return true;
 }
 
 // Début de tour : effets « au début de chacun de tes tours ».
@@ -8401,7 +8444,7 @@ function gcPlayMagie(side, hi) {
     const k = gcFreeS(side);
     D.hand[side].splice(hi, 1);
     gcLog((gcPv ? gcPvN(side) + ' active ' : side === 'p' ? 'Tu actives ' : 'L’adversaire active ') + 'la magie continue ' + u.c.name + '.');
-    const tr0 = gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppspell'], { spell: true });
+    const tr0 = gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppspell', 'oppst'], { spell: true });
     if(D.over) return true;
     if(tr0.negated){
       D.gy[side]++;
@@ -8425,7 +8468,7 @@ function gcPlayMagie(side, hi) {
   D.gy[side]++;
   D.gyc[side].push(u);
   gcLog((gcPv ? gcPvN(side) + ' joue ' : side === 'p' ? 'Tu joues ' : 'L’adversaire joue ') + 'la magie ' + u.c.name + '.');
-  const tr = gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppspell'], { spell: true });
+  const tr = gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppspell', 'oppst'], { spell: true });
   if(D.over) return true;
   if(tr.negated){
     gcLog('La magie ' + u.c.name + ' est annulée et détruite.');
@@ -8498,6 +8541,11 @@ const GC_FX_TPL = [
   ['search', 'Magie · Appel d’archive : ajoute une carte précise de ton deck à ta main (à choisir)', { type: 'magie', when: 'play', what: 'search' }],
   ['special', 'Magie · Renfort d’Oxiri : invocation spéciale d’une unité normale niveau 4 ou moins', { type: 'magie', when: 'play', what: 'special', v: 4 }],
   ['tneg', 'Piège · Voile d’Essence : annule une attaque', { type: 'piege', when: 'oppattack', what: 'negate' }],
+  ['tctrap', 'Piège · Contre-sceau : annule un piège adverse et le détruit', { type: 'piege', when: 'opptrap', what: 'negate' }],
+  ['tctst', 'Piège · Jugement d’Oxiri : annule une magie ou un piège adverse et le détruit', { type: 'piege', when: 'oppst', what: 'negate' }],
+  ['tcfx', 'Piège · Silence de l’Essence : annule l’effet d’un monstre adverse et le détruit', { type: 'piege', when: 'oppeffect', what: 'negate' }],
+  ['tcsum', 'Piège · Faille scellée : annule une invocation adverse et détruit l’unité', { type: 'piege', when: 'oppsummon', what: 'negate' }],
+  ['mcst', 'Magie continue · Voile anti-sort : 1 fois par tour, annule une magie ou un piège adverse', { type: 'magiec', when: 'oppst', what: 'negate' }],
   ['peek', 'Magie · Regard du devin : regarde les 3 cartes du dessus de ton deck', { type: 'magie', when: 'play', what: 'peek', v: 3 }],
   ['tabs', 'Piège · Calice d’Essence : les dégâts de l’attaque te rendent des PV', { type: 'piege', when: 'oppattack', what: 'absorb' }],
   ['fusion', 'Magie · Fusion : invoque une carte Fracture avec ses deux monstres (main ou terrain)', { type: 'magie', when: 'play', what: 'fusion' }],
