@@ -2517,7 +2517,7 @@ function renderCustomPage(id) {
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
 const GC_GIFTS = [];
 let gcGiftBusy = false;
@@ -2666,6 +2666,7 @@ const GC_RLABEL = { '3': '★★★', '4': '★★★★', '5': '★★★★★
 let gcState = null;
 let gcTab = 'banner';
 let gcFilterK = 'all';
+let gcFilterA = 'all';
 let gcFilterR = 'all';
 let gcSaveTimer = 0;
 let gcBusy = false;
@@ -2988,7 +2989,7 @@ function gcCardHtml(c, opts) {
     <div class="gc-cin">
       <div class="tc-head"><b>${esc(c.name)}</b><span class="tc-gem"></span></div>
       <div class="tc-lvrow">${spk ? `<span class="tc-spell ${ct}">CARTE ${spk}</span>` : sv.eq ? '<span class="tc-spell">MAGIE · ÉQUIPEMENT</span>' : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
-      <div class="tc-art">${art}</div>
+      <div class="tc-art">${art}${gcArchOf(c.id) ? `<em class="tc-arch">${esc(gcArchOf(c.id))}</em>` : ''}</div>
       <div class="tc-type">${gcIcon(c.kind)}<span>${spk ? 'CARTE ' + spk : ff && ff.type === 'fusion' ? 'FRACTURE · FUSION' : esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
       <div class="tc-text${fxt || fml ? ' fx' + (tl > 190 ? ' l5' : tl > 140 ? ' l4' : tl > 95 ? ' l3' : tl > 60 ? ' l2' : '') : ''}">${fml ? `<span class="tc-fmat">⟁ ${esc(fml)}</span>` : ''}${fxt ? (spk ? '' : '✦ ') + esc(fxt) : fml ? '' : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
       <div class="tc-foot"><span>${no}</span><b>${spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${sv.atk} <small>ATK</small> · ${sv.def} <small>DEF</small>`}</b></div>
@@ -3162,7 +3163,9 @@ function gcCollHtml() {
   const pool = gcPool();
   const owned = pool.filter(c => st.coll[c.id]).length;
   const pct = pool.length ? Math.round(owned / pool.length * 100) : 0;
-  const list = pool.filter(c => (gcFilterK === 'all' || c.kind === gcFilterK) && (gcFilterR === 'all' || c.r === gcFilterR))
+  const archs = gcArchList();
+  if(gcFilterA !== 'all' && gcFilterA !== 'none' && archs.indexOf(gcFilterA) < 0) gcFilterA = 'all';
+  const list = pool.filter(c => (gcFilterK === 'all' || c.kind === gcFilterK) && (gcFilterR === 'all' || c.r === gcFilterR) && (gcFilterA === 'all' || (gcFilterA === 'none' ? !gcArchOf(c.id) : gcArchOf(c.id) === gcFilterA)))
     .sort((a, b) => 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r) || a.no - b.no);
   const kb = [['all', 'Tout']].concat(Object.keys(GC_KINDS).filter(k => pool.some(c => c.kind === k)).map(k => [k, GC_KINDS[k]]));
   const rb = [['all', 'Toutes'], ['o', 'Oxirien'], ['5', '5★'], ['4', '4★'], ['3', '3★']];
@@ -3172,13 +3175,14 @@ function gcCollHtml() {
       <div class="gc-reset"${isAki() ? '' : ' hidden'}>${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length ? `<button type="button" class="gc-btn ghost" onclick="gcOpenHidden()">Cartes retirées (${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length})</button>` : ''}<button type="button" class="gc-btn ghost" onclick="gcUnlockAll()" title="Met 3 exemplaires de chaque carte dans ta collection, pour tester">🔓 Tout débloquer</button>${st.collBak ? '<button type="button" class="gc-btn ghost" onclick="gcUnlockUndo()" title="Rend ta collection d’avant le déblocage">↺ Annuler le déblocage</button>' : ''}<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
       <div class="gc-filt">${kb.map(k => `<button type="button" class="${gcFilterK === k[0] ? 'on' : ''}" onclick="gcFilter('k','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
       <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcFilterR === k[0] ? 'on' : ''}" onclick="gcFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
+      ${archs.length ? `<div class="gc-filt a"><span>ARCHÉTYPE</span>${[['all', 'Tous']].concat(archs.map(a => [a, a])).concat([['none', 'Sans archétype']]).map(k => `<button type="button" class="${gcFilterA === k[0] ? 'on' : ''}" data-v="${escAttr(k[0])}" onclick="gcFilter('a', this.dataset.v)">${esc(k[1])}${k[0] !== 'all' && k[0] !== 'none' ? ` <small>${pool.filter(c => gcArchOf(c.id) === k[0]).length}</small>` : ''}</button>`).join('')}</div>` : ''}
     </div>
     <div class="gc-grid">${list.map((c, i) => gcCardHtml(c, { hidden: !st.coll[c.id], count: st.coll[c.id] || 0, i: Math.min(i, 30), click: st.coll[c.id] ? `gcOpenCard('${escAttr(c.id)}')` : '' })).join('') || '<p class="gc-empty">Aucune carte dans cette sélection.</p>'}</div>
   </section>`;
 }
 
 function gcFilter(kind, val) {
-  if(kind === 'k') gcFilterK = val; else gcFilterR = val;
+  if(kind === 'k') gcFilterK = val; else if(kind === 'a') gcFilterA = val; else gcFilterR = val;
   gcRenderView();
 }
 
@@ -3326,6 +3330,7 @@ function gcOpenCard(id) {
       <p>${esc(c.sub)}</p>
       <div class="gc-dl"><span>Rareté</span><b class="c${c.r}">${GC_RLABEL[c.r]}</b></div>
       <div class="gc-dl"><span>Exemplaires</span><b>${st.coll[id] || 0}</b></div>
+      ${gcArchOf(id) ? `<div class="gc-dl"><span>Archétype</span><b><button type="button" class="gc-arch-b" data-v="${escAttr(gcArchOf(id))}" onclick="gcCloseModal(); gcFilterA = this.dataset.v; gcSetTab('coll')" title="Voir les cartes de cet archétype">${esc(gcArchOf(id))}</button></b></div>` : ''}
       ${c.r === 'o' && gcNorm(c.name).indexOf('aelys') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Aelys</span><p>${esc(GC_AELYS_TXT)}</p></div>` : ''}
       ${c.r === 'o' && gcNorm(c.name).indexOf('isolde') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Isolde</span><p>${esc(GC_ISOLDE_TXT)}</p></div>` : ''}
       ${gcIsFusion(c) ? gcFusMatsHtml(c.id) : ''}
@@ -3334,6 +3339,7 @@ function gcOpenCard(id) {
       <div class="gc-dstats"><label${gcIsEquip(c) ? ' style="display:none"' : ''}><span>Niveau</span><input id="gcStLv" type="number" min="1" max="10" value="${gcStats(c).lv}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}ATK</span><input id="gcStAtk" type="number" min="0" max="9999" step="50" value="${gcStats(c).atk}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}DEF</span><input id="gcStDef" type="number" min="0" max="9999" step="50" value="${gcStats(c).def}"></label></div>
       <div class="gc-m-act" style="margin:-4px 0 12px"><button type="button" class="gc-btn ghost" onclick="gcResetStats('${escAttr(id)}')">Stats auto</button><button type="button" class="gc-btn" onclick="gcSaveStats('${escAttr(id)}')">Enregistrer les stats</button></div>
       ${c.kind === 'perso' ? `<label class="gc-f"><span>Citation affichée avant la révélation Oxirienne</span><textarea id="gcQuoteIn" rows="3" placeholder="${escAttr(gcQuoteOf(c))}">${esc(st.quotes[id] || '')}</textarea></label><div class="gc-m-act" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="gc-btn ghost" onclick="gcSaveQuote('${escAttr(id)}')">Enregistrer la citation</button></div>` : ''}
+      ${gcCType(c) === 'unit' ? gcProtSelHtml(c) : ''}
       <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
       <div class="gc-m-act"><button type="button" class="gc-btn ghost danger" onclick="${c.id.indexOf('c:') === 0 ? 'gcCustomDelete' : 'gcCardRemove'}('${escAttr(c.id)}')">🗑 Supprimer</button><button type="button" class="gc-btn ghost" onclick="gcCustomForm('${escAttr(c.id)}')">✎ Modifier la carte</button>${c.link ? `<button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button>` : ''}</div>
     </div></div>`, 'gc-m-card');
@@ -5058,12 +5064,12 @@ function gcFightCore(side, from, to, noTrap = false) {
   }
   if(D.pos === 'a'){
     const da = gcAtk(os, D);
-    if(aa > da){ gcKill(os, to); gcLog(A.u.c.name + ' détruit ' + D.u.c.name + '.'); gcBattleDmg(os, aa - da); }
-    else if(aa < da){ gcKill(side, from); gcLog(D.u.c.name + ' repousse ' + A.u.c.name + '.'); gcDmg(side, da - aa); }
-    else { gcKill(side, from); gcKill(os, to); gcLog(A.u.c.name + ' et ' + D.u.c.name + ' se détruisent mutuellement.'); }
+    if(aa > da){ if(gcBattleKill(os, to)) gcLog(A.u.c.name + ' détruit ' + D.u.c.name + '.'); gcBattleDmg(os, aa - da); }
+    else if(aa < da){ if(gcBattleKill(side, from)) gcLog(D.u.c.name + ' repousse ' + A.u.c.name + '.'); gcDmg(side, da - aa); }
+    else { const ka = gcBattleKill(side, from); const kd = gcBattleKill(os, to); if(ka && kd) gcLog(A.u.c.name + ' et ' + D.u.c.name + ' se détruisent mutuellement.'); }
   } else {
     const dd = gcDef(os, D);
-    if(aa > dd){ gcKill(os, to); gcLog(A.u.c.name + ' brise la défense de ' + D.u.c.name + '.'); }
+    if(aa > dd){ if(gcBattleKill(os, to)) gcLog(A.u.c.name + ' brise la défense de ' + D.u.c.name + '.'); }
     else if(aa < dd){ gcLog(D.u.c.name + ' tient bon.'); gcDmg(side, dd - aa); }
     else gcLog('Rien ne se passe : ATK et DEF sont égales.');
   }
@@ -6130,7 +6136,8 @@ function gaInfoHtml() {
       <p>${gcIsDivineU(u) ? `Invocation : <b>${gcD ? gcNeed('p', u) : 3} sacrifice${(gcD ? gcNeed('p', u) : 3) > 1 ? 's' : ''}</b> (monstre divin)` : t ? `Invocation : <b>${t} sacrifice${t > 1 ? 's' : ''}</b>` : 'Invocation sans sacrifice'}${gaInfo.pos ? ` · en ${gaInfo.pos === 'a' ? 'attaque' : 'défense'}${gaInfo.down ? ', face cachée' : ''}` : ''}</p>`}
       ${gcIsIsolde(u) ? `<p class="gd3-info-fx div">✦ ${esc(GC_ISOLDE_TXT)}</p>` : ''}
       ${gcIsAelys(u) ? `<p class="gd3-info-fx div">✦ ${esc(GC_AELYS_TXT)}</p>` : ''}
-      ${gcIsDivineU(u) ? '<p class="gd3-info-fx div">◆ Divin Oxirien : 3 sacrifices (moins avec les magies de soutien), jamais face cachée ni invoqué spécialement, insensible aux effets adverses.</p>' : ''}
+      ${gcIsDivineU(u) ? '<p class="gd3-info-fx div">◆ Divin Oxirien : 3 sacrifices (moins avec les magies de soutien), jamais face cachée ni invoqué spécialement.</p>' : ''}
+      ${gcProt(u) ? `<p class="gd3-info-fx div">◆ ${esc(GC_PROT_TXT[gcProt(u)])}</p>` : ''}
       ${!u.eq && gcFxOf(c.id) && gcFxOf(c.id).what ? `<p class="gd3-info-fx">✦ ${esc(gcFxText(gcFxOf(c.id)))}</p>` : ''}
       ${c.sub ? `<small>${esc(c.sub)}</small>` : ''}
     </div>`;
@@ -6822,6 +6829,7 @@ function gcCustomForm(id) {
       <div class="gc-f"><span>Image de la carte</span>${gcUpHtml('gcCfImg', c ? c.img : '', 'JPG, PNG, WebP… L\u2019image est redimensionnée et compressée automatiquement.')}</div>
       <div class="gc-dstats"><label id="gcCfLvW"><span>Niveau</span><input id="gcCfLv" type="number" min="1" max="10" value="${sv.lv || 4}"></label><label><span id="gcCfAtkL">ATK</span><input id="gcCfAtk" type="number" min="0" max="9999" step="50" value="${sv.atk}"></label><label><span id="gcCfDefL">DEF</span><input id="gcCfDef" type="number" min="0" max="9999" step="50" value="${sv.def}"></label></div>
       <div class="gc-cf-fx"><div class="gc-cf-fx-h"><b>Effet de la carte</b><small>Optionnel pour les unités · les magies et pièges ont besoin d’un effet pour servir en duel. Les cibles sont choisies automatiquement.</small></div><div id="gcCfFx"></div></div>
+      <label class="gc-f"><span>Archétype (facultatif — une étiquette pour regrouper des cartes, ex. « Lames d’Helix »)</span><input id="gcCfArch" type="text" maxlength="40" list="gcArchDl" value="${escAttr(c ? gcArchOf(c.id) : '')}" placeholder="Aucun"><datalist id="gcArchDl">${gcArchList().map(a => `<option value="${escAttr(a)}"></option>`).join('')}</datalist></label>
       <label class="gc-f"><span>Citation (affichée avant la révélation si la carte est Oxirienne)</span><input id="gcCfQ" type="text" value="${escAttr(c ? c.q || '' : '')}"></label>
       <label class="gc-chk"><input id="gcCfPull" type="checkbox"${!c || !c.nopull ? ' checked' : ''}> Peut sortir dans les invocations</label>
       ${c || !isAki() ? '' : '<label class="gc-chk"><input id="gcCfGive" type="checkbox" checked> Ajouter un exemplaire à ma collection</label>'}
@@ -6885,6 +6893,7 @@ function gcCustomSave(id) {
   const k = st.custom.findIndex((x) => x.id === nid);
   if(k >= 0) st.custom[k] = card; else st.custom.push(card);
   gcCfFxCommit(nid, sel);
+  gcArchCommit(nid);
   const lv = parseInt(val('gcCfLv'), 10);
   const atk = parseInt(val('gcCfAtk'), 10);
   const def = parseInt(val('gcCfDef'), 10);
@@ -7320,6 +7329,7 @@ function gcCardOvSave(id) {
   const sel = gcCfSel();
   st.cardOv[id] = { name: val('gcCfName'), sub: val('gcCfSub'), kind: gcCfApplyType(id, sel), img, r: val('gcCfR') || '4', q, nopull: !(document.getElementById('gcCfPull'))?.checked };
   gcCfFxCommit(id, sel);
+  gcArchCommit(id);
   delete st.rar[id];
   if(q) st.quotes[id] = q; else delete st.quotes[id];
   const lv = parseInt(val('gcCfLv'), 10);
@@ -8157,10 +8167,10 @@ function gcFxText(f) {
 // Choix automatique d'une cible sur un côté du terrain.
 function gcFxPick(sd, who, ctx) {
   const D = gcD;
-  if(who === 'attacker' && ctx.attacker && ctx.attacker.side === sd) return D.field[sd][ctx.attacker.i] && !gcImmune(sd, ctx.attacker.i, ctx.src) ? ctx.attacker.i : -1;
-  if(who === 'summoned' && ctx.summoned && ctx.summoned.side === sd) return D.field[sd][ctx.summoned.i] && !gcImmune(sd, ctx.summoned.i, ctx.src) ? ctx.summoned.i : -1;
+  if(who === 'attacker' && ctx.attacker && ctx.attacker.side === sd) return D.field[sd][ctx.attacker.i] && !gcNoTarget(sd, ctx.attacker.i, ctx) ? ctx.attacker.i : -1;
+  if(who === 'summoned' && ctx.summoned && ctx.summoned.side === sd) return D.field[sd][ctx.summoned.i] && !gcNoTarget(sd, ctx.summoned.i, ctx) ? ctx.summoned.i : -1;
   if(who === 'self' && ctx.self && ctx.self.side === sd) return D.field[sd][ctx.self.i] ? ctx.self.i : -1;
-  const list = D.field[sd].map((s, i) => s && !gcImmune(sd, i, ctx.src) ? { s, i } : null).filter((x) => x);
+  const list = D.field[sd].map((s, i) => s && !gcNoTarget(sd, i, ctx) ? { s, i } : null).filter((x) => x);
   if(!list.length) return -1;
   const val = (x) => x.s.pos === 'a' ? gcAtk(sd, x.s) : gcDef(sd, x.s);
   if(who === 'weak') return list.sort((a, b) => val(a) - val(b))[0].i;
@@ -8195,7 +8205,7 @@ function gcFxCanPlay(side, f) {
   if(['isolde', 'aelys', 'edne'].indexOf(f.what) >= 0) return gcFxCharCan(side, f);
   if(f.what === 'search') return !!f.card && D.deck[side].some((u) => u.c.id === f.card);
   if(f.what === 'special') return gcFree(side) >= 0 && gcSpList(side, f).length > 0;
-  if(f.what === 'steal') return gcFree(side) >= 0 && D.field[os].some((x, i) => x && !gcImmune(os, i, side));
+  if(f.what === 'steal') return gcFree(side) >= 0 && D.field[os].some((x, i) => x && !gcNoTarget(os, i, { src: side, type: ['magie', 'magiec', 'piege'].indexOf(f.type) >= 0 ? 'magie' : 'unit' }));
   if(f.what === 'peek') return D.deck[side].length > 0;
   if(f.what === 'sdestroy' || f.what === 'sdestroyall') return D.spell[os].some((e) => e);
   if(f.what === 'negate') return false;
@@ -8628,10 +8638,18 @@ function gcNeed(side, u) {
   return Math.max(0, (rit ? Math.max(0, 2 - tb) : Math.max(0, 3 - 2 * tb)) - fil - fra);
 }
 
-// Un monstre divin n'est pas touché par les effets de l'adversaire.
+// Protection « insensible aux effets » (par défaut celle des Oxiriens) : pas touché par les effets de l'adversaire.
 function gcImmune(sd, i, src) {
   const s = gcD && gcD.field[sd][i];
-  return !!s && !!src && src !== sd && gcIsDivineU(s.u) && !s.down;
+  return !!s && !!src && src !== sd && !s.down && gcProt(s.u) === 'immune';
+}
+
+// Peut-on viser cette unité ? (insensible aux effets, ou non ciblable par les magies / pièges adverses)
+function gcNoTarget(sd, i, ctx) {
+  const s = gcD && gcD.field[sd][i];
+  if(!s || !ctx) return false;
+  if(gcImmune(sd, i, ctx.src)) return true;
+  return !!ctx.src && ctx.src !== sd && !s.down && gcProt(s.u) === 'untarget' && (ctx.type === 'magie' || ctx.type === 'piege');
 }
 
 function gcHasDivineInHand(side) {
@@ -9383,7 +9401,7 @@ function gcDeckPeek(id) {
   const type = ct === 'magie' ? (f && f.type === 'magiec' ? 'Magie continue' : 'Magie') : ct === 'piege' ? 'Piège' : ct === 'equip' ? 'Magie d’équipement' : (GC_KINDS[c.kind] || 'Unité');
   const stats = ct === 'equip' ? `+${sv.atk} ATK · +${sv.def} DEF` : ct === 'unit' ? `Niveau ${sv.lv} · ${sv.atk} ATK · ${sv.def} DEF · ${gcIsFusion(c) ? 'invocation par Fusion (extra deck)' : gcIsDivineU(fake) ? '3 sacrifices (divin)' : gcTrib(sv.lv) ? gcTrib(sv.lv) + ' sacrifice' + (gcTrib(sv.lv) > 1 ? 's' : '') : 'sans sacrifice'}` : '';
   const extra = gcIsFusion(c) ? gcFusText(c.id) : gcIsIsolde(fake) ? GC_ISOLDE_TXT : gcIsAelys(fake) ? GC_AELYS_TXT : '';
-  el.innerHTML = `<div class="gk-peek-in"><div class="gk-peek-card">${gcCardHtml(c, {})}</div><div class="gk-peek-txt"><small>${esc(type.toUpperCase())} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}</small><b>${esc(c.name)}</b>${stats ? `<em>${esc(stats)}</em>` : ''}${fx ? `<p class="fx">✦ ${esc(fx)}</p>` : ''}${extra ? `<p class="fx div">✦ ${esc(extra)}</p>` : ''}${gcIsDivineU(fake) ? '<p class="div">◆ Divin : jamais face cachée ni invoqué spécialement, insensible aux effets adverses.</p>' : ''}${!fx && !extra && c.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>`;
+  el.innerHTML = `<div class="gk-peek-in"><div class="gk-peek-card">${gcCardHtml(c, {})}</div><div class="gk-peek-txt"><small>${esc(type.toUpperCase())} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}</small><b>${esc(c.name)}</b>${stats ? `<em>${esc(stats)}</em>` : ''}${fx ? `<p class="fx">✦ ${esc(fx)}</p>` : ''}${extra ? `<p class="fx div">✦ ${esc(extra)}</p>` : ''}${gcIsDivineU(fake) ? '<p class="div">◆ Divin : jamais face cachée ni invoqué spécialement.</p>' : ''}${gcProt(fake) ? `<p class="div">◆ ${esc(GC_PROT_TXT[gcProt(fake)])}</p>` : ''}${!fx && !extra && c.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>`;
 }
 
 /* ----- Notes de patch : chaque modification de carte (effet, type, stats, rareté, nom, retrait…) est notée
@@ -9957,6 +9975,84 @@ function gcExtraZoneHtml(exRows, inDeck, exs) {
       <div class="gk-extra-h"><b>EXTRA DECK</b><em class="${exs > 15 ? 'bad' : ''}">${exs} / 15</em><span>Uniquement les cartes Fracture (fusion) · ne compte pas dans les 40 à 50 cartes du deck · clique une carte Fracture de ta collection pour l’ajouter ici</span></div>
       <div class="gk-extra-slots">${slots.slice(0, Math.max(15, slots.length)).join('')}</div>
     </div>`;
+}
+
+/* ----- Protection d'une unité : insensible aux effets adverses (défaut des Oxiriens), indestructible au combat,
+   ou non ciblable par les magies et pièges adverses. Réglable sur chaque carte (fiche de la carte). ----- */
+const GC_PROT_TXT = {
+  immune: 'Insensible aux effets adverses (monstres, magies et pièges).',
+  battle: 'Indestructible au combat : une attaque ne peut pas la détruire, mais les magies et les pièges le peuvent.',
+  untarget: 'Ne peut pas être ciblée par les magies et pièges adverses (les effets qui touchent tout le terrain l’affectent quand même).',
+};
+
+function gcProtOf(c) {
+  if(!c) return '';
+  const st = gcLoad();
+  const p = st.prot && st.prot[c.id];
+  if(p) return p === 'none' ? '' : p;
+  return c.r === 'o' ? 'immune' : '';
+}
+
+function gcProt(u) {
+  if(!u || !u.c || (u.k || 'unit') !== 'unit' || u.eq) return '';
+  return gcProtOf(u.c);
+}
+
+// Une attaque détruit l'unité, sauf si elle est indestructible au combat. Renvoie vrai si elle est détruite.
+function gcBattleKill(sd, i) {
+  const s = gcD && gcD.field[sd][i];
+  if(!s) return false;
+  if(gcProt(s.u) === 'battle'){
+    gcLog(s.u.c.name + ' est indestructible au combat.');
+    return false;
+  }
+  gcKill(sd, i);
+  return true;
+}
+
+function gcProtSelHtml(c) {
+  const st = gcLoad();
+  const cur = (st.prot && st.prot[c.id]) || '';
+  const O = [['', 'Auto — ' + (c.r === 'o' ? 'insensible aux effets adverses (Oxirien)' : 'aucune protection')], ['immune', 'Insensible aux effets adverses'], ['battle', 'Indestructible au combat (destructible par magies / pièges)'], ['untarget', 'Non ciblable par les magies et pièges adverses'], ['none', 'Aucune protection']];
+  const p = gcProtOf(c);
+  return `<label class="gc-f"><span>Protection en duel</span><select onchange="gcSetProt('${escAttr(c.id)}', this.value)">${O.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>${p ? `<small class="gc-prot-n">◆ ${esc(GC_PROT_TXT[p])}</small>` : ''}</label>`;
+}
+
+function gcSetProt(id, v) {
+  if(!gcAllowed()) return;
+  const st = gcLoad();
+  if(!st.prot) st.prot = {};
+  if(v) st.prot[id] = v; else delete st.prot[id];
+  gcSave();
+  gcToast('Protection enregistrée');
+  gcOpenCard(id);
+}
+
+/* ----- Archétypes : une étiquette nommée par carte, affichée sur la carte et utilisée pour trier la collection. ----- */
+function gcArchOf(id) {
+  const st = gcLoad();
+  return (st.arch && st.arch[id]) || '';
+}
+
+// Les archétypes utilisés par les cartes du gacha, par ordre alphabétique.
+function gcArchList() {
+  const st = gcLoad();
+  const out = [];
+  const ids = gcPool(true).map(c => c.id);
+  Object.keys(st.arch || {}).forEach(id => { const a = (st.arch || {})[id]; if(a && ids.indexOf(id) >= 0 && out.indexOf(a) < 0) out.push(a); });
+  return out.sort((a, b) => a.localeCompare(b));
+}
+
+function gcArchCommit(id) {
+  const el = document.getElementById('gcCfArch');
+  if(!el) return;
+  const st = gcLoad();
+  if(!st.arch) st.arch = {};
+  // même nom qu'un archétype existant, à la casse près : on reprend l'existant
+  let v = el.value.replace(/\s+/g, ' ').trim().slice(0, 40);
+  const ex = gcArchList().find(a => gcNorm(a) === gcNorm(v));
+  if(ex) v = ex;
+  if(v) st.arch[id] = v; else delete st.arch[id];
 }
 function renderCompte() {
     if (!isLoggedIn()) {

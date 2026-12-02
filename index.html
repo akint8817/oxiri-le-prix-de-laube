@@ -6243,6 +6243,16 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gk-xs.add:hover{ background: rgba(180,77,255,0.18); }
 @media (max-width: 900px){ .gk-extra-slots{ grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 @media (max-width: 480px){ .gk-extra-slots{ grid-template-columns: repeat(5, minmax(0, 1fr)); } .gk-extra-h span{ font-size:10px; } }
+/* protection d'une unité (fiche) */
+.gc-prot-n{ display:block; margin-top:6px; font: 12px 'Share Tech Mono', monospace; color:#ffcf6e; letter-spacing:.02em; }
+/* ===== Archétypes ===== */
+.tc-arch{ position:absolute; z-index:2; left:2.5cqw; top:2.5cqw; max-width:80%; padding:.8cqw 2.6cqw .8cqw 2cqw; font-style:normal; font: 700 4.6cqw 'Barlow Condensed', sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  background: linear-gradient(90deg, rgba(10,14,20,0.92), rgba(10,14,20,0.72)); box-shadow: inset 2px 0 0 #6fe7ff, 0 0 0 1px rgba(111,231,255,0.35); clip-path: polygon(0 0, 100% 0, calc(100% - 2cqw) 100%, 0 100%); }
+.gc-filt.a{ align-items:center; }
+.gc-filt.a > span{ font: 10px 'Share Tech Mono', monospace; letter-spacing:.25em; color:#6fe7ff; opacity:.85; margin-right:4px; }
+.gc-filt.a button small{ opacity:.6; font-size:.85em; margin-left:2px; }
+.gc-arch-b{ border:0; padding:2px 10px; cursor:pointer; font: inherit; color:#021219; background: linear-gradient(90deg, #6fe7ff, #c9f4ff); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.gc-arch-b:hover{ filter: brightness(1.1); }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7526,6 +7536,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=224"></script>
+<script src="dist/main.js?v=225"></script>
 </body>
 </html>
