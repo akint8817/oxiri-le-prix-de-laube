@@ -5949,11 +5949,11 @@ html.lite .gd3-ox-art i.r, html.lite .gd3-ox-art i.c, html.lite .gd3-ox-glitch{ 
 @keyframes bxArtOut{ to{ opacity:0; transform: translateX(-5%) scale(1.04); filter: blur(4px) brightness(1.6); } }
 @keyframes bxFadeOut{ to{ opacity:0; transform: translateX(24px); } }
 /* nouvelle bannière : chaque élément arrive à son tour */
-.bx-in .bx-bg{ animation: bxBgIn .9s ease .1s backwards; }
-.bx-in .bx-slab{ animation: bxSlabIn .7s cubic-bezier(.16,.84,.24,1) .22s backwards; }
-.bx-in .bx-stripe{ animation: bxStripeIn .6s cubic-bezier(.16,.84,.24,1) .34s backwards; }
-.bx-in .bx-ghost{ animation: bxGhostIn 1s cubic-bezier(.16,.84,.24,1) .3s backwards; }
-.bx-in .bx-art{ animation: bxArtIn .9s cubic-bezier(.16,.84,.24,1) .26s backwards; }
+.bx-in .bx-bg{ animation: bxBgIn .8s ease backwards; }
+.bx-in .bx-slab{ animation: bxSlabIn .7s cubic-bezier(.16,.84,.24,1) .05s backwards; }
+.bx-in .bx-stripe{ animation: bxStripeIn .6s cubic-bezier(.16,.84,.24,1) .16s backwards; }
+.bx-in .bx-ghost{ animation: bxGhostIn 1s cubic-bezier(.16,.84,.24,1) .12s backwards; }
+.bx-in .bx-art{ animation: bxArtIn .9s cubic-bezier(.16,.84,.24,1) .08s backwards; }
 .bx-in .bx-top{ animation: bxUp .5s ease .4s backwards; }
 .bx-in .bx-side .bx-th{ animation: bxLeftIn .45s cubic-bezier(.16,.84,.24,1) backwards; }
 .bx-in .bx-side .bx-th:nth-of-type(1){ animation-delay:.44s; } .bx-in .bx-side .bx-th:nth-of-type(2){ animation-delay:.5s; } .bx-in .bx-side .bx-th:nth-of-type(3){ animation-delay:.56s; } .bx-in .bx-side .bx-th:nth-of-type(4){ animation-delay:.62s; } .bx-in .bx-side .bx-th:nth-of-type(5){ animation-delay:.68s; }
@@ -5977,6 +5977,19 @@ html.lite .gd3-ox-art i.r, html.lite .gd3-ox-art i.c, html.lite .gd3-ox-glitch{ 
 html.lite .bx-shut{ display:none; }
 html.lite .bx-in *, html.lite .bx-out *{ animation:none !important; }
 @media (prefers-reduced-motion: reduce){ .bx-shut{ display:none; } .bx-in *, .bx-out *{ animation:none !important; } }
+/* ===== Regard sur le deck (effet « peek ») ===== */
+.gd3-peek{ position:absolute; inset:0; z-index:80; display:grid; place-items:center; background: rgba(2,4,8,0.72); backdrop-filter: blur(3px); animation: gdPeekBg .3s ease both; }
+.gd3-peek-in{ display:flex; flex-direction:column; align-items:center; gap:8px; max-width:min(96vw, 1100px); padding:22px 26px 20px; background: rgba(5,10,16,0.94); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.35), 0 30px 80px rgba(0,0,0,0.7); clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
+.gd3-peek-in > em{ font-style:normal; font: 11px 'Share Tech Mono', monospace; letter-spacing:.32em; color:#6fe7ff; }
+.gd3-peek-in > b{ font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:28px; letter-spacing:.05em; text-transform:uppercase; color:#fff; }
+.gd3-peek-in > small{ color:#8fa3b5; font-size:13px; text-align:center; }
+.gd3-peek-row{ display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin:10px 0 6px; }
+.gd3-peek-c{ position:relative; width:150px; animation: gdPeekIn .5s cubic-bezier(.16,.84,.24,1) both; animation-delay: calc(var(--k) * .12s + .1s); }
+.gd3-peek-c > span{ position:absolute; z-index:3; top:-10px; left:-10px; width:28px; height:28px; display:grid; place-items:center; font: 700 14px 'Orbitron', sans-serif; color:#021219; background:#6fe7ff; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.gd3-peek-c .gc-card{ width:150px; }
+@keyframes gdPeekBg{ from{ opacity:0; } }
+@keyframes gdPeekIn{ from{ opacity:0; transform: translateY(30px) rotateY(80deg); } }
+@media (max-width: 700px){ .gd3-peek-c, .gd3-peek-c .gc-card{ width:104px; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7260,6 +7273,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=217"></script>
+<script src="dist/main.js?v=218"></script>
 </body>
 </html>
