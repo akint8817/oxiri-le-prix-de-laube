@@ -3068,12 +3068,47 @@ function gcName(u: string): string {
   return u ? u.charAt(0).toUpperCase() + u.slice(1) : '';
 }
 
+let gcCfgRaw = '';
+let gcCfgLast = '';
+
+function gcParse(v: any): any {
+  try { return typeof v === 'string' && v ? JSON.parse(v) : null; } catch(e){ return null; }
+}
+
+// Sauvegarde d'un joueur : texte JSON complet (gcj) ; l'ancien champ « gc » (fusionné par Firestore) sert de repli.
+function gcDocState(u: string): any {
+  const d = (cityPagesCache as any)[gcDocOf(u)];
+  if(!d) return null;
+  return gcParse(d.gcj) || d.gc || null;
+}
+
+function gcCfgOf(st: any): string {
+  const o: any = {};
+  GC_CFG_KEYS.forEach(k => { o[k] = st[k] === undefined ? null : st[k]; });
+  return JSON.stringify(o);
+}
+
+// Réglages des cartes et de la bannière, communs à tous les joueurs : document gacha-cfg (repli : la sauvegarde d'Aki).
+function gcSharedCfg(): any {
+  const d = (cityPagesCache as any)['gacha-cfg'];
+  return (d && gcParse(d.cfgj)) || gcDocState('aki');
+}
+
 function gcApplyCfg(st: any): void {
-  const doc = (cityPagesCache as any)['gacha-aki'];
-  const cfg = doc && doc.gc;
+  const d = (cityPagesCache as any)['gacha-cfg'];
+  gcCfgRaw = d && d.cfgj ? d.cfgj : '';
+  const cfg = gcSharedCfg();
   if(!cfg) return;
-  GC_CFG_KEYS.forEach(k => { if(cfg[k] !== undefined) st[k] = JSON.parse(JSON.stringify(cfg[k])); });
+  GC_CFG_KEYS.forEach(k => { if(cfg[k] !== undefined && cfg[k] !== null) st[k] = JSON.parse(JSON.stringify(cfg[k])); });
   if(!st.star) st.star = gcDefaultStar();
+  gcCfgLast = gcCfgOf(st);
+}
+
+function gcWriteCfg(st: any): void {
+  const j = gcCfgOf(st);
+  gcCfgLast = j;
+  gcCfgRaw = j;
+  writeCityPatch('gacha-cfg', { cfgj: j }).catch(err => console.error('Gacha : réglages des cartes non enregistrés', err));
 }
 const GC_COST = 160;
 const GC_START = 160000;
@@ -3119,10 +3154,13 @@ function gcDbReady(): boolean {
 }
 
 function gcLoad(): GcState {
-  if(gcState && gcStateUser !== gcMe()){ gcState = null; gcFromDb = false; gcPv = null; }
-  if(gcState) return gcState;
-  const doc = (cityPagesCache as any)[gcDocOf(gcMe())];
-  let src: any = doc && doc.gc ? doc.gc : null;
+  if(gcState && gcStateUser !== gcMe()){ gcState = null; gcFromDb = false; gcPv = null; gcCfgLast = ''; gcCfgRaw = ''; }
+  if(gcState){
+    const cd = (cityPagesCache as any)['gacha-cfg'];
+    if(cd && cd.cfgj && cd.cfgj !== gcCfgRaw) gcApplyCfg(gcState);
+    return gcState;
+  }
+  let src: any = gcDocState(gcMe());
   let local: any = null;
   try { const raw = localStorage.getItem(gcLsKey()); if(raw) local = JSON.parse(raw); } catch(e){ local = null; }
   if(gcDbReady()) gcFromDb = true;
@@ -3133,7 +3171,11 @@ function gcLoad(): GcState {
   gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, custom: (src.custom || []).slice(), cardOv: { ...(src.cardOv || {}) }, hidden: { ...(src.hidden || {}) }, story: { cleared: { ...((src.story && src.story.cleared) || {}) } }, quotes: { ...(src.quotes || {}) }, stats: { ...(src.stats || {}) }, duel: { w: 0, l: 0, ...(src.duel || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
   if(!gcState!.star) gcState!.star = gcDefaultStar();
   gcStateUser = gcMe();
-  if(!isAki()) gcApplyCfg(gcState);
+  if(gcDbReady()){
+    // première fois : Aki publie ses réglages de cartes pour tout le monde
+    if((cityPagesCache as any)['gacha-cfg'] || !isAki()) gcApplyCfg(gcState);
+    else if(gcAllowed()) gcWriteCfg(gcState);
+  }
   return gcState!;
 }
 
@@ -3144,11 +3186,12 @@ function gcSave(): void {
   if(!gcFromDb) return;
   if(!gcAllowed() || gcStateUser !== gcMe()) return;
   const doc = gcDocOf(gcMe());
+  if(gcCfgLast && gcCfgOf(st) !== gcCfgLast) gcWriteCfg(st);
   clearTimeout(gcSaveTimer);
   gcSaveTimer = window.setTimeout(() => {
     const data: any = JSON.parse(JSON.stringify(st));
-    if(!isAki()) GC_CFG_KEYS.forEach(k => { delete data[k]; });
-    writeCityPatch(doc, { gc: data }).catch(err => console.error('Gacha : sauvegarde impossible', err));
+    GC_CFG_KEYS.forEach(k => { delete data[k]; });
+    writeCityPatch(doc, { gcj: JSON.stringify(data) }).catch(err => console.error('Gacha : sauvegarde impossible', err));
   }, 500);
 }
 
@@ -3335,7 +3378,7 @@ function renderGachaPage(): string {
           <button type="button" class="gc-btn ghost" id="gcDailyBtn" onclick="gcDaily()">${st.daily === gcToday() ? '✓ Bonus du jour' : '+ Bonus du jour'}</button>
           ${isAki() ? `<button type="button" class="gc-btn ghost" onclick="gcRecharge()">+ Recharge test</button>
           <button type="button" class="gc-btn ghost" onclick="gcZeroCur()" title="Remettre les cristaux à 0">⟲ 0</button>` : ''}
-          <button type="button" class="gc-btn ghost" onclick="gcOpenSumMusic()" title="Musique d'ambiance des invocations">♪ Ambiance</button>
+          <button type="button" class="gc-btn ghost" onclick="gcOpenSumMusic()" title="Musique de fond du gacha">♪ Musique</button>
         </div>
       </div>
       <div class="gc-tabs" role="tablist">
@@ -3344,6 +3387,7 @@ function renderGachaPage(): string {
         <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
         <button type="button" data-t="story" onclick="gcSetTab('story')">Histoire</button>
         <button type="button" data-t="hist" onclick="gcSetTab('hist')">Historique</button>
+        <button type="button" data-t="edit" onclick="gcSetTab('edit')">Modification</button>
       </div>
       <div class="gc-view" id="gcView"></div>
     </div>`;
@@ -3353,11 +3397,17 @@ function initGachaPage(): void {
   gcRenderView();
   const page = document.getElementById('gcPage');
   if(page) gcBindTilt(page);
+  gcBgStart();
 }
 
 // Une synchro Firestore relance render() : on ne reconstruit pas la page (animation en cours), on met juste à jour l'état s'il arrive.
 function gcSoftRefresh(): void {
-  if(gcState && gcStateUser === gcMe() && !isAki()) gcApplyCfg(gcState);
+  const cd = (cityPagesCache as any)['gacha-cfg'];
+  if(gcState && gcStateUser === gcMe() && cd && cd.cfgj && cd.cfgj !== gcCfgRaw){
+    // un autre joueur a modifié les cartes : on reprend ses réglages et on redessine si rien n'est en cours
+    gcApplyCfg(gcState);
+    if(!gcBusy && !document.getElementById('gd3') && !document.querySelector('.gc-modal') && !(document.activeElement && (document.activeElement as HTMLElement).id === 'gcEditQ')) gcRenderView();
+  }
   if(gcState && !gcFromDb && gcDbReady()){
     // la base vient d'arriver : on recharge en gardant la sauvegarde la plus avancée, puis on resynchronise
     const busy = gcBusy || !!document.getElementById('gd3');
@@ -3398,7 +3448,7 @@ function gcRenderView(): void {
   const v = document.getElementById('gcView');
   if(!v) return;
   document.querySelectorAll<HTMLElement>('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
-  v.innerHTML = gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcBannerHtml();
+  v.innerHTML = gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcBannerHtml();
   gcUpdateHud();
 }
 
@@ -3588,20 +3638,10 @@ function gcOpenCard(id: string): void {
       <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
       <div class="gc-m-act"><button type="button" class="gc-btn ghost danger" onclick="${c.id.indexOf('c:') === 0 ? 'gcCustomDelete' : 'gcCardRemove'}('${escAttr(c.id)}')">🗑 Supprimer</button><button type="button" class="gc-btn ghost" onclick="gcCustomForm('${escAttr(c.id)}')">✎ Modifier la carte</button>${c.link ? `<button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button>` : ''}</div>
     </div></div>`, 'gc-m-card');
-  if(!isAki()){
-    const m = document.querySelector('.gc-m-card');
-    if(m){
-      m.querySelectorAll('.gc-dstats, .gc-f').forEach(e => e.remove());
-      m.querySelectorAll('.gc-m-act').forEach(a => {
-        a.querySelectorAll('button').forEach(b => { if((b.getAttribute('onclick') || '').indexOf('navigate(') < 0) b.remove(); });
-        if(!a.children.length) a.remove();
-      });
-    }
-  }
 }
 
 function gcSaveQuote(id: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed()) return;
   const st = gcLoad();
   const v = ((document.getElementById('gcQuoteIn') as HTMLTextAreaElement | null)?.value || '').trim();
   if(v) st.quotes[id] = v; else delete st.quotes[id];
@@ -3616,7 +3656,7 @@ function gcQuoteOf(c: GcCard): string {
 }
 
 function gcSetRarity(id: string, v: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed()) return;
   const st = gcLoad();
   if(v) st.rar[id] = v; else delete st.rar[id];
   gcSave();
@@ -3680,7 +3720,7 @@ function gcPlay2D(res: GcPull[], before: Record<string, number>): void {
   const ctx: CanvasRenderingContext2D = g;
   let W = 0;
   let H = 0;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = liteDpr(2);
   function size(): void {
     W = window.innerWidth;
     H = window.innerHeight;
@@ -4320,8 +4360,8 @@ function gcDispose(scene: any): void {
 
 function gcRenderer(L: any, canvas: HTMLCanvasElement, alpha: boolean, bloomS: number): any {
   const T = L.T;
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !gLite(), alpha, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(gLite() ? 0.6 : Math.min(1.5, window.devicePixelRatio || 1));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   if(alpha) renderer.setClearColor(0x000000, 0);
@@ -4331,10 +4371,11 @@ function gcRenderer(L: any, canvas: HTMLCanvasElement, alpha: boolean, bloomS: n
   composer.addPass(new L.RenderPass(scene, cam));
   const bloom = new L.UnrealBloomPass(new T.Vector2(256, 256), bloomS, 0.55, 0.04);
   composer.addPass(bloom);
+  if(gLite()) bloom.enabled = false;
   composer.addPass(new L.OutputPass());
   function size(w: number, h: number): void {
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    composer.setPixelRatio(gLite() ? 0.6 : Math.min(1.5, window.devicePixelRatio || 1));
     composer.setSize(w, h);
     cam.aspect = w / Math.max(1, h);
     cam.updateProjectionMatrix();
@@ -4984,7 +5025,7 @@ function gcTrib(lv: number): number {
 }
 
 function gcSaveStats(id: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed()) return;
   const st = gcLoad();
   const lv = parseInt((document.getElementById('gcStLv') as HTMLInputElement | null)?.value || '', 10);
   const atk = parseInt((document.getElementById('gcStAtk') as HTMLInputElement | null)?.value || '', 10);
@@ -5001,7 +5042,7 @@ function gcSaveStats(id: string): void {
 }
 
 function gcResetStats(id: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed()) return;
   const st = gcLoad();
   delete st.stats[id];
   gcSave();
@@ -5719,6 +5760,7 @@ function gaToggleMute(): void {
 
 /* --- décor 3D (Three.js) --- */
 function gaEnv(canvas: HTMLCanvasElement): void {
+  if(gLite()) return;
   gcThree().then(L => {
     if(!canvas.isConnected) return;
     const T = L.T;
@@ -6246,6 +6288,7 @@ function gcResetAll(): void {
 }
 
 function gaOpen(): void {
+  gcBgStop(false);
   let ov = document.getElementById('gd3');
   if(!ov){
     ov = document.createElement('div');
@@ -6295,6 +6338,7 @@ function gaClose(): void {
   gaSiteWasPlaying = false;
   document.body.style.overflow = '';
   gcRenderView();
+  gcBgStart();
 }
 
 function gaFit(): void {
@@ -6719,7 +6763,7 @@ function gcZeroCur(): void {
 
 /* ----- Cartes personnalisées : on choisit nom, type, rareté, image et statistiques. ----- */
 function gcCustomForm(id: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed() || (!id && !isAki())) return;
   const st = gcLoad();
   const cu = id ? (st.custom || []).find((x: any) => x.id === id) : null;
   const base = id && !cu ? gcFind(id) : null;
@@ -6760,7 +6804,7 @@ function gcCfKind(): void {
 }
 
 function gcCustomSave(id: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed() || (!id && !isAki())) return;
   const st = gcLoad();
   function val(i: string): string { return ((document.getElementById(i) as HTMLInputElement | null)?.value || '').trim(); }
   const name = val('gcCfName');
@@ -6786,7 +6830,7 @@ function gcCustomSave(id: string): void {
 }
 
 function gcCustomDelete(id: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed()) return;
   if(!confirm('Supprimer définitivement cette carte (et ses exemplaires) ?')) return;
   const st = gcLoad();
   const old = (st.custom || []).find((x: any) => x.id === id);
@@ -6940,7 +6984,7 @@ function gcMusicFile(kind: string, input: HTMLInputElement): void {
     if(kind === 'duel') st.dfile = f.name; else st.sfile = f.name;
     gcSave();
     gcToast('Musique importée : ' + f.name);
-    if(kind === 'summon') gcOpenSumMusic(); else gcRenderView();
+    if(kind === 'summon'){ gcOpenSumMusic(); gcBgStop(false); gcBgStart(); } else gcRenderView();
   }).catch(() => gcToast('Impossible d’enregistrer ce fichier dans le navigateur.'));
 }
 
@@ -6950,78 +6994,154 @@ function gcMusicDrop(kind: string): void {
     if(kind === 'duel') st.dfile = ''; else st.sfile = '';
     gcSave();
     gcToast('Fichier retiré');
-    if(kind === 'summon') gcOpenSumMusic(); else gcRenderView();
+    if(kind === 'summon'){ gcOpenSumMusic(); gcBgStop(false); gcBgStart(); } else gcRenderView();
   });
 }
 
-/* --- ambiance des invocations --- */
+/* --- Musique de fond du gacha : fichier importé, lien audio, piste SoundCloud ou vidéo YouTube. Elle joue sur toutes les
+   pages du gacha (invocations comprises), se coupe pendant les duels au profit de la musique de combat, reprend à la sortie
+   de l'arène et s'arrête quand on quitte le gacha (la musique du site reprend alors si elle jouait). --- */
 let gcSm: any = null;
 let gcSmSite = false;
+let gcSmTry = false;
 
-function gcSumMusicStart(): void {
+function gcSumMusicStart(): void { gcBgStart(); }
+
+function gcSumMusicStop(): void { /* la musique de fond continue après une invocation */ }
+
+function gcBgVol(): number {
   const st = gcLoad();
-  if(st.smusicOff || gcSm) return;
-  gcIdbGet('summon').then(rec => {
-    const url = rec && rec.blob ? URL.createObjectURL(rec.blob) : (st.smusic || '').trim();
-    if(!url || gcSm || !document.querySelector('.gc-sum')) return;
-    if(musicPlaying && musicAudio){ gcSmSite = true; musicAudio.pause(); }
-    const a = new Audio(url);
-    a.loop = true;
-    const v = (typeof st.smusicVol === 'number' ? st.smusicVol : 60) / 100;
-    a.volume = 0;
-    a.play().catch(() => { /* lecture bloquée */ });
-    gcSm = { a, v, blob: !!(rec && rec.blob), url };
-    let k = 0;
-    const fade = window.setInterval(() => { k++; if(gcSm && gcSm.a === a) a.volume = Math.min(v, v * k / 10); if(k >= 10) window.clearInterval(fade); }, 60);
-  });
+  return Math.max(0, Math.min(100, typeof st.smusicVol === 'number' ? st.smusicVol : 60));
 }
 
-function gcSumMusicStop(): void {
+function gcBgStart(): void {
+  if(!gcAllowed()) return;
+  const st = gcLoad();
+  if(st.smusicOff || gcSm || document.getElementById('gd3') || !document.getElementById('gcPage')) return;
+  const token: any = { pending: true };
+  gcSm = token;
+  gcIdbGet('summon').then(rec => {
+    if(gcSm !== token) return;
+    const url = rec && rec.blob ? URL.createObjectURL(rec.blob) : (st.smusic || '').trim();
+    if(!url || !document.getElementById('gcPage') || document.getElementById('gd3')){ gcSm = null; return; }
+    if(musicPlaying && musicAudio){ gcSmSite = true; musicAudio.pause(); }
+    gcSm = gcBgPlay(url, !!(rec && rec.blob));
+  }).catch(() => { if(gcSm === token) gcSm = null; });
+}
+
+function gcBgPlay(url: string, blob: boolean): any {
+  const vol = gcBgVol();
+  const yt = url.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/);
+  if(yt || /soundcloud\.com/i.test(url)){
+    const host = document.createElement('div');
+    host.className = 'gd3-music';
+    document.body.appendChild(host);
+    const m: any = { host, kind: yt ? 'yt' : 'sc', url, blob };
+    if(yt){
+      host.innerHTML = `<iframe allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1&loop=1&playlist=${yt[1]}&controls=0&enablejsapi=1"></iframe>`;
+      const fr = host.querySelector('iframe');
+      if(fr) fr.addEventListener('load', () => { window.setTimeout(() => gcBgSetVol(gcBgVol()), 600); });
+    } else {
+      host.innerHTML = `<iframe allow="autoplay" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=true&show_artwork=false"></iframe>`;
+      const SCw = (window as any).SC;
+      const fr = host.querySelector('iframe');
+      if(SCw && SCw.Widget && fr){
+        const w = SCw.Widget(fr);
+        w.bind(SCw.Widget.Events.READY, () => { w.setVolume(vol); w.play(); });
+        w.bind(SCw.Widget.Events.FINISH, () => { w.seekTo(0); w.play(); });
+        m.w = w;
+      }
+    }
+    return m;
+  }
+  const a = new Audio(url);
+  a.loop = true;
+  a.volume = 0;
+  const m: any = { a, kind: 'audio', url, blob, v: vol / 100 };
+  a.addEventListener('error', () => { if(gcSm === m) gcToast('Musique de fond illisible : vérifie le lien ou le fichier.'); });
+  function go(): void {
+    a.play().then(() => {
+      let k = 0;
+      const f = window.setInterval(() => { k++; if(gcSm === m) a.volume = Math.min(m.v, m.v * k / 10); if(k >= 10) window.clearInterval(f); }, 60);
+    }).catch(() => {
+      // lecture bloquée tant qu'on n'a pas cliqué sur la page : on réessaie au premier clic
+      if(gcSmTry) return;
+      gcSmTry = true;
+      document.addEventListener('pointerdown', () => { gcSmTry = false; if(gcSm === m) go(); }, { once: true });
+    });
+  }
+  go();
+  return m;
+}
+
+function gcBgStop(resumeSite: boolean): void {
   const m = gcSm;
   gcSm = null;
-  if(m){
+  if(m && m.a){
     let k = 10;
-    const fade = window.setInterval(() => {
+    const f = window.setInterval(() => {
       k--;
       m.a.volume = Math.max(0, m.v * k / 10);
-      if(k <= 0){ window.clearInterval(fade); m.a.pause(); if(m.blob) URL.revokeObjectURL(m.url); }
+      if(k <= 0){ window.clearInterval(f); m.a.pause(); if(m.blob) URL.revokeObjectURL(m.url); }
     }, 50);
+  } else if(m && m.host) m.host.remove();
+  if(resumeSite){
+    if(gcSmSite && musicAudio) musicAudio.play().catch(() => { /* lecture bloquée */ });
+    gcSmSite = false;
   }
-  if(gcSmSite && musicAudio){ musicAudio.play().catch(() => { /* lecture bloquée */ }); }
-  gcSmSite = false;
 }
+
+function gcBgSetVol(v: number): void {
+  const m = gcSm;
+  if(!m) return;
+  if(m.a){ m.v = v / 100; m.a.volume = m.v; }
+  if(m.w) m.w.setVolume(v);
+  if(m.kind === 'yt'){
+    const fr = m.host.querySelector('iframe');
+    if(fr && fr.contentWindow) fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [v] }), '*');
+  }
+}
+
+// On quitte le gacha : la musique de fond s'arrête.
+window.addEventListener('hashchange', () => {
+  window.setTimeout(() => { if(gcSm && !document.getElementById('gcPage')) gcBgStop(true); }, 120);
+});
 
 function gcToggleSumMusic(): void {
   const st = gcLoad();
   st.smusicOff = !st.smusicOff;
   gcSave();
-  if(st.smusicOff) gcSumMusicStop(); else gcSumMusicStart();
+  if(st.smusicOff) gcBgStop(true); else gcBgStart();
   document.querySelectorAll<HTMLElement>('[data-smusic]').forEach(b => { b.classList.toggle('off', !!st.smusicOff); });
 }
 
 function gcOpenSumMusic(): void {
   const st = gcLoad();
   gcIdbGet('summon').then(rec => {
-    const v = typeof st.smusicVol === 'number' ? st.smusicVol : 60;
-    gcModal(`<h3>Musique d'ambiance des invocations</h3>
-      <p class="gc-note" style="margin:0 0 14px">Elle se lance pendant l'animation d'invocation et la révélation des cartes, puis s'arrête en revenant à la bannière.</p>
-      <div class="gc-dl"><span>Musique actuelle</span><b>${rec && rec.blob ? '📁 ' + esc(rec.name || 'fichier importé') : st.smusic ? '🔗 lien' : 'aucune'}</b></div>
+    const v = gcBgVol();
+    gcModal(`<h3>Musique de fond du gacha</h3>
+      <p class="gc-note" style="margin:0 0 14px">Elle joue sur toutes les pages du gacha (bannière, collection, invocations…). Pendant un duel, elle se coupe et laisse la place à la musique de combat, puis reprend à la sortie de l'arène.</p>
+      <div class="gc-dl"><span>Musique actuelle</span><b>${rec && rec.blob ? '📁 ' + esc(rec.name || 'fichier importé') : st.smusic ? (/soundcloud\.com/i.test(st.smusic) ? '☁ SoundCloud' : /youtu/i.test(st.smusic) ? '▶ YouTube' : '🔗 lien') : 'aucune'}</b></div>
       <label class="gc-f"><span>Importer un fichier audio (mp3, ogg, wav… — gardé dans ce navigateur, sur cet appareil)</span><input type="file" accept="audio/*" onchange="gcMusicFile('summon', this)"></label>
       ${rec && rec.blob ? '<div class="gc-m-act" style="margin:-6px 0 12px"><button type="button" class="gc-btn ghost danger" onclick="gcMusicDrop(\'summon\')">Retirer le fichier</button></div>' : ''}
-      <label class="gc-f"><span>…ou un lien vers un fichier audio (suit ton compte sur tous tes appareils)</span><input id="gcSmUrl" type="text" value="${escAttr(st.smusic || '')}" placeholder="https://…/musique.mp3"></label>
-      <label class="gc-f"><span>Volume : <b id="gcSmVolV">${v} %</b></span><input id="gcSmVol" type="range" min="0" max="100" value="${v}" oninput="document.getElementById('gcSmVolV').textContent = this.value + ' %'"></label>
-      <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSaveSumMusic()">Enregistrer</button></div>`, 'gc-m-form');
+      <label class="gc-f"><span>…ou un lien : piste SoundCloud, vidéo YouTube ou fichier audio (suit ton compte sur tous tes appareils)</span><input id="gcSmUrl" type="text" value="${escAttr(st.smusic || '')}" placeholder="https://soundcloud.com/… ou https://youtu.be/… ou https://…/musique.mp3"></label>
+      <label class="gc-f"><span>Volume : <b id="gcSmVolV">${v} %</b></span><input id="gcSmVol" type="range" min="0" max="100" value="${v}" oninput="document.getElementById('gcSmVolV').textContent = this.value + ' %'; gcBgSetVol(+this.value)"></label>
+      <small class="gc-note">Un fichier importé passe avant le lien. Le volume ne s'applique pas toujours aux vidéos YouTube.</small>
+      <div class="gc-m-act"><button type="button" class="gc-btn ghost" data-smusic onclick="gcToggleSumMusic(); this.textContent = gcLoad().smusicOff ? 'Activer la musique' : 'Couper la musique'">${st.smusicOff ? 'Activer la musique' : 'Couper la musique'}</button><button type="button" class="gc-btn" onclick="gcSaveSumMusic()">Enregistrer</button></div>`, 'gc-m-form');
   });
 }
 
 function gcSaveSumMusic(): void {
   const st = gcLoad();
   st.smusic = ((document.getElementById('gcSmUrl') as HTMLInputElement | null)?.value || '').trim();
-  st.smusicVol = parseInt((document.getElementById('gcSmVol') as HTMLInputElement | null)?.value || '60', 10);
+  const v = parseInt((document.getElementById('gcSmVol') as HTMLInputElement | null)?.value || '60', 10);
+  st.smusicVol = isFinite(v) ? v : 60;
   st.smusicOff = false;
   gcSave();
   gcCloseModal();
-  gcToast('Musique d’invocation enregistrée');
+  gcBgStop(false);
+  gcBgStart();
+  gcToast('Musique de fond enregistrée');
 }
 
 /* ----- Images envoyées depuis l'ordinateur (cartes personnalisées, bannière) : compressées en JPEG puis rangées
@@ -7114,6 +7234,7 @@ function gcRatesPoolHtml(): string {
 
 /* ----- Modifier ou retirer les cartes tirées du site (persos, armes, lieux…) : les changements ne valent que pour le gacha. ----- */
 function gcCardOvSave(id: string): void {
+  if(!gcAllowed()) return;
   const st = gcLoad();
   function val(i: string): string { return ((document.getElementById(i) as HTMLInputElement | null)?.value || '').trim(); }
   if(!st.cardOv) st.cardOv = {};
@@ -7135,7 +7256,7 @@ function gcCardOvSave(id: string): void {
 }
 
 function gcCardRestore(id: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed()) return;
   if(!confirm('Rétablir cette carte telle qu\u2019elle est sur le site (nom, image, rareté, stats) ?')) return;
   const st = gcLoad();
   const old = st.cardOv ? st.cardOv[id] : null;
@@ -7151,7 +7272,7 @@ function gcCardRestore(id: string): void {
 }
 
 function gcCardRemove(id: string): void {
-  if(!isAki()) return;
+  if(!gcAllowed()) return;
   if(!confirm('Supprimer cette carte du gacha ?\n\nElle ne sortira plus en invocation et ses exemplaires quittent ta collection et ton deck. La fiche du site n\u2019est pas touchée, et tu pourras la remettre depuis « Cartes retirées ».')) return;
   const st = gcLoad();
   if(!st.hidden) st.hidden = {};
@@ -7165,7 +7286,7 @@ function gcCardRemove(id: string): void {
 }
 
 function gcOpenHidden(): void {
-  if(!isAki()) return;
+  if(!gcAllowed()) return;
   const st = gcLoad();
   const list = gcPool(true).filter(c => st.hidden && st.hidden[c.id]);
   gcModal(`<h3>Cartes retirées du gacha</h3>
@@ -7173,12 +7294,13 @@ function gcOpenHidden(): void {
 }
 
 function gcCardUnhide(id: string): void {
+  if(!gcAllowed()) return;
   const st = gcLoad();
   if(st.hidden) delete st.hidden[id];
   gcSave();
   gcToast('Carte remise dans le gacha');
   gcRenderView();
-  gcOpenHidden();
+  if(document.querySelector('.gc-m-rates')) gcOpenHidden();
 }
 
 /* ----- Duel en ligne (JcJ en temps réel) entre les joueurs du gacha.
@@ -7465,6 +7587,102 @@ function gcPvStartHost(d: any): void {
   if(old) old.remove();
   gaOpen();
 }
+
+/* ----- Onglet « Modification » : toutes les cartes du gacha (obtenues ou non), pour les modifier ou les supprimer.
+   Ouvert à tous les joueurs du gacha ; les changements vont dans les réglages communs (gacha-cfg). ----- */
+let gcEditQ = '';
+let gcEditK = 'all';
+
+function gcEditGridHtml(): string {
+  const st = gcLoad();
+  const hid = st.hidden || {};
+  const q = gcNorm(gcEditQ.trim());
+  const list = gcPool(true).filter(c => (gcEditK === 'all' || (gcEditK === 'off' ? hid[c.id] : c.kind === gcEditK && !hid[c.id])) && (!q || gcNorm(c.name).indexOf(q) >= 0));
+  if(!list.length) return '<p class="gc-empty">Aucune carte ne correspond.</p>';
+  return list.map(c => {
+    const off = !!hid[c.id];
+    const cu = c.id.indexOf('c:') === 0;
+    return `<div class="gc-ed-c${off ? ' off' : ''}">${gcCardHtml(c, { count: st.coll[c.id] || 0 })}
+      <div class="gc-ed-act">${off
+        ? `<button type="button" class="gc-btn ghost" onclick="gcCardUnhide('${escAttr(c.id)}')">↺ Remettre</button>`
+        : `<button type="button" class="gc-btn ghost" onclick="gcCustomForm('${escAttr(c.id)}')">✎ Modifier</button><button type="button" class="gc-btn ghost danger" title="Supprimer" onclick="${cu ? 'gcCustomDelete' : 'gcCardRemove'}('${escAttr(c.id)}')">🗑</button>`}</div>
+    </div>`;
+  }).join('');
+}
+
+function gcEditHtml(): string {
+  const st = gcLoad();
+  const nOff = Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length;
+  const K = [['all', 'Toutes']].concat(Object.keys(GC_KINDS).map(k => [k, GC_KINDS[k]])).concat([['off', 'Retirées (' + nOff + ')']]);
+  return `<section class="gc-edit">
+    <div class="gc-edit-head">
+      <div><div class="gc-bn-k">MODIFICATION DES CARTES</div><p>Toutes les cartes du gacha, même celles que tu n'as pas encore. Les changements s'appliquent pour tous les joueurs.</p></div>
+      <div class="gc-edit-tools"><input type="search" id="gcEditQ" placeholder="Chercher une carte…" value="${escAttr(gcEditQ)}" oninput="gcEditSearch(this.value)">${isAki() ? `<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button>` : ''}</div>
+    </div>
+    <div class="gc-filt">${K.map(k => `<button type="button" class="${gcEditK === k[0] ? 'on' : ''}" onclick="gcEditKind('${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
+    <div class="gc-edit-grid" id="gcEditGrid">${gcEditGridHtml()}</div>
+  </section>`;
+}
+
+function gcEditSearch(v: string): void {
+  gcEditQ = v;
+  const g = document.getElementById('gcEditGrid');
+  if(g) g.innerHTML = gcEditGridHtml();
+}
+
+function gcEditKind(k: string): void {
+  gcEditK = k;
+  gcRenderView();
+}
+
+/* ----- Mode léger : pour les ordinateurs modestes. Coupe les flous d'arrière-plan et les animations en boucle,
+   abaisse la résolution des effets 3D et des canevas, retire le décor 3D de l'arène et l'intro animée.
+   Activé à la main depuis le menu, ou tout seul si le site tourne au ralenti au premier chargement. ----- */
+function gLite(): boolean {
+  return document.documentElement.classList.contains('lite');
+}
+
+function liteDpr(max: number): number {
+  return gLite() ? 1 : Math.min(max, window.devicePixelRatio || 1);
+}
+
+function liteSet(on: boolean, save: boolean): void {
+  document.documentElement.classList.toggle('lite', on);
+  if(save){ try { localStorage.setItem('oxLite', on ? '1' : '0'); } catch(e){ /* stockage indisponible */ } }
+  const l = document.getElementById('liteNavState');
+  if(l) l.textContent = on ? 'activé' : 'désactivé';
+}
+
+function toggleLite(): void {
+  const on = !gLite();
+  liteSet(on, true);
+  gcToast(on ? 'Mode léger activé : effets allégés pour les petites configurations.' : 'Mode léger désactivé.');
+}
+
+(function liteInit(){
+  let v: any = null;
+  try { v = localStorage.getItem('oxLite'); } catch(e){ v = null; }
+  if(v === '1'){ liteSet(true, false); return; }
+  if(v === '0') return;
+  const nav: any = navigator;
+  if((nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) || (nav.deviceMemory && nav.deviceMemory <= 2)){ liteSet(true, false); return; }
+  // sinon, on mesure la fluidité une fois l'intro passée : sous 28 images par seconde, on allège tout seul
+  window.setTimeout(() => {
+    if(document.visibilityState !== 'visible') return;
+    let n = 0;
+    const t0 = performance.now();
+    function f(): void {
+      n++;
+      if(performance.now() - t0 < 2000){ requestAnimationFrame(f); return; }
+      const fps = n * 1000 / (performance.now() - t0);
+      if(fps < 28 && document.visibilityState === 'visible' && !gLite()){
+        liteSet(true, true);
+        gcToast('Le site tournait au ralenti : mode léger activé. Tu peux le couper dans le menu.');
+      }
+    }
+    requestAnimationFrame(f);
+  }, 7000);
+})();
 function renderCompte(): string {
   if(!isLoggedIn()){
     return `<div class="empty-state">Connecte-toi pour accéder à ton compte.</div>`;
@@ -9997,7 +10215,7 @@ function esFxStart(): void {
   };
   esG = G;
   const resize = () => {
-    G.dpr = Math.min(2, window.devicePixelRatio || 1);
+    G.dpr = liteDpr(2);
     G.W = stage.clientWidth;
     G.H = stage.clientHeight;
     const pw = Math.max(1, Math.round(G.W * G.dpr));
@@ -11382,7 +11600,7 @@ function hyInitDna(): void {
   for(let i = 0; i < 24; i++) S.bubbles.push({ x: rnd(), y: rnd(), r: 4 + rnd() * 30, v: 0.01 + rnd() * 0.03, ph: rnd() * 6.28 });
   const fit = (): void => {
     const r = stage.getBoundingClientRect();
-    S.dpr = Math.min(2, window.devicePixelRatio || 1);
+    S.dpr = liteDpr(2);
     S.W = r.width; S.H = r.height;
     canvas.width = Math.round(r.width * S.dpr); canvas.height = Math.round(r.height * S.dpr);
     S.cards = Array.from(stage.querySelectorAll<HTMLElement>('.hy-mark')).map(el => {
@@ -17471,6 +17689,7 @@ function runIntro(): void {
   function start(): void {
     if(started) return;
     started = true;
+    if(gLite()){ const ov = document.getElementById('introOverlay'); if(ov) ov.remove(); return; }
     try { runIntro(); }
     catch(err){
       console.error('Erreur au lancement de l\'intro:', err);
