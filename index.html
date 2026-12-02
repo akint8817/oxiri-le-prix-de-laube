@@ -5990,6 +5990,83 @@ html.lite .bx-in *, html.lite .bx-out *{ animation:none !important; }
 @keyframes gdPeekBg{ from{ opacity:0; } }
 @keyframes gdPeekIn{ from{ opacity:0; transform: translateY(30px) rotateY(80deg); } }
 @media (max-width: 700px){ .gd3-peek-c, .gd3-peek-c .gc-card{ width:104px; } }
+/* ===== Cartes Fracture (fusion) ===== */
+.gc-fus{ display:flex; flex-direction:column; gap:10px; padding:10px 12px; background: rgba(180,77,255,0.08); box-shadow: inset 0 0 0 1px rgba(180,77,255,0.4), inset 3px 0 0 #b44dff; }
+.gc-fus .gc-note{ margin:0; }
+.gc-dfx.fus{ box-shadow: inset 3px 0 0 #b44dff; }
+.gc-dfx.fus span{ color:#d9a6ff; }
+.gk-count b.ex{ color:#d9a6ff; }
+.gk-deck-h.ex{ margin-top:14px; color:#d9a6ff; border-color: rgba(180,77,255,0.45); }
+.gk-row.fus{ box-shadow: inset 3px 0 0 #b44dff, inset 0 0 0 1px rgba(180,77,255,0.3); }
+.gc-empty.sm{ font-size:13px; padding:8px 4px; }
+/* pile de l'extra deck */
+.gd3-pile.ex{ cursor:default; }
+.gd3-pile.p.ex{ cursor:pointer; }
+.gd3-pile.e.ex{ left:36px; top:52px; } .gd3-pile.p.ex{ right:36px; bottom:52px; }
+.gd3-pile.ex > i{ background: linear-gradient(160deg, #2a1440, #0d0718); box-shadow: inset 0 0 0 1px rgba(180,77,255,0.55); }
+.gd3-pile.ex .gd3-pile-top{ color: rgba(200,140,255,0.35); background: radial-gradient(circle, rgba(180,77,255,0.18) 1px, transparent 1.5px) 0 0/8px 8px, linear-gradient(160deg, #2a1440, #0d0718); box-shadow: inset 0 0 0 1px rgba(180,77,255,0.75), inset 0 0 0 5px rgba(13,7,24,0.9), inset 0 0 0 6px rgba(180,77,255,0.25), 0 0 14px rgba(180,77,255,0.3); }
+.gd3-pile.ex.empty .gd3-pile-top{ background: rgba(180,77,255,0.04); box-shadow: inset 0 0 0 1px rgba(180,77,255,0.3); }
+.gd3-pile.ex b{ text-shadow: 0 0 10px rgba(180,77,255,0.8); }
+.gd3-pile.p.ex:hover .gd3-pile-top{ box-shadow: inset 0 0 0 1px #d9a6ff, 0 0 22px rgba(180,77,255,0.6); }
+.gd3-peek.ex .gd3-peek-in{ box-shadow: inset 0 0 0 1px rgba(180,77,255,0.5), 0 30px 80px rgba(0,0,0,0.7); }
+.gd3-peek.ex .gd3-peek-in > em{ color:#d9a6ff; }
+.gd3-fu-m{ margin:6px 0 0; font: 11px 'Share Tech Mono', monospace; letter-spacing:.04em; color:#d9a6ff; text-align:center; }
+/* animation de fusion */
+.gd3-fu{ position:absolute; inset:0; z-index:90; pointer-events:none; overflow:hidden; display:grid; place-items:center; animation: fuOut .5s ease 3.7s forwards; }
+.gd3-fu .gc-card{ width:170px; }
+.fu-bg{ position:absolute; inset:0; background: radial-gradient(ellipse at center, rgba(48,8,74,0.9), rgba(2,2,8,0.95) 70%); animation: fuBg .4s ease both; }
+.fu-spin{ position:absolute; left:50%; top:46%; width:0; height:0; animation: fuSpin 1.5s cubic-bezier(.5,0,.75,.4) both; }
+.fu-m{ position:absolute; left:0; top:0; translate:-50% -50%; filter: drop-shadow(0 0 18px var(--fc)); }
+.fu-m.l{ --fc:#6fe7ff; animation: fuL 1.5s cubic-bezier(.3,.7,.6,1) both; }
+.fu-m.r{ --fc:#ff4fa3; animation: fuR 1.5s cubic-bezier(.3,.7,.6,1) both; }
+.fu-core{ position:absolute; left:50%; top:46%; width:40px; height:40px; translate:-50% -50%; border-radius:50%; background: radial-gradient(circle, #fff, #d9a6ff 40%, rgba(180,77,255,0) 70%); opacity:0; animation: fuCore 1.7s ease .2s both; }
+.fu-flash{ position:absolute; inset:0; background: radial-gradient(circle at 50% 46%, #fff 0%, rgba(230,200,255,0.9) 25%, rgba(180,77,255,0) 70%); opacity:0; animation: fuFlash .7s ease-out 1.45s both; }
+.fu-ring{ position:absolute; left:50%; top:46%; width:60px; height:60px; translate:-50% -50%; border-radius:50%; border:3px solid #d9a6ff; box-shadow: 0 0 30px #b44dff, inset 0 0 20px #b44dff; opacity:0; animation: fuRing 1s cubic-bezier(.2,.8,.3,1) 1.5s both; }
+.fu-ring.two{ border-color:#6fe7ff; box-shadow: 0 0 30px #6fe7ff; animation-delay:1.65s; }
+.fu-crack{ position:absolute; inset:0; width:100%; height:100%; }
+.fu-crack path{ fill:none; stroke:#f2e2ff; stroke-width:3; stroke-linecap:round; filter: drop-shadow(0 0 6px #b44dff) drop-shadow(0 0 14px #b44dff); stroke-dasharray:600; stroke-dashoffset:600; opacity:0; animation: fuCrack 1.9s ease calc(1.5s + var(--d)) both; }
+.fu-sparks{ position:absolute; left:50%; top:46%; }
+.fu-sparks u{ position:absolute; width:3px; height:18px; background: linear-gradient(#fff, #d9a6ff); border-radius:2px; rotate:var(--a); opacity:0; animation: fuSpark var(--t) ease-out 1.5s both; }
+.fu-res{ position:absolute; left:50%; top:46%; translate:-50% -50%; opacity:0; animation: fuRes 1.3s cubic-bezier(.16,.84,.24,1) 1.6s both; filter: drop-shadow(0 0 30px #b44dff); }
+.fu-res .gc-card{ width:210px; }
+.fu-txt{ position:absolute; z-index:3; left:0; right:0; top:calc(46% + 168px); display:flex; flex-direction:column; align-items:center; gap:4px; opacity:0; animation: fuTxt .6s ease 2s both; }
+.fu-txt em{ font-style:normal; font: 12px 'Share Tech Mono', monospace; letter-spacing:.34em; color:#d9a6ff; text-shadow: 0 0 10px #b44dff; }
+.fu-txt b{ font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size: clamp(30px, 4vw, 54px); letter-spacing:.06em; text-transform:uppercase; color:#fff; text-shadow: 0 0 24px rgba(180,77,255,0.9); }
+.fu-txt small{ font: 12px 'Share Tech Mono', monospace; letter-spacing:.12em; color:#b9cbd9; }
+@keyframes fuBg{ from{ opacity:0; } }
+@keyframes fuOut{ to{ opacity:0; } }
+@keyframes fuSpin{ 0%, 30%{ rotate:0deg; } 100%{ rotate:720deg; } }
+@keyframes fuL{ 0%{ transform: translate(-70vw, 0) rotate(-25deg) scale(1.1); opacity:0; } 12%{ opacity:1; } 30%{ transform: translate(-190px, 0) rotate(-8deg) scale(1); } 100%{ transform: translate(0, 0) rotate(0) scale(.12); opacity:.6; } }
+@keyframes fuR{ 0%{ transform: translate(70vw, 0) rotate(25deg) scale(1.1); opacity:0; } 12%{ opacity:1; } 30%{ transform: translate(190px, 0) rotate(8deg) scale(1); } 100%{ transform: translate(0, 0) rotate(0) scale(.12); opacity:.6; } }
+@keyframes fuCore{ 0%{ opacity:0; transform: scale(.2); } 60%{ opacity:.9; transform: scale(1.6); } 75%{ opacity:1; transform: scale(3.2); } 100%{ opacity:0; transform: scale(6); } }
+@keyframes fuFlash{ 0%{ opacity:0; } 15%{ opacity:1; } 100%{ opacity:0; } }
+@keyframes fuRing{ 0%{ opacity:1; width:60px; height:60px; } 100%{ opacity:0; width:140vmax; height:140vmax; border-width:1px; } }
+@keyframes fuCrack{ 0%{ opacity:1; stroke-dashoffset:600; } 25%{ stroke-dashoffset:0; } 70%{ opacity:.9; stroke-dashoffset:0; } 100%{ opacity:0; stroke-dashoffset:0; } }
+@keyframes fuSpark{ 0%{ opacity:1; transform: translateY(0); } 100%{ opacity:0; transform: translateY(calc(var(--l) * -1)); } }
+@keyframes fuRes{ 0%{ opacity:0; transform: scale(.2) rotateY(90deg); filter: brightness(4) drop-shadow(0 0 40px #fff); } 45%{ opacity:1; transform: scale(1.12) rotateY(0); filter: brightness(1.6) drop-shadow(0 0 40px #b44dff); } 100%{ opacity:1; transform: scale(1); filter: brightness(1) drop-shadow(0 0 30px #b44dff); } }
+@keyframes fuTxt{ from{ opacity:0; transform: translateY(16px); } to{ opacity:1; transform:none; } }
+html.lite .gd3-fu .fu-crack, html.lite .gd3-fu .fu-sparks{ display:none; }
+/* cartes Fracture : noir et violet */
+.gc-card.tc.fus{ --nc:#9b4dff; --nc3:#e3c2ff; --gl:rgba(155,77,255,0.7); }
+.gc-card.tc.fus .gc-cin{
+  background:
+    linear-gradient(225deg, transparent 50%, var(--nc) 50% 60%, transparent 60%) top right/9cqw 9cqw no-repeat,
+    linear-gradient(45deg, transparent 50%, var(--nc) 50% 60%, transparent 60%) bottom left/9cqw 9cqw no-repeat,
+    linear-gradient(90deg, var(--nc3), var(--nc) 30%, transparent 75%) top left/100% .9cqw no-repeat,
+    linear-gradient(270deg, var(--nc3), var(--nc) 30%, transparent 75%) bottom right/100% .9cqw no-repeat,
+    linear-gradient(118deg, transparent 0 31%, rgba(190,120,255,0.18) 31.3%, transparent 31.8% 100%),
+    linear-gradient(64deg, transparent 0 68%, rgba(190,120,255,0.14) 68.3%, transparent 68.8% 100%),
+    radial-gradient(ellipse 100% 45% at 50% 0%, rgba(155,77,255,0.32), transparent 70%),
+    radial-gradient(ellipse 100% 35% at 50% 100%, rgba(155,77,255,0.22), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 3px),
+    linear-gradient(165deg, #150722, #030106 50%, #0c0416);
+  box-shadow: inset 0 0 0 .5cqw rgba(155,77,255,0.8), inset 0 0 10cqw rgba(155,77,255,0.22); }
+.gc-card.tc.fus:hover .gc-cin{ box-shadow: inset 0 0 0 .5cqw #b47bff, inset 0 0 13cqw rgba(155,77,255,0.34); }
+.gc-card.tc.fus .tc-head{ background: linear-gradient(90deg, #2a0f45, #07020c 80%); }
+.gc-card.tc.fus .tc-lvrow i{ background: linear-gradient(135deg, #f1dcff, #9b4dff); box-shadow: 0 0 5px rgba(155,77,255,0.95); }
+.gc-card.tc.fus .tc-type span{ color:#d9a6ff; }
+.gc-card.tc.fus .tc-art{ box-shadow: 0 0 0 1px rgba(155,77,255,0.7), inset 0 0 18px rgba(20,0,40,0.8); }
+.gc-card.tc.fus .tc-text{ color:#e7d6ff; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7273,6 +7350,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=218"></script>
+<script src="dist/main.js?v=219"></script>
 </body>
 </html>
