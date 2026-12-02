@@ -3040,11 +3040,11 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; pF?: number; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; pF?: number; }
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
 const GC_GIFTS: any[] = [];
 let gcGiftBusy = false;
@@ -3786,6 +3786,7 @@ function gcOpenBannerEditor(): void {
     <div class="gc-f"><span>Image de ce portail (facultatif — sinon l'image du personnage)</span>${gcUpHtml('gcBnImg', own, 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
     ${main ? `<label class="gc-f"><span>Personnage du portail principal</span><select id="gcBnStar"><optgroup label="Personnages du site">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>${(st.custom || []).filter((c: any) => c.kind === 'perso').length ? `<optgroup label="Mes cartes créées">${(st.custom || []).filter((c: any) => c.kind === 'perso').map((c: any) => `<option value="${escAttr(c.id)}"${c.id === st.star ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''}</select></label>` : `<div class="gc-m-act" style="justify-content:flex-start;margin:-4px 0 14px"><button type="button" class="gc-btn ghost danger" onclick="gcCloseBanner('${escAttr(sid)}')">Fermer ce portail</button></div>`}
     ${gcFeatPickHtml(sid)}
+    ${gcExclPickHtml(sid)}
     <label class="gc-f"><span>Ouvrir un nouveau portail pour un personnage (il devient Oxirien)</span><select id="gcBnNew"><option value="">—</option>${persos.map(c => `<option value="${escAttr(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
     <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSaveBanner()">Enregistrer</button></div>`, 'gc-m-form');
 }
@@ -3813,6 +3814,7 @@ function gcSaveBanner(): void {
   if(main && s2 && s2 !== st.star) st.star = s2;
   if(!st.bfeat) st.bfeat = {};
   st.bfeat[sid] = gcFrSel.slice(0, 5);
+  gcExclCommit(st, sid);
   if(nw){
     st.rar[nw] = 'o';
     st.bsel = nw;
@@ -3916,7 +3918,7 @@ function gcSummon(n: number): void {
   const st = gcLoad();
   const cost = n * GC_COST;
   if(st.cur < cost){ gcToast('Pas assez de cristaux d’Essence.'); return; }
-  const pool = gcPool().filter(c => !c.nopull);
+  const pool = gcPool().filter(c => !c.nopull && !gcExcl(gcStarId(), c.id));
   if(!pool.length){ gcToast('Le portail est vide : aucune carte disponible.'); return; }
   st.cur -= cost;
   const before: Record<string, number> = { ...st.coll };
@@ -7823,7 +7825,7 @@ function gcUpDelete(ref: string): void {
 // Détail de la bannière : toutes les cartes qu'elle peut donner, par rareté (la vedette en premier).
 function gcRatesPoolHtml(): string {
   const st = gcLoad();
-  const pool = gcPool().filter(c => !c.nopull);
+  const pool = gcPool().filter(c => !c.nopull && !gcExcl(gcStarId(), c.id));
   const sid = gcStarId();
   const fids = (sid === GC_FR_ID ? gcFrStars().map(c => c.id) : [sid]).concat(gcFeat(sid).map(c => c.id));
   const G: string[][] = [['o', 'Oxirien'], ['5', '★★★★★'], ['4', '★★★★'], ['3', '★★★']];
@@ -10276,7 +10278,7 @@ function gcFeat(sid: string): GcCard[] {
     ids = sid === GC_FR_ID ? pool.filter(c => gcIsFusion(c) && c.r !== 'o').map(c => c.id).concat(def) : def;
   }
   const out: GcCard[] = [];
-  ids.forEach(id => { const c = pool.find(x => x.id === id); if(c && !c.nopull && c.r !== 'o' && out.indexOf(c) < 0) out.push(c); });
+  ids.forEach(id => { const c = pool.find(x => x.id === id); if(c && !c.nopull && c.r !== 'o' && !gcExcl(sid, c.id) && out.indexOf(c) < 0) out.push(c); });
   return out.slice(0, 5);
 }
 
@@ -10379,6 +10381,7 @@ function gcFrEditor(): void {
     <div class="gc-f"><span>Illustration principale (facultatif — sinon l’image de la vedette oxirienne)</span>${gcUpHtml('gcFrImg', fp.img || '', 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
     <div class="gc-f"><span>Portrait du panneau noir à droite, teinté de rouge (facultatif)</span>${gcUpHtml('gcFrFace', fp.face || '', 'Un gros plan de visage rend mieux.')}</div>
     ${gcFeatPickHtml(GC_FR_ID)}
+    ${gcExclPickHtml(GC_FR_ID)}
     <label class="gc-chk"><input id="gcFrOff" type="checkbox"${fp.off ? ' checked' : ''}> Masquer ce portail</label>
     <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcFrSave()">Enregistrer</button></div>`, 'gc-m-form');
 }
@@ -10411,6 +10414,7 @@ function gcFrSave(): void {
   st.fportal = { title: val('gcFrTitle'), sub: val('gcFrSub'), theme: val('gcFrTheme'), kw: val('gcFrKw'), img, face, off };
   if(!st.bfeat) st.bfeat = {};
   st.bfeat[GC_FR_ID] = gcFrSel.slice(0, 5);
+  gcExclCommit(st, GC_FR_ID);
   if(off && st.bsel === GC_FR_ID) st.bsel = '';
   gcSave();
   gcCloseModal();
@@ -10432,6 +10436,46 @@ function gcFusMatsHtml(id: string): string {
   return `<div class="gc-dfx fus"><span>⟁ Fracture · cartes nécessaires</span>
     <div class="gc-fmats">${th(m[0])}<em>+</em>${th(m[1])}</div>
     <p class="sm">S’invoque depuis l’extra deck avec une magie de Fusion, en envoyant ces deux monstres exacts au cimetière (main ou terrain, ou cimetière / deck selon la magie).</p></div>`;
+}
+
+/* ----- Cartes exclues d'un portail : elles ne peuvent pas sortir sur ce portail (elles restent disponibles ailleurs). ----- */
+let gcExSel: string[] = [];
+
+function gcExcl(sid: string, id: string): boolean {
+  const st = gcLoad();
+  const L = st.bexcl && st.bexcl[sid];
+  return !!L && L.indexOf(id) >= 0;
+}
+
+function gcExclPickHtml(sid: string): string {
+  const st = gcLoad();
+  gcExSel = ((st.bexcl && st.bexcl[sid]) || []).slice();
+  // la vedette oxirienne du portail ne peut pas en être exclue
+  const pool = gcPool().filter(c => !c.nopull && c.id !== sid && !(sid === GC_FR_ID && c.r === 'o' && gcIsFusion(c)))
+    .sort((a, b) => (gcExSel.indexOf(b.id) >= 0 ? 1 : 0) - (gcExSel.indexOf(a.id) >= 0 ? 1 : 0) || 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r) || a.name.localeCompare(b.name));
+  return `<div class="gc-f"><span>Cartes exclues de ce portail — <b id="gcExN">${gcExSel.length}</b> · elles ne peuvent pas sortir ici (elles restent disponibles sur les autres portails)</span>
+      <input type="search" placeholder="Chercher une carte…" oninput="gcExFilter(this.value)">
+      <div class="gc-fr-pick ex" id="gcExPick">${pool.map(c => `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name))}"><input type="checkbox" value="${escAttr(c.id)}"${gcExSel.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcExToggle(this)">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}</small></span></label>`).join('')}</div>
+    </div>`;
+}
+
+function gcExFilter(q: string): void {
+  const n = gcNorm(q || '');
+  document.querySelectorAll<HTMLElement>('#gcExPick .gc-fr-o').forEach(el => { el.hidden = !!n && (el.dataset.n || '').indexOf(n) < 0; });
+}
+
+function gcExToggle(el: HTMLInputElement): void {
+  const id = el.value;
+  if(el.checked){ if(gcExSel.indexOf(id) < 0) gcExSel.push(id); }
+  else gcExSel = gcExSel.filter(x => x !== id);
+  const n = document.getElementById('gcExN');
+  if(n) n.textContent = String(gcExSel.length);
+}
+
+function gcExclCommit(st: GcState, sid: string): void {
+  if(!st.bexcl) st.bexcl = {};
+  if(gcExSel.length) st.bexcl[sid] = gcExSel.slice();
+  else delete st.bexcl[sid];
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
