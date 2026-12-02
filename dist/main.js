@@ -2963,6 +2963,7 @@ function renderGachaPage() {
         <button type="button" data-t="story" onclick="gcSetTab('story')">Histoire</button>
         <button type="button" data-t="hist" onclick="gcSetTab('hist')">Historique</button>
         <button type="button" data-t="players" onclick="gcSetTab('players')">Joueurs</button>
+        <button type="button" data-t="notes" onclick="gcSetTab('notes')">Notes de patch<i class="gc-tab-dot" id="gcNotesDot"${gcNotesUnread() ? '' : ' hidden'}></i></button>
         <button type="button" data-t="edit" onclick="gcSetTab('edit')">Modification</button>
       </div>
       <div class="gc-view" id="gcView"></div>
@@ -3024,7 +3025,7 @@ function gcRenderView() {
   const v = document.getElementById('gcView');
   if(!v) return;
   document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
-  v.innerHTML = gcTab === 'players' ? gcPlayersHtml() : gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
+  v.innerHTML = gcTab === 'notes' ? gcNotesHtml() : gcTab === 'players' ? gcPlayersHtml() : gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
   gcUpdateHud();
 }
 
@@ -3276,8 +3277,10 @@ function gcQuoteOf(c) {
 function gcSetRarity(id, v) {
   if(!gcAllowed()) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id);
   if(v) st.rar[id] = v; else delete st.rar[id];
   gcSave();
+  gcNoteDiff(id, nb, 'Rareté modifiée');
   gcOpenCard(id);
   gcRenderView();
 }
@@ -4674,6 +4677,7 @@ function gcTrib(lv) {
 function gcSaveStats(id) {
   if(!gcAllowed()) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id);
   const lv = parseInt((document.getElementById('gcStLv'))?.value || '', 10);
   const atk = parseInt((document.getElementById('gcStAtk'))?.value || '', 10);
   const def = parseInt((document.getElementById('gcStDef'))?.value || '', 10);
@@ -4683,6 +4687,7 @@ function gcSaveStats(id) {
   if(def >= 0 && def <= 9999) o.def = def;
   st.stats[id] = o;
   gcSave();
+  gcNoteDiff(id, nb, 'Statistiques modifiées');
   gcToast('Statistiques enregistrées');
   gcOpenCard(id);
   gcRenderView();
@@ -4691,8 +4696,10 @@ function gcSaveStats(id) {
 function gcResetStats(id) {
   if(!gcAllowed()) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id);
   delete st.stats[id];
   gcSave();
+  gcNoteDiff(id, nb, 'Statistiques automatiques');
   gcOpenCard(id);
   gcRenderView();
 }
@@ -4759,7 +4766,10 @@ function gcDuelStart(sto = -1) {
   const lpe = ch ? ch.lp : dg === 'easy' ? 6000 : 8000;
   // pile ou face : qui joue en premier
   const first = Math.random() < 0.5 ? 'p' : 'e';
+  gcFxFrozen = null;
+  const fxs = JSON.parse(JSON.stringify(gcLoad().fx || {}));
   gcD = {
+    fxs,
     turn: 1, who: first, coin: first, phase: 'main', diff: dg, lp: { p: 8000, e: lpe }, lpMax: { p: 8000, e: lpe },
     story: ch ? sto : -1, foe: ch ? { name: ch.foe.name, img: ch.foe.img } : null, reward: 0, storyLine: '', unlocked: '',
     deck: { p: myDeck, e: gcBuildDeck(ch ? gcStoryDeck(ch) : gcDeckAi()) },
@@ -6154,6 +6164,7 @@ function gaCoin(first) {
 
 function gaOpen() {
   gcBgStop(false);
+  gcFxFrozen = gcPv && gcPv.fxs ? gcPv.fxs : gcD && gcD.fxs ? gcD.fxs : null;
   let ov = document.getElementById('gd3');
   if(!ov){
     ov = document.createElement('div');
@@ -6203,6 +6214,7 @@ function gaOpen() {
 }
 
 function gaClose() {
+  gcFxFrozen = null;
   if(gcPv && (gcPv.done || !gcD)) gcPv = null;
   const ov = document.getElementById('gd3');
   if(ov) ov.remove();
@@ -6709,6 +6721,7 @@ function gcCfKind() {
 function gcCustomSave(id) {
   if(!gcAllowed() || (!id && !isAki())) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id || '');
   function val(i) { return ((document.getElementById(i))?.value || '').trim(); }
   const name = val('gcCfName');
   if(!name){ gcToast('Donne un nom à la carte.'); return; }
@@ -6728,6 +6741,7 @@ function gcCustomSave(id) {
   st.stats[nid] = { lv: lv >= 1 && lv <= 10 ? lv : 4, atk: atk >= 0 ? atk : 0, def: def >= 0 ? def : 0 };
   if(!id && (document.getElementById('gcCfGive'))?.checked) st.coll[nid] = (st.coll[nid] || 0) + 1;
   gcSave();
+  gcNoteDiff(nid, nb, id ? 'Carte modifiée' : 'Nouvelle carte');
   gcCloseModal();
   gcToast(id ? 'Carte modifiée' : 'Carte créée');
   gcRenderView();
@@ -6738,6 +6752,7 @@ function gcCustomDelete(id) {
   if(!gcAllowed()) return;
   if(!confirm('Supprimer définitivement cette carte (et ses exemplaires) ?')) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id);
   const old = (st.custom || []).find((x) => x.id === id);
   if(old) gcUpDelete(old.img);
   st.custom = (st.custom || []).filter((x) => x.id !== id);
@@ -6745,6 +6760,7 @@ function gcCustomDelete(id) {
   delete st.stats[id];
   if(st.deck) st.deck = st.deck.filter(x => x !== id);
   gcSave();
+  gcNoteDiff(id, nb, 'Carte supprimée');
   gcCloseModal();
   gcRenderView();
 }
@@ -7141,6 +7157,7 @@ function gcRatesPoolHtml() {
 function gcCardOvSave(id) {
   if(!gcAllowed()) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id);
   function val(i) { return ((document.getElementById(i))?.value || '').trim(); }
   if(!st.cardOv) st.cardOv = {};
   const old = st.cardOv[id] || {};
@@ -7156,6 +7173,7 @@ function gcCardOvSave(id) {
   const def = parseInt(val('gcCfDef'), 10);
   st.stats[id] = { lv: lv >= 1 && lv <= 10 ? lv : 4, atk: atk >= 0 ? atk : 0, def: def >= 0 ? def : 0 };
   gcSave();
+  gcNoteDiff(id, nb, 'Carte modifiée');
   gcCloseModal();
   gcToast('Carte modifiée');
   gcRenderView();
@@ -7166,6 +7184,7 @@ function gcCardRestore(id) {
   if(!gcAllowed()) return;
   if(!confirm('Rétablir cette carte telle qu\u2019elle est sur le site (nom, image, rareté, stats) ?')) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id);
   const old = st.cardOv ? st.cardOv[id] : null;
   if(old && old.img) gcUpDelete(old.img);
   if(st.cardOv) delete st.cardOv[id];
@@ -7173,6 +7192,7 @@ function gcCardRestore(id) {
   delete st.rar[id];
   delete st.quotes[id];
   gcSave();
+  gcNoteDiff(id, nb, 'Carte rétablie (version du site)');
   gcCloseModal();
   gcToast('Carte rétablie');
   gcRenderView();
@@ -7182,11 +7202,13 @@ function gcCardRemove(id) {
   if(!gcAllowed()) return;
   if(!confirm('Supprimer cette carte du gacha ?\n\nElle ne sortira plus en invocation et ses exemplaires quittent ta collection et ton deck. La fiche du site n\u2019est pas touchée, et tu pourras la remettre depuis « Cartes retirées ».')) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id);
   if(!st.hidden) st.hidden = {};
   st.hidden[id] = true;
   delete st.coll[id];
   if(st.deck) st.deck = st.deck.filter(x => x !== id);
   gcSave();
+  gcNoteDiff(id, nb, 'Carte retirée du gacha');
   gcCloseModal();
   gcToast('Carte retirée du gacha');
   gcRenderView();
@@ -7203,8 +7225,10 @@ function gcOpenHidden() {
 function gcCardUnhide(id) {
   if(!gcAllowed()) return;
   const st = gcLoad();
+  const nb = gcCardSnap(id);
   if(st.hidden) delete st.hidden[id];
   gcSave();
+  gcNoteDiff(id, nb, 'Carte remise dans le gacha');
   gcToast('Carte remise dans le gacha');
   gcRenderView();
   if(document.querySelector('.gc-m-rates')) gcOpenHidden();
@@ -7271,8 +7295,9 @@ function gcPvSer(D, flip) {
 }
 
 function gcPvDe(o, flip) {
-  const map = {};
-  gcPool(true).forEach(c => { map[c.id] = c; });
+  if(gcPv && !gcPv.cmap){ const m0 = {}; gcPool(true).forEach(c => { m0[c.id] = c; }); gcPv.cmap = m0; }
+  const map = gcPv && gcPv.cmap ? gcPv.cmap : {};
+  if(!gcPv) gcPool(true).forEach(c => { map[c.id] = c; });
   const P = flip ? 'e' : 'p';
   const E = flip ? 'p' : 'e';
   const U = (u) => gcPvDeU(u, map);
@@ -7313,7 +7338,7 @@ function gcPvPush(force) {
   gcPv.rev++;
   const anim = gcPvAnim ? { from: gcPvAnim.from, to: gcPvAnim.to, n: gcPv.rev } : null;
   gcPvAnim = null;
-  writeCityPatch(gcPv.key, { st: gcD.over ? 'end' : 'play', host: gcPv.host ? gcPv.me : gcPv.opp, guest: gcPv.host ? gcPv.opp : gcPv.me, mid: gcPv.mid, rev: gcPv.rev, by: gcPv.me, s: JSON.stringify(s), anim, t: Date.now() })
+  writeCityPatch(gcPv.key, { ...(gcPv.rev === 1 && gcPv.host ? { fxs: JSON.stringify(gcPv.fxs || {}) } : {}), st: gcD.over ? 'end' : 'play', host: gcPv.host ? gcPv.me : gcPv.opp, guest: gcPv.host ? gcPv.opp : gcPv.me, mid: gcPv.mid, rev: gcPv.rev, by: gcPv.me, s: JSON.stringify(s), anim, t: Date.now() })
     .catch(err => { console.error('Duel en ligne : envoi impossible', err); gcToast('Connexion au duel perdue : action non envoyée.'); });
 }
 
@@ -7361,6 +7386,8 @@ function gcPvApply(d) {
     gcPv.rev = d.rev;
     gcPv.wait = false;
     gcPvLast = gcPvSig(raw);
+    if(!gcPv.fxs && d.fxs){ try { gcPv.fxs = JSON.parse(d.fxs); } catch(e){ gcPv.fxs = null; } }
+    if(gcPv.fxs) gcFxFrozen = gcPv.fxs;
     const nd = gcPvDe(raw, !gcPv.host);
     gcD = nd;
     gcPv.auth = nd.who === 'p' && !nd.over;
@@ -7495,8 +7522,11 @@ function gcPvAccept(key, mid, from) {
 
 // L'hôte construit la partie avec son deck et celui de l'invité, puis ouvre l'arène (le premier rendu publie l'état).
 function gcPvStartHost(d) {
+  gcFxFrozen = null;
+  gcPv.fxs = JSON.parse(JSON.stringify(gcLoad().fx || {}));
   const map = {};
   gcPool(true).forEach(c => { map[c.id] = c; });
+  gcPv.cmap = map;
   const mine = gcDuelDeck();
   const theirs = (d.gdeck || []).map((id) => map[id]).filter((c) => c).map(gcUnit);
   clearTimeout(gcPvWaitTimer);
@@ -7850,7 +7880,7 @@ const GC_FX_WHEN = {
   magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie']],
 };
-const GC_FX_DO = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Défausser 2 cartes : un monstre adverse peut servir de sacrifice pour une carte']];
+const GC_FX_DO = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice']];
 const GC_FX_WHO = [['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)'], ['self', 'cette unité'], ['mine', 'toutes tes unités'], ['all', 'toutes les unités adverses']];
 
 function gcFxCardName(id) {
@@ -7892,7 +7922,11 @@ function gcDuelSpecial(hi) {
   gcDuelRender();
 }
 
+// Pendant un duel, on lit les effets figés au début de la partie (les modifications ne valent que pour les duels suivants).
+let gcFxFrozen = null;
+
 function gcFxOf(id) {
+  if(gcFxFrozen) return gcFxFrozen[id] || GC_BUILTIN_FX[id] || null;
   const st = gcLoad();
   return st.fx && st.fx[id] ? st.fx[id] : (GC_BUILTIN_FX[id] || null);
 }
@@ -7938,7 +7972,7 @@ function gcFxText(f) {
     search: `ajoute « ${gcFxCardName(f.card)} » de ton deck à ta main, puis mélange ton deck`,
     isolde: `magie continue — une fois par tour, envoie un monstre de ta main au cimetière : il compte comme un sacrifice pour l’invocation de « ${gcFxCardName(gcFxTarget(f))} ». Si cette carte va au cimetière, pioche une carte`,
     aelys: `sacrifie deux monstres que tu contrôles : ajoute « ${gcFxCardName(gcFxTarget(f))} » de ton deck à ta main. Si tu en as sacrifié trois, invoque-la immédiatement`,
-    edne: `envoie deux cartes de ta main au cimetière et révèle « ${gcFxCardName(gcFxTarget(f))} » : pour son invocation ce tour, un monstre adverse peut servir de sacrifice`,
+    edne: `envoie un monstre de ta main au cimetière et révèle « ${gcFxCardName(gcFxTarget(f))} » : ce tour, son invocation ne demande que 2 sacrifices au lieu de 3, et un monstre adverse peut servir de sacrifice`,
     prep: 'révèle un monstre oxirien de ta main : ajoute à ta main une unité ou une magie de ton deck (une seule fois par tour)',
     tribut: 'sacrifie une de tes unités : pour l’invocation d’un monstre oxirien ce tour, ce sacrifice compte double',
     ancients: 'ajoute un monstre oxirien de ton cimetière à ta main, puis défausse une carte',
@@ -8284,11 +8318,13 @@ function gcSaveFx(clear) {
   if(!gcAllowed() || !gcFxDraft) return;
   const st = gcLoad();
   const d = gcFxDraft;
+  const nb = gcCardSnap(d.id);
   if(!st.fx) st.fx = {};
   if(clear || (d.type === 'auto' && !d.what)) delete st.fx[d.id];
   else st.fx[d.id] = { type: d.type, when: d.when, what: d.what, who: d.who, v: Number(d.v) || 0, txt: (d.txt || '').trim(), card: ['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0 ? (d.card || '') : '', cardName: !d.card && gcFxOf(d.id) ? (gcFxOf(d.id).cardName || '') : '' };
   gcFxDraft = null;
   gcSave();
+  gcNoteDiff(d.id, nb, clear ? 'Effet retiré' : 'Effet modifié');
   gcCloseModal();
   gcToast(clear ? 'Effet retiré' : 'Effet enregistré');
   gcRenderView();
@@ -8315,7 +8351,7 @@ const GC_BUILTIN_FX = {
   'b:autel': { type: 'magie', when: 'play', what: 'altar', who: 'strong', v: 4, txt: 'Invoque spécialement un monstre de niveau 4 ou moins depuis ton Deck en position de défense. Ce monstre ne peut pas attaquer ce tour.' },
   'b:fil': { type: 'magie', when: 'play', what: 'isolde', who: 'strong', v: 0, cardName: 'isolde', txt: 'Magie continue. Une fois par tour, tu peux envoyer un monstre de ta main au Cimetière : il est considéré comme un sacrifice pour l’invocation d’Isolde. Si cette carte est envoyée au Cimetière, pioche une carte.' },
   'b:trone': { type: 'magie', when: 'play', what: 'aelys', who: 'strong', v: 0, cardName: 'aelys', txt: 'Sacrifie deux monstres que tu contrôles. Ajoute Aelys depuis ton Deck à ta main. Si tu as sacrifié trois monstres, tu peux immédiatement procéder à son invocation normale.' },
-  'b:fracture': { type: 'magie', when: 'play', what: 'edne', who: 'strong', v: 0, cardName: 'edne', txt: 'Envoie deux cartes depuis ta main au Cimetière. Révèle Edne Gelal depuis ta main. Pour son invocation, tu peux considérer un monstre adverse comme un sacrifice supplémentaire.' },
+  'b:fracture': { type: 'magie', when: 'play', what: 'edne', who: 'strong', v: 0, cardName: 'edne', txt: 'Envoie un monstre de ta main au Cimetière, puis révèle Edne Gelal depuis ta main. Ce tour, son invocation ne demande que 2 sacrifices au lieu de 3, et tu peux utiliser un monstre adverse comme sacrifice.' },
 };
 
 function gcIsDivineU(u) {
@@ -8329,7 +8365,8 @@ function gcNeed(side, u) {
   const tb = D.tb && D.tb[side] && D.tb[side].t === D.turn ? D.tb[side].n : 0;
   const rit = !!(D.rit && D.rit[side] === D.turn);
   const fil = D.tbc && D.tbc[side] && D.tbc[side].t === D.turn && D.tbc[side].target === u.c.id ? D.tbc[side].n : 0;
-  return Math.max(0, (rit ? Math.max(0, 2 - tb) : Math.max(0, 3 - 2 * tb)) - fil);
+  const fra = D.ftr && D.ftr[side] && D.ftr[side].t === D.turn && D.ftr[side].target === u.c.id ? (D.ftr[side].n || 0) : 0;
+  return Math.max(0, (rit ? Math.max(0, 2 - tb) : Math.max(0, 3 - 2 * tb)) - fil - fra);
 }
 
 // Un monstre divin n'est pas touché par les effets de l'adversaire.
@@ -8600,9 +8637,9 @@ function gcCharResolve(side, mode, sel, P) {
       D.gyc[side].push(u);
     });
     D.ftr = D.ftr || {};
-    D.ftr[side] = { t: D.turn, target: P.target };
-    gcLog((gcPv ? gcPvN(side) + ' révèle ' : side === 'p' ? 'Tu révèles ' : 'L’adversaire révèle ') + gcFxCardName(P.target) + ' : pour son invocation ce tour, un monstre adverse peut servir de sacrifice.');
-    gcShowCard(side, P.target, 'reveal', 'Pour son invocation ce tour, un monstre adverse peut servir de sacrifice.');
+    D.ftr[side] = { t: D.turn, target: P.target, n: 1 };
+    gcLog((gcPv ? gcPvN(side) + ' révèle ' : side === 'p' ? 'Tu révèles ' : 'L’adversaire révèle ') + gcFxCardName(P.target) + ' : ce tour, elle ne demande que 2 sacrifices et un monstre adverse peut servir de sacrifice.');
+    gcShowCard(side, P.target, 'reveal', 'Ce tour, Edne ne demande que 2 sacrifices, et un monstre adverse peut servir de sacrifice.');
     gcSummonHint(side, P.target);
     void os;
   }
@@ -8622,11 +8659,11 @@ function gcFxChar(side, f) {
     gcCharResolve(side, 'trone', order.slice(0, ids.length >= 3 && !D.summoned ? 3 : 2), { target: tg });
   } else if(f.what === 'edne'){
     const ids = [];
-    D.hand[side].forEach((u, i) => { if(u.c.id !== tg) ids.push(i); });
-    if(ids.length < 2) return;
-    if(human){ D.pick = { mode: 'fracture', src: 'hand', ids, multi: { min: 2, max: 2 }, sel: [], target: tg, noCancel: true, title: 'Fracture de la Réalité : choisis 2 cartes de ta main à envoyer au cimetière' }; return; }
+    D.hand[side].forEach((u, i) => { if(u.c.id !== tg && (u.k || 'unit') === 'unit' && !u.eq) ids.push(i); });
+    if(!ids.length) return;
+    if(human){ D.pick = { mode: 'fracture', src: 'hand', ids, multi: { min: 1, max: 1 }, sel: [], target: tg, noCancel: true, title: 'Fracture de la Réalité : choisis le monstre de ta main à envoyer au cimetière' }; return; }
     const order = ids.sort((a, b) => (D.hand[side][a].atk || 0) - (D.hand[side][b].atk || 0));
-    gcCharResolve(side, 'fracture', order.slice(0, 2), { target: tg });
+    gcCharResolve(side, 'fracture', order.slice(0, 1), { target: tg });
   }
 }
 
@@ -8636,7 +8673,7 @@ function gcFxCharCan(side, f) {
   if(!tg) return false;
   if(f.what === 'isolde') return gcFreeS(side) >= 0;
   if(f.what === 'aelys') return gcCount(side) >= 2 && D.deck[side].some((u) => u.c.id === tg);
-  if(f.what === 'edne') return D.hand[side].some((u) => u.c.id === tg) && D.hand[side].filter((u) => u.c.id !== tg).length - 1 >= 2;
+  if(f.what === 'edne') return D.hand[side].some((u) => u.c.id === tg) && D.hand[side].some((u) => u.c.id !== tg && (u.k || 'unit') === 'unit' && !u.eq);
   return false;
 }
 
@@ -9057,6 +9094,88 @@ function gcDeckPeek(id) {
   const stats = ct === 'equip' ? `+${sv.atk} ATK · +${sv.def} DEF` : ct === 'unit' ? `Niveau ${sv.lv} · ${sv.atk} ATK · ${sv.def} DEF · ${gcIsDivineU(fake) ? '3 sacrifices (divin)' : gcTrib(sv.lv) ? gcTrib(sv.lv) + ' sacrifice' + (gcTrib(sv.lv) > 1 ? 's' : '') : 'sans sacrifice'}` : '';
   const extra = gcIsIsolde(fake) ? GC_ISOLDE_TXT : gcIsAelys(fake) ? GC_AELYS_TXT : '';
   el.innerHTML = `<div class="gk-peek-in"><div class="gk-peek-card">${gcCardHtml(c, {})}</div><div class="gk-peek-txt"><small>${esc(type.toUpperCase())} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}</small><b>${esc(c.name)}</b>${stats ? `<em>${esc(stats)}</em>` : ''}${fx ? `<p class="fx">✦ ${esc(fx)}</p>` : ''}${extra ? `<p class="fx div">✦ ${esc(extra)}</p>` : ''}${gcIsDivineU(fake) ? '<p class="div">◆ Divin : jamais face cachée ni invoqué spécialement, insensible aux effets adverses.</p>' : ''}${!fx && !extra && c.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>`;
+}
+
+/* ----- Notes de patch : chaque modification de carte (effet, type, stats, rareté, nom, retrait…) est notée
+   automatiquement avec son auteur et le détail avant → après ; tous les joueurs du gacha peuvent les lire. ----- */
+function gcCardSnap(id) {
+  if(!id) return null;
+  const c = gcPool(true).find(x => x.id === id);
+  if(!c) return null;
+  const st = gcLoad();
+  const ct = gcCType(c);
+  const f = gcFxOf(id);
+  const sv = gcStats(c);
+  const type = ct === 'magie' ? (f && f.type === 'magiec' ? 'Magie continue' : 'Magie') : ct === 'piege' ? 'Piège' : ct === 'equip' ? 'Magie d’équipement' : 'Unité (' + (GC_KINDS[c.kind] || '') + ')';
+  return { name: c.name, type, r: c.r, lv: ct === 'unit' ? sv.lv : 0, atk: ct === 'unit' || ct === 'equip' ? sv.atk : 0, def: ct === 'unit' || ct === 'equip' ? sv.def : 0, fx: f && f.what ? gcFxText(f) : '', hid: !!(st.hidden && st.hidden[id]) };
+}
+
+function gcNoteDiff(id, before, label) {
+  const after = gcCardSnap(id);
+  const ref = after || before;
+  if(!ref) return;
+  const RL = { '3': '★★★', '4': '★★★★', '5': '★★★★★', 'o': 'Oxirien' };
+  const ch = [];
+  if(before && after){
+    if(before.name !== after.name) ch.push('Nom : ' + before.name + ' → ' + after.name);
+    if(before.type !== after.type) ch.push('Type : ' + before.type + ' → ' + after.type);
+    if(before.r !== after.r) ch.push('Rareté : ' + (RL[before.r] || before.r) + ' → ' + (RL[after.r] || after.r));
+    const same = before.type === after.type;
+    if(same && before.lv !== after.lv && after.lv) ch.push('Niveau : ' + before.lv + ' → ' + after.lv);
+    if(same && before.atk !== after.atk) ch.push('ATK : ' + before.atk + ' → ' + after.atk);
+    if(same && before.def !== after.def) ch.push('DEF : ' + before.def + ' → ' + after.def);
+    if(before.fx !== after.fx) ch.push(!before.fx ? 'Effet ajouté : « ' + after.fx + ' »' : !after.fx ? 'Effet retiré (avant : « ' + before.fx + ' »)' : 'Effet : « ' + before.fx + ' » → « ' + after.fx + ' »');
+  } else if(after){
+    ch.push(after.type + ' · ' + (RL[after.r] || after.r) + (after.lv ? ' · niveau ' + after.lv : '') + (after.atk || after.def ? ' · ' + after.atk + ' ATK / ' + after.def + ' DEF' : ''));
+    if(after.fx) ch.push('Effet : « ' + after.fx + ' »');
+  }
+  const silent = ['Carte retirée du gacha', 'Carte remise dans le gacha', 'Carte supprimée', 'Nouvelle carte', 'Carte rétablie (version du site)'].indexOf(label) < 0;
+  if(silent && !ch.length) return;
+  gcNoteAdd({ cid: id, name: ref.name, label, ch });
+}
+
+function gcNotesList() {
+  const d = (cityPagesCache)['gacha-notes'];
+  return (d && gcParse(d.notesj)) || [];
+}
+
+function gcNoteAdd(n) {
+  if(!gcAllowed()) return;
+  const arr = gcNotesList();
+  arr.unshift({ ...n, t: Date.now(), by: gcMe() });
+  const j = JSON.stringify(arr.slice(0, 400));
+  (cityPagesCache)['gacha-notes'] = { ...((cityPagesCache)['gacha-notes'] || {}), notesj: j };
+  writeCityPatch('gacha-notes', { notesj: j }).catch(err => console.error('Notes de patch non enregistrées', err));
+}
+
+function gcNotesSeenKey() {
+  return 'gcNotesSeen-' + gcMe();
+}
+
+function gcNotesUnread() {
+  const L = gcNotesList();
+  if(!L.length) return false;
+  let seen = 0;
+  try { seen = Number(localStorage.getItem(gcNotesSeenKey()) || 0); } catch(e){ seen = 0; }
+  return L.some((n) => n.t > seen && n.by !== gcMe());
+}
+
+function gcNotesHtml() {
+  const L = gcNotesList();
+  try { localStorage.setItem(gcNotesSeenKey(), String(Date.now())); } catch(e){ /* stockage indisponible */ }
+  const dot = document.getElementById('gcNotesDot');
+  if(dot) dot.hidden = true;
+  if(!L.length) return `<section class="gc-notes"><div class="gc-bn-k">NOTES DE PATCH</div><p class="gc-empty">Aucune modification de carte pour l’instant. Chaque changement (effet, type, stats, rareté, retrait…) apparaîtra ici automatiquement.</p></section>`;
+  let day = '';
+  const out = [];
+  L.forEach((n) => {
+    const d = new Date(n.t);
+    const dk = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    if(dk !== day){ day = dk; out.push(`<h4 class="gc-note-day">${esc(dk)}</h4>`); }
+    const c = gcCardById(n.cid);
+    out.push(`<article class="gc-note-it"><button type="button" class="gc-note-art" onclick="gcOpenCard('${escAttr(n.cid)}')"${c && c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c && c.img ? '' : esc(gcInitials(n.name || '?'))}</button><div class="gc-note-body"><div class="gc-note-h"><b>${esc(n.name)}</b><em>${esc(n.label)}</em><small>${esc(gcName(n.by))} · ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small></div>${(n.ch || []).length ? `<ul>${n.ch.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></article>`);
+  });
+  return `<section class="gc-notes"><div class="gc-bn-k">NOTES DE PATCH</div><p class="gc-notes-sub">Toutes les modifications de cartes, de la plus récente à la plus ancienne. Elles s’appliquent aux duels suivants (un duel en cours garde les réglages de son début).</p>${out.join('')}</section>`;
 }
 function renderCompte() {
     if (!isLoggedIn()) {
