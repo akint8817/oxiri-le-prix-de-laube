@@ -2702,18 +2702,43 @@ function gcBannerTitle(c) {
   return /^[aeiouyhâàéèêëîïôûüAEIOUYHÂÀÉÈÊËÎÏÔÛÜ]/.test(fn) ? 'Écho d’' + fn : 'Écho de ' + fn;
 }
 
+// Changement de portail : un volet rouge balaie la bannière en diagonale, puis la nouvelle entre élément par élément.
+let gcBnEnter = false;
+let gcBnBusy = false;
+
 function gcSetBanner(id) {
   const st = gcLoad();
-  st.bsel = id;
-  gcSave();
-  gcRenderView();
+  if(gcBnBusy || gcStarId() === id) return;
+  const host = document.getElementById('gcBanner');
+  let calm = document.documentElement.classList.contains('lite');
+  try { if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) calm = true; } catch(e){ /* pas de media query */ }
+  document.querySelectorAll('.bx-sel button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  const go = () => {
+    st.bsel = id;
+    gcSave();
+    gcBnEnter = !calm && !!host;
+    gcRenderView();
+    gcBnEnter = false;
+    gcBnBusy = false;
+    window.setTimeout(() => {
+      const b = document.getElementById('gcBanner');
+      if(b) b.classList.remove('bx-in');
+      document.querySelectorAll('#gcBanner .bx-shut').forEach(x => x.remove());
+    }, 1600);
+  };
+  if(calm || !host){ go(); return; }
+  gcBnBusy = true;
+  const nx = gcOxList().find(c => c.id === id);
+  host.classList.add('bx-out');
+  host.insertAdjacentHTML('beforeend', `<div class="bx-shut in" aria-hidden="true"><i></i><i></i><b></b><em><small>// SYNCHRONISATION DU PORTAIL</small>${esc(nx ? gcBannerTitle(nx) : '')}</em></div>`);
+  window.setTimeout(go, 380);
 }
 
 function gcPortalsHtml() {
   const L = gcOxList();
   if(L.length < 2) return '';
   const sid = gcStarId();
-  return `<div class="bx-sel"><span>PORTAILS</span><div>${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
+  return `<div class="bx-sel"><span>PORTAILS</span><div>${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
 }
 
 function gcDefaultStar() {
@@ -3062,7 +3087,8 @@ function gcBannerHtml() {
   const nm = star ? star.name : 'Aucune vedette';
   const open = star ? ` onclick="gcOpenCard('${escAttr(star.id)}')"` : '';
   const left = 80 - st.pO;
-  return `<section class="gc-banner bx" id="gcBanner">
+  const shut = gcBnEnter ? `<div class="bx-shut out" aria-hidden="true"><i></i><i></i><b></b><em><small>// SYNCHRONISATION DU PORTAIL</small>${esc(gcBannerTitle(star))}</em></div>` : '';
+  return `<section class="gc-banner bx${gcBnEnter ? ' bx-in' : ''}" id="gcBanner">${shut}
     <div class="bx-bg"${img ? ` style="background-image:url('${escAttr(img)}')"` : ''}></div>
     <div class="bx-slab" aria-hidden="true"></div>
     <div class="bx-stripe" aria-hidden="true"></div>
