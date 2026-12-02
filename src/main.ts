@@ -6966,7 +6966,7 @@ function gcWind(): any {
 function gcSnd(_name: string): void { /* silencieux */ }
 
 /* ----- Éditeur de deck : 40 à 50 cartes, 3 exemplaires au plus par carte (et pas plus que dans la collection),
-   au moins 12 unités, autant de cartes de soutien que voulu. Sans deck enregistré, le duel compose un deck automatiquement. ----- */
+   autant d’unités et de cartes de soutien que voulu. Sans deck enregistré, le duel compose un deck automatiquement. ----- */
 let gcDeckDraft: string[] | null = null;
 let gcDeckFilt = 'all';
 
@@ -6980,12 +6980,12 @@ function gcDeckCheck(ids: string[]): string {
     const c = pool.find(x => x.id === id);
     if(!c) return 'Une carte du deck n’existe plus.';
     cnt[id] = (cnt[id] || 0) + 1;
+    if(cnt[id] > 3) return '3 exemplaires au maximum de « ' + c.name + ' ».';
     if(cnt[id] > Math.min(3, st.coll[id] || 0)) return 'Tu n’as pas assez d’exemplaires de « ' + c.name + ' ».';
     if(gcIsSupport(c)) eqs++; else units++;
   }
   if(ids.length < 40) return 'Il faut au moins 40 cartes (' + ids.length + ' pour l’instant).';
   if(ids.length > 50) return '50 cartes au maximum.';
-  if(units < 12) return 'Il faut au moins 12 unités.';
   return '';
 }
 
@@ -7097,7 +7097,7 @@ function gcDeckHtml(): string {
     <div class="gk-head">
       <button type="button" class="gc-btn ghost" onclick="gcSetTab('duel')">← Duel</button>
       <h2>Éditeur de deck</h2>
-      <div class="gk-count"><b class="${draft.length >= 40 && draft.length <= 50 ? 'ok' : 'bad'}">${draft.length}</b> cartes (40 à 50) · <b class="${units >= 12 ? 'ok' : 'bad'}">${units}</b> unités · <b>${eqs}</b> soutien</div>
+      <div class="gk-count"><b class="${draft.length >= 40 && draft.length <= 50 ? 'ok' : 'bad'}">${draft.length}</b> cartes (40 à 50) · <b>${units}</b> unités · <b>${eqs}</b> soutien</div>
       <div class="gk-act"><button type="button" class="gc-btn ghost" onclick="gcDeckAuto()">Remplir auto</button><button type="button" class="gc-btn ghost" onclick="gcDeckClear()">Vider</button>${saved.length ? '<button type="button" class="gc-btn ghost" onclick="gcDeckReset()">Deck automatique</button>' : ''}<button type="button" class="gc-btn" onclick="gcDeckSave()">Enregistrer</button></div>
     </div>
     <p class="gk-state ${err ? 'bad' : 'ok'}">${err ? esc(err) : saved.length && saved.join() === draft.join() ? '✓ Deck enregistré : il sera utilisé en duel.' : '✓ Deck valide — pense à l’enregistrer.'}${!saved.length ? ' Pour l’instant, le duel compose ton deck automatiquement.' : ''}</p>
