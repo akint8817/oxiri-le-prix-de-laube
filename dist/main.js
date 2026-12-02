@@ -6862,7 +6862,7 @@ function gcCustomForm(id) {
   const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
   const fx0 = cf || {};
   gcFxEmb = true;
-  gcFxDraft = { id: c ? c.id : '', type: gcCfFxType(k), when: fx0.when || '', what: fx0.what || '', who: fx0.who || 'strong', v: fx0.v || '', txt: fx0.txt || '', card: fx0.card || (cf ? gcFxTarget(cf) : '') || '', mats: (fx0.mats || ['', '']).slice(), arch: fx0.arch || '', af: fx0.af || '', st: fx0.st || '', ax: (fx0.ax || []).slice(), lvmin: fx0.lvmin || '', sfx: fx0.sfx || '' };
+  gcFxDraft = { id: c ? c.id : '', type: gcCfFxType(k), when: fx0.when || '', what: fx0.what || '', who: fx0.who || 'strong', v: fx0.v || '', txt: fx0.txt || '', card: fx0.card || (cf ? gcFxTarget(cf) : '') || '', mats: (fx0.mats || ['', '']).slice(), arch: fx0.arch || '', af: fx0.af || '', st: fx0.st || '', ax: (fx0.ax || []).slice(), lvmin: fx0.lvmin || '', sfx: fx0.sfx || '', tz: fx0.tz || '' };
   const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['fusion', 'Fracture (fusion · extra deck)'], ['magie', 'Magie normale'], ['magiefus', 'Magie de fusion'], ['magiec', 'Magie continue'], ['piege', 'Piège']];
   gcModal(`<h3>${c ? 'Modifier la carte' : 'Créer une carte'}</h3>
     <div class="gc-cform">
@@ -8096,7 +8096,7 @@ const GC_FX_WHEN = {
   magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours'], ['oppspell', 'Contre, 1 fois par tour : quand l’adversaire active une magie'], ['opptrap', 'Contre, 1 fois par tour : quand l’adversaire active un piège'], ['oppst', 'Contre, 1 fois par tour : quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Contre, 1 fois par tour : quand un monstre adverse active son effet']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie'], ['opptrap', 'Quand l’adversaire active un piège'], ['oppst', 'Quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Quand un monstre adverse active son effet']],
 };
-const GC_FX_DO = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler / contrer (selon le « Quand ») : annule l’attaque, la magie, le piège, l’invocation ou l’effet de monstre adverse, et détruit la carte'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice'], ['peek', 'Regarder les cartes du dessus de ton deck (5 au plus)'], ['absorb', 'Convertir les dégâts de combat subis en PV'], ['steal', 'Prendre le contrôle d’une unité adverse pendant un tour (elle ne peut pas attaquer)'], ['jeton', 'Sacrifier une unité adverse : cette carte prend sa place chez l’adversaire, en jeton (X % des stats du monstre sacrifié)'], ['invade', 'Monstre : s’invoquer depuis la main sur le terrain adverse en sacrifiant un monstre adverse (même protégé)'], ['asearch', 'Archétype : chercher des cartes de l’archétype dans le deck'], ['abuff', 'Archétype : bonus par carte de l’archétype sur ton terrain'], ['adebuff', 'Archétype : malus aux unités adverses par carte de l’archétype sur ton terrain'], ['sdestroy', 'Détruire une ou plusieurs magies / pièges adverses (nombre à choisir)'], ['sdestroyall', 'Détruire toutes les magies / pièges adverses'], ['fusion', 'Fusion : fusionner les deux monstres demandés (main ou terrain) pour invoquer une carte Fracture de l’extra deck'], ['fusiongy', 'Fusion : l’un des deux monstres peut venir du cimetière ou directement du deck'], ['fusiondeck', 'Fusion : les deux monstres peuvent venir directement du deck']];
+const GC_FX_DO = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une carte adverse (unité, et / ou magie / piège)'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler / contrer (selon le « Quand ») : annule l’attaque, la magie, le piège, l’invocation ou l’effet de monstre adverse, et détruit la carte'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice'], ['peek', 'Regarder les cartes du dessus de ton deck (5 au plus)'], ['absorb', 'Convertir les dégâts de combat subis en PV'], ['steal', 'Prendre le contrôle d’une unité adverse pendant un tour (elle ne peut pas attaquer)'], ['jeton', 'Sacrifier une unité adverse : cette carte prend sa place chez l’adversaire, en jeton (X % des stats du monstre sacrifié)'], ['invade', 'Monstre : s’invoquer depuis la main sur le terrain adverse en sacrifiant un monstre adverse (même protégé)'], ['asearch', 'Archétype : chercher des cartes de l’archétype dans le deck'], ['abuff', 'Archétype : bonus par carte de l’archétype sur ton terrain'], ['adebuff', 'Archétype : malus aux unités adverses par carte de l’archétype sur ton terrain'], ['sdestroy', 'Détruire une ou plusieurs magies / pièges adverses (nombre à choisir)'], ['sdestroyall', 'Détruire toutes les magies / pièges adverses'], ['fusion', 'Fusion : fusionner les deux monstres demandés (main ou terrain) pour invoquer une carte Fracture de l’extra deck'], ['fusiongy', 'Fusion : l’un des deux monstres peut venir du cimetière ou directement du deck'], ['fusiondeck', 'Fusion : les deux monstres peuvent venir directement du deck']];
 const GC_FX_WHO = [['choose', 'au choix (tu choisis la carte)'], ['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)'], ['self', 'cette unité'], ['mine', 'toutes tes unités'], ['all', 'toutes les unités adverses']];
 
 function gcFxCardName(id) {
@@ -8198,7 +8198,7 @@ function gcFxText(f) {
     dmg: `inflige ${v || 500} dégâts à l’adversaire`,
     heal: `tu regagnes ${v || 500} LP`,
     draw: `pioche ${v || 1} carte${(v || 1) > 1 ? 's' : ''}`,
-    destroy: `détruit ${tg}`,
+    destroy: f.tz === 'st' || f.tz === 'any' || (v || 1) > 1 ? `détruit ${gcDesObj(f.tz || '', Math.min(5, v || 1))}${who === 'choose' ? ' de ton choix' : who === 'rand' ? ' au hasard' : ''} du terrain adverse` : `détruit ${tg}`,
     destroyall: 'détruit toutes les unités adverses',
     nuke: 'détruit toutes les cartes du terrain (unités, magies et pièges posés), les tiennes comprises',
     peace: `aucun joueur ne peut attaquer pendant ${v || 2} tour${(v || 2) > 1 ? 's' : ''}${f.type === 'magiec' && f.when === 'cont' ? ' (la trêve s’arrête si cette carte quitte le terrain, puis la carte part au cimetière)' : ''}`,
@@ -8272,6 +8272,8 @@ function gcFxCanPlay(side, f) {
   if(!f || !f.what) return false;
   if(f.type === 'magiec') return gcFreeS(side) >= 0;
   const os = side === 'p' ? 'e' : 'p';
+  if(f.what === 'destroy' && f.tz === 'st') return D.spell[os].some((e) => e);
+  if(f.what === 'destroy' && f.tz === 'any') return gcCount(os) > 0 || D.spell[os].some((e) => e);
   if(['destroy', 'destroyall', 'bounce', 'debuff'].indexOf(f.what) >= 0) return gcCount(os) > 0;
   if(f.what === 'nuke') return gcCount(os) + gcCount(side) > 0;
   if(f.what === 'buff') return gcCount(side) > 0;
@@ -8312,6 +8314,8 @@ function gcFxRun(side, c, f, ctx) {
     D.fx.push({ k: 'lp', side, txt: '+' + n });
   } else if(f.what === 'draw'){
     for(let n = 0; n < Math.max(1, Math.min(5, v || 1)); n++){ if(!D.deck[side].length) break; D.hand[side].push(D.deck[side].pop()); }
+  } else if(f.what === 'destroy' && (f.tz === 'st' || f.tz === 'any' || (Number(f.v) || 1) > 1)){
+    gcFxCDestroy(side, f, ctx);
   } else if(f.what === 'destroy'){
     const t = gcFxPick(os, who, ctx);
     if(t >= 0) gcKill(os, t);
@@ -8636,6 +8640,7 @@ const GC_FX_TPL = [
   ['alegion', 'Archétype · Étendard : tes unités de l’archétype gagnent 100 ATK et DEF par carte de l’archétype', { type: 'magiec', when: 'cont', what: 'abuff', who: 'arch', v: 100, st: 'both' }],
   ['aopp', 'Archétype · Pression du nombre : les unités adverses perdent 100 ATK par carte de l’archétype sur ton terrain', { type: 'magiec', when: 'cont', what: 'adebuff', who: 'all', v: 100 }],
   ['acall', 'Archétype · Appel aux armes : cherche 2 unités de l’archétype dans le deck', { type: 'magie', when: 'play', what: 'asearch', v: 2, af: 'unit' }],
+  ['cdes', 'Magie · Rupture ciblée : détruit une carte adverse de ton choix (unité, magie ou piège)', { type: 'magie', when: 'play', what: 'destroy', who: 'choose', tz: 'any', v: 1 }],
   ['minv', 'Monstre · Colosse des failles : s’invoque chez l’adversaire en sacrifiant un de ses monstres', { type: 'unit', when: 'hand', what: 'invade' }],
   ['tjeton', 'Piège · Mue d’Essence : sacrifie l’unité qui attaque, ce piège la remplace en jeton à 50 % de ses stats', { type: 'piege', when: 'oppattack', what: 'jeton', who: 'attacker', v: 50 }],
   ['tjetons', 'Piège · Greffe de l’Aube : sacrifie l’unité invoquée, ce piège la remplace en jeton à 30 % de ses stats', { type: 'piege', when: 'oppsummon', what: 'jeton', who: 'summoned', v: 30 }],
@@ -8665,6 +8670,7 @@ function gcFxTpl(k) {
   gcFxDraft.ax = [];
   gcFxDraft.lvmin = t[2].lvmin || '';
   gcFxDraft.sfx = t[2].sfx || '';
+  gcFxDraft.tz = t[2].tz || '';
   if(gcFxEmb){
     const ks = document.getElementById('gcCfKind');
     if(ks){
@@ -8688,7 +8694,7 @@ function gcOpenFx(id) {
   const c = gcPool(true).find(x => x.id === id);
   if(!c) return;
   const cur = gcFxOf(id) || {};
-  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '', mats: (cur.mats || ['', '']).slice(), arch: cur.arch || '', af: cur.af || '', st: cur.st || '', ax: (cur.ax || []).slice(), lvmin: cur.lvmin || '', sfx: cur.sfx || '' };
+  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '', mats: (cur.mats || ['', '']).slice(), arch: cur.arch || '', af: cur.af || '', st: cur.st || '', ax: (cur.ax || []).slice(), lvmin: cur.lvmin || '', sfx: cur.sfx || '', tz: cur.tz || '' };
   gcFxForm();
 }
 
@@ -8722,6 +8728,7 @@ function gcFxForm() {
     ${d.what === 'invade' ? `<label class="gc-f"><span>Stats une fois chez l’adversaire (% de l’ATK et de la DEF de base du monstre sacrifié, 1 à 100 — vide = ses propres stats)</span><input type="number" min="1" max="100" step="5" value="${escAttr(String(d.v || ''))}" placeholder="ses propres stats" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     ${d.what === 'jeton' ? `<label class="gc-f"><span>Stats du jeton (% de l’ATK et de la DEF de base du monstre sacrifié, 1 à 100)</span><input type="number" min="1" max="100" step="5" value="${escAttr(String(d.v || ''))}" placeholder="50" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     ${d.what === 'special' || d.what === 'altar' ? gcFxLvUi(d) : ''}
+    ${d.what === 'destroy' ? gcFxDesUi(d) : ''}
     ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace', 'peek', 'sdestroy'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' || d.what === 'peek' || d.what === 'sdestroy' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : d.what === 'special' || d.what === 'altar' ? '(niveau maximum)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' || d.what === 'special' || d.what === 'peek' || d.what === 'sdestroy' ? 1 : 100}" ${d.what === 'peek' || d.what === 'draw' || d.what === 'sdestroy' ? 'max="5" ' : ''}value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'peek' ? 3 : d.what === 'sdestroy' ? 1 : d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'special' ? 4 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     <label class="gc-f"><span>Texte de la carte (facultatif — sinon le texte automatique ci-dessous)</span><textarea rows="2" oninput="gcFxDraft.txt = this.value" placeholder="${escAttr(preview)}">${esc(d.txt || '')}</textarea></label>
     <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}`;
@@ -9044,6 +9051,7 @@ function gcCharResolve(side, mode, sel, P) {
   if(mode === 'aelysI'){ gcAelysDestroy(side, sel); return; }
   if(mode === 'invade'){ gcInvade(side, P.hi, sel[0]); return; }
   if(mode === 'asearch'){ gcASearchTake(side, sel); return; }
+  if(mode === 'cdes'){ gcCDesTake(side, sel); return; }
   if(mode === 'fxt'){ gcFxChosen(sel[0]); return; }
   if(mode === 'sdes'){ gcSpellDestroy(side, sel.map(i => i - 10)); return; }
   if(mode === 'fil'){
@@ -10560,6 +10568,7 @@ function gcArchMgrDel() {
 /* ----- Effets d'archétype : chercher des cartes de l'archétype, bonus / malus selon le nombre de cartes de l'archétype
    face visible sur le terrain. L'archétype visé est celui choisi dans l'effet, sinon celui de la carte. ----- */
 function gcFxArchF(d) {
+  if(d && d.what === 'destroy') return d.tz === 'st' || d.tz === 'any' ? { tz: d.tz } : {};
   if(d && (d.what === 'special' || d.what === 'altar')){
     const o = {};
     if(Number(d.lvmin) > 1) o.lvmin = Math.min(12, Math.floor(Number(d.lvmin)));
@@ -10723,6 +10732,7 @@ const GC_FX_CHOOSE = ['destroy', 'bounce', 'debuff', 'steal', 'jeton', 'buff', '
 function gcFxChooseAsk(side, c, f, ctx) {
   const D = gcD;
   if(side !== 'p' || D.who !== 'p' || D.pick) return false;
+  if(f.what === 'destroy' && (f.tz === 'st' || f.tz === 'any' || (Number(f.v) || 1) > 1)) return false;
   const own = f.what === 'buff';
   const os = side === 'p' ? 'e' : 'p';
   const sd = own ? side : os;
@@ -10831,6 +10841,55 @@ function gcFxLvUi(d) {
     </div>
     <label class="gc-f"><span>Unités invocables</span><select onchange="gcFxDraft.sfx = this.value; ${upd}"><option value="noeff"${sfx === 'noeff' ? ' selected' : ''}>Seulement les unités normales (sans effet)</option><option value="any"${sfx === 'any' ? ' selected' : ''}>Toutes les unités (avec ou sans effet)</option></select></label>
     <p class="gc-note">Les monstres oxiriens et les cartes Fracture ne peuvent jamais être invoqués par ces effets.</p>`;
+}
+
+/* ----- « Détruire » étendu : unités et / ou magies / pièges adverses, une ou plusieurs cartes (au choix, ou automatique). ----- */
+function gcFxDesUi(d) {
+  const upd = `document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })`;
+  const tz = d.tz === 'st' || d.tz === 'any' ? d.tz : '';
+  return `<div class="gc-lvrow">
+      <label class="gc-f"><span>Cartes visées</span><select onchange="gcFxDraft.tz = this.value; ${upd}"><option value=""${tz === '' ? ' selected' : ''}>Unités</option><option value="st"${tz === 'st' ? ' selected' : ''}>Magies et pièges</option><option value="any"${tz === 'any' ? ' selected' : ''}>Unités, magies et pièges</option></select></label>
+      <label class="gc-f"><span>Nombre de cartes (5 au plus)</span><input type="number" min="1" max="5" step="1" value="${escAttr(String(d.v || ''))}" placeholder="1" oninput="gcFxDraft.v = this.value; ${upd}"></label>
+    </div>`;
+}
+
+function gcFxCDestroy(side, f, ctx) {
+  const D = gcD;
+  const os = side === 'p' ? 'e' : 'p';
+  const tz = f.tz || 'unit';
+  const ids = [];
+  if(tz !== 'st') D.field[os].forEach((x, i) => { if(x && !gcNoTarget(os, i, ctx)) ids.push(i); });
+  if(tz !== 'unit') D.spell[os].forEach((e, k) => { if(e) ids.push(10 + k); });
+  if(!ids.length) return;
+  const n = Math.min(ids.length, Math.max(1, Math.min(5, Number(f.v) || 1)));
+  const who = f.who || 'strong';
+  if(who === 'choose' && side === 'p' && D.who === 'p' && !D.pick && n < ids.length){
+    D.pick = { mode: 'cdes', src: 'efield', ids, multi: { min: n, max: n }, sel: [], noCancel: true, title: 'Choisis ' + (n > 1 ? n + ' cartes adverses' : 'la carte adverse') + ' à détruire' };
+    return;
+  }
+  // automatique : au hasard, ou les plus menaçantes d'abord (unités les plus fortes / faibles, cartes posées, magies continues, équipements)
+  const sc = (i) => {
+    if(i < 10){ const x = D.field[os][i]; const val = x.pos === 'a' ? gcAtk(os, x) : gcDef(os, x); return who === 'weak' ? 10000 - val : val; }
+    const e = D.spell[os][i - 10];
+    return e.set ? 2200 : e.cont ? 1800 : 1200;
+  };
+  const order = who === 'rand' ? gcShuffle(ids.slice()) : ids.slice().sort((a, b) => sc(b) - sc(a));
+  gcCDesTake(side, order.slice(0, n));
+}
+
+function gcCDesTake(side, sel) {
+  const D = gcD;
+  const os = side === 'p' ? 'e' : 'p';
+  // magies / pièges d'abord (un équipement disparaît avec son unité), puis les unités
+  const sp = sel.filter(i => i >= 10).map(i => i - 10);
+  if(sp.length) gcSpellDestroy(side, sp);
+  sel.filter(i => i < 10).forEach(i => { if(D.field[os][i] && !D.over) gcKill(os, i); });
+}
+
+function gcDesObj(tz, n) {
+  if(tz === 'st') return n > 1 ? n + ' magies ou pièges' : 'une magie ou un piège';
+  if(tz === 'any') return n > 1 ? n + ' cartes (unités, magies ou pièges)' : 'une carte (unité, magie ou piège)';
+  return n > 1 ? n + ' unités' : 'une unité';
 }
 function renderCompte() {
     if (!isLoggedIn()) {
