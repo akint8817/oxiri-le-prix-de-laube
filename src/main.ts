@@ -3040,11 +3040,11 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; pF?: number; }
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
 const GC_GIFTS: any[] = [];
 let gcGiftBusy = false;
@@ -3102,6 +3102,10 @@ function gcSendGift(): void {
 }
 // Part des invocations Oxiriennes qui donnent la vedette du portail (le reste : un des autres Oxiriens).
 const GC_FEAT = 0.6;
+// Portail Fracture et cartes en vedette (une garantie toutes les 30 invocations).
+const GC_FR_ID = 'x:fracture';
+const GC_FR_PITY = 30;
+const GC_FR_DEF: any = { title: 'Fracture', sub: 'L’Éveil des Fusions', theme: 'Deux âmes, une seule forme', kw: 'Fusion · Extra deck' };
 const GC_NEW = 1600;
 let gcStateUser = '';
 
@@ -3210,12 +3214,13 @@ function gcLegacyStarId(): string {
 // Tous les personnages Oxiriens disponibles : chacun a son propre portail.
 function gcOxList(): GcCard[] {
   const main = gcLegacyStarId();
-  return gcPool().filter(c => c.r === 'o' && !c.nopull).sort((a, b) => (a.id === main ? -1 : 0) - (b.id === main ? -1 : 0) || a.name.localeCompare(b.name));
+  return gcPool().filter(c => c.r === 'o' && !c.nopull && !gcIsFusion(c)).sort((a, b) => (a.id === main ? -1 : 0) - (b.id === main ? -1 : 0) || a.name.localeCompare(b.name));
 }
 
 // Vedette du portail affiché : celui choisi par le joueur, sinon le portail principal.
 function gcStarId(): string {
   const st = gcLoad();
+  if(st.bsel === GC_FR_ID && gcFrOn()) return GC_FR_ID;
   if(st.bsel && gcOxList().some(c => c.id === st.bsel)) return st.bsel;
   return gcLegacyStarId();
 }
@@ -3261,9 +3266,14 @@ function gcSetBanner(id: string): void {
 
 function gcPortalsHtml(): string {
   const L = gcOxList();
-  if(L.length < 2) return '';
+  const fr = gcFrOn();
+  if(L.length + (fr ? 1 : 0) < 2) return '';
   const sid = gcStarId();
-  return `<div class="bx-sel"><span>PORTAILS</span><div>${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
+  const fp = gcLoad().fportal || {};
+  const fh = gcFrStars()[0] || gcFeat(GC_FR_ID)[0];
+  const fim = gcImgOf(fp.face || '') || gcImgOf(fp.img || '') || (fh ? fh.img : '');
+  const frB = fr ? `<button type="button" class="fr${sid === GC_FR_ID ? ' on' : ''}" data-id="${GC_FR_ID}" onclick="gcSetBanner('${GC_FR_ID}')">${fim ? `<i style="background-image:url('${escAttr(fim)}')"></i>` : '<i class="ph">⟁</i>'}<b>${esc(fp.title || GC_FR_DEF.title)}</b><small>PORTAIL FUSION · NOUVEAU</small></button>` : '';
+  return `<div class="bx-sel"><span>PORTAILS</span><div>${frB}${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
 }
 
 function gcDefaultStar(): string {
@@ -3397,23 +3407,38 @@ function gcRateO(n: number): number {
 function gcRoll(st: GcState, pool: GcCard[]): GcPull {
   const nO = st.pO + 1;
   const n4 = st.p4 + 1;
-  const has = (r: string) => pool.some(c => c.r === r);
-  const x = Math.random();
+  // les 5 cartes en vedette du portail (jamais l'Oxirien) : une garantie toutes les 30 invocations, et mises en avant quand leur rareté sort
+  const sid = gcStarId();
+  const fr = gcFeat(sid).filter(f => pool.some(c => c.id === f.id));
+  const nF = (st.pF || 0) + 1;
+  let c: GcCard;
   let r = '3';
-  const pO = gcRateO(nO);
-  if(x < pO && has('o')) r = 'o';
-  else if(x < pO + 0.04 && has('5')) r = '5';
-  else if(x < pO + 0.04 + 0.13 || n4 >= 10) r = has('4') ? '4' : (has('5') ? '5' : '3');
-  if(r === '3' && !has('3')) r = has('4') ? '4' : '5';
+  if(fr.length && nF >= GC_FR_PITY){
+    c = fr[Math.floor(Math.random() * fr.length)];
+    r = c.r;
+  } else {
+    const has = (k: string) => pool.some(x => x.r === k);
+    const x = Math.random();
+    const pO = gcRateO(nO);
+    if(x < pO && has('o')) r = 'o';
+    else if(x < pO + 0.04 && has('5')) r = '5';
+    else if(x < pO + 0.04 + 0.13 || n4 >= 10) r = has('4') ? '4' : (has('5') ? '5' : '3');
+    if(r === '3' && !has('3')) r = has('4') ? '4' : '5';
+    let cands = pool.filter(k => k.r === r);
+    if(r === 'o'){
+      // vedette Oxirienne : le personnage du portail, ou les Oxiriens Fracture sur le portail Fracture
+      const stars = sid === GC_FR_ID ? cands.filter(k => gcIsFusion(k)) : cands.filter(k => k.id === sid);
+      if(stars.length && (stars.length === cands.length || Math.random() < GC_FEAT)) cands = stars;
+      else if(stars.length) cands = cands.filter(k => stars.indexOf(k) < 0);
+    } else {
+      const fc = fr.filter(k => k.r === r);
+      if(fc.length && Math.random() < 0.5) cands = fc;
+    }
+    c = cands[Math.floor(Math.random() * cands.length)];
+  }
   st.pO = r === 'o' ? 0 : nO;
   st.p4 = r === '3' ? n4 : 0;
-  let cands = pool.filter(c => c.r === r);
-  if(r === 'o'){
-    const star = cands.find(c => c.id === gcStarId());
-    if(star && (cands.length === 1 || Math.random() < GC_FEAT)) cands = [star];
-    else if(star) cands = cands.filter(c => c.id !== star.id);
-  }
-  const c = cands[Math.floor(Math.random() * cands.length)];
+  if(fr.length) st.pF = fr.some(f => f.id === c.id) ? 0 : nF;
   const dup = (st.coll[c.id] || 0) > 0;
   st.coll[c.id] = (st.coll[c.id] || 0) + 1;
   const refund = dup ? GC_REFUND[r] : 0;
@@ -3577,6 +3602,12 @@ function gcUpdateHud(): void {
   if(p4) p4.textContent = String(10 - st.p4);
   const sg = document.getElementById('gcSegs');
   if(sg) sg.innerHTML = gcPitySegs(st.pO);
+  const pf = document.getElementById('gcPityF');
+  if(pf) pf.textContent = String(GC_FR_PITY - (st.pF || 0));
+  const sf = document.getElementById('gcSegsF');
+  if(sf) sf.innerHTML = gcFrSegs(st.pF || 0);
+  const po2 = document.getElementById('gcPityO2');
+  if(po2) po2.textContent = String(80 - st.pO);
 }
 
 function gcSetTab(t: string): void {
@@ -3603,12 +3634,13 @@ function gcPitySegs(n: number): string {
 // Bannière « affiche » : illustration du personnage vedette en grand, bande de couleur en diagonale, nom géant en filigrane,
 // panneau d'infos à droite, raccourcis vers les autres cartes 5★ à gauche, boutons d'invocation en bas à droite.
 function gcBannerHtml(): string {
+  if(gcStarId() === GC_FR_ID) return gcFrBannerHtml();
   const st = gcLoad();
   const pool = gcPool();
   const star = pool.find(c => c.id === gcStarId());
   const own = star && st.bimgs && st.bimgs[star.id] ? st.bimgs[star.id] : '';
   const img = gcImgOf(own) || (star && star.id === gcLegacyStarId() ? gcImgOf(st.bimg) : '') || (star ? star.img : '');
-  const feat5 = pool.filter(c => c.r === '5').slice(0, 5);
+  const feat5 = gcFeat(gcStarId());
   const nm = star ? star.name : 'Aucune vedette';
   const open = star ? ` onclick="gcOpenCard('${escAttr(star.id)}')"` : '';
   const left = 80 - st.pO;
@@ -3619,7 +3651,7 @@ function gcBannerHtml(): string {
     <div class="bx-ghost" aria-hidden="true">${esc(nm)}</div>
     ${img ? `<div class="bx-art" style="background-image:url('${escAttr(img)}')"${open} title="Voir la carte"></div>` : ''}
     <div class="bx-top"><span>// PORTAIL D'INVOCATION</span><b>BANNIÈRE LIMITÉE</b></div>
-    ${feat5.length ? `<aside class="bx-side"><span>AUSSI</span>${feat5.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>` : ''}
+    ${feat5.length ? `<aside class="bx-side"><span>VEDETTES</span>${feat5.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>` : ''}
     <div class="bx-panel">
       <div class="bx-title"><h2>${esc(gcBannerTitle(star))}</h2><span>Carte vedette · taux augmenté</span></div>
       <div class="bx-feat"${open}>
@@ -3636,6 +3668,7 @@ function gcBannerHtml(): string {
         <p><b id="gcPityO">${left}</b> invocation(s) avant l'Oxirien garanti</p>
         <div class="gc-segs" id="gcSegs">${gcPitySegs(st.pO)}</div>
         <p class="sm">Chances accrues dès le 68<sup>e</sup> · 4★ ou mieux garanti dans <b id="gcPity4">${10 - st.p4}</b></p>
+        ${feat5.length ? `<p class="sm">Carte en vedette garantie dans <b id="gcPityF">${GC_FR_PITY - (st.pF || 0)}</b></p>` : ''}
       </div>
     </div>
     <div class="bx-foot">
@@ -3731,11 +3764,13 @@ function gcOpenRates(): void {
     <tr><td class="c4">★★★★</td><td>13 %</td><td>Garanti au moins une fois toutes les 10 invocations.</td></tr>
     <tr><td class="c3">★★★</td><td>reste</td><td>Lieux, objets…</td></tr></table>
     <p class="gc-note">Doublons convertis en cristaux : 3★ +10, 4★ +40, 5★ +160, Oxirien +480. Une invocation coûte ${GC_COST} cristaux.</p>
+    <p class="gc-note fr">Cartes en vedette : les ${gcFeat(gcStarId()).length} cartes mises en avant sur le portail (hors Oxirien). L’une d’elles est garantie toutes les ${GC_FR_PITY} invocations (compteur commun à tous les portails, remis à zéro dès qu’une carte en vedette sort). Quand la rareté tirée est celle d’une carte en vedette, 50 % de chances que ce soit elle.${gcStarId() === GC_FR_ID ? ' Sur le portail Fracture, la part « vedette » des Oxiriens va aux Oxiriens Fracture.' : ''}</p>
     ${gcRatesPoolHtml()}`, 'gc-m-rates');
 }
 
 function gcOpenBannerEditor(): void {
   if(!isAki()) return;
+  if(gcStarId() === GC_FR_ID){ gcFrEditor(); return; }
   const st = gcLoad();
   const pool = gcPool();
   const sid = gcStarId();
@@ -3748,6 +3783,7 @@ function gcOpenBannerEditor(): void {
     <label class="gc-f"><span>Titre de ce portail</span><input id="gcBnTitle" type="text" value="${escAttr(gcBannerTitle(star))}"></label>
     <div class="gc-f"><span>Image de ce portail (facultatif — sinon l'image du personnage)</span>${gcUpHtml('gcBnImg', own, 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
     ${main ? `<label class="gc-f"><span>Personnage du portail principal</span><select id="gcBnStar"><optgroup label="Personnages du site">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>${(st.custom || []).filter((c: any) => c.kind === 'perso').length ? `<optgroup label="Mes cartes créées">${(st.custom || []).filter((c: any) => c.kind === 'perso').map((c: any) => `<option value="${escAttr(c.id)}"${c.id === st.star ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''}</select></label>` : `<div class="gc-m-act" style="justify-content:flex-start;margin:-4px 0 14px"><button type="button" class="gc-btn ghost danger" onclick="gcCloseBanner('${escAttr(sid)}')">Fermer ce portail</button></div>`}
+    ${gcFeatPickHtml(sid)}
     <label class="gc-f"><span>Ouvrir un nouveau portail pour un personnage (il devient Oxirien)</span><select id="gcBnNew"><option value="">—</option>${persos.map(c => `<option value="${escAttr(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
     <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSaveBanner()">Enregistrer</button></div>`, 'gc-m-form');
 }
@@ -3773,6 +3809,8 @@ function gcSaveBanner(): void {
     if(im) st.bimgs[sid] = im; else delete st.bimgs[sid];
   }
   if(main && s2 && s2 !== st.star) st.star = s2;
+  if(!st.bfeat) st.bfeat = {};
+  st.bfeat[sid] = gcFrSel.slice(0, 5);
   if(nw){
     st.rar[nw] = 'o';
     st.bsel = nw;
@@ -7294,7 +7332,7 @@ function gcCustomForm(id: string): void {
   const co = base && st.cardOv ? st.cardOv[id] : null;
   const c: any = cu || (base ? { ...base, img: co && typeof co.img === 'string' ? co.img : base.img, nopull: !!base.nopull } : null);
   const cf = c ? gcFxOf(c.id) : null;
-  const k = cf && cf.type === 'magie' && cf.what === 'fusion' ? 'magiefus' : cf && cf.what === 'isolde' ? 'magiec' : cf && ['magie', 'magiec', 'piege'].indexOf(cf.type) >= 0 ? cf.type : c ? c.kind : 'perso';
+  const k = cf && cf.type === 'magie' && gcIsFusWhat(cf.what) ? 'magiefus' : cf && cf.what === 'isolde' ? 'magiec' : cf && ['magie', 'magiec', 'piege'].indexOf(cf.type) >= 0 ? cf.type : c ? c.kind : 'perso';
   const r = c ? c.r : '4';
   const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
   const fx0: any = cf || {};
@@ -7340,7 +7378,7 @@ function gcCfKind(keep: boolean = false): void {
       gcFxDraft.type = nt;
       if(!keep){ gcFxDraft.when = ''; if(nt === 'equip') gcFxDraft.what = ''; }
     }
-    if(k === 'magiefus'){ gcFxDraft.when = 'play'; gcFxDraft.what = 'fusion'; }
+    if(k === 'magiefus'){ gcFxDraft.when = 'play'; if(!gcIsFusWhat(gcFxDraft.what)) gcFxDraft.what = 'fusion'; }
     if(!gcFxDraft.mats) gcFxDraft.mats = ['', ''];
     gcFxForm();
   }
@@ -7785,11 +7823,12 @@ function gcRatesPoolHtml(): string {
   const st = gcLoad();
   const pool = gcPool().filter(c => !c.nopull);
   const sid = gcStarId();
+  const fids = (sid === GC_FR_ID ? gcFrStars().map(c => c.id) : [sid]).concat(gcFeat(sid).map(c => c.id));
   const G: string[][] = [['o', 'Oxirien'], ['5', '★★★★★'], ['4', '★★★★'], ['3', '★★★']];
   return `<h4 class="gc-rp-h">Cartes disponibles dans cette bannière <small>${pool.length} cartes</small></h4>` + G.map(g => {
-    const list = pool.filter(c => c.r === g[0]).sort((a, b) => (a.id === sid ? -1 : 0) - (b.id === sid ? -1 : 0) || a.name.localeCompare(b.name));
+    const list = pool.filter(c => c.r === g[0]).sort((a, b) => (fids.indexOf(a.id) >= 0 ? -1 : 0) - (fids.indexOf(b.id) >= 0 ? -1 : 0) || a.name.localeCompare(b.name));
     if(!list.length) return '';
-    return `<div class="gc-rp-g"><div class="gc-rp-t c${g[0]}">${g[1]} <small>${list.length} carte${list.length > 1 ? 's' : ''}</small></div><div class="gc-rp-list">${list.map(c => `<button type="button" class="gc-rp-c r-${c.r}${c.id === sid ? ' star' : ''}${st.coll[c.id] ? ' own' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.id === sid ? 'VEDETTE · ' : ''}${esc(GC_KINDS[c.kind] || '')}${st.coll[c.id] ? ' · ×' + st.coll[c.id] : ''}</small></span></button>`).join('')}</div></div>`;
+    return `<div class="gc-rp-g"><div class="gc-rp-t c${g[0]}">${g[1]} <small>${list.length} carte${list.length > 1 ? 's' : ''}</small></div><div class="gc-rp-list">${list.map(c => `<button type="button" class="gc-rp-c r-${c.r}${fids.indexOf(c.id) >= 0 ? ' star' : ''}${st.coll[c.id] ? ' own' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.id === sid ? 'VEDETTE · ' : ''}${esc(GC_KINDS[c.kind] || '')}${st.coll[c.id] ? ' · ×' + st.coll[c.id] : ''}</small></span></button>`).join('')}</div></div>`;
   }).join('');
 }
 
@@ -8527,7 +8566,7 @@ const GC_FX_WHEN: any = {
   magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie']],
 };
-const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice'], ['peek', 'Regarder les cartes du dessus de ton deck (5 au plus)'], ['absorb', 'Convertir les dégâts de combat subis en PV'], ['steal', 'Prendre le contrôle d’une unité adverse pendant un tour (elle ne peut pas attaquer)'], ['sdestroy', 'Détruire une ou plusieurs magies / pièges adverses (nombre à choisir)'], ['sdestroyall', 'Détruire toutes les magies / pièges adverses'], ['fusion', 'Fusion : fusionner les deux monstres demandés pour invoquer une carte Fracture de l’extra deck']];
+const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice'], ['peek', 'Regarder les cartes du dessus de ton deck (5 au plus)'], ['absorb', 'Convertir les dégâts de combat subis en PV'], ['steal', 'Prendre le contrôle d’une unité adverse pendant un tour (elle ne peut pas attaquer)'], ['sdestroy', 'Détruire une ou plusieurs magies / pièges adverses (nombre à choisir)'], ['sdestroyall', 'Détruire toutes les magies / pièges adverses'], ['fusion', 'Fusion : fusionner les deux monstres demandés (main ou terrain) pour invoquer une carte Fracture de l’extra deck'], ['fusiongy', 'Fusion : l’un des deux monstres peut venir du cimetière ou directement du deck'], ['fusiondeck', 'Fusion : les deux monstres peuvent venir directement du deck']];
 const GC_FX_WHO: any = [['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)'], ['self', 'cette unité'], ['mine', 'toutes tes unités'], ['all', 'toutes les unités adverses']];
 
 function gcFxCardName(id: string): string {
@@ -8629,6 +8668,8 @@ function gcFxText(f: any): string {
     special: `invoque spécialement depuis ta main une unité normale (sans effet) de niveau ${v || 4} ou moins — tu peux encore faire ton invocation normale`,
     sdestroy: `détruit ${Math.min(5, v || 1) > 1 ? Math.min(5, v || 1) + ' magies ou pièges' : 'une magie ou un piège'} du terrain adverse${f.type === 'piege' || f.when === 'oppattack' ? '' : ' (au choix)'}`,
     fusion: 'envoie au cimetière les deux monstres demandés par une carte Fracture de ton extra deck (depuis ta main ou ton terrain) et invoque cette carte Fracture',
+    fusiongy: 'invoque une carte Fracture de ton extra deck avec ses deux monstres : l’un des deux peut être pris dans ton cimetière (il est alors banni) ou directement dans ton deck, l’autre vient de ta main ou de ton terrain',
+    fusiondeck: 'invoque une carte Fracture de ton extra deck en envoyant au cimetière ses deux monstres directement depuis ton deck (ou depuis ta main ou ton terrain)',
     sdestroyall: 'détruit toutes les magies et tous les pièges du terrain adverse (cartes posées comprises)',
     peek: `regarde ${Math.min(5, v || 3) > 1 ? 'les ' + Math.min(5, v || 3) + ' cartes' : 'la carte'} du dessus de ton deck`,
     absorb: f.when === 'cont' ? 'les dégâts de combat que tu subis quand tu es attaqué te rendent autant de PV à la place' : f.when === 'oppattack' || f.when === 'oppdirect' ? 'les dégâts de combat de cette attaque te rendent autant de PV à la place' : 'les dégâts de combat de la prochaine attaque que tu reçois te rendent autant de PV à la place',
@@ -8673,7 +8714,7 @@ function gcFxCanPlay(side: string, f: any): boolean {
   if(f.what === 'nuke') return gcCount(os) + gcCount(side) > 0;
   if(f.what === 'buff') return gcCount(side) > 0;
   if(f.what === 'revive') return (D.gyc[side] || []).some((u: any) => u.k === 'unit' && !gcIsFusion(u.c));
-  if(f.what === 'fusion') return gcFusionList(side).length > 0;
+  if(gcIsFusWhat(f.what)) return gcFusionList(side, f.what).length > 0;
   if(['prep', 'tribut', 'ancients', 'ritual', 'altar'].indexOf(f.what) >= 0) return gcFxDivineCan(side, f);
   if(['isolde', 'aelys', 'edne'].indexOf(f.what) >= 0) return gcFxCharCan(side, f);
   if(f.what === 'search') return !!f.card && D.deck[side].some((u: any) => u.c.id === f.card);
@@ -8763,11 +8804,12 @@ function gcFxRun(side: string, c: GcCard, f: any, ctx: any): any {
     const n = Math.max(1, Math.min(5, v || 3));
     const top = D.deck[side].slice(-n).reverse();
     if(top.length) D.fx.push({ k: 'peek', side, cids: top.map((u: any) => u.c.id) });
-  } else if(f.what === 'fusion'){
-    const L = gcFusionList(side);
+  } else if(gcIsFusWhat(f.what)){
+    const L = gcFusionList(side, f.what);
+    D.fmode = f.what;
     if(L.length){
       if(side === 'p' && D.who === 'p' && L.length > 1) D.pick = { mode: 'fusion', src: 'extra', ids: L, title: 'Fusion : choisis la carte Fracture à invoquer', noCancel: true };
-      else gcFusionDo(side, L.sort((a: number, b: number) => D.extra[side][b].atk - D.extra[side][a].atk)[0]);
+      else gcFusionDo(side, L.sort((a: number, b: number) => D.extra[side][b].atk - D.extra[side][a].atk)[0], f.what);
     }
   } else if(f.what === 'sdestroy' || f.what === 'sdestroyall'){
     const ids: number[] = [];
@@ -8972,7 +9014,9 @@ const GC_FX_TPL: any = [
   ['tneg', 'Piège · Voile d’Essence : annule une attaque', { type: 'piege', when: 'oppattack', what: 'negate' }],
   ['peek', 'Magie · Regard du devin : regarde les 3 cartes du dessus de ton deck', { type: 'magie', when: 'play', what: 'peek', v: 3 }],
   ['tabs', 'Piège · Calice d’Essence : les dégâts de l’attaque te rendent des PV', { type: 'piege', when: 'oppattack', what: 'absorb' }],
-  ['fusion', 'Magie · Fusion : invoque une carte Fracture avec ses deux monstres', { type: 'magie', when: 'play', what: 'fusion' }],
+  ['fusion', 'Magie · Fusion : invoque une carte Fracture avec ses deux monstres (main ou terrain)', { type: 'magie', when: 'play', what: 'fusion' }],
+  ['fusiongy', 'Magie · Fusion d’outre-tombe : un des monstres peut venir du cimetière ou du deck', { type: 'magie', when: 'play', what: 'fusiongy' }],
+  ['fusiondeck', 'Magie · Fusion des profondeurs : les monstres viennent directement du deck', { type: 'magie', when: 'play', what: 'fusiondeck' }],
   ['sdes', 'Magie · Lame brise-sceau : détruit une magie ou un piège adverse', { type: 'magie', when: 'play', what: 'sdestroy', v: 1 }],
   ['sdesall', 'Magie · Tempête d’Essence : détruit toutes les magies et pièges adverses', { type: 'magie', when: 'play', what: 'sdestroyall' }],
   ['steal', 'Magie · Emprise : prends le contrôle de l’unité adverse la plus forte pendant le tour', { type: 'magie', when: 'play', what: 'steal', who: 'strong' }],
@@ -9030,7 +9074,7 @@ function gcFxForm(): void {
   const opt = (list: any, v: string) => list.map((o: any) => `<option value="${escAttr(o[0])}"${o[0] === v ? ' selected' : ''}>${esc(o[1])}</option>`).join('');
   const preview = showFx && d.what ? gcFxText({ ...d, txt: '' }) : '';
   const fusOpts = (k: number) => t === 'fusion' ? gcPool(true).filter(x => x.id !== d.id && gcCType(x) === 'unit' && !gcIsFusion(x)).sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${escAttr(x.id)}"${x.id === d.mats[k] ? ' selected' : ''}>${esc(x.name)} (${esc(GC_KINDS[x.kind] || '')})</option>`).join('') : '';
-  const fus = t === 'fusion' ? `<div class="gc-fus"><p class="gc-note">Carte Fracture : elle va dans l’<b>extra deck</b> (jamais dans le deck) et s’invoque avec une <b>magie de Fusion</b>, en envoyant au cimetière ces deux monstres exacts, depuis la main ou le terrain.</p>${[0, 1].map(k => `<label class="gc-f"><span>Monstre ${k + 1} nécessaire</span><select onchange="gcFxDraft.mats[${k}] = this.value"><option value="">— choisis un monstre —</option>${fusOpts(k)}</select></label>`).join('')}<p class="gc-note" style="margin:0">Effet de la carte Fracture (facultatif) :</p></div>` : '';
+  const fus = t === 'fusion' ? `<div class="gc-fus"><p class="gc-note">Carte Fracture : elle va dans l’<b>extra deck</b> (jamais dans le deck) et s’invoque avec une <b>magie de Fusion</b>, en envoyant au cimetière ces deux monstres exacts : depuis la main ou le terrain, ou aussi le cimetière / le deck selon la magie de Fusion utilisée.</p>${[0, 1].map(k => `<label class="gc-f"><span>Monstre ${k + 1} nécessaire</span><select onchange="gcFxDraft.mats[${k}] = this.value"><option value="">— choisis un monstre —</option>${fusOpts(k)}</select></label>`).join('')}<p class="gc-note" style="margin:0">Effet de la carte Fracture (facultatif) :</p></div>` : '';
   const body = `${fus}<label class="gc-f"><span>Modèle</span><select onchange="gcFxTpl(this.value)">${GC_FX_TPL.map((x: any) => `<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</select></label>
     ${gcFxEmb ? '' : `<label class="gc-f"><span>Type de carte</span><select onchange="gcFxDraft.type = this.value; gcFxForm()">${opt(GC_CTYPES, d.type)}</select></label>`}
     ${t === 'equip' ? '<p class="gc-note">Une magie d’équipement donne ses bonus d’ATK et de DEF (réglables dans la fiche de la carte) à l’unité équipée.</p>' : `
@@ -9120,7 +9164,7 @@ function gcHasDivineInHand(side: string): boolean {
 
 function gcPickResolve(side: string, mode: string, i: number): void {
   const D = gcD;
-  if(mode === 'fusion'){ gcFusionDo(side, i); return; }
+  if(mode === 'fusion'){ gcFusionDo(side, i, D.fmode || 'fusion'); return; }
   if(mode === 'prep'){
     const u = D.deck[side][i];
     if(!u) return;
@@ -10063,56 +10107,88 @@ function gcFusText(id: string, short: boolean = false): string {
   return 'Invocation par Fusion : « ' + nm(m[0]) + ' » + « ' + nm(m[1]) + ' ». Se place dans l’extra deck, pas dans le deck.';
 }
 
-// Les deux monstres exacts demandés par une carte Fracture, pris d'abord dans la main puis sur le terrain.
-function gcFusionMats(side: string, fc: any): any[] | null {
+// Magies de Fusion : « fusion » (main ou terrain), « fusiongy » (un des deux monstres peut venir du cimetière ou du deck),
+// « fusiondeck » (les monstres peuvent venir directement du deck).
+function gcIsFusWhat(w: string): boolean {
+  return w === 'fusion' || w === 'fusiongy' || w === 'fusiondeck';
+}
+
+// Les deux monstres exacts demandés par une carte Fracture, et d'où ils viennent (h main, f terrain, g cimetière, d deck).
+function gcFusionMats(side: string, fc: any, mode: string = 'fusion'): any[] | null {
   const D = gcD;
   const f = gcFxOf(fc.c.id);
   const m = f && f.mats;
   if(!m || !m[0] || !m[1]) return null;
-  const used: string[] = [];
-  const out: any[] = [];
-  for(const id of [m[0], m[1]]){
-    let k = D.hand[side].findIndex((u: any, i: number) => u.c.id === id && (u.k || 'unit') === 'unit' && used.indexOf('h' + i) < 0);
-    if(k >= 0){ used.push('h' + k); out.push({ src: 'h', i: k, cid: id }); continue; }
-    k = D.field[side].findIndex((x: any, i: number) => x && x.u.c.id === id && used.indexOf('f' + i) < 0);
-    if(k >= 0){ used.push('f' + k); out.push({ src: 'f', i: k, cid: id }); continue; }
-    return null;
+  const isU = (u: any) => !!u && (u.k || 'unit') === 'unit';
+  const find = (src: string, id: string, used: string[]) => {
+    if(src === 'f') return D.field[side].findIndex((x: any, i: number) => x && x.u.c.id === id && used.indexOf('f' + i) < 0);
+    const arr = src === 'h' ? D.hand[side] : src === 'g' ? (D.gyc[side] || []) : D.deck[side];
+    return arr.findIndex((u: any, i: number) => isU(u) && u.c.id === id && used.indexOf(src + i) < 0);
+  };
+  // plans : pour chaque monstre, l'ordre des zones où le chercher (le cimetière et le deck d'abord quand c'est permis, pour garder la main)
+  const HF = ['h', 'f'];
+  const plans: string[][][] = mode === 'fusiondeck' ? [[['d', 'h', 'f'], ['d', 'h', 'f']]]
+    : mode === 'fusiongy' ? [[['g', 'd', 'h', 'f'], HF], [HF, ['g', 'd', 'h', 'f']], [HF, HF]]
+    : [[HF, HF]];
+  for(const pl of plans){
+    const used: string[] = [];
+    const out: any[] = [];
+    let ok = true;
+    for(let j = 0; j < 2 && ok; j++){
+      let hit = false;
+      for(const src of pl[j]){
+        const k = find(src, m[j], used);
+        if(k >= 0){ used.push(src + k); out.push({ src, i: k, cid: m[j] }); hit = true; break; }
+      }
+      if(!hit) ok = false;
+    }
+    if(!ok) continue;
+    if(gcFree(side) < 0 && !out.some(x => x.src === 'f')) continue;
+    return out;
   }
-  if(gcFree(side) < 0 && !out.some(x => x.src === 'f')) return null;
-  return out;
+  return null;
 }
 
 // Cartes Fracture de l'extra deck invocables maintenant (une par nom).
-function gcFusionList(side: string): number[] {
+function gcFusionList(side: string, mode: string = 'fusion'): number[] {
   const D = gcD;
   if(!D || !D.extra || !D.extra[side]) return [];
   const seen: string[] = [];
   const out: number[] = [];
   D.extra[side].forEach((u: any, i: number) => {
     if(seen.indexOf(u.c.id) >= 0) return;
-    if(gcFusionMats(side, u)){ seen.push(u.c.id); out.push(i); }
+    if(gcFusionMats(side, u, mode)){ seen.push(u.c.id); out.push(i); }
   });
   return out;
 }
 
-function gcFusionDo(side: string, x: number): void {
+function gcFusionDo(side: string, x: number, mode: string = 'fusion'): void {
   const D = gcD;
   const fc = D.extra && D.extra[side][x];
   if(!fc) return;
-  const mats = gcFusionMats(side, fc);
+  const mats = gcFusionMats(side, fc, mode);
   if(!mats) return;
-  // les deux monstres vont au cimetière (ceux de la main d'abord retirés par ordre décroissant)
+  // terrain, puis main / deck (indices décroissants) vers le cimetière ; un monstre pris dans le cimetière est banni
   mats.filter(m => m.src === 'f').forEach(m => gcRemove(side, m.i, false));
   mats.filter(m => m.src === 'h').sort((a, b) => b.i - a.i).forEach(m => {
     const u = D.hand[side].splice(m.i, 1)[0];
     if(u){ D.gy[side]++; D.gyc[side].push(u); }
   });
+  mats.filter(m => m.src === 'd').sort((a, b) => b.i - a.i).forEach(m => {
+    const u = D.deck[side].splice(m.i, 1)[0];
+    if(u){ D.gy[side]++; D.gyc[side].push(u); }
+  });
+  mats.filter(m => m.src === 'g').sort((a, b) => b.i - a.i).forEach(m => {
+    const u = D.gyc[side].splice(m.i, 1)[0];
+    if(u) D.gy[side] = Math.max(0, D.gy[side] - 1);
+  });
   D.extra[side].splice(x, 1);
   const slot = gcFree(side);
   if(slot < 0) return;
   D.field[side][slot] = { u: fc, pos: 'a', sT: D.turn, attacked: false, changed: false, down: false, ba: 0, bd: 0 };
-  D.fx.push({ k: 'fusion', side, i: slot, cid: fc.c.id, mats: mats.map(m => m.cid) });
-  gcLog((gcPv ? gcPvN(side) + ' fusionne ' : side === 'p' ? 'Tu fusionnes ' : 'L’adversaire fusionne ') + mats.map(m => { const c = gcCardById(m.cid); return c ? c.name : '?'; }).join(' et ') + ' : ' + fc.c.name + ' surgit de la Fracture !');
+  D.fx.push({ k: 'fusion', side, i: slot, cid: fc.c.id, mats: mats.map(m => m.cid), srcs: mats.map(m => m.src) });
+  const W: any = { h: '', f: '', d: ' (depuis le deck)', g: ' (banni du cimetière)' };
+  gcLog((gcPv ? gcPvN(side) + ' fusionne ' : side === 'p' ? 'Tu fusionnes ' : 'L’adversaire fusionne ') + mats.map(m => { const c = gcCardById(m.cid); return (c ? c.name : '?') + W[m.src]; }).join(' et ') + ' : ' + fc.c.name + ' surgit de la Fracture !');
   gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppsummon'], { summoned: { side, i: slot } });
   if(D.field[side][slot] === undefined || !D.field[side][slot]) return;
   gcFxUnit(side, slot, 'summon');
@@ -10149,7 +10225,7 @@ function gaFusionFx(f: any, n: number): void {
       <svg class="fu-crack" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">${cracks}</svg>
       <div class="fu-sparks">${sparks}</div>
       <div class="fu-res">${gcCardHtml(r, {})}</div>
-      <div class="fu-txt"><em>INVOCATION PAR FUSION · FRACTURE</em><b>${esc(r.name)}</b><small>${esc((a ? a.name : '?') + ' + ' + (b ? b.name : '?'))}</small></div>`;
+      <div class="fu-txt"><em>INVOCATION PAR FUSION · FRACTURE</em><b>${esc(r.name)}</b><small>${esc((a ? a.name : '?') + gcFusSrcW((f.srcs || [])[0]) + ' + ' + (b ? b.name : '?') + gcFusSrcW((f.srcs || [])[1]))}</small></div>`;
     root.appendChild(el);
     gaSfx('equip');
     window.setTimeout(() => { gaSfx('shatter'); if(gaEnvCtl) gaEnvCtl.pulse('#b44dff', 1); }, 1450);
@@ -10168,10 +10244,172 @@ function gaExtraView(): void {
   const L = (D.extra && D.extra.p) || [];
   const el = document.createElement('div');
   el.className = 'gd3-peek ex';
-  el.innerHTML = `<div class="gd3-peek-in"><em>EXTRA DECK</em><b>${L.length ? L.length + ' carte' + (L.length > 1 ? 's' : '') + ' Fracture' : 'Extra deck vide'}</b><small>${L.length ? 'S’invoquent avec une magie de Fusion, en envoyant les deux monstres demandés (main ou terrain) au cimetière.' : 'Ajoute des cartes Fracture à ton extra deck dans l’éditeur de deck.'}</small><div class="gd3-peek-row">${L.map((u: any, k: number) => `<div class="gd3-peek-c" style="--k:${k}">${gcCardHtml(u.c, {})}<p class="gd3-fu-m">${esc(gcFusText(u.c.id, true))}</p></div>`).join('')}</div><button type="button" class="gd3-btn" onclick="this.closest('.gd3-peek').remove()">Fermer</button></div>`;
+  el.innerHTML = `<div class="gd3-peek-in"><em>EXTRA DECK</em><b>${L.length ? L.length + ' carte' + (L.length > 1 ? 's' : '') + ' Fracture' : 'Extra deck vide'}</b><small>${L.length ? 'S’invoquent avec une magie de Fusion, en envoyant les deux monstres demandés au cimetière (main ou terrain, ou cimetière / deck selon la magie).' : 'Ajoute des cartes Fracture à ton extra deck dans l’éditeur de deck.'}</small><div class="gd3-peek-row">${L.map((u: any, k: number) => `<div class="gd3-peek-c" style="--k:${k}">${gcCardHtml(u.c, {})}<p class="gd3-fu-m">${esc(gcFusText(u.c.id, true))}</p></div>`).join('')}</div><button type="button" class="gd3-btn" onclick="this.closest('.gd3-peek').remove()">Fermer</button></div>`;
   el.addEventListener('click', ev => { if(ev.target === el) el.remove(); });
   root.appendChild(el);
   gaSfx('select');
+}
+
+/* ----- Portail Fracture : l'arrivée des cartes Fusion. Affiche rouge, noire et blanche, cartes en vedette modifiables,
+   vedette oxirienne : les cartes Fracture de rareté Oxirien. ----- */
+
+function gcFusSrcW(src: string): string {
+  return src === 'd' ? ' (deck)' : src === 'g' ? ' (cimetière)' : '';
+}
+
+// Les 5 cartes en vedette d'un portail (colonne de gauche ; jamais d'Oxirien) : celles choisies par Aki,
+// sinon les 5★ du pool (et, pour le portail Fracture, ses cartes Fracture non oxiriennes d'abord).
+function gcFeat(sid: string): GcCard[] {
+  const st = gcLoad();
+  const pool = gcPool();
+  const L = st.bfeat && st.bfeat[sid];
+  let ids: string[];
+  if(Array.isArray(L)) ids = L;
+  else {
+    const def = pool.filter(c => c.r === '5').map(c => c.id);
+    ids = sid === GC_FR_ID ? pool.filter(c => gcIsFusion(c) && c.r !== 'o').map(c => c.id).concat(def) : def;
+  }
+  const out: GcCard[] = [];
+  ids.forEach(id => { const c = pool.find(x => x.id === id); if(c && !c.nopull && c.r !== 'o' && out.indexOf(c) < 0) out.push(c); });
+  return out.slice(0, 5);
+}
+
+// Les Oxiriens Fracture : vedettes oxiriennes du portail Fracture.
+function gcFrStars(): GcCard[] {
+  return gcPool().filter(c => c.r === 'o' && !c.nopull && gcIsFusion(c));
+}
+
+function gcFrOn(): boolean {
+  const fp = gcLoad().fportal;
+  if(fp && fp.off) return false;
+  return gcPool().some(c => !c.nopull && gcIsFusion(c));
+}
+
+// Choix des 5 cartes en vedette (éditeurs de portail).
+let gcFrSel: string[] = [];
+
+function gcFeatPickHtml(sid: string): string {
+  gcFrSel = gcFeat(sid).map(c => c.id);
+  const pool = gcPool().filter(c => !c.nopull && c.r !== 'o').sort((a, b) => (gcIsFusion(b) ? 1 : 0) - (gcIsFusion(a) ? 1 : 0) || '543'.indexOf(a.r) - '543'.indexOf(b.r) || a.name.localeCompare(b.name));
+  return `<div class="gc-f"><span>Cartes en vedette (colonne de gauche) — <b id="gcFrN">${gcFrSel.length}</b> / 5 · l’une d’elles est garantie toutes les ${GC_FR_PITY} invocations. L’Oxirien n’en fait pas partie.</span>
+      <input type="search" placeholder="Chercher une carte…" oninput="gcFrFilter(this.value)">
+      <div class="gc-fr-pick" id="gcFrPick">${pool.map(c => `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name))}"><input type="checkbox" value="${escAttr(c.id)}"${gcFrSel.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcFrToggle(this)">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r}★</small></span></label>`).join('')}</div>
+    </div>`;
+}
+
+function gcFrSegs(n: number): string {
+  let h = '';
+  for(let i = 1; i <= GC_FR_PITY; i++) h += `<i class="${i <= n ? 'on' : ''}${i === GC_FR_PITY ? ' hard' : ''}"></i>`;
+  return h;
+}
+
+// Emblème du portail : un losange brisé en deux éclats décalés.
+function gcFrSigil(): string {
+  return '<svg class="fb-sig" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L58 40 L44 46 L50 4Z M58 40 L94 50 L52 54Z"/><path d="M42 50 L6 50 L46 58Z M48 60 L52 96 L40 60Z" opacity=".9"/><path d="M14 14 L86 86" stroke="currentColor" stroke-width="7" fill="none"/><path d="M86 14 L64 36 M36 64 L14 86" stroke="currentColor" stroke-width="7" fill="none"/></svg>';
+}
+
+function gcFrBannerHtml(): string {
+  const st = gcLoad();
+  const fp = st.fportal || {};
+  const T = (k: string) => (fp[k] || '').trim() || GC_FR_DEF[k];
+  const feat = gcFeat(GC_FR_ID);
+  const hero = gcFrStars()[0] || feat[0];
+  const img = gcImgOf(fp.img || '') || (hero ? hero.img : '');
+  const face = gcImgOf(fp.face || '') || img;
+  const open = hero ? ` onclick="gcOpenCard('${escAttr(hero.id)}')"` : '';
+  const title = T('title');
+  const vs = Math.max(48, Math.min(112, Math.floor(590 / (Math.max(4, title.length) * 0.9))));
+  const left = GC_FR_PITY - (st.pF || 0);
+  const vt = `<span style="font-size:${vs}px">${esc(title)}</span>`;
+  return `<section class="gc-banner fb${gcBnEnter ? ' bx-in' : ''}" id="gcBanner">
+    <div class="fb-hero">
+      <div class="fb-red"></div>
+      <div class="fb-smoke"${img ? ` style="background-image:url('${escAttr(img)}')"` : ''}></div>
+      <div class="fb-paper"></div>
+      <div class="fb-dark"><div class="fb-face"${face ? ` style="background-image:url('${escAttr(face)}')"` : ''}></div></div>
+      <svg class="fb-lines" viewBox="0 0 1200 620" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 300 L760 40"/><path d="M240 640 L1220 120" class="t"/><path d="M60 620 L520 230" class="t"/><path d="M380 -10 L300 640" class="r"/><circle cx="168" cy="470" r="34"/><circle cx="214" cy="512" r="12"/><circle cx="590" cy="88" r="9"/><circle cx="520" cy="150" r="22"/></svg>
+      ${img ? `<div class="fb-art" style="background-image:url('${escAttr(img)}')"${open} title="Voir la carte"></div>` : ''}
+      <div class="fb-vtw k" aria-hidden="true"><div class="fb-vt">${vt}</div></div>
+      <div class="fb-vtw w"><div class="fb-vt">${vt}</div></div>
+      <div class="fb-vsub" aria-hidden="true">${esc(T('sub'))}</div>
+      <div class="fb-top">${gcFrSigil()}<span><b>OXIRI</b><small>PORTAIL D'INVOCATION</small></span></div>
+      <div class="fb-yr"><b>${new Date().getFullYear()}</b><span>NOUVELLE SÉRIE · FRACTURE</span></div>
+      <div class="fb-arr"><b>NOUVELLE ARRIVÉE</b><span>CARTES FUSION · EXTRA DECK</span></div>
+    </div>
+    <aside class="fb-feat"><span>EN VEDETTE</span>${feat.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>
+    <div class="fb-info">
+      <div class="fb-tag"><b>${esc(title)}</b><i>${esc(hero ? hero.name : '')}</i></div>
+      <div class="fb-name">${esc(T('sub'))}</div>
+      <dl><dt>THÈME</dt><dd>${esc(T('theme'))}</dd><dt>MOTS-CLÉS</dt><dd>${esc(T('kw'))}</dd></dl>
+      <div class="fb-pity">
+        <p><b id="gcPityF">${left}</b> invocation(s) avant une carte en vedette garantie</p>
+        <div class="gc-segs fb-segs" id="gcSegsF">${gcFrSegs(st.pF || 0)}</div>
+        <p class="sm">Oxirien garanti dans <b id="gcPityO2">${80 - st.pO}</b> · 4★ ou mieux dans <b id="gcPity4">${10 - st.p4}</b></p>
+      </div>
+    </div>
+    <div class="bx-foot fb-foot">
+      <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button>${isAki() ? '<button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier le portail</button>' : ''}</div>
+      <div class="bx-btns">
+        <button type="button" class="bx-go" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
+        <button type="button" class="bx-go big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
+      </div>
+    </div>
+  </section>`;
+}
+
+// Réglages du portail Fracture (Aki) : textes, images et cartes en vedette.
+function gcFrEditor(): void {
+  if(!isAki()) return;
+  const st = gcLoad();
+  const fp = st.fportal || {};
+  const f = (id: string, lab: string, k: string) => `<label class="gc-f"><span>${lab}</span><input id="${id}" type="text" value="${escAttr(fp[k] || '')}" placeholder="${escAttr(GC_FR_DEF[k])}"></label>`;
+  const stars = gcFrStars();
+  gcModal(`<h3>Portail Fracture</h3>
+    <p class="gc-note">Vedette oxirienne du portail : ${stars.length ? stars.map(c => '<b>' + esc(c.name) + '</b>').join(', ') : 'aucune carte Fracture oxirienne pour l’instant'} (les cartes Fracture de rareté Oxirien).</p>
+    ${f('gcFrTitle', 'Titre (le grand texte vertical)', 'title')}
+    ${f('gcFrSub', 'Sous-titre', 'sub')}
+    ${f('gcFrTheme', 'Thème', 'theme')}
+    ${f('gcFrKw', 'Mots-clés', 'kw')}
+    <div class="gc-f"><span>Illustration principale (facultatif — sinon l’image de la vedette oxirienne)</span>${gcUpHtml('gcFrImg', fp.img || '', 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
+    <div class="gc-f"><span>Portrait du panneau noir à droite, teinté de rouge (facultatif)</span>${gcUpHtml('gcFrFace', fp.face || '', 'Un gros plan de visage rend mieux.')}</div>
+    ${gcFeatPickHtml(GC_FR_ID)}
+    <label class="gc-chk"><input id="gcFrOff" type="checkbox"${fp.off ? ' checked' : ''}> Masquer ce portail</label>
+    <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcFrSave()">Enregistrer</button></div>`, 'gc-m-form');
+}
+
+function gcFrFilter(q: string): void {
+  const n = gcNorm(q || '');
+  document.querySelectorAll<HTMLElement>('#gcFrPick .gc-fr-o').forEach(el => { el.hidden = !!n && (el.dataset.n || '').indexOf(n) < 0; });
+}
+
+function gcFrToggle(el: HTMLInputElement): void {
+  const id = el.value;
+  if(el.checked){
+    if(gcFrSel.length >= 5){ el.checked = false; gcToast('5 cartes en vedette au plus.'); return; }
+    if(gcFrSel.indexOf(id) < 0) gcFrSel.push(id);
+  } else gcFrSel = gcFrSel.filter(x => x !== id);
+  const n = document.getElementById('gcFrN');
+  if(n) n.textContent = String(gcFrSel.length);
+}
+
+function gcFrSave(): void {
+  if(!isAki()) return;
+  const st = gcLoad();
+  const old = st.fportal || {};
+  const val = (id: string) => ((document.getElementById(id) as HTMLInputElement | null)?.value || '').trim();
+  const img = gcUpCommit('gcFrImg', 'banner-fracture');
+  const face = gcUpCommit('gcFrFace', 'banner-fracture-face');
+  if(old.img && old.img !== img) gcUpDelete(old.img);
+  if(old.face && old.face !== face) gcUpDelete(old.face);
+  const off = !!(document.getElementById('gcFrOff') as HTMLInputElement | null)?.checked;
+  st.fportal = { title: val('gcFrTitle'), sub: val('gcFrSub'), theme: val('gcFrTheme'), kw: val('gcFrKw'), img, face, off };
+  if(!st.bfeat) st.bfeat = {};
+  st.bfeat[GC_FR_ID] = gcFrSel.slice(0, 5);
+  if(off && st.bsel === GC_FR_ID) st.bsel = '';
+  gcSave();
+  gcCloseModal();
+  gcToast('Portail Fracture enregistré');
+  gcRenderView();
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
