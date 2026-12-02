@@ -2641,10 +2641,10 @@ function gcFind(id) {
   return gcPool().find(c => c.id === id);
 }
 
-// Probabilité d'Oxirien au n-ième tirage depuis le dernier : 0,6 %, puis +6,5 % par tirage à partir du 66e, garanti au 80e.
+// Probabilité d'Oxirien au n-ième tirage depuis le dernier : 0,3 %, puis +4,5 % par tirage à partir du 68e, garanti au 80e.
 function gcRateO(n) {
   if(n >= 80) return 1;
-  return Math.min(1, 0.006 + Math.max(0, n - 65) * 0.065);
+  return Math.min(1, 0.003 + Math.max(0, n - 67) * 0.045);
 }
 
 function gcRoll(st, pool) {
@@ -2655,8 +2655,8 @@ function gcRoll(st, pool) {
   let r = '3';
   const pO = gcRateO(nO);
   if(x < pO && has('o')) r = 'o';
-  else if(x < pO + 0.025 && has('5')) r = '5';
-  else if(x < pO + 0.025 + 0.13 || n4 >= 10) r = has('4') ? '4' : (has('5') ? '5' : '3');
+  else if(x < pO + 0.04 && has('5')) r = '5';
+  else if(x < pO + 0.04 + 0.13 || n4 >= 10) r = has('4') ? '4' : (has('5') ? '5' : '3');
   if(r === '3' && !has('3')) r = has('4') ? '4' : '5';
   st.pO = r === 'o' ? 0 : nO;
   st.p4 = r === '3' ? n4 : 0;
@@ -2825,7 +2825,7 @@ function gcRenderView() {
 // Jauge de pity en segments (un par tirage) : zone de pity doux marquée à partir du 66e.
 function gcPitySegs(n) {
   let h = '';
-  for(let i = 1; i <= 80; i++) h += `<i class="${i <= n ? 'on' : ''}${i > 65 ? ' soft' : ''}${i === 80 ? ' hard' : ''}"></i>`;
+  for(let i = 1; i <= 80; i++) h += `<i class="${i <= n ? 'on' : ''}${i > 67 ? ' soft' : ''}${i === 80 ? ' hard' : ''}"></i>`;
   return h;
 }
 
@@ -2851,7 +2851,7 @@ function gcBannerHtml() {
         <small>${esc(star ? star.sub : '')}</small>
         ${sv ? `<div class="gc-b4-stats"><span>NIV <b>${sv.lv}</b></span><span>ATK <b>${sv.atk}</b></span><span>DEF <b>${sv.def}</b></span></div>` : ''}
       </div>
-      <p class="gc-b4-desc">Une invocation Oxirienne fait apparaître la vedette en priorité. Chances fortement accrues dès le 66<sup>e</sup> tirage, garantie au 80<sup>e</sup>.</p>
+      <p class="gc-b4-desc">Une invocation Oxirienne fait apparaître la vedette en priorité. Chances accrues à partir du 68<sup>e</sup> tirage, garantie au 80<sup>e</sup>.</p>
       <div class="gc-pity3">
         <div class="gc-pity-row"><span>Oxirien garanti dans</span><b id="gcPityO">${80 - st.pO}</b></div>
         <div class="gc-segs" id="gcSegs">${gcPitySegs(st.pO)}</div>
@@ -2943,8 +2943,8 @@ function gcCloseModal() {
 
 function gcOpenRates() {
   gcModal(`<h3>Taux d'invocation</h3>
-    <table class="gc-rates"><tr><td><span class="gc-ox">OXIRIEN</span></td><td>0,6 %</td><td>Pity doux dès le 66<sup>e</sup> tirage (+6,5 % par tirage), garanti au 80<sup>e</sup>. 75 % de chances que ce soit la vedette.</td></tr>
-    <tr><td class="c5">★★★★★</td><td>2,5 %</td><td>Hybrides de rang A/S, artefacts les plus dangereux…</td></tr>
+    <table class="gc-rates"><tr><td><span class="gc-ox">OXIRIEN</span></td><td>0,3 %</td><td>Pity doux dès le 68<sup>e</sup> tirage (+4,5 % par tirage), garanti au 80<sup>e</sup> (en moyenne un Oxirien tous les ~76 tirages). 75 % de chances que ce soit la vedette.</td></tr>
+    <tr><td class="c5">★★★★★</td><td>4 %</td><td>Hybrides de rang A/S, artefacts les plus dangereux…</td></tr>
     <tr><td class="c4">★★★★</td><td>13 %</td><td>Garanti au moins une fois toutes les 10 invocations.</td></tr>
     <tr><td class="c3">★★★</td><td>reste</td><td>Lieux, objets…</td></tr></table>
     <p class="gc-note">Doublons convertis en cristaux : 3★ +10, 4★ +40, 5★ +160, Oxirien +480. Une invocation coûte ${GC_COST} cristaux.</p>
