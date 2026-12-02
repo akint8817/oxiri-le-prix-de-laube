@@ -5652,116 +5652,167 @@ function gaEnv(canvas: HTMLCanvasElement): void {
     if(!canvas.isConnected) return;
     const T = L.T;
     const R = gcRenderer(L, canvas, false, 0.9);
-    R.bloom.threshold = 0.18;
+    R.bloom.threshold = 0.2;
     const scene = R.scene;
     const cam = R.cam;
     const glow = gcGlowTex(T);
-    scene.background = new T.Color(0x04030a);
-    scene.fog = new T.FogExp2(0x05030c, 0.022);
+    const CY = '#6fe7ff';
+    const RD = '#ff3b5c';
+    scene.background = new T.Color(0x03060a);
+    scene.fog = new T.FogExp2(0x04080d, 0.019);
     cam.fov = 50;
-    cam.position.set(0, 10.5, 14);
-    cam.lookAt(0, 0.4, 0);
-    scene.add(new T.AmbientLight(0x3a2a5a, 0.9));
-    const lV = new T.PointLight(0x8a5cff, 60, 40, 1.6);
-    lV.position.set(-9, 7, -4);
-    scene.add(lV);
-    const lR = new T.PointLight(0xff3060, 50, 40, 1.6);
+    cam.position.set(0, 9, 15);
+    cam.lookAt(0, 3.6, -4);
+    scene.add(new T.AmbientLight(0x1c2c3c, 1.0));
+    const lC = new T.PointLight(0x6fe7ff, 55, 40, 1.6);
+    lC.position.set(-9, 7, -4);
+    scene.add(lC);
+    const lR = new T.PointLight(0xff3b5c, 45, 40, 1.6);
     lR.position.set(9, 6, -6);
     scene.add(lR);
-    const lG = new T.PointLight(0xffc85a, 30, 40, 1.6);
-    lG.position.set(0, 9, 9);
-    scene.add(lG);
+    const lT = new T.PointLight(0xbfe9ff, 22, 40, 1.6);
+    lT.position.set(0, 9, 9);
+    scene.add(lT);
     const flash = new T.PointLight(0xffffff, 0, 50, 1.4);
     flash.position.set(0, 4, 0);
     scene.add(flash);
-    // plateforme sous le plateau
-    const plat = new T.Mesh(new T.CylinderGeometry(10.6, 11.4, 0.8, 96), new T.MeshStandardMaterial({ color: 0x120b22, metalness: 0.7, roughness: 0.35 }));
+    // sol de verre noir quadrillé
+    const floor = new T.Mesh(new T.PlaneGeometry(220, 220), new T.MeshStandardMaterial({ color: 0x05080c, metalness: 0.85, roughness: 0.38 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.12;
+    scene.add(floor);
+    const grid = new T.GridHelper(180, 90, 0x6fe7ff, 0x16404f);
+    grid.position.y = -1.08;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.32;
+    grid.material.depthWrite = false;
+    scene.add(grid);
+    // socle octogonal et anneaux octogonaux
+    const plat = new T.Mesh(new T.CylinderGeometry(10.6, 11.4, 0.8, 8), new T.MeshStandardMaterial({ color: 0x0a1018, metalness: 0.8, roughness: 0.3 }));
+    plat.rotation.y = Math.PI / 8;
     plat.position.y = -0.6;
     scene.add(plat);
-    [10.7, 11.6, 12.6].forEach((r, i) => {
-      const m = gcAdd(T, new T.Color(i === 0 ? '#ffc85a' : i === 1 ? '#8a5cff' : '#ff3c6e').multiplyScalar(i === 0 ? 1.6 : 1.1), i === 2 ? 0.35 : 0.8, null);
-      const ring = new T.Mesh(new T.TorusGeometry(r, i === 0 ? 0.05 : 0.03, 6, 200), m);
+    [[11.0, CY, 1.6, 0.06], [11.9, RD, 1.2, 0.035], [13.0, CY, 0.9, 0.025]].forEach((d: any, i: number) => {
+      const ring = new T.Mesh(new T.TorusGeometry(d[0], d[3], 4, 8), gcAdd(T, new T.Color(d[1]).multiplyScalar(d[2]), i === 2 ? 0.4 : 0.85, null));
       ring.rotation.x = Math.PI / 2;
-      ring.position.y = -0.2 - i * 0.15;
-      ring.userData.sp = (i % 2 ? -1 : 1) * 0.05;
+      ring.rotation.z = Math.PI / 8;
+      ring.position.y = -0.18 - i * 0.16;
+      ring.userData.sp = (i % 2 ? -1 : 1) * 0.04;
       scene.add(ring);
     });
-    const under = new T.Sprite(new T.SpriteMaterial({ map: glow, color: new T.Color('#6a3aff'), transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false }));
+    const under = new T.Sprite(new T.SpriteMaterial({ map: glow, color: new T.Color('#1d7f9f'), transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false }));
     under.scale.set(34, 34, 1);
     under.position.set(0, -2.5, -2);
     scene.add(under);
-    // cristaux flottants
-    const crystals: any[] = [];
-    for(let i = 0; i < 16; i++){
-      const red = i % 4 === 1;
-      const geo = new T.OctahedronGeometry(1, 0);
-      const mat = new T.MeshStandardMaterial({ color: red ? 0x7a1030 : 0x3a1a8a, emissive: red ? 0x400818 : 0x1c0a50, emissiveIntensity: 1.4, metalness: 0.2, roughness: 0.12, flatShading: true, transparent: true, opacity: 0.92 });
-      const m = new T.Mesh(geo, mat);
-      const a = (i / 16) * Math.PI * 2 + Math.random() * 0.2;
-      const rad = 15 + Math.random() * 7;
-      m.position.set(Math.cos(a) * rad, 0.5 + Math.random() * 6, Math.sin(a) * rad * 0.7 - 4);
-      const s = 0.5 + Math.random() * 1.1;
-      m.scale.set(s * 0.55, s * (1.6 + Math.random() * 1.4), s * 0.55);
-      m.rotation.set(Math.random() * 0.6, Math.random() * 6, Math.random() * 0.6);
-      const e = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: new T.Color(red ? '#ff6a8e' : '#b69cff').multiplyScalar(1.5), transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false }));
-      m.add(e);
-      m.userData = { y0: m.position.y, ph: Math.random() * 6.28, sp: 0.2 + Math.random() * 0.4 };
+    // ville d'Oxiri au loin : tours sombres à arêtes lumineuses et fenêtres
+    const box = new T.BoxGeometry(1, 1, 1);
+    const edges = new T.EdgesGeometry(box);
+    const towerMat = new T.MeshStandardMaterial({ color: 0x060a10, metalness: 0.6, roughness: 0.5 });
+    const edgeMat = new T.LineBasicMaterial({ color: new T.Color(CY).multiplyScalar(0.8), transparent: true, opacity: 0.32, blending: T.AdditiveBlending, depthWrite: false });
+    const wp: number[] = [];
+    const wc: number[] = [];
+    function tower(x: number, z: number, w: number, h: number, d: number): void {
+      const m = new T.Mesh(box, towerMat);
+      m.scale.set(w, h, d);
+      m.position.set(x, h / 2 - 1.1, z);
+      m.add(new T.LineSegments(edges, edgeMat));
       scene.add(m);
-      crystals.push(m);
+      const nw = Math.round(h * 0.6);
+      for(let k = 0; k < nw; k++){
+        wp.push(x + (Math.random() - 0.5) * w * 0.85, Math.random() * h * 0.92 - 1, z + d / 2 + 0.05);
+        const r = Math.random();
+        const c = new T.Color(r < 0.62 ? CY : r < 0.8 ? '#ffffff' : r < 0.93 ? RD : '#ffcf6e');
+        wc.push(c.r, c.g, c.b);
+      }
     }
-    // piliers d'énergie aux quatre coins
+    for(let i = 0; i < 64; i++){
+      const x = (Math.random() - 0.5) * 150;
+      const z = -34 - Math.random() * 55;
+      tower(x, z, 2 + Math.random() * 4.5, 8 + Math.random() * (Math.abs(x) < 25 ? 18 : 34), 2 + Math.random() * 4);
+    }
+    for(let i = 0; i < 18; i++){
+      const sd = i % 2 ? 1 : -1;
+      tower(sd * (30 + Math.random() * 30), -6 - Math.random() * 26, 2.5 + Math.random() * 4, 10 + Math.random() * 30, 2.5 + Math.random() * 4);
+    }
+    const wg = new T.BufferGeometry();
+    wg.setAttribute('position', new T.Float32BufferAttribute(wp, 3));
+    wg.setAttribute('color', new T.Float32BufferAttribute(wc, 3));
+    const winMat = new T.PointsMaterial({ size: 0.22, map: glow, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending });
+    scene.add(new T.Points(wg, winMat));
+    // blason holographique d'Oxiri au-dessus de la ville
+    const crest = new T.Group();
+    crest.position.set(0, 11.5, -46);
+    const oct = new T.OctahedronGeometry(1, 0);
+    const outer = new T.LineSegments(new T.EdgesGeometry(oct), new T.LineBasicMaterial({ color: new T.Color(CY).multiplyScalar(1.6), transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }));
+    outer.scale.set(5, 8.5, 5);
+    crest.add(outer);
+    const core = new T.Mesh(oct, new T.MeshStandardMaterial({ color: 0x400818, emissive: 0xff3b5c, emissiveIntensity: 0.9, transparent: true, opacity: 0.55, flatShading: true, metalness: 0.2, roughness: 0.2 }));
+    core.scale.set(2.2, 3.8, 2.2);
+    crest.add(core);
+    const cRings: any[] = [];
+    [[9.5, 0.07, CY, 1.25], [12, 0.04, RD, 1.45]].forEach((d: any) => {
+      const r = new T.Mesh(new T.TorusGeometry(d[0], d[1], 6, 160), gcAdd(T, new T.Color(d[2]).multiplyScalar(1.3), 0.6, null));
+      r.rotation.x = d[3];
+      crest.add(r);
+      cRings.push(r);
+    });
+    const cg = new T.Sprite(new T.SpriteMaterial({ map: glow, color: new T.Color(RD), transparent: true, opacity: 0.3, blending: T.AdditiveBlending, depthWrite: false }));
+    cg.scale.set(30, 30, 1);
+    crest.add(cg);
+    scene.add(crest);
+    [[CY, -30, 10, -50, 46], [RD, 30, 8, -46, 40]].forEach((n: any) => {
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: glow, color: new T.Color(n[0]), transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false }));
+      sp.position.set(n[1], n[2], n[3]);
+      sp.scale.set(n[4], n[4], 1);
+      scene.add(sp);
+    });
+    // colonnes de données aux quatre coins (cadres carrés qui montent)
     const pillars: any[] = [];
     [[-12.5, -6.5], [12.5, -6.5], [-13, 4.5], [13, 4.5]].forEach((p, i) => {
-      const col = new T.Color(i < 2 ? '#8a5cff' : '#ffc85a');
-      const beam = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 40, 8, 1, true), gcAdd(T, col.clone().multiplyScalar(1.6), 0.7, null));
+      const col = new T.Color(i % 2 ? RD : CY);
+      const beam = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 40, 6, 1, true), gcAdd(T, col.clone().multiplyScalar(1.15), 0.55, null));
       beam.position.set(p[0], 18, p[1]);
       scene.add(beam);
-      const halo = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 40, 16, 1, true), gcAdd(T, col.clone(), 0.08, null));
+      const halo = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 40, 4, 1, true), gcAdd(T, col.clone(), 0.04, null));
       halo.position.copy(beam.position);
+      halo.rotation.y = Math.PI / 4;
       scene.add(halo);
       const rings: any[] = [];
       for(let k = 0; k < 3; k++){
-        const r = new T.Mesh(new T.TorusGeometry(0.9, 0.03, 6, 60), gcAdd(T, col.clone().multiplyScalar(1.4), 0.8, null));
+        const r = new T.Mesh(new T.TorusGeometry(0.9, 0.03, 4, 4), gcAdd(T, col.clone().multiplyScalar(1.4), 0.8, null));
         r.rotation.x = Math.PI / 2;
         r.position.set(p[0], k * 4, p[1]);
         scene.add(r);
         rings.push(r);
       }
-      const base = new T.Mesh(new T.CylinderGeometry(1.1, 1.4, 0.6, 6), new T.MeshStandardMaterial({ color: 0x1a1230, metalness: 0.8, roughness: 0.3, emissive: col.clone().multiplyScalar(0.15) }));
-      base.position.set(p[0], -0.3, p[1]);
+      const base = new T.Mesh(new T.CylinderGeometry(1.1, 1.4, 0.6, 4), new T.MeshStandardMaterial({ color: 0x0a1018, metalness: 0.8, roughness: 0.3, emissive: col.clone().multiplyScalar(0.15) }));
+      base.rotation.y = Math.PI / 4;
+      base.position.set(p[0], -0.8, p[1]);
       scene.add(base);
-      pillars.push({ rings, x: p[0], z: p[1] });
+      pillars.push({ rings });
     });
-    // anneaux géants au fond
-    const big1 = new T.Mesh(new T.TorusGeometry(30, 0.15, 8, 240), gcAdd(T, new T.Color('#ffc85a').multiplyScalar(1.3), 0.55, null));
-    big1.position.set(0, 7, -38);
-    big1.rotation.x = 1.15;
-    scene.add(big1);
-    const big2 = new T.Mesh(new T.TorusGeometry(24, 0.08, 8, 240), gcAdd(T, new T.Color('#8a5cff').multiplyScalar(1.3), 0.5, null));
-    big2.position.set(0, 7, -38);
-    big2.rotation.x = 1.3;
-    scene.add(big2);
-    [['#6a3aff', -26, 12, -48, 50], ['#ff2850', 28, 8, -44, 42], ['#ffc85a', 0, 20, -60, 30]].forEach((n: any) => {
-      const sp = new T.Sprite(new T.SpriteMaterial({ map: glow, color: new T.Color(n[0]), transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false }));
-      sp.position.set(n[1], n[2], n[3]);
-      sp.scale.set(n[4], n[4], 1);
-      scene.add(sp);
-    });
-    // braises qui montent
-    const NE = 700;
+    // onde de balayage qui parcourt le sol
+    const scan = new T.Mesh(new T.RingGeometry(0.97, 1, 8, 1), new T.MeshBasicMaterial({ color: new T.Color(CY).multiplyScalar(1.4), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+    scan.rotation.x = -Math.PI / 2;
+    scan.rotation.z = Math.PI / 8;
+    scan.position.y = -1.0;
+    scene.add(scan);
+    // poussière de données qui monte
+    const NE = 600;
     const ep: number[] = [];
     const ec: number[] = [];
     for(let i = 0; i < NE; i++){
       ep.push((Math.random() - 0.5) * 60, Math.random() * 22 - 2, -Math.random() * 40 + 10);
-      const c = new T.Color(Math.random() < 0.5 ? '#ffc85a' : Math.random() < 0.5 ? '#b69cff' : '#ff6a8e');
+      const r = Math.random();
+      const c = new T.Color(r < 0.6 ? CY : r < 0.85 ? '#ffffff' : RD);
       ec.push(c.r, c.g, c.b);
     }
     const eg = new T.BufferGeometry();
     const eAttr = new T.Float32BufferAttribute(ep, 3);
     eg.setAttribute('position', eAttr);
     eg.setAttribute('color', new T.Float32BufferAttribute(ec, 3));
-    scene.add(new T.Points(eg, new T.PointsMaterial({ size: 0.16, map: glow, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending })));
-    // rayons de lumière tombant d'en haut
+    scene.add(new T.Points(eg, new T.PointsMaterial({ size: 0.13, map: glow, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending })));
+    // faisceaux de lumière froide
     const shaftTex = (() => {
       const c = document.createElement('canvas');
       c.width = 8;
@@ -5777,10 +5828,10 @@ function gaEnv(canvas: HTMLCanvasElement): void {
       return new T.CanvasTexture(c);
     })();
     const shafts: any[] = [];
-    [[-6, '#b69cff'], [3, '#ffc85a'], [9, '#ff6a8e']].forEach((s: any, i: number) => {
-      const m = new T.Mesh(new T.PlaneGeometry(3, 34), new T.MeshBasicMaterial({ map: shaftTex, color: new T.Color(s[1]), transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+    [[-7, CY], [2, '#ffffff'], [8, RD]].forEach((s: any, i: number) => {
+      const m = new T.Mesh(new T.PlaneGeometry(2.4, 34), new T.MeshBasicMaterial({ map: shaftTex, color: new T.Color(s[1]), transparent: true, opacity: 0.08, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
       m.position.set(s[0], 14, -10);
-      m.rotation.z = 0.25 - i * 0.18;
+      m.rotation.z = 0.22 - i * 0.16;
       scene.add(m);
       shafts.push(m);
     });
@@ -5802,25 +5853,29 @@ function gaEnv(canvas: HTMLCanvasElement): void {
       last = now;
       if(document.hidden) return;
       t += dt;
-      crystals.forEach(m => { m.position.y = m.userData.y0 + Math.sin(t * m.userData.sp + m.userData.ph) * 0.6; m.rotation.y += dt * m.userData.sp * 0.5; });
-      scene.children.forEach((o: any) => { if(o.userData && o.userData.sp && o.geometry && o.geometry.type === 'TorusGeometry' && !o.userData.y0) o.rotation.z += dt * o.userData.sp; });
+      scene.children.forEach((o: any) => { if(o.userData && o.userData.sp && o.geometry && o.geometry.type === 'TorusGeometry') o.rotation.z += dt * o.userData.sp; });
       pillars.forEach(p => p.rings.forEach((r: any, k: number) => { r.position.y = ((t * 2 + k * 4) % 12) - 0.5; r.material.opacity = 0.8 * (1 - r.position.y / 12); }));
-      big1.rotation.z += dt * 0.03;
-      big2.rotation.z -= dt * 0.045;
+      crest.rotation.y += dt * 0.18;
+      crest.position.y = 11.5 + Math.sin(t * 0.5) * 0.5;
+      cRings[0].rotation.z += dt * 0.25;
+      cRings[1].rotation.z -= dt * 0.16;
+      winMat.opacity = 0.75 + 0.1 * Math.sin(t * 1.3);
+      const sc = (t % 7) / 7;
+      scan.scale.set(12 + sc * 70, 12 + sc * 70, 1);
+      scan.material.opacity = 0.55 * (1 - sc);
       for(let i = 0; i < NE; i++){
-        let y = eAttr.getY(i) + dt * (0.4 + (i % 5) * 0.15);
+        let y = eAttr.getY(i) + dt * (0.35 + (i % 5) * 0.12);
         if(y > 20) y = -2;
         eAttr.setY(i, y);
-        eAttr.setX(i, eAttr.getX(i) + Math.sin(t * 0.6 + i) * dt * 0.15);
       }
       eAttr.needsUpdate = true;
-      shafts.forEach((s, i) => { s.material.opacity = 0.09 + 0.05 * Math.sin(t * 0.7 + i * 2); });
+      shafts.forEach((s, i) => { s.material.opacity = 0.06 + 0.04 * Math.sin(t * 0.7 + i * 2); });
       flash.color.copy(pulseCol);
       flash.intensity = pulse * 160;
-      R.bloom.strength = 0.85 + pulse * 1.2;
+      R.bloom.strength = 0.8 + pulse * 1.2;
       pulse *= Math.pow(0.05, dt);
       cam.position.x = Math.sin(t * 0.08) * 0.6;
-      cam.lookAt(0, 0.4, 0);
+      cam.lookAt(0, 3.6, -4);
       R.composer.render();
     }
     loop();
