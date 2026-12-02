@@ -5616,6 +5616,27 @@ html.lite #liteNavLink{ color:#6fe7ff; }
 .gd3-z.e.gd3-drop.hot .gd3-card, .gd3-z.e.gd3-drop.hot .gd3-z-fr{ filter: brightness(1.35); }
 .gd3-lp.e.gd3-drop{ box-shadow: inset 0 0 0 2px #ff3b5c, 0 0 24px rgba(255,59,92,0.6); }
 .gd3-lp.e.gd3-drop.hot{ filter: brightness(1.3); }
+/* ===== Citation Oxirienne plus rapide (un premier toucher affiche tout) ===== */
+.gc-q-txt span{ animation-duration:.45s; animation-delay: calc(.25s + var(--w) * var(--ws, .07s)); }
+.gc-q-mark.r{ animation-delay: calc(.3s + var(--w) * var(--ws, .07s)); }
+.gc-q-line{ animation-delay: calc(.45s + var(--w) * var(--ws, .07s)); }
+.gc-q-who{ animation-delay: calc(.6s + var(--w) * var(--ws, .07s)); }
+.gc-quote.all .gc-q-txt span, .gc-quote.all .gc-q-mark, .gc-quote.all .gc-q-line, .gc-quote.all .gc-q-who{ animation-delay:0s !important; animation-duration:.25s !important; }
+/* ===== Multi : les cartes restantes une par une ===== */
+.gc-one{ --oc:#9fb4c8; position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; cursor:pointer; overflow:hidden;
+  background: radial-gradient(ellipse 55% 50% at 50% 45%, color-mix(in srgb, var(--oc) 22%, transparent), transparent 70%), radial-gradient(ellipse at center, rgba(4,7,11,0.6), #020407 80%); }
+.gc-one.r-4{ --oc:#b48cff; } .gc-one.r-5{ --oc:#ffcf6e; } .gc-one.r-o{ --oc:#ff3b5c; }
+.gc-one-glow{ position:absolute; left:50%; top:44%; width:min(560px, 90vw); aspect-ratio:1; translate:-50% -50%; border-radius:50%; background: radial-gradient(circle, color-mix(in srgb, var(--oc) 45%, transparent), transparent 62%); filter: blur(8px); animation: gcOneGlow .7s ease-out both; pointer-events:none; }
+.gc-one-card{ position:relative; width:min(270px, 58vw); perspective:900px; animation: gcOneIn .6s cubic-bezier(.2,.9,.25,1) both; filter: drop-shadow(0 0 24px color-mix(in srgb, var(--oc) 60%, transparent)) drop-shadow(0 26px 36px rgba(0,0,0,0.7)); }
+.gc-one-card .gc-card{ animation:none; }
+.gc-one-txt{ position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; animation: gcFade .5s .25s both; }
+.gc-one-n{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.3em; color:#8fa3b5; }
+.gc-one-txt b{ font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:30px; letter-spacing:.06em; text-transform:uppercase; color:#fff; text-shadow: 0 0 16px color-mix(in srgb, var(--oc) 60%, transparent); }
+.gc-one-txt em{ font-style:normal; color: var(--oc); letter-spacing:.12em; }
+.gc-one-txt small{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.2em; text-transform:uppercase; color:#b9cbd9; }
+.gc-one-txt small.nw{ color:#6fe7ff; }
+@keyframes gcOneIn{ 0%{ opacity:0; transform: translateY(40px) scale(.7) rotateY(80deg); } 60%{ opacity:1; } 100%{ opacity:1; transform:none; } }
+@keyframes gcOneGlow{ 0%{ opacity:0; transform: scale(.4); } 100%{ opacity:1; transform:none; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -6899,6 +6920,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=192"></script>
+<script src="dist/main.js?v=193"></script>
 </body>
 </html>

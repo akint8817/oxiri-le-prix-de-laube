@@ -3554,6 +3554,23 @@ function gcReveal(ov, ui, res, before, top) {
   const skipped = ov.classList.contains('skipped');
   const highs = skipped ? [] : res.filter(p => p.r === 'o' || p.r === '5').sort((a, b) => (a.r === 'o' ? -1 : 0) - (b.r === 'o' ? -1 : 0));
   let k = 0;
+  // en multi, une fois les cartes rares révélées : les autres une par une (de la plus rare à la moins rare), « Passer » mène au récapitulatif
+  const ORDD = 'o543';
+  const rest = skipped || res.length < 2 ? [] : res.map((p, i) => ({ p, i })).filter(x => highs.indexOf(x.p) < 0).sort((a, b) => ORDD.indexOf(a.p.r) - ORDD.indexOf(b.p.r) || a.i - b.i).map(x => x.p);
+  let j = 0;
+  function one() {
+    const p = rest[j++];
+    const c = p.c;
+    const isNew = !before[c.id] && res.findIndex(q => q.c.id === c.id) === res.indexOf(p);
+    if(skip) skip.style.display = '';
+    ov.classList.remove('quote-on');
+    ui.innerHTML = `<div class="gc-one r-${p.r}" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
+      <div class="gc-one-glow" aria-hidden="true"></div>
+      <div class="gc-one-card">${gcCardHtml({ ...c, r: p.r }, { isNew, dup: p.dup, refund: p.refund })}</div>
+      <div class="gc-one-txt"><span class="gc-one-n">CARTE ${j} / ${rest.length}</span><b>${esc(c.name)}</b><em>${p.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(p.r))}</em><small class="${isNew ? 'nw' : ''}">${isNew ? 'Nouvelle carte' : 'Doublon · +' + p.refund + ' cristaux'}</small></div>
+      <div class="gc-sp-hint">Touchez pour la suivante · « Passer » pour tout voir</div>
+    </div>`;
+  }
   function grid() {
     if(skip) skip.style.display = 'none';
     ov.classList.add('grid-on');
@@ -3585,14 +3602,16 @@ function gcReveal(ov, ui, res, before, top) {
   const quoted = {};
   let stage = 0;
   function next() {
-    if(k >= highs.length){ grid(); return; }
+    if(k >= highs.length){ if(j < rest.length) one(); else grid(); return; }
     stage++;
     if(highs[k].r === 'o' && !quoted[k]){
       quoted[k] = true;
       const qc = highs[k].c;
       const words = gcQuoteOf(qc).split(/\s+/);
       const my = stage;
-      ui.innerHTML = `<div class="gc-quote" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
+      const ws = Math.min(0.07, 1.3 / Math.max(1, words.length));
+      const full = Math.round(1000 * (0.9 + words.length * ws)) + 300;
+      ui.innerHTML = `<div class="gc-quote" data-end="${Date.now() + full}" style="--ws:${ws.toFixed(3)}s" onclick="gcQuoteTap(this)">
         ${qc.img ? `<div class="gc-q-bg" style="background-image:url('${escAttr(qc.img)}')"></div>` : ''}
         <div class="gc-q-in">
           <span class="gc-q-mark">«</span>
@@ -3605,8 +3624,8 @@ function gcReveal(ov, ui, res, before, top) {
       </div>`;
       ov.classList.add('quote-on');
       gcSnd('quote');
-      words.forEach((_w, wi) => window.setTimeout(() => { if(stage === my) gcSnd('word'); }, 600 + wi * 200));
-      const dur = Math.min(11000, Math.max(4500, 3000 + words.length * 260));
+      words.forEach((_w, wi) => window.setTimeout(() => { if(stage === my) gcSnd('word'); }, 250 + wi * ws * 1000));
+      const dur = full + Math.min(5000, Math.max(2600, words.length * 170));
       window.setTimeout(() => { if(stage === my && ov.isConnected) next(); }, dur);
       return;
     }
@@ -3638,6 +3657,16 @@ function gcReveal(ov, ui, res, before, top) {
   ov.classList.remove('alert');
   if(skip) skip.onclick = () => grid();
   next();
+}
+
+// Citation : un premier toucher affiche tout le texte d'un coup, le suivant passe à la révélation.
+function gcQuoteTap(el) {
+  if(!el.classList.contains('all') && Date.now() < Number(el.dataset.end || 0)){
+    el.classList.add('all');
+    el.dataset.end = '0';
+    return;
+  }
+  el.dispatchEvent(new CustomEvent('gcnext', { bubbles: true }));
 }
 
 function gcCloseSummon() {
