@@ -7113,6 +7113,8 @@ function gcSnd(_name: string): void { /* silencieux */ }
    autant d’unités et de cartes de soutien que voulu. Sans deck enregistré, le duel compose un deck automatiquement. ----- */
 let gcDeckDraft: string[] | null = null;
 let gcDeckFilt = 'all';
+let gcDeckArch = 'all';
+let gcDeckSortA = false;
 
 function gcDeckCheck(ids: string[]): string {
   const st = gcLoad();
@@ -7240,6 +7242,11 @@ function gcDeckFilter(f: string): void {
   gcRenderView();
 }
 
+function gcDeckArchF(v: string): void {
+  gcDeckArch = v;
+  gcRenderView();
+}
+
 function gcDeckHtml(): string {
   const st = gcLoad();
   if(!gcDeckDraft) gcDeckDraft = (st.deck || []).slice();
@@ -7254,10 +7261,18 @@ function gcDeckHtml(): string {
   draft.forEach(id => { const c = gcFind(id); if(c){ if(gcIsFusion(c)) exs++; else if(gcIsSupport(c)) eqs++; else units++; } });
   const mainN = draft.length - exs;
   const err = gcDeckCheck(draft);
-  const list = owned.filter(c => gcDeckFilt === 'all' || (gcDeckFilt === 'fus' ? gcIsFusion(c) : gcDeckFilt === 'eq' ? gcIsSupport(c) : !gcIsSupport(c) && !gcIsFusion(c)))
-    .sort((a, b) => Number(gcIsSupport(a)) - Number(gcIsSupport(b)) || gcStats(a).lv - gcStats(b).lv || 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r));
+  const archs = gcArchList();
+  if(gcDeckArch !== 'all' && gcDeckArch !== 'none' && archs.indexOf(gcDeckArch) < 0) gcDeckArch = 'all';
+  const archOk = (c: GcCard) => gcDeckArch === 'all' || (gcDeckArch === 'none' ? !gcArchOf(c.id) : gcArchOf(c.id) === gcDeckArch);
+  // tri par archétype : les cartes sans archétype à la fin
+  const byA = (a: GcCard, b: GcCard) => gcDeckSortA ? (gcArchOf(a.id) ? 0 : 1) - (gcArchOf(b.id) ? 0 : 1) || gcArchOf(a.id).localeCompare(gcArchOf(b.id)) : 0;
+  const list = owned.filter(c => archOk(c) && (gcDeckFilt === 'all' || (gcDeckFilt === 'fus' ? gcIsFusion(c) : gcDeckFilt === 'eq' ? gcIsSupport(c) : !gcIsSupport(c) && !gcIsFusion(c))))
+    .sort((a, b) => byA(a, b) || Number(gcIsSupport(a)) - Number(gcIsSupport(b)) || gcStats(a).lv - gcStats(b).lv || 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r));
   const rowsAll = Object.keys(inDeck).map(id => gcFind(id)).filter(c => c)
-    .sort((a, b) => Number(gcIsSupport(a)) - Number(gcIsSupport(b)) || gcStats(a).lv - gcStats(b).lv || a.name.localeCompare(b.name));
+    .sort((a, b) => byA(a, b) || Number(gcIsSupport(a)) - Number(gcIsSupport(b)) || gcStats(a).lv - gcStats(b).lv || a.name.localeCompare(b.name));
+  // nombre de cartes de chaque archétype dans le deck
+  const aCnt: Record<string, number> = {};
+  draft.forEach(id => { const a = gcArchOf(id); if(a) aCnt[a] = (aCnt[a] || 0) + 1; });
   const rows = rowsAll.filter(c => !gcIsFusion(c));
   const exRows = rowsAll.filter(c => gcIsFusion(c));
   const saved = st.deck || [];
@@ -7273,6 +7288,7 @@ function gcDeckHtml(): string {
     <div class="gk-body">
       <div class="gk-coll">
         <div class="gc-filt">${[['all', 'Tout'], ['unit', 'Unités'], ['eq', 'Soutien'], ['fus', 'Fracture']].map(f => `<button type="button" class="${gcDeckFilt === f[0] ? 'on' : ''}" onclick="gcDeckFilter('${f[0]}')">${f[1]}</button>`).join('')}<span class="gk-tip">Clique une carte pour l'ajouter</span></div>
+        ${archs.length ? `<div class="gc-filt a"><span>ARCHÉTYPE</span>${[['all', 'Tous']].concat(archs.map(a => [a, a])).concat([['none', 'Sans archétype']]).map(k => `<button type="button" class="${gcDeckArch === k[0] ? 'on' : ''}" data-v="${escAttr(k[0])}" onclick="gcDeckArchF(this.dataset.v)">${esc(k[1])}${k[0] !== 'all' && k[0] !== 'none' ? ` <small>${owned.filter(c => gcArchOf(c.id) === k[0]).length}</small>` : ''}</button>`).join('')}<button type="button" class="gk-sorta${gcDeckSortA ? ' on' : ''}" onclick="gcDeckSortA = !gcDeckSortA; gcRenderView()" title="Regroupe les cartes par archétype (collection et deck)">⇅ Trier par archétype</button></div>` : ''}
         <div class="gc-grid gk-grid">${list.map((c, i) => {
           const max = Math.min(3, st.coll[c.id] || 0);
           const n = inDeck[c.id] || 0;
@@ -7282,9 +7298,10 @@ function gcDeckHtml(): string {
       <aside class="gk-deck">
         <div class="gk-peek" id="gkPeek"><p class="gk-peek-empty">Survole une carte pour lire son effet.</p></div>
         <div class="gk-deck-h">MON DECK <span>clique pour retirer</span></div>
+        ${Object.keys(aCnt).length ? `<div class="gk-acnt">${Object.keys(aCnt).sort((a, b) => aCnt[b] - aCnt[a]).map(a => `<span>${esc(a)} <b>${aCnt[a]}</b></span>`).join('')}</div>` : ''}
         ${rows.map(c => {
           const sv = gcStats(c);
-          return `<button type="button" class="gk-row r-${c.r}${sv.eq ? ' eq' : ''}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')"><i${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}></i><span><b>${esc(c.name)}</b><small>${gcCType(c) === 'magie' ? 'MAGIE' : gcCType(c) === 'piege' ? 'PIÈGE' : sv.eq ? `ÉQUIP. · +${sv.atk} / +${sv.def}` : `NIV ${sv.lv} · ${sv.atk} / ${sv.def}`}${gcFxOf(c.id) && gcFxOf(c.id).what ? ' · ✦' : ''}</small></span><em>×${inDeck[c.id]}</em></button>`;
+          return `<button type="button" class="gk-row r-${c.r}${sv.eq ? ' eq' : ''}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')"><i${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}></i><span><b>${esc(c.name)}</b><small>${gcDeckSortA && gcArchOf(c.id) ? `<u class="gk-ra">${esc(gcArchOf(c.id))}</u> · ` : ''}${gcCType(c) === 'magie' ? 'MAGIE' : gcCType(c) === 'piege' ? 'PIÈGE' : sv.eq ? `ÉQUIP. · +${sv.atk} / +${sv.def}` : `NIV ${sv.lv} · ${sv.atk} / ${sv.def}`}${gcFxOf(c.id) && gcFxOf(c.id).what ? ' · ✦' : ''}</small></span><em>×${inDeck[c.id]}</em></button>`;
         }).join('') || '<p class="gc-empty">Deck vide : ajoute des cartes depuis ta collection.</p>'}
       </aside>
     </div>
