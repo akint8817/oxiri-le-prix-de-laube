@@ -8907,7 +8907,7 @@ function gcFxDivine(side: string, f: any): void {
     D.opt[side] = D.opt[side] || {};
     D.opt[side].prep = D.turn;
     const shown = D.hand[side].find((u: any) => gcIsDivineU(u));
-    if(shown){ gcLog((gcPv ? gcPvN(side) + ' révèle ' : human ? 'Tu révèles ' : 'L’adversaire révèle ') + shown.c.name + '.'); gcReveal(side, shown.c.id, 'reveal', 'Révélé pour les Préparatifs du sacre.'); }
+    if(shown){ gcLog((gcPv ? gcPvN(side) + ' révèle ' : human ? 'Tu révèles ' : 'L’adversaire révèle ') + shown.c.name + '.'); gcShowCard(side, shown.c.id, 'reveal', 'Révélé pour les Préparatifs du sacre.'); }
     const ids: number[] = [];
     D.deck[side].forEach((u: any, i: number) => { if(u.k === 'unit' || u.k === 'magie') ids.push(i); });
     if(!ids.length) return;
@@ -9097,7 +9097,7 @@ function gcCharResolve(side: string, mode: string, sel: number[], P: any): void 
     gcShuffle(D.deck[side]);
     D.hand[side].push(u);
     gcLog(n + ' monstres sacrifiés : ' + u.c.name + ' rejoint la main' + (n >= 3 && !D.summoned ? ' et répond immédiatement à l’appel.' : '.'));
-    if(!(n >= 3 && !D.summoned)){ gcReveal(side, u.c.id, 'hand', 'Ajoutée à la main depuis le deck.'); gcSummonHint(side, u.c.id); }
+    if(!(n >= 3 && !D.summoned)){ gcShowCard(side, u.c.id, 'hand', 'Ajoutée à la main depuis le deck.'); gcSummonHint(side, u.c.id); }
     if(n >= 3 && !D.summoned && gcFree(side) >= 0) gcPlace(side, D.hand[side].length - 1, [], 'a');
   } else if(mode === 'fracture'){
     sel.slice().sort((a, b) => b - a).forEach(i => {
@@ -9110,7 +9110,7 @@ function gcCharResolve(side: string, mode: string, sel: number[], P: any): void 
     D.ftr = D.ftr || {};
     D.ftr[side] = { t: D.turn, target: P.target };
     gcLog((gcPv ? gcPvN(side) + ' révèle ' : side === 'p' ? 'Tu révèles ' : 'L’adversaire révèle ') + gcFxCardName(P.target) + ' : pour son invocation ce tour, un monstre adverse peut servir de sacrifice.');
-    gcReveal(side, P.target, 'reveal', 'Pour son invocation ce tour, un monstre adverse peut servir de sacrifice.');
+    gcShowCard(side, P.target, 'reveal', 'Pour son invocation ce tour, un monstre adverse peut servir de sacrifice.');
     gcSummonHint(side, P.target);
     void os;
   }
@@ -9421,7 +9421,7 @@ function gcWeaveMark(sd: string): void {
 const GC_ISOLDE_TXT = 'Royaume de l’éternité : tant qu’Isolde est sur le terrain, les monstres adverses ne peuvent pas activer d’effet pendant ton tour et perdent 500 ATK. Tisseuse du destin : une fois par tour, quand une de tes cartes est détruite, récupère une carte de ton cimetière (ou bannis-la). Décret de l’immortelle : une fois par duel, quand l’adversaire active une carte, annule toutes ses cartes et ses effets jusqu’à la fin du tour.';
 
 // Montre une carte aux deux joueurs (révélée depuis la main, ajoutée à la main…).
-function gcReveal(side: string, cid: string, t: string, txt: string): void {
+function gcShowCard(side: string, cid: string, t: string, txt: string): void {
   const c = gcCardById(cid);
   if(!c || !gcD) return;
   gcD.fx.push({ k: 'efx', side, name: c.name, cid: c.id, img: '', txt, t });
