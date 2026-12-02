@@ -5248,7 +5248,7 @@ function gcRemove(side: string, i: number, fx: boolean): void {
       if(fx) gcD.fx.push({ k: 'die', side, row: 's', i: k, img: e.u.c.img });
     }
   });
-  if(fx) gcD.fx.push({ k: 'die', side, row: 'm', i, name: s.u.c.name, img: s.u.c.img });
+  if(fx) gcD.fx.push({ k: 'die', side, row: 'm', i, name: s.down ? '' : s.u.c.name, img: s.down ? '' : s.u.c.img });
 }
 
 function gcKill(side: string, i: number): void {
@@ -5260,10 +5260,14 @@ function gcPlace(side: string, hi: number, trib: number[], pos: string): void {
   trib.forEach(i => gcRemove(side, i, true));
   gcD.hand[side].splice(hi, 1);
   const slot = gcFree(side);
-  gcD.field[side][slot] = { u, pos, sT: gcD.turn, attacked: false, changed: false };
+  const down = pos === 'd';
+  gcD.field[side][slot] = { u, pos, sT: gcD.turn, attacked: false, changed: false, down };
   gcD.summoned = true;
   gcD.fx.push({ k: 'in', side, i: slot });
-  gcLog((gcPv ? gcPvN(side) + ' invoque ' : side === 'p' ? 'Tu invoques ' : 'L’adversaire invoque ') + u.c.name + (trib.length ? ' en sacrifiant ' + trib.length + ' carte' + (trib.length > 1 ? 's' : '') : '') + (pos === 'a' ? ' en attaque.' : ' en défense.'));
+  const tr = trib.length ? ' en sacrifiant ' + trib.length + ' carte' + (trib.length > 1 ? 's' : '') : '';
+  // une carte posée en défense l'est face cachée : l'adversaire ne voit que son dos
+  if(down) gcLog((gcPv ? gcPvN(side) + ' pose une carte' : side === 'p' ? 'Tu poses ' + u.c.name : 'L’adversaire pose une carte') + ' face cachée en défense' + tr + '.');
+  else gcLog((gcPv ? gcPvN(side) + ' invoque ' : side === 'p' ? 'Tu invoques ' : 'L’adversaire invoque ') + u.c.name + tr + ' en attaque.');
 }
 
 function gcEquip(side: string, hi: number, mi: number): void {
@@ -5292,6 +5296,11 @@ function gcFight(side: string, from: number, to: number): void {
   }
   const D = gcD.field[os][to];
   if(!D) return;
+  if(D.down){
+    D.down = false;
+    gcLog('La carte face cachée est révélée : ' + D.u.c.name + ' (DEF ' + gcDef(os, D) + ').');
+    gcD.fx.push({ k: 'flip', side: os, i: to });
+  }
   if(D.pos === 'a'){
     const da = gcAtk(os, D);
     if(aa > da){ gcKill(os, to); gcLog(A.u.c.name + ' détruit ' + D.u.c.name + '.'); gcDmg(os, aa - da); }
@@ -5338,6 +5347,7 @@ function gcDuelFlip(ok: boolean): void {
   if(ok && s && D.who === 'p' && !D.over && D.phase === 'main' && !s.changed && s.sT !== D.turn){
     s.pos = s.pos === 'a' ? 'd' : 'a';
     s.changed = true;
+    if(s.pos === 'a' && s.down){ s.down = false; gcD.fx.push({ k: 'flip', side: 'p', i }); }
     gcLog(s.u.c.name + (s.pos === 'a' ? ' passe en attaque.' : ' passe en défense.'));
     gaSfx('flip');
   } else gaSfx('cancel');
@@ -5491,7 +5501,7 @@ function gcAiMain(): void {
   D.field.e.forEach((s: any) => {
     if(!s || s.sT === D.turn) return;
     const a = gcAtk('e', s);
-    if(s.pos === 'd' && a > pMax){ s.pos = 'a'; s.changed = true; gcLog(s.u.c.name + ' passe en attaque.'); }
+    if(s.pos === 'd' && a > pMax){ const i = D.field.e.indexOf(s); s.pos = 'a'; s.changed = true; if(s.down){ s.down = false; D.fx.push({ k: 'flip', side: 'e', i }); } gcLog(s.u.c.name + ' passe en attaque.'); }
     else if(s.pos === 'a' && a < pMax && gcDef('e', s) > a){ s.pos = 'd'; s.changed = true; gcLog(s.u.c.name + ' passe en défense.'); }
   });
 }
@@ -5525,7 +5535,7 @@ function gcAiBattle(D: any): void {
     const a = gcAtk('e', s);
     D.field.p.forEach((t: any, j: number) => {
       if(!t) return;
-      const v = t.pos === 'a' ? gcAtk('p', t) : gcDef('p', t);
+      const v = t.pos === 'a' ? gcAtk('p', t) : t.down ? 1200 : gcDef('p', t);
       if(a > v && v > bestV){ best = j; bestV = v; }
     });
     if(best >= 0){ from = i; to = best; }
@@ -6133,6 +6143,13 @@ function gaFxAt(cls: string, x: number, y: number, ms: number): HTMLElement | nu
 function gaSummonFx(side: string, i: number): void {
   const s = gcD.field[side][i];
   if(!s) return;
+  if(s.down){
+    const pd = gaZonePos(side, i, 'm');
+    gaSfx('flip');
+    const rg = gaFxAt('gd3-ring', pd[0], pd[1], 1000);
+    if(rg) rg.style.setProperty('--rc', '#6fe7ff');
+    return;
+  }
   const c = s.u.c;
   const p = gaZonePos(side, i, 'm');
   const big = c.r === '5' || c.r === 'o';
@@ -6180,9 +6197,26 @@ function gaEquipFx(side: string, k: number, mi: number): void {
   gaFxAt('gd3-eqglow', b[0], b[1], 1100);
 }
 
+// Pile de cartes en relief : une couche par paire de cartes (14 au plus), la carte du dessus porte le compte.
+function gaPile(side: string, kind: string, n: number): string {
+  const L = n ? Math.min(14, Math.ceil(n / 2)) : 0;
+  let h = '';
+  for(let k = 0; k < L; k++) h += `<i style="--z:${k}"></i>`;
+  return `<div class="gd3-pile ${side} ${kind}${n ? '' : ' empty'}">${h}<div class="gd3-pile-top" style="--z:${L}">${n ? gcCrest() : ''}<b>${n}</b><span>${kind === 'deck' ? 'DECK' : 'CIMET.'}</span></div></div>`;
+}
+
 function gaCardHtml(s: any, side: string, i: number, cls: string): string {
   const u = s.u;
   const c = u.c;
+  if(s.down){
+    // face cachée : l'adversaire ne voit que le dos ; le propriétaire devine sa carte en transparence
+    const mine = side === 'p';
+    return `<div class="gd3-card down pos-d${mine ? ' r-' + c.r : ''}${cls}" onmouseenter="gaHover('f', '${side}', ${i})">
+      ${mine && c.img ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${escAttr(c.img)}')"></div>` : ''}
+      <div class="gd3-back">${gcCrest()}</div>
+      ${mine ? `<div class="gd3-down-tag">FACE CACHÉE · DEF ${u.def + gcBonus(side, s)[1]}</div>` : ''}
+    </div>`;
+  }
   const bo = gcBonus(side, s);
   const atk = u.atk + bo[0];
   const def = u.def + bo[1];
@@ -6208,13 +6242,14 @@ function gaHover(kind: string, side: string, i: number): void {
   if(!gcD) return;
   if(kind === 'h'){ gaInfo = gcD.hand.p[i] ? { u: gcD.hand.p[i], pos: '' } : null; gaSfx('hover'); }
   else if(kind === 's'){ const e = gcD.spell[side][i]; gaInfo = e ? { u: e.u, pos: '', side } : null; }
-  else { const s = gcD.field[side][i]; gaInfo = s ? { u: s.u, pos: s.pos, side, bo: gcBonus(side, s) } : null; }
+  else { const s = gcD.field[side][i]; gaInfo = s ? { u: s.u, pos: s.pos, side, bo: gcBonus(side, s), hidden: !!s.down && side === 'e', down: !!s.down } : null; }
   const el = document.getElementById('gaInfo');
   if(el) el.innerHTML = gaInfoHtml();
 }
 
 function gaInfoHtml(): string {
   if(!gaInfo) return '<div class="gd3-info-empty">Survole une carte pour voir ses détails.</div>';
+  if(gaInfo.hidden) return `<div class="gd3-info-card gd3-info-back">${gcCrest()}</div><div class="gd3-info-body"><div class="gd3-info-k">CARTE ADVERSE · FACE CACHÉE</div><b>Carte inconnue</b><p>Posée en défense. Elle sera révélée si tu l'attaques.</p></div>`;
   const u = gaInfo.u;
   const c = u.c;
   const t = gcTrib(u.lv);
@@ -6228,7 +6263,7 @@ function gaInfoHtml(): string {
       ${u.eq ? `<div class="gd3-info-ad eq"><span>ATK <b>+${u.atk}</b></span><span>DEF <b>+${u.def}</b></span></div><p>Équipe une de tes unités : elle gagne ces bonus tant qu'elle reste sur le terrain.</p>`
         : `<div class="gd3-info-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}<span>NIV ${u.lv}</span></div>
       <div class="gd3-info-ad"><span>ATK <b>${u.atk + bo[0]}</b>${bo[0] ? `<em>+${bo[0]}</em>` : ''}</span><span>DEF <b>${u.def + bo[1]}</b>${bo[1] ? `<em>+${bo[1]}</em>` : ''}</span></div>
-      <p>${t ? `Invocation : <b>${t} sacrifice${t > 1 ? 's' : ''}</b>` : 'Invocation sans sacrifice'}${gaInfo.pos ? ` · en ${gaInfo.pos === 'a' ? 'attaque' : 'défense'}` : ''}</p>`}
+      <p>${t ? `Invocation : <b>${t} sacrifice${t > 1 ? 's' : ''}</b>` : 'Invocation sans sacrifice'}${gaInfo.pos ? ` · en ${gaInfo.pos === 'a' ? 'attaque' : 'défense'}${gaInfo.down ? ', face cachée' : ''}` : ''}</p>`}
       ${c.sub ? `<small>${esc(c.sub)}</small>` : ''}
     </div>`;
 }
@@ -6458,8 +6493,8 @@ function gcDuelRender(): void {
   const dyn = document.getElementById('gaDyn');
   if(dyn){
     dyn.innerHTML = zones('e') + zones('p')
-      + `<div class="gd3-pile e deck"><b>${D.deck.e.length}</b><span>DECK</span></div><div class="gd3-pile e gy"><b>${D.gy.e}</b><span>CIMET.</span></div>`
-      + `<div class="gd3-pile p deck"><b>${D.deck.p.length}</b><span>DECK</span></div><div class="gd3-pile p gy"><b>${D.gy.p}</b><span>CIMET.</span></div>`;
+      + gaPile('e', 'deck', D.deck.e.length) + gaPile('e', 'gy', D.gy.e)
+      + gaPile('p', 'deck', D.deck.p.length) + gaPile('p', 'gy', D.gy.p);
   }
   const n = D.hand.p.length;
   const hand = D.hand.p.map((u: GcUnit, i: number) => {
@@ -6539,6 +6574,10 @@ function gcDuelRender(): void {
       const z = document.querySelector<HTMLElement>(`.gd3-z[data-s="${f.side}"][data-r="s"][data-i="${f.i}"]`);
       if(z) z.classList.add('summon');
       gaEquipFx(f.side, f.i, f.mi);
+    } else if(f.k === 'flip'){
+      const fc = document.querySelector<HTMLElement>(`.gd3-z[data-s="${f.side}"][data-r="m"][data-i="${f.i}"] .gd3-card`);
+      if(fc) fc.classList.add('reveal');
+      gaSfx('flip');
     } else if(f.k === 'die'){
       const p = gaZonePos(f.side, f.i, f.row || 'm');
       const sh = gaFxAt('gd3-shatter', p[0], p[1], 1700);
@@ -7395,7 +7434,7 @@ function gcPvSw(s: string, flip: boolean): string {
 function gcPvSer(D: any, flip: boolean): any {
   const P = flip ? 'e' : 'p';
   const E = flip ? 'p' : 'e';
-  const fld = (arr: any[]) => arr.map((s: any) => s ? { u: gcPvSerU(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed } : null);
+  const fld = (arr: any[]) => arr.map((s: any) => s ? { u: gcPvSerU(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down } : null);
   const spl = (arr: any[]) => arr.map((s: any) => s ? { u: gcPvSerU(s.u), host: s.host } : null);
   return {
     turn: D.turn, who: gcPvSw(D.who, flip), phase: D.phase, over: gcPvSw(D.over || '', flip), summoned: !!D.summoned,
@@ -7415,7 +7454,7 @@ function gcPvDe(o: any, flip: boolean): any {
   const P = flip ? 'e' : 'p';
   const E = flip ? 'p' : 'e';
   const U = (u: any) => gcPvDeU(u, map);
-  const fld = (arr: any[]) => arr.map((s: any) => s ? { u: U(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed } : null);
+  const fld = (arr: any[]) => arr.map((s: any) => s ? { u: U(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down } : null);
   const spl = (arr: any[]) => arr.map((s: any) => s ? { u: U(s.u), host: s.host } : null);
   return {
     turn: o.turn, who: gcPvSw(o.who, flip), phase: o.phase, over: gcPvSw(o.over || '', flip), summoned: !!o.summoned,

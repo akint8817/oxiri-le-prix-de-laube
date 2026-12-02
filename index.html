@@ -5637,6 +5637,39 @@ html.lite #liteNavLink{ color:#6fe7ff; }
 .gc-one-txt small.nw{ color:#6fe7ff; }
 @keyframes gcOneIn{ 0%{ opacity:0; transform: translateY(40px) scale(.7) rotateY(80deg); } 60%{ opacity:1; } 100%{ opacity:1; transform:none; } }
 @keyframes gcOneGlow{ 0%{ opacity:0; transform: scale(.4); } 100%{ opacity:1; transform:none; } }
+/* ===== Arène : cartes face cachée ===== */
+.gd3-card.down{ background: radial-gradient(circle at 50% 50%, rgba(255,59,92,0.22), transparent 55%), radial-gradient(circle, rgba(111,231,255,0.16) 1px, transparent 1.5px) 0 0/7px 7px, linear-gradient(160deg, #0d1c2a, #04080d); box-shadow: 0 0 0 1.5px rgba(111,231,255,0.55), inset 0 0 0 5px rgba(4,8,13,0.9), inset 0 0 0 6px rgba(111,231,255,0.25), 0 14px 22px rgba(0,0,0,0.65); }
+.gd3-z.e .gd3-card.down{ box-shadow: 0 0 0 1.5px rgba(255,59,92,0.6), inset 0 0 0 5px rgba(4,8,13,0.9), inset 0 0 0 6px rgba(255,59,92,0.25), 0 14px 22px rgba(0,0,0,0.65); }
+.gd3-back{ position:absolute; inset:0; display:grid; place-items:center; color: rgba(111,231,255,0.75); }
+.gd3-z.e .gd3-back{ color: rgba(255,90,120,0.8); }
+.gd3-back .tc-crest{ width:46%; height:auto; filter: drop-shadow(0 0 6px currentColor); }
+.gd3-ghostart{ opacity:.22; filter: grayscale(.6); }
+.gd3-ghostart::after{ display:none; }
+.gd3-down-tag{ position:absolute; left:4px; right:4px; bottom:5px; z-index:1; font: 8px 'Share Tech Mono', monospace; letter-spacing:.08em; text-align:center; color:#bfe9f7; background: rgba(3,6,10,0.75); padding:2px 0; }
+.gd3-card.reveal{ animation: gd3Reveal .6s cubic-bezier(.2,.8,.2,1); }
+@keyframes gd3Reveal{ 0%{ scale: .05 1; filter: brightness(3); } 55%{ scale: 1.08 1; filter: brightness(1.6); } 100%{ scale: 1 1; filter:none; } }
+.gd3-info-back{ display:grid; place-items:center; color: rgba(255,90,120,0.8); background: radial-gradient(circle, rgba(255,59,92,0.22), transparent 60%), radial-gradient(circle, rgba(111,231,255,0.14) 1px, transparent 1.5px) 0 0/8px 8px, #060a0f; box-shadow: 0 0 0 2px rgba(255,59,92,0.6) !important; }
+.gd3-info-back .tc-crest{ width:42%; height:auto; filter: drop-shadow(0 0 8px currentColor); }
+/* ===== Arène : piles de cartes en relief ===== */
+.gd3-pile, .gd3-pile.gy{ transform-style: preserve-3d; clip-path:none; background:none; box-shadow:none; overflow:visible; }
+.gd3-pile::before{ content:''; position:absolute; inset:-6px; background: rgba(0,0,0,0.55); filter: blur(7px); }
+.gd3-pile > i{ position:absolute; inset:0; transform: translateZ(calc(var(--z) * 2.3px)); background: linear-gradient(160deg, #13293a, #08121b); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.5); }
+.gd3-pile.gy > i{ background: linear-gradient(160deg, #3a1020, #14060b); box-shadow: inset 0 0 0 1px rgba(255,59,92,0.5); }
+.gd3-pile > i:nth-child(odd){ filter: brightness(.82); }
+.gd3-pile-top{ position:absolute; inset:0; transform: translateZ(calc(var(--z) * 2.3px + 1px)); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color: rgba(111,231,255,0.35);
+  background: radial-gradient(circle at 50% 42%, rgba(255,59,92,0.18), transparent 55%), radial-gradient(circle, rgba(111,231,255,0.16) 1px, transparent 1.5px) 0 0/8px 8px, linear-gradient(160deg, #10263a, #050b12);
+  box-shadow: inset 0 0 0 1px rgba(111,231,255,0.7), inset 0 0 0 5px rgba(5,11,18,0.9), inset 0 0 0 6px rgba(111,231,255,0.25), 0 0 14px rgba(111,231,255,0.25); }
+.gd3-pile.gy .gd3-pile-top{ color: rgba(255,90,120,0.35); background: radial-gradient(circle, rgba(255,59,92,0.16) 1px, transparent 1.5px) 0 0/8px 8px, linear-gradient(160deg, #2e0c18, #0c0408); box-shadow: inset 0 0 0 1px rgba(255,59,92,0.7), inset 0 0 0 5px rgba(12,4,8,0.9), inset 0 0 0 6px rgba(255,59,92,0.25), 0 0 14px rgba(255,59,92,0.25); }
+.gd3-pile.empty .gd3-pile-top{ background: rgba(111,231,255,0.03); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.25); }
+.gd3-pile.gy.empty .gd3-pile-top{ background: rgba(255,59,92,0.03); box-shadow: inset 0 0 0 1px rgba(255,59,92,0.25); }
+.gd3-pile-top .tc-crest{ position:absolute; width:56%; height:auto; opacity:.9; }
+.gd3-pile-top b, .gd3-pile-top span{ position:relative; }
+.gd3-pile-top b{ color:#fff; }
+.gd3-pile-top span{ color: rgba(255,255,255,0.7); }
+.gd3-pile.gy.pulse{ animation:none; }
+.gd3-pile.gy.pulse .gd3-pile-top{ animation: gd3Gy .8s ease-out; }
+/* le plateau ne doit pas être découpé (clip-path aplatirait la 3D : piles, hologrammes, cartes soulevées) */
+.gd3-mat{ clip-path:none; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -6920,6 +6953,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=193"></script>
+<script src="dist/main.js?v=194"></script>
 </body>
 </html>
