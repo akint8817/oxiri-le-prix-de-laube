@@ -6759,7 +6759,7 @@ function gcZeroCur() {
 
 /* ----- Cartes personnalisées : on choisit nom, type, rareté, image et statistiques. ----- */
 function gcCustomForm(id) {
-  if(!gcAllowed() || (!id && !isAki())) return;
+  if(!gcAllowed()) return;
   const st = gcLoad();
   const cu = id ? (st.custom || []).find((x) => x.id === id) : null;
   const base = id && !cu ? gcFind(id) : null;
@@ -6786,7 +6786,7 @@ function gcCustomForm(id) {
       <div class="gc-cf-fx"><div class="gc-cf-fx-h"><b>Effet de la carte</b><small>Optionnel pour les unités · les magies et pièges ont besoin d’un effet pour servir en duel. Les cibles sont choisies automatiquement.</small></div><div id="gcCfFx"></div></div>
       <label class="gc-f"><span>Citation (affichée avant la révélation si la carte est Oxirienne)</span><input id="gcCfQ" type="text" value="${escAttr(c ? c.q || '' : '')}"></label>
       <label class="gc-chk"><input id="gcCfPull" type="checkbox"${!c || !c.nopull ? ' checked' : ''}> Peut sortir dans les invocations</label>
-      ${c ? '' : '<label class="gc-chk"><input id="gcCfGive" type="checkbox" checked> Ajouter un exemplaire à ma collection</label>'}
+      ${c || !isAki() ? '' : '<label class="gc-chk"><input id="gcCfGive" type="checkbox" checked> Ajouter un exemplaire à ma collection</label>'}
     </div>
     ${base ? '<p class="gc-note" style="margin:0 0 10px">Carte tirée du site : tes modifications ne valent que pour le gacha, la fiche du site ne change pas.</p>' : ''}
     <div class="gc-m-act">${c ? `<button type="button" class="gc-btn ghost danger" onclick="${cu ? 'gcCustomDelete' : 'gcCardRemove'}('${escAttr(c.id)}')">Supprimer la carte</button>` : ''}${base && (co || st.stats[id]) ? `<button type="button" class="gc-btn ghost" onclick="gcCardRestore('${escAttr(id)}')">Rétablir l'original</button>` : ''}<button type="button" class="gc-btn" onclick="gcCustomSave('${c ? escAttr(c.id) : ''}')">${c ? 'Enregistrer' : 'Créer la carte'}</button></div>`, 'gc-m-form');
@@ -6829,7 +6829,7 @@ function gcCfKind(keep = false) {
 }
 
 function gcCustomSave(id) {
-  if(!gcAllowed() || (!id && !isAki())) return;
+  if(!gcAllowed()) return;
   const st = gcLoad();
   const nb = gcCardSnap(id || '');
   function val(i) { return ((document.getElementById(i))?.value || '').trim(); }
@@ -7704,7 +7704,7 @@ function gcEditHtml() {
   return `<section class="gc-edit">
     <div class="gc-edit-head">
       <div><div class="gc-bn-k">MODIFICATION DES CARTES</div><p>Toutes les cartes du gacha, même celles que tu n'as pas encore. Les changements s'appliquent pour tous les joueurs.</p></div>
-      <div class="gc-edit-tools"><input type="search" id="gcEditQ" placeholder="Chercher une carte…" value="${escAttr(gcEditQ)}" oninput="gcEditSearch(this.value)">${isAki() ? `<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button>` : ''}</div>
+      <div class="gc-edit-tools"><input type="search" id="gcEditQ" placeholder="Chercher une carte…" value="${escAttr(gcEditQ)}" oninput="gcEditSearch(this.value)"><button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button></div>
     </div>
     <div class="gc-filt">${K.map(k => `<button type="button" class="${gcEditK === k[0] ? 'on' : ''}" onclick="gcEditKind('${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
     <div class="gc-edit-grid" id="gcEditGrid">${gcEditGridHtml()}</div>
