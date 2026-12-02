@@ -5716,8 +5716,10 @@ function gcDuelSlot(side: string, i: number): void {
     return;
   }
   if(side === 'p' && D.phase === 'main' && D.sel < 0 && s){
-    if(s.sT === D.turn){ gcToast('Une carte ne change pas de position le tour où elle est invoquée.'); return; }
-    if(s.changed){ gcToast('Position déjà changée ce tour-ci.'); return; }
+    if(!gcQuickHas('p', i)){
+      if(s.sT === D.turn){ gcToast('Une carte ne change pas de position le tour où elle est invoquée.'); return; }
+      if(s.changed){ gcToast('Position déjà changée ce tour-ci.'); return; }
+    }
     D.flip = i;
     gaSfx('select');
     gcDuelRender();
@@ -5810,6 +5812,8 @@ function gcAiMain(): void {
   const D = gcD;
   if(D.diff === 'easy' && Math.random() < 0.35) return;
   gcAiInvade();
+  gcAiQuick();
+  if(D.over) return;
   const pMax = gcPMax();
   const own = D.field.e.map((s: any, i: number) => s ? { s, i } : null).filter((x: any) => x).sort((a: any, b: any) => gcAtk('e', a.s) - gcAtk('e', b.s));
   const cands = D.hand.e.map((u: GcUnit, i: number) => ({ u, i })).filter((x: any) => x.u.k === 'unit' || (!x.u.k && !x.u.eq)).sort((a: any, b: any) => b.u.atk - a.u.atk);
@@ -6997,8 +7001,9 @@ function gcDuelRender(): void {
       <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
       <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button></div></div>` : ''}
-    ${fs ? `<div class="gd3-choose" onclick="if(event.target === this) gcDuelFlip(false)"><div class="gd3-choose-in"><b>Changer la position de ${esc(fs.u.c.name)} ?</b><div class="gd3-choose-row">
-      <button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${escAttr(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>
+    ${fs ? `<div class="gd3-choose" onclick="if(event.target === this) gcDuelFlip(false)"><div class="gd3-choose-in"><b>${gcQuickHas('p', D.flip) ? esc(fs.u.c.name) : `Changer la position de ${esc(fs.u.c.name)} ?`}</b><div class="gd3-choose-row">
+      ${gcQuickHas('p', D.flip) ? gcQuickBtn(D.flip) : ''}
+      ${!gcQuickHas('p', D.flip) || (!fs.changed && fs.sT !== D.turn) ? `<button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${escAttr(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>` : ''}
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelFlip(false)">Annuler</button></div></div>` : ''}
     ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${escAttr(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
   gaCountLp('p', D.lp.p);
@@ -8587,7 +8592,7 @@ function gaEfx(f: any, n: number): void {
    seuls : rien n'attend la réponse de l'autre joueur, ce qui marche aussi contre l'IA et en duel en ligne. ----- */
 const GC_CTYPES: any = [['auto', 'Automatique (unité, ou équipement pour les armes, artefacts et objets)'], ['unit', 'Unité'], ['fusion', 'Fracture (fusion · extra deck)'], ['equip', 'Magie d’équipement'], ['magie', 'Magie normale (effet immédiat)'], ['magiec', 'Magie continue (reste sur le terrain)'], ['piege', 'Piège (posé face cachée)']];
 const GC_FX_WHEN: any = {
-  unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain'], ['hand', 'Depuis ta main (invocation spéciale)']],
+  unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain'], ['quick', 'Quand tu veux, une fois par partie (clique sur elle pendant ta phase principale)'], ['quickt', 'Quand tu veux, une fois par tour (clique sur elle pendant ta phase principale)'], ['hand', 'Depuis ta main (invocation spéciale)']],
   magie: [['play', 'Quand tu la joues']],
   magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours'], ['oppspell', 'Contre, 1 fois par tour : quand l’adversaire active une magie'], ['opptrap', 'Contre, 1 fois par tour : quand l’adversaire active un piège'], ['oppst', 'Contre, 1 fois par tour : quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Contre, 1 fois par tour : quand un monstre adverse active son effet']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie'], ['opptrap', 'Quand l’adversaire active un piège'], ['oppst', 'Quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Quand un monstre adverse active son effet']],
@@ -8669,7 +8674,7 @@ function gcFxText(f: any): string {
   if(!f || !f.what) return '';
   if(f.txt) return f.txt;
   const v = Number(f.v) || 0;
-  const W: Record<string, string> = { hand: 'Depuis ta main', summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité', oppspell: 'Quand l’adversaire active une magie', opptrap: 'Quand l’adversaire active un piège', oppst: 'Quand l’adversaire active une magie ou un piège', oppeffect: 'Quand un monstre adverse active son effet' };
+  const W: Record<string, string> = { quick: 'Une fois par partie, quand tu veux', quickt: 'Une fois par tour, quand tu veux', hand: 'Depuis ta main', summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité', oppspell: 'Quand l’adversaire active une magie', opptrap: 'Quand l’adversaire active un piège', oppst: 'Quand l’adversaire active une magie ou un piège', oppeffect: 'Quand un monstre adverse active son effet' };
   const who = f.who || 'strong';
   const tg = who === 'choose' ? 'l’unité adverse de ton choix' : who === 'attacker' ? 'l’unité qui attaque' : who === 'summoned' ? 'l’unité invoquée' : who === 'weak' ? 'l’unité adverse la plus faible' : who === 'rand' ? 'une unité adverse au hasard' : who === 'all' ? 'toutes les unités adverses' : 'l’unité adverse la plus forte';
   const AL = f.arch ? 'de l’archétype « ' + f.arch + ' »' : 'de son archétype';
@@ -11201,6 +11206,72 @@ function gcFxChosen(i: number): void {
   if(!T) return;
   D.fxt = null;
   gcFxRun(T.side, T.c, { ...T.f, who: '_i' }, { ...T.ctx, ti: i, resume: true });
+}
+
+/* ----- Effets « quand tu veux » : une unité face visible active son effet pendant la phase principale de son
+   propriétaire, une fois par partie (par carte) ou une fois par tour (par exemplaire). ----- */
+function gcQuickHas(side: string, i: number): boolean {
+  const D = gcD;
+  const s = D && i >= 0 ? D.field[side][i] : null;
+  if(!s || s.down || s.u.tok || gcCType(s.u.c) !== 'unit') return false;
+  const f = gcFxOf(s.u.c.id);
+  return !!f && !!f.what && (f.when === 'quick' || f.when === 'quickt');
+}
+
+// '' = utilisable, sinon la raison
+function gcQuickWhy(side: string, i: number): string {
+  const D = gcD;
+  if(!gcQuickHas(side, i)) return 'Pas d’effet à activer.';
+  const s = D.field[side][i];
+  const f = gcFxOf(s.u.c.id);
+  if(D.who !== side || D.phase !== 'main') return 'Seulement pendant ta phase principale.';
+  const o = (D.opt && D.opt[side]) || {};
+  if(f.when === 'quick' && o['q:' + s.u.c.id]) return 'Déjà utilisé dans cette partie.';
+  if(f.when === 'quickt' && o['qt:' + s.u.uid] === D.turn) return 'Déjà utilisé ce tour.';
+  if(gcRoyaume(side)) return 'Effet étouffé par le Royaume de l’éternité.';
+  if(!gcFxCanPlay(side, { ...f, type: 'magie' })) return 'Aucune cible possible pour le moment.';
+  return '';
+}
+
+function gcQuickBtn(i: number): string {
+  const D = gcD;
+  const s = D.field.p[i];
+  const f = gcFxOf(s.u.c.id);
+  const why = gcQuickWhy('p', i);
+  return `<button type="button" class="gd3-quick${why ? ' off' : ''}" onclick="gcDuelQuick()"${why ? ` title="${escAttr(why)}"` : ''}><i class="gd3-mini a"${s.u.c.img ? ` style="background-image:url('${escAttr(s.u.c.img)}')"` : ''}></i><span>✦ ACTIVER L’EFFET</span><em>${why ? esc(why) : f.when === 'quick' ? '1 fois par partie' : '1 fois par tour'}</em></button>`;
+}
+
+function gcQuickUse(side: string, i: number): void {
+  const D = gcD;
+  const s = D.field[side][i];
+  const f = gcFxOf(s.u.c.id);
+  D.opt = D.opt || { p: {}, e: {} };
+  D.opt[side] = D.opt[side] || {};
+  if(f.when === 'quick') D.opt[side]['q:' + s.u.c.id] = 1; else D.opt[side]['qt:' + s.u.uid] = D.turn;
+  gcLog((gcPv ? gcPvN(side) + ' active ' : side === 'p' ? 'Tu actives ' : 'L’adversaire active ') + 'l’effet de ' + s.u.c.name + '.');
+  if(gcEffectCountered(side, i, s.u.c.name, true) || !gcD || gcD.over || gcD.field[side][i] !== s) return;
+  gcFxRun(side, s.u.c, f, { self: { side, i }, type: 'unit' });
+}
+
+function gcDuelQuick(): void {
+  const D = gcD;
+  if(!D || D.flip < 0) return;
+  const i = D.flip;
+  const why = gcQuickWhy('p', i);
+  if(why){ gcToast(why); return; }
+  D.flip = -1;
+  gaSfx('equip');
+  gcQuickUse('p', i);
+  gcDuelRender();
+}
+
+// L'IA active ses effets « quand tu veux » dès qu'ils ont une cible.
+function gcAiQuick(): void {
+  const D = gcD;
+  for(let i = 0; i < 5; i++){
+    if(D.over) return;
+    if(gcQuickHas('e', i) && !gcQuickWhy('e', i)) gcQuickUse('e', i);
+  }
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
