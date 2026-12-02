@@ -5254,12 +5254,12 @@ function gcDeckOwned(): GcCard[] {
   return list;
 }
 
-// Deck : au plus 10 cartes de soutien (équipements, magies, pièges), le reste en unités.
+// Deck automatique (IA, mode Histoire, collection sans deck enregistré) : jusqu'à 45 cartes, environ un quart de soutien.
 function gcBuildDeck(cards: GcCard[]): GcUnit[] {
   const u = gcShuffle(cards.filter(c => !gcIsSupport(c)));
   const e = gcShuffle(cards.filter(c => gcIsSupport(c)));
-  const ne = Math.min(10, e.length);
-  return gcShuffle(u.slice(0, 30 - ne).concat(e.slice(0, ne))).map(gcUnit);
+  const ne = Math.min(12, e.length);
+  return gcShuffle(u.slice(0, 45 - ne).concat(e.slice(0, ne))).map(gcUnit);
 }
 
 function gcDeckAi(): GcCard[] {
@@ -6568,7 +6568,7 @@ function gcDuelHtml(): string {
       <div class="gd-intro-in">
         <div class="gc-bn-k">MODE DUEL · CONTRE L'ORDINATEUR</div>
         <h2>Duel d'Oxiri</h2>
-        <p>Ton deck : 30 cartes tirées de ta collection (3 exemplaires maximum par carte, 8 équipements au plus). Bilan : <b>${st.duel.w}</b> victoire${st.duel.w > 1 ? 's' : ''} · <b>${st.duel.l}</b> défaite${st.duel.l > 1 ? 's' : ''}.</p>
+        <p>Ton deck : 40 à 50 cartes tirées de ta collection (3 exemplaires maximum par carte). Bilan : <b>${st.duel.w}</b> victoire${st.duel.w > 1 ? 's' : ''} · <b>${st.duel.l}</b> défaite${st.duel.l > 1 ? 's' : ''}.</p>
         ${units < 15 && !(st.deck && st.deck.length && !gcDeckCheck(st.deck)) ? `<p class="gd-warn">Il te faut au moins 15 unités pour jouer (tu en as ${units}). ${st.starter ? 'Fais quelques invocations pour compléter ton deck.' : '<button type="button" class="gc-btn" onclick="gcCheckStarter()">Récupérer le deck de départ</button>'}</p>` : ''}
         <div class="gd-opt gd-pvp"><span>Duel en ligne</span><div class="gd-pvp-list" id="gdPvp">${gcPvListHtml()}</div></div>
         <div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>
@@ -6965,8 +6965,8 @@ function gcWind(): any {
 // Les invocations n'ont plus d'effets sonores : seule la musique d'ambiance choisie par le joueur les accompagne.
 function gcSnd(_name: string): void { /* silencieux */ }
 
-/* ----- Éditeur de deck : 20 à 30 cartes, 3 exemplaires au plus par carte (et pas plus que dans la collection),
-   au moins 12 unités, 8 équipements au plus. Sans deck enregistré, le duel compose un deck automatiquement. ----- */
+/* ----- Éditeur de deck : 40 à 50 cartes, 3 exemplaires au plus par carte (et pas plus que dans la collection),
+   au moins 12 unités, autant de cartes de soutien que voulu. Sans deck enregistré, le duel compose un deck automatiquement. ----- */
 let gcDeckDraft: string[] | null = null;
 let gcDeckFilt = 'all';
 
@@ -6983,10 +6983,9 @@ function gcDeckCheck(ids: string[]): string {
     if(cnt[id] > Math.min(3, st.coll[id] || 0)) return 'Tu n’as pas assez d’exemplaires de « ' + c.name + ' ».';
     if(gcIsSupport(c)) eqs++; else units++;
   }
-  if(ids.length < 20) return 'Il faut au moins 20 cartes (' + ids.length + ' pour l’instant).';
-  if(ids.length > 30) return '30 cartes au maximum.';
+  if(ids.length < 40) return 'Il faut au moins 40 cartes (' + ids.length + ' pour l’instant).';
+  if(ids.length > 50) return '50 cartes au maximum.';
   if(units < 12) return 'Il faut au moins 12 unités.';
-  if(eqs > 10) return '10 cartes de soutien (équipements, magies, pièges) au maximum.';
   return '';
 }
 
@@ -7017,8 +7016,10 @@ function gcDeckAuto(): void {
   const e = gcShuffle(mine.filter(c => gcIsSupport(c))).sort((a, b) => gcStats(b).atk - gcStats(a).atk);
   // les plus fortes, mais avec assez de cartes faciles à invoquer
   const low = u.filter(c => gcStats(c).lv <= 4).slice(0, 12);
-  const rest = u.filter(c => low.indexOf(c) < 0).slice(0, 30 - low.length - Math.min(6, e.length));
-  gcDeckDraft = low.concat(rest).concat(e.slice(0, Math.min(6, e.length))).slice(0, 30).map(c => c.id);
+  const ne = Math.min(12, e.length);
+  const rest = u.filter(c => low.indexOf(c) < 0).slice(0, 45 - low.length - ne);
+  gcDeckDraft = low.concat(rest).concat(e.slice(0, ne)).slice(0, 50).map(c => c.id);
+  if(gcDeckDraft.length < 40) gcToast('Ta collection ne permet que ' + gcDeckDraft.length + ' cartes : il en faut 40 pour un deck enregistré.');
   gaSfx('shuffle');
   gcRenderView();
 }
@@ -7035,9 +7036,8 @@ function gcDeckAdd(id: string): void {
   const c = gcFind(id);
   if(!c) return;
   const n = gcDeckDraft.filter(x => x === id).length;
-  if(gcDeckDraft.length >= 30){ gcToast('Le deck est plein (30 cartes).'); return; }
+  if(gcDeckDraft.length >= 50){ gcToast('Le deck est plein (50 cartes).'); return; }
   if(n >= Math.min(3, st.coll[id] || 0)){ gcToast(n >= 3 ? '3 exemplaires au maximum.' : 'Tu n’as pas d’autre exemplaire.'); return; }
-  if(gcIsSupport(c) && gcDeckDraft.filter(x => { const k = gcFind(x); return k && gcIsSupport(k); }).length >= 10){ gcToast('10 cartes de soutien (équipements, magies, pièges) au maximum.'); return; }
   gcDeckDraft.push(id);
   gaSfx('draw');
   gcRenderView();
@@ -7097,7 +7097,7 @@ function gcDeckHtml(): string {
     <div class="gk-head">
       <button type="button" class="gc-btn ghost" onclick="gcSetTab('duel')">← Duel</button>
       <h2>Éditeur de deck</h2>
-      <div class="gk-count"><b class="${draft.length >= 20 && draft.length <= 30 ? 'ok' : 'bad'}">${draft.length}</b>/30 cartes · <b class="${units >= 12 ? 'ok' : 'bad'}">${units}</b> unités · <b class="${eqs <= 10 ? 'ok' : 'bad'}">${eqs}</b>/10 soutien</div>
+      <div class="gk-count"><b class="${draft.length >= 40 && draft.length <= 50 ? 'ok' : 'bad'}">${draft.length}</b> cartes (40 à 50) · <b class="${units >= 12 ? 'ok' : 'bad'}">${units}</b> unités · <b>${eqs}</b> soutien</div>
       <div class="gk-act"><button type="button" class="gc-btn ghost" onclick="gcDeckAuto()">Remplir auto</button><button type="button" class="gc-btn ghost" onclick="gcDeckClear()">Vider</button>${saved.length ? '<button type="button" class="gc-btn ghost" onclick="gcDeckReset()">Deck automatique</button>' : ''}<button type="button" class="gc-btn" onclick="gcDeckSave()">Enregistrer</button></div>
     </div>
     <p class="gk-state ${err ? 'bad' : 'ok'}">${err ? esc(err) : saved.length && saved.join() === draft.join() ? '✓ Deck enregistré : il sera utilisé en duel.' : '✓ Deck valide — pense à l’enregistrer.'}${!saved.length ? ' Pour l’instant, le duel compose ton deck automatiquement.' : ''}</p>
