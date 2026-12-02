@@ -7006,7 +7006,7 @@ function gcDuelRender(): void {
     <div class="gd3-top"><button type="button" class="gd3-quit" onclick="${D.over ? 'gaClose()' : 'gcDuelQuit()'}">${D.over ? '← Quitter l’arène' : '✕ Abandonner'}</button><button type="button" class="gd3-quit" id="gaMute" onclick="gaToggleMute()" title="Couper les effets">${gaMuted ? '🔇' : '🔊'}</button><button type="button" class="gd3-quit" onclick="gaToggleVolPanel()" title="Volume">🎚 Volume</button>${gcLoad().dmusic || gcLoad().dfile ? `<button type="button" class="gd3-quit${gcLoad().dmusicOff ? ' off' : ''}" id="gaMusicBtn" onclick="gaToggleMusic()" title="Musique de combat">♪</button>` : ''}<span class="gd3-diff">${gcPv ? 'EN LIGNE' : ({ easy: 'FACILE', normal: 'NORMAL', hard: 'DIFFICILE' } as any)[D.diff] || 'NORMAL'}</span></div>
     ${D.ask ? gaAskHtml(D) : ''}
     ${D.pick && myTurn ? gaPickHtml(D) : ''}
-    ${D.spPick && myTurn ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invocation spéciale · niveau ${D.spPick.lv} ou moins</b><div class="gd3-choose-row sp">${gcSpList('p', { v: D.spPick.lv }).map(hi => { const su = D.hand.p[hi]; return `<button type="button" onclick="gcDuelSpecial(${hi})"><i class="gd3-mini a"${su.c.img ? ` style="background-image:url('${escAttr(su.c.img)}')"` : ''}></i><span>${esc(su.c.name)}</span><em>NIV ${su.lv} · ATK ${su.atk}</em></button>`; }).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcDuelSpecial(-1)">Ne rien invoquer</button></div></div>` : ''}
+    ${D.spPick && myTurn ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invocation spéciale · unité ${gcLvTxt(D.spPick.f || { v: D.spPick.lv })}</b><div class="gd3-choose-row sp">${gcSpList('p', D.spPick.f || { v: D.spPick.lv }).map(hi => { const su = D.hand.p[hi]; return `<button type="button" onclick="gcDuelSpecial(${hi})"><i class="gd3-mini a"${su.c.img ? ` style="background-image:url('${escAttr(su.c.img)}')"` : ''}></i><span>${esc(su.c.name)}</span><em>NIV ${su.lv} · ATK ${su.atk}</em></button>`; }).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcDuelSpecial(-1)">Ne rien invoquer</button></div></div>` : ''}
     ${choosing && selU ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invoquer ${esc(selU.c.name)}</b><div class="gd3-choose-row">
       <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
       <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
@@ -7390,7 +7390,7 @@ function gcCustomForm(id: string): void {
   const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
   const fx0: any = cf || {};
   gcFxEmb = true;
-  gcFxDraft = { id: c ? c.id : '', type: gcCfFxType(k), when: fx0.when || '', what: fx0.what || '', who: fx0.who || 'strong', v: fx0.v || '', txt: fx0.txt || '', card: fx0.card || (cf ? gcFxTarget(cf) : '') || '', mats: (fx0.mats || ['', '']).slice(), arch: fx0.arch || '', af: fx0.af || '', st: fx0.st || '', ax: (fx0.ax || []).slice() };
+  gcFxDraft = { id: c ? c.id : '', type: gcCfFxType(k), when: fx0.when || '', what: fx0.what || '', who: fx0.who || 'strong', v: fx0.v || '', txt: fx0.txt || '', card: fx0.card || (cf ? gcFxTarget(cf) : '') || '', mats: (fx0.mats || ['', '']).slice(), arch: fx0.arch || '', af: fx0.af || '', st: fx0.st || '', ax: (fx0.ax || []).slice(), lvmin: fx0.lvmin || '', sfx: fx0.sfx || '' };
   const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['fusion', 'Fracture (fusion · extra deck)'], ['magie', 'Magie normale'], ['magiefus', 'Magie de fusion'], ['magiec', 'Magie continue'], ['piege', 'Piège']];
   gcModal(`<h3>${c ? 'Modifier la carte' : 'Créer une carte'}</h3>
     <div class="gc-cform">
@@ -8635,13 +8635,26 @@ function gcFxCardName(id: string): string {
 // Unités normales (sans effet) de la main, du niveau voulu ou moins, pour une invocation spéciale.
 function gcSpList(side: string, f: any): number[] {
   const D = gcD;
-  const max = Number(f && f.v) || 4;
   const out: number[] = [];
-  D.hand[side].forEach((u: any, i: number) => {
-    const ef = gcFxOf(u.c.id);
-    if((u.k || 'unit') === 'unit' && !u.eq && u.lv <= max && !(ef && ef.what)) out.push(i);
-  });
+  D.hand[side].forEach((u: any, i: number) => { if(gcSumOk(u, f, 'special')) out.push(i); });
   return out;
+}
+
+// Une unité peut-elle être invoquée par cet effet ? (niveau minimum / maximum, avec ou sans effet ; jamais un Oxirien ni une Fracture)
+function gcSumOk(u: any, f: any, what: string): boolean {
+  if(!u || (u.k || 'unit') !== 'unit' || u.eq || gcIsDivineU(u) || gcIsFusion(u.c)) return false;
+  const max = Math.max(1, Math.min(12, Number(f && f.v) || 4));
+  const min = Math.max(1, Math.min(max, Number(f && f.lvmin) || 1));
+  if(u.lv > max || u.lv < min) return false;
+  const sfx = (f && f.sfx) || (what === 'special' ? 'noeff' : 'any');
+  if(sfx === 'noeff'){ const ef = gcFxOf(u.c.id); if(ef && ef.what) return false; }
+  return true;
+}
+
+function gcLvTxt(f: any): string {
+  const max = Math.max(1, Math.min(12, Number(f && f.v) || 4));
+  const min = Math.max(1, Math.min(max, Number(f && f.lvmin) || 1));
+  return min > 1 ? (min === max ? 'de niveau ' + max : 'de niveau ' + min + ' à ' + max) : 'de niveau ' + max + ' ou moins';
 }
 
 // Invocation spéciale : en attaque, face visible ; ne compte pas comme l'invocation normale du tour.
@@ -8660,7 +8673,7 @@ function gcSpecial(side: string, hi: number): void {
 function gcDuelSpecial(hi: number): void {
   const D = gcD;
   if(!D || !D.spPick) return;
-  const ok = gcSpList('p', { v: D.spPick.lv }).indexOf(hi) >= 0;
+  const ok = gcSpList('p', D.spPick.f || { v: D.spPick.lv }).indexOf(hi) >= 0;
   D.spPick = null;
   if(ok) gcSpecial('p', hi);
   gcDuelRender();
@@ -8730,8 +8743,8 @@ function gcFxText(f: any): string {
     tribut: 'sacrifie une de tes unités : pour l’invocation d’un monstre oxirien ce tour, ce sacrifice compte double',
     ancients: 'ajoute un monstre oxirien de ton cimetière à ta main, puis défausse une carte',
     ritual: 'ce tour, un monstre oxirien ne demande que 2 sacrifices',
-    altar: `invoque spécialement depuis ton deck une unité de niveau ${v || 4} ou moins en défense ; elle ne peut pas attaquer ce tour`,
-    special: `invoque spécialement depuis ta main une unité normale (sans effet) de niveau ${v || 4} ou moins — tu peux encore faire ton invocation normale`,
+    altar: `invoque spécialement depuis ton deck une unité${f.sfx === 'noeff' ? ' normale (sans effet)' : ''} ${gcLvTxt(f)} en défense ; elle ne peut pas attaquer ce tour`,
+    special: `invoque spécialement depuis ta main une unité${f.sfx === 'any' ? '' : ' normale (sans effet)'} ${gcLvTxt(f)} — tu peux encore faire ton invocation normale`,
     sdestroy: `détruit ${Math.min(5, v || 1) > 1 ? Math.min(5, v || 1) + ' magies ou pièges' : 'une magie ou un piège'} du terrain adverse${f.type === 'piege' || f.when === 'oppattack' ? '' : ' (au choix)'}`,
     fusion: 'envoie au cimetière les deux monstres demandés par une carte Fracture de ton extra deck (depuis ta main ou ton terrain) et invoque cette carte Fracture',
     fusiongy: 'invoque une carte Fracture de ton extra deck avec ses deux monstres : l’un des deux peut être pris dans ton cimetière (il est alors banni) ou directement dans ton deck, l’autre vient de ta main ou de ton terrain',
@@ -8884,7 +8897,7 @@ function gcFxRun(side: string, c: GcCard, f: any, ctx: any): any {
     const L = gcSpList(side, f);
     if(L.length && gcFree(side) >= 0){
       // le joueur choisit l'unité (s'il y en a plusieurs) ; l'IA prend la plus forte
-      if(side === 'p' && L.length > 1) D.spPick = { lv: Number(f.v) || 4 };
+      if(side === 'p' && L.length > 1) D.spPick = { lv: Number(f.v) || 4, f: { v: f.v, lvmin: f.lvmin || 0, sfx: f.sfx || '' } };
       else gcSpecial(side, L.sort((a: number, b: number) => D.hand[side][b].atk - D.hand[side][a].atk)[0]);
     }
   } else if(f.what === 'peek'){
@@ -9178,6 +9191,8 @@ function gcFxTpl(k: string): void {
   gcFxDraft.af = t[2].af || '';
   gcFxDraft.st = t[2].st || '';
   gcFxDraft.ax = [];
+  gcFxDraft.lvmin = t[2].lvmin || '';
+  gcFxDraft.sfx = t[2].sfx || '';
   if(gcFxEmb){
     const ks = document.getElementById('gcCfKind') as HTMLSelectElement | null;
     if(ks){
@@ -9201,7 +9216,7 @@ function gcOpenFx(id: string): void {
   const c = gcPool(true).find(x => x.id === id);
   if(!c) return;
   const cur = gcFxOf(id) || {};
-  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '', mats: (cur.mats || ['', '']).slice(), arch: cur.arch || '', af: cur.af || '', st: cur.st || '', ax: (cur.ax || []).slice() };
+  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '', mats: (cur.mats || ['', '']).slice(), arch: cur.arch || '', af: cur.af || '', st: cur.st || '', ax: (cur.ax || []).slice(), lvmin: cur.lvmin || '', sfx: cur.sfx || '' };
   gcFxForm();
 }
 
@@ -9234,7 +9249,8 @@ function gcFxForm(): void {
     ${['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>${d.what === 'search' ? 'Carte à chercher dans le deck' : 'Carte concernée'}</span><select onchange="gcFxDraft.card = this.value; gcFxForm()"><option value="">— choisis une carte —</option>${gcPool(true).slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${escAttr(x.id)}"${x.id === d.card ? ' selected' : ''}>${esc(x.name)} (${esc(GC_KINDS[x.kind] || '')})</option>`).join('')}</select></label>` : ''}
     ${d.what === 'invade' ? `<label class="gc-f"><span>Stats une fois chez l’adversaire (% de l’ATK et de la DEF de base du monstre sacrifié, 1 à 100 — vide = ses propres stats)</span><input type="number" min="1" max="100" step="5" value="${escAttr(String(d.v || ''))}" placeholder="ses propres stats" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     ${d.what === 'jeton' ? `<label class="gc-f"><span>Stats du jeton (% de l’ATK et de la DEF de base du monstre sacrifié, 1 à 100)</span><input type="number" min="1" max="100" step="5" value="${escAttr(String(d.v || ''))}" placeholder="50" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
-    ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace', 'special', 'altar', 'peek', 'sdestroy'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' || d.what === 'peek' || d.what === 'sdestroy' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : d.what === 'special' || d.what === 'altar' ? '(niveau maximum)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' || d.what === 'special' || d.what === 'peek' || d.what === 'sdestroy' ? 1 : 100}" ${d.what === 'peek' || d.what === 'draw' || d.what === 'sdestroy' ? 'max="5" ' : ''}value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'peek' ? 3 : d.what === 'sdestroy' ? 1 : d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'special' ? 4 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
+    ${d.what === 'special' || d.what === 'altar' ? gcFxLvUi(d) : ''}
+    ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace', 'peek', 'sdestroy'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' || d.what === 'peek' || d.what === 'sdestroy' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : d.what === 'special' || d.what === 'altar' ? '(niveau maximum)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' || d.what === 'special' || d.what === 'peek' || d.what === 'sdestroy' ? 1 : 100}" ${d.what === 'peek' || d.what === 'draw' || d.what === 'sdestroy' ? 'max="5" ' : ''}value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'peek' ? 3 : d.what === 'sdestroy' ? 1 : d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'special' ? 4 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     <label class="gc-f"><span>Texte de la carte (facultatif — sinon le texte automatique ci-dessous)</span><textarea rows="2" oninput="gcFxDraft.txt = this.value" placeholder="${escAttr(preview)}">${esc(d.txt || '')}</textarea></label>
     <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}`;
   if(gcFxEmb){
@@ -9404,9 +9420,8 @@ function gcFxDivine(side: string, f: any): void {
     gcLog('Rituel d’ascension : ce tour, un monstre oxirien ne demande que 2 sacrifices.');
     gcSummonHint(side, '');
   } else if(f.what === 'altar'){
-    const max = Number(f.v) || 4;
     const ids: number[] = [];
-    D.deck[side].forEach((u: any, i: number) => { if(u.k === 'unit' && !gcIsDivineU(u) && u.lv <= max) ids.push(i); });
+    D.deck[side].forEach((u: any, i: number) => { if(gcSumOk(u, f, 'altar')) ids.push(i); });
     if(!ids.length || gcFree(side) < 0) return;
     if(human){ D.pick = { mode: 'altar', src: 'deck', ids, title: 'Autel de l’éveil : choisis l’unité à invoquer en défense' }; return; }
     gcPickResolve(side, 'altar', ids.sort((a: number, b: number) => D.deck[side][b].def - D.deck[side][a].def)[0]);
@@ -9419,7 +9434,7 @@ function gcFxDivineCan(side: string, f: any): boolean {
   if(f.what === 'tribut') return gcCount(side) > 0;
   if(f.what === 'ancients') return (D.gyc[side] || []).some((u: any) => gcIsDivineU(u));
   if(f.what === 'ritual') return gcHasDivineInHand(side);
-  if(f.what === 'altar') return gcFree(side) >= 0 && D.deck[side].some((u: any) => u.k === 'unit' && !gcIsDivineU(u) && u.lv <= (Number(f.v) || 4));
+  if(f.what === 'altar') return gcFree(side) >= 0 && D.deck[side].some((u: any) => gcSumOk(u, f, 'altar'));
   return false;
 }
 
@@ -11073,6 +11088,12 @@ function gcArchMgrDel(): void {
 /* ----- Effets d'archétype : chercher des cartes de l'archétype, bonus / malus selon le nombre de cartes de l'archétype
    face visible sur le terrain. L'archétype visé est celui choisi dans l'effet, sinon celui de la carte. ----- */
 function gcFxArchF(d: any): any {
+  if(d && (d.what === 'special' || d.what === 'altar')){
+    const o: any = {};
+    if(Number(d.lvmin) > 1) o.lvmin = Math.min(12, Math.floor(Number(d.lvmin)));
+    if(d.sfx === 'any' || d.sfx === 'noeff') o.sfx = d.sfx;
+    return o;
+  }
   if(!d || ['asearch', 'abuff', 'adebuff'].indexOf(d.what) < 0) return {};
   const o: any = {};
   if(d.arch) o.arch = d.arch;
@@ -11326,6 +11347,18 @@ function gcFxAxToggle(el: HTMLInputElement): void {
   if(n) n.textContent = String(gcFxDraft.ax.length);
   const pv = document.getElementById('gcFxPrev');
   if(pv) pv.textContent = gcFxText({ ...gcFxDraft, txt: '' });
+}
+
+/* ----- Invocations par effet : niveau minimum / maximum et type d'unité (avec ou sans effet). ----- */
+function gcFxLvUi(d: any): string {
+  const upd = `document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })`;
+  const sfx = d.sfx || (d.what === 'special' ? 'noeff' : 'any');
+  return `<div class="gc-lvrow">
+      <label class="gc-f"><span>Niveau minimum</span><input type="number" min="1" max="12" step="1" value="${escAttr(String(d.lvmin || ''))}" placeholder="1" oninput="gcFxDraft.lvmin = this.value; ${upd}"></label>
+      <label class="gc-f"><span>Niveau maximum</span><input type="number" min="1" max="12" step="1" value="${escAttr(String(d.v || ''))}" placeholder="4" oninput="gcFxDraft.v = this.value; ${upd}"></label>
+    </div>
+    <label class="gc-f"><span>Unités invocables</span><select onchange="gcFxDraft.sfx = this.value; ${upd}"><option value="noeff"${sfx === 'noeff' ? ' selected' : ''}>Seulement les unités normales (sans effet)</option><option value="any"${sfx === 'any' ? ' selected' : ''}>Toutes les unités (avec ou sans effet)</option></select></label>
+    <p class="gc-note">Les monstres oxiriens et les cartes Fracture ne peuvent jamais être invoqués par ces effets.</p>`;
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
