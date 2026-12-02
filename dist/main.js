@@ -5626,6 +5626,7 @@ function gaSummonFx(side, i) {
   const p = gaZonePos(side, i, 'm');
   const big = c.r === '5' || c.r === 'o';
   const col = c.r === 'o' ? '#ff2850' : c.r === '5' ? '#ffc85a' : c.r === '4' ? '#b878ff' : '#6ebeff';
+  if(c.r === 'o'){ gaOxSummon(s, side, i); return; }
   gaSfx(big ? 'summonBig' : 'summon');
   if(gaEnvCtl) gaEnvCtl.pulse(col, big ? 1.2 : 0.6);
   const ring = gaFxAt('gd3-ring', p[0], p[1], 1000);
@@ -5642,7 +5643,60 @@ function gaSummonFx(side, i) {
   if(big) gaCutIn(c, col);
 }
 
-// Séquence plein écran pour les invocations 5★ et Oxiriennes.
+// Invocation Oxirienne : le plateau tremble et s'assombrit, alerte glitchée, une fente rouge s'ouvre en diagonale sur
+// l'illustration (aberration chromatique, lent zoom), nom en lettres qui tombent, citation, puis éclair et ondes de choc
+// sur la zone ; l'hologramme du personnage se dresse ensuite sur le terrain.
+function gaOxSummon(s, side, i) {
+  const c = s.u.c;
+  const p = gaZonePos(side, i, 'm');
+  const l = document.getElementById('gaCut');
+  const ar = document.querySelector('.gd3-arena');
+  function shake() { if(ar){ ar.classList.remove('shake'); void (ar).offsetWidth; ar.classList.add('shake'); } }
+  gaSfx('summonBig');
+  shake();
+  if(gaEnvCtl) gaEnvCtl.pulse('#ff2850', 2);
+  const rf = document.querySelector('.gd3-redflash');
+  if(rf){ rf.classList.remove('on'); void (rf).offsetWidth; rf.classList.add('on'); }
+  if(l){
+    let li = 0;
+    const letters = c.name.split(' ').map((w) => `<span class="w">${Array.from(w).map(ch => `<span style="--l:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ');
+    const q = gcQuoteOf(c);
+    const qs = q.length > 120 ? q.slice(0, 117) + '…' : q;
+    const art = c.img ? `<i class="c" style="background-image:url('${escAttr(c.img)}')"></i><i class="r" style="background-image:url('${escAttr(c.img)}')"></i><i style="background-image:url('${escAttr(c.img)}')"></i>` : '';
+    const e = document.createElement('div');
+    e.className = 'gd3-ox' + (side === 'e' ? ' foe' : '');
+    e.innerHTML = `<div class="gd3-ox-dim"></div><div class="gd3-ox-scan"></div>
+      <div class="gd3-ox-alert">ANOMALIE OXIRIENNE<small>${side === 'e' ? 'SIGNATURE ADVERSE DÉTECTÉE' : 'SIGNATURE DÉTECTÉE'}</small></div>
+      <div class="gd3-ox-cut"><div class="gd3-ox-art">${art}</div><div class="gd3-ox-shade"></div><div class="gd3-ox-glitch"></div></div>
+      <i class="gd3-ox-sl a"></i><i class="gd3-ox-sl b"></i>
+      <div class="gd3-ox-txt"><em><i></i>${side === 'e' ? 'INVOCATION OXIRIENNE ADVERSE' : 'INVOCATION OXIRIENNE'}</em><h3>${letters}</h3><div class="gd3-ox-stars"><b>OXIRIEN</b><span>◆◆◆◆◆◆</span></div>${qs ? `<p>« ${esc(qs)} »</p>` : ''}</div>
+      <div class="gd3-ox-flash"></div>`;
+    l.appendChild(e);
+    window.setTimeout(() => e.remove(), 3500);
+  }
+  // impact final : éclair, secousse, ondes de choc et fissures sur la zone, puis l'hologramme se dresse
+  window.setTimeout(() => {
+    if(!document.getElementById('gd3')) return;
+    gaSfx('hit');
+    shake();
+    if(gaEnvCtl) gaEnvCtl.pulse('#ff2850', 2.2);
+    const w = gaFxAt('gd3-oxring', p[0], p[1], 1800);
+    if(w) w.innerHTML = '<i></i><i></i><i></i>' + Array.from({ length: 10 }, (_v, k) => `<b style="--a:${(k * 36 + Math.random() * 20).toFixed(0)}deg;--h:${(70 + Math.random() * 90).toFixed(0)}px"></b>`).join('');
+    const pil = gaFxAt('gd3-pillar', p[0], p[1], 1300);
+    if(pil) pil.style.setProperty('--rc', '#ff2850');
+    const ring = gaFxAt('gd3-ring', p[0], p[1], 1000);
+    if(ring) ring.style.setProperty('--rc', '#ff2850');
+    if(c.img){
+      const fig = gaFxAt('gd3-fig' + (side === 'e' ? ' e' : ''), p[0], p[1], 2600);
+      if(fig){
+        fig.style.setProperty('--rc', '#ff2850');
+        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${escAttr(c.img)}')"></i><b>${esc(c.name)}</b></div>`;
+      }
+    }
+  }, 2900);
+}
+
+// Séquence plein écran pour les invocations 5★.
 function gaCutIn(c, col) {
   const l = document.getElementById('gaCut');
   if(!l) return;

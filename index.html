@@ -5670,6 +5670,63 @@ html.lite #liteNavLink{ color:#6fe7ff; }
 .gd3-pile.gy.pulse .gd3-pile-top{ animation: gd3Gy .8s ease-out; }
 /* le plateau ne doit pas être découpé (clip-path aplatirait la 3D : piles, hologrammes, cartes soulevées) */
 .gd3-mat{ clip-path:none; }
+/* ===== Duel : invocation Oxirienne (séquence plein écran) ===== */
+.gd3-ox{ --oc:#ff2850; --oc2:#ffcf6e; position:absolute; inset:0; z-index:55; pointer-events:none; overflow:hidden; }
+.gd3-ox.foe{ --oc2:#ff8aa0; }
+.gd3-ox-dim{ position:absolute; inset:0; background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(80,0,16,0.55), rgba(2,0,4,0.94) 75%); animation: gdOxDim 3.4s ease both; }
+@keyframes gdOxDim{ 0%{ opacity:0; } 5%{ opacity:1; } 86%{ opacity:1; } 100%{ opacity:0; } }
+.gd3-ox-scan{ position:absolute; inset:0; background: repeating-linear-gradient(0deg, rgba(255,40,80,0.08) 0 1px, transparent 1px 4px); animation: gdOxDim 3.4s ease both; mix-blend-mode: screen; }
+.gd3-ox-alert{ position:absolute; left:0; right:0; top:44%; text-align:center; font-family:'Orbitron', sans-serif; font-weight:900; font-size: clamp(22px, 3.4vw, 46px); letter-spacing:.35em; color:#fff; text-shadow: 3px 0 0 rgba(255,40,80,0.9), -3px 0 0 rgba(111,231,255,0.7), 0 0 30px var(--oc); animation: gdOxAlert 3.4s steps(1) both; }
+.gd3-ox-alert small{ display:block; margin-top:10px; font: 12px 'Share Tech Mono', monospace; letter-spacing:.5em; color: var(--oc); text-shadow:none; }
+@keyframes gdOxAlert{ 0%{ opacity:0; } 2%{ opacity:1; transform: translateX(-6px); } 4%{ opacity:.2; } 6%{ opacity:1; transform: translateX(5px) skewX(-8deg); } 8%{ opacity:.5; transform:none; } 10%{ opacity:1; } 13%{ opacity:.3; transform: translateX(-3px); } 15%{ opacity:1; transform:none; } 19%{ opacity:0; } 100%{ opacity:0; } }
+/* bande diagonale qui s'ouvre comme une fente */
+.gd3-ox-cut{ position:absolute; inset:0; clip-path: polygon(0 56%, 100% 44%, 100% 44%, 0 56%); animation: gdOxCut 3.4s cubic-bezier(.2,.9,.2,1) both; background:#050003; }
+@keyframes gdOxCut{
+  0%, 15%{ clip-path: polygon(0 56%, 100% 44%, 100% 44%, 0 56%); }
+  27%{ clip-path: polygon(0 20%, 100% 6%, 100% 82%, 0 96%); }
+  80%{ clip-path: polygon(0 18%, 100% 4%, 100% 84%, 0 98%); }
+  90%{ clip-path: polygon(0 52%, 100% 40%, 100% 48%, 0 60%); opacity:1; }
+  100%{ clip-path: polygon(0 52%, 100% 40%, 100% 48%, 0 60%); opacity:0; }
+}
+.gd3-ox-art{ position:absolute; top:-6%; bottom:-6%; right:-4%; width:66%; }
+.gd3-ox-art i{ position:absolute; inset:0; background-size:cover; background-position:center 18%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); animation: gdOxZoom 3.4s cubic-bezier(.15,.8,.3,1) both; }
+.gd3-ox-art i.r, .gd3-ox-art i.c{ mix-blend-mode: screen; opacity:.55; }
+.gd3-ox-art i.r{ filter: sepia(1) saturate(8) hue-rotate(-40deg) brightness(.8); animation-name: gdOxZoomR; }
+.gd3-ox-art i.c{ filter: sepia(1) saturate(6) hue-rotate(150deg) brightness(.7); animation-name: gdOxZoomC; }
+@keyframes gdOxZoom{ 0%, 15%{ transform: scale(1.35) translateX(6%); filter: brightness(3); } 30%{ filter:none; } 100%{ transform: scale(1.02); } }
+@keyframes gdOxZoomR{ 0%, 15%{ transform: scale(1.35) translateX(10%); } 30%{ transform: scale(1.2) translateX(2.5%); } 60%{ transform: scale(1.1) translateX(1%); } 100%{ transform: scale(1.02) translateX(.4%); } }
+@keyframes gdOxZoomC{ 0%, 15%{ transform: scale(1.35) translateX(2%); } 30%{ transform: scale(1.2) translateX(-2.5%); } 60%{ transform: scale(1.1) translateX(-1%); } 100%{ transform: scale(1.02) translateX(-.4%); } }
+.gd3-ox-shade{ position:absolute; inset:0; background: linear-gradient(90deg, rgba(5,0,3,0.96) 18%, rgba(5,0,3,0.55) 45%, transparent 70%), radial-gradient(ellipse 50% 70% at 70% 50%, color-mix(in srgb, var(--oc) 30%, transparent), transparent 70%); }
+.gd3-ox-glitch{ position:absolute; inset:0; background: linear-gradient(transparent 0 30%, rgba(255,40,80,0.25) 30% 31%, transparent 31% 62%, rgba(111,231,255,0.18) 62% 62.6%, transparent 62.6%); animation: gdOxGl .5s steps(4) .5s 5; mix-blend-mode: screen; opacity:0; }
+@keyframes gdOxGl{ 0%{ opacity:1; transform: translateY(-20%); } 50%{ opacity:.6; transform: translateY(15%); } 100%{ opacity:0; transform: translateY(40%); } }
+/* filets lumineux sur les bords de la fente */
+.gd3-ox-sl{ position:absolute; left:-5%; right:-5%; height:3px; background: linear-gradient(90deg, transparent, #fff 20%, var(--oc) 60%, transparent); box-shadow: 0 0 18px var(--oc), 0 0 40px var(--oc); transform-origin: 0 50%; animation: gdOxSl 3.4s cubic-bezier(.2,.9,.2,1) both; }
+.gd3-ox-sl.a{ top:12.5%; rotate:-4.4deg; }
+.gd3-ox-sl.b{ top:90%; rotate:-4.4deg; transform-origin: 100% 50%; }
+@keyframes gdOxSl{ 0%, 14%{ transform: scaleX(0); opacity:1; } 26%{ transform: scaleX(1); opacity:1; } 80%{ opacity:1; } 90%, 100%{ opacity:0; } }
+/* texte */
+.gd3-ox-txt{ position:absolute; left:7%; top:50%; translate:0 -50%; width:min(560px, 52%); display:flex; flex-direction:column; gap:12px; animation: gdOxTxt 3.4s ease both; }
+@keyframes gdOxTxt{ 0%, 22%{ opacity:0; } 26%{ opacity:1; } 82%{ opacity:1; } 90%, 100%{ opacity:0; } }
+.gd3-ox-txt em{ font-style:normal; font: 13px 'Share Tech Mono', monospace; letter-spacing:.45em; color: var(--oc); text-shadow: 0 0 12px var(--oc); }
+.gd3-ox-txt em i{ display:inline-block; width:46px; height:2px; vertical-align:middle; margin-right:14px; background: var(--oc); box-shadow: 0 0 10px var(--oc); }
+.gd3-ox-txt h3{ margin:0; font-family:'Orbitron', sans-serif; font-weight:900; font-size: clamp(30px, 5.4vw, 78px); line-height:1; letter-spacing:.04em; text-transform:uppercase; color:#fff; text-shadow: 0 0 40px var(--oc), 0 4px 0 rgba(0,0,0,0.6); }
+.gd3-ox-txt h3 .w{ display:inline-block; white-space:nowrap; }
+.gd3-ox-txt h3 .w span{ display:inline-block; opacity:0; animation: gdOxL .5s cubic-bezier(.2,.9,.2,1) forwards; animation-delay: calc(.95s + var(--l) * .035s); }
+@keyframes gdOxL{ 0%{ opacity:0; transform: translateY(-40px) scale(1.8); filter: blur(8px); } 60%{ opacity:1; filter: blur(0); } 100%{ opacity:1; transform:none; } }
+.gd3-ox-stars{ display:flex; gap:8px; align-items:center; }
+.gd3-ox-stars b{ font: 12px 'Share Tech Mono', monospace; letter-spacing:.2em; color:#fff; background: linear-gradient(90deg, #ff3b5c, #a0122e); padding:3px 10px; box-shadow: 0 0 14px rgba(255,59,92,0.7); }
+.gd3-ox-stars span{ color: var(--oc2); letter-spacing:.15em; text-shadow: 0 0 10px var(--oc2); }
+.gd3-ox-txt p{ margin:0; font-family:'EB Garamond', serif; font-style:italic; font-size: clamp(15px, 1.5vw, 20px); color:#f3dfe4; opacity:0; animation: gcFade .7s 1.55s forwards; }
+.gd3-ox-flash{ position:absolute; inset:0; background: radial-gradient(circle at 50% 50%, #fff, rgba(255,80,110,0.8) 35%, transparent 70%); opacity:0; animation: gdOxFlash 3.4s ease both; }
+@keyframes gdOxFlash{ 0%{ opacity:0; } 3%{ opacity:.85; } 9%{ opacity:0; } 82%{ opacity:0; } 86%{ opacity:1; } 100%{ opacity:0; } }
+/* sur le plateau : ondes de choc rouges et fissures autour de la zone */
+.gd3-fxl .gd3-oxring i{ position:absolute; left:50%; top:50%; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:3px solid #ff3b5c; box-shadow: 0 0 30px #ff3b5c, inset 0 0 20px #ff3b5c; opacity:0; animation: gdOxRing 1.4s cubic-bezier(.1,.7,.3,1) forwards; }
+.gd3-fxl .gd3-oxring i:nth-child(2){ animation-delay:.15s; border-color:#ffcf6e; box-shadow: 0 0 30px #ffcf6e; }
+.gd3-fxl .gd3-oxring i:nth-child(3){ animation-delay:.3s; }
+.gd3-fxl .gd3-oxring b{ position:absolute; left:50%; top:50%; width:4px; height:0; margin-left:-2px; transform-origin: 50% 0; background: linear-gradient(#fff, #ff3b5c, transparent); box-shadow: 0 0 8px #ff3b5c; rotate: var(--a); animation: gdOxCrack .9s cubic-bezier(.1,.8,.3,1) forwards; }
+@keyframes gdOxRing{ 0%{ opacity:1; transform: scale(.2); } 100%{ opacity:0; transform: scale(6); } }
+@keyframes gdOxCrack{ 0%{ height:0; opacity:1; } 60%{ height: var(--h); opacity:1; } 100%{ height: var(--h); opacity:0; } }
+html.lite .gd3-ox-art i.r, html.lite .gd3-ox-art i.c, html.lite .gd3-ox-glitch{ display:none; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -6953,6 +7010,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=194"></script>
+<script src="dist/main.js?v=195"></script>
 </body>
 </html>
