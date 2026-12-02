@@ -3244,23 +3244,31 @@ function gcInitials(name: string): string {
   return name.split(/[\s'’-]+/).filter(Boolean).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('');
 }
 
-// Carte TCG. opts.hidden : silhouette d'une carte pas encore obtenue ; opts.count : nombre d'exemplaires.
+// Blason d'Oxiri (losange à facettes), utilisé sur les dos de cartes et les boosters.
+function gcCrest(): string {
+  return '<svg class="tc-crest" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 L35 20 L20 38 L5 20Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M20 8 L29 20 L20 32 L11 20Z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width=".8"/><path d="M5 20 H35 M20 2 V38" stroke="currentColor" stroke-width=".5" opacity=".6"/><circle cx="20" cy="20" r="2.6" fill="currentColor"/></svg>';
+}
+
+// Carte TCG : cadre de métal selon la rareté, bandeau de nom, niveau, illustration, ligne de type, encart de texte, ATK / DEF.
+// Une carte pas encore obtenue est montrée de dos.
 function gcCardHtml(c: GcCard, opts: GcOpts): string {
-  const hid = !!opts.hidden;
-  const art = hid ? '<div class="gc-art gc-art-q"><span>?</span></div>'
-    : c.img ? `<div class="gc-art" style="background-image:url('${escAttr(c.img)}')"></div>`
-    : `<div class="gc-art gc-art-ph"><span>${esc(gcInitials(c.name))}</span></div>`;
-  const stars = c.r === 'o' ? '<span class="gc-ox">✦ OXIRIEN ✦</span>' : '<span class="gc-st">' + '★'.repeat(Number(c.r)) + '</span>';
   const click = opts.click ? ` onclick="${opts.click}"` : '';
+  const no = 'OX-' + String(c.no).padStart(3, '0');
+  if(opts.hidden){
+    return `<div class="gc-card tc hid r-${c.r}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}><div class="gc-cin"><div class="tc-back">${gcCrest()}<b>???</b><small>${no}</small></div></div></div>`;
+  }
   const sv = gcStats(c);
-  return `<div class="gc-card r-${c.r}${hid ? ' hid' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
+  const art = c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`;
+  const rar = c.r === 'o' ? '<em class="tc-ox">OXIRIEN</em>' : `<em class="tc-st">${'★'.repeat(Number(c.r))}</em>`;
+  return `<div class="gc-card tc r-${c.r}${sv.eq ? ' eq' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
     <div class="gc-cin">
-      ${art}
+      <div class="tc-head"><b>${esc(c.name)}</b><span class="tc-gem"></span></div>
+      <div class="tc-lvrow">${sv.eq ? '<span class="tc-spell">MAGIE · ÉQUIPEMENT</span>' : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
+      <div class="tc-art">${art}</div>
+      <div class="tc-type">${gcIcon(c.kind)}<span>${esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
+      <div class="tc-text">${c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
+      <div class="tc-foot"><span>${no}</span><b>${sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${sv.atk} <small>ATK</small> · ${sv.def} <small>DEF</small>`}</b></div>
       <div class="gc-holo"></div>
-      <div class="gc-top"><span class="gc-kind">${gcIcon(c.kind)}${esc(GC_KINDS[c.kind] || '')}</span><span class="gc-no">OX-${String(c.no).padStart(3, '0')}</span></div>
-      ${hid ? '' : sv.eq ? '<div class="gc-lvl eq">MAGIE · ÉQUIPEMENT</div>' : `<div class="gc-lvl" title="Niveau ${sv.lv}">${'<i></i>'.repeat(sv.lv)}</div>`}
-      <div class="gc-plate"><b>${hid ? '???' : esc(c.name)}</b><small>${hid ? '' : esc(c.sub)}</small>${stars}<div class="gc-ad${sv.eq && !hid ? ' eq' : ''}"><span>ATK/<b>${hid ? '????' : (sv.eq ? '+' : '') + sv.atk}</b></span><span>DEF/<b>${hid ? '????' : (sv.eq ? '+' : '') + sv.def}</b></span></div></div>
-      <i class="gc-fr"></i>
       ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
       ${opts.isNew ? '<em class="gc-new">NOUVEAU</em>' : ''}
       ${opts.dup && opts.refund ? `<em class="gc-ref">+${opts.refund} ◆</em>` : ''}
@@ -3357,41 +3365,38 @@ function gcPitySegs(n: number): string {
   return h;
 }
 
+// Bannière façon table de jeu : à gauche les infos et la jauge de pity, à droite la carte vedette en grand et en relief
+// devant l'illustration voilée ; on invoque en ouvrant un booster (×1) ou une boîte de boosters (×10).
 function gcBannerHtml(): string {
   const st = gcLoad();
   const pool = gcPool();
   const star = pool.find(c => c.id === gcStarId());
   const img = gcImgOf(st.bimg) || (star ? star.img : '');
-  const feat5 = pool.filter(c => c.r === '5').slice(0, 4);
+  const feat5 = pool.filter(c => c.r === '5').slice(0, 5);
   const nm = star ? star.name : 'Aucune vedette';
-  const sv = star ? gcStats(star) : null;
-  const first = nm.split(' ')[0];
-  return `<section class="gc-banner gc-b4" id="gcBanner">
-    <div class="gc-b4-word" aria-hidden="true">${esc(first.toUpperCase())}</div>
-    <div class="gc-b4-band" aria-hidden="true"></div>
-    <div class="gc-b4-art" aria-hidden="true">${img ? `<div class="gc-b4-img" style="background-image:url('${escAttr(img)}')"></div>` : `<div class="gc-b4-img ph"><span>${esc(star ? gcInitials(star.name) : '?')}</span></div>`}</div>
-    <div class="gc-b4-info">
-      <div class="gc-b4-k"><span>BANNIÈRE LIMITÉE</span><i></i><em>PORTAIL 01</em></div>
-      <h2 class="gc-b4-title">${esc(st.title)}</h2>
-      <div class="gc-b4-star">
-        <span class="gc-ox">OXIRIEN</span>
-        <b>${esc(nm)}</b>
-        <small>${esc(star ? star.sub : '')}</small>
-        ${sv ? `<div class="gc-b4-stats"><span>NIV <b>${sv.lv}</b></span><span>ATK <b>${sv.atk}</b></span><span>DEF <b>${sv.def}</b></span></div>` : ''}
-      </div>
-      <p class="gc-b4-desc">Une invocation Oxirienne fait apparaître la vedette en priorité. Chances accrues à partir du 68<sup>e</sup> tirage, garantie au 80<sup>e</sup>.</p>
+  return `<section class="gc-banner tb" id="gcBanner">
+    ${img ? `<div class="tb-atmo" style="background-image:url('${escAttr(img)}')"></div>` : '<div class="tb-atmo"></div>'}
+    <div class="tb-veil" aria-hidden="true"></div>
+    <div class="tb-info">
+      <div class="tb-k"><span>BANNIÈRE LIMITÉE</span><i></i></div>
+      <h2 class="tb-title">${esc(st.title)}</h2>
+      <div class="tb-star"><span class="gc-ox">OXIRIEN</span><b>${esc(nm)}</b><small>${esc(star ? star.sub : '')}</small></div>
+      <p class="tb-desc">La carte vedette sort en priorité à chaque invocation Oxirienne. Chances accrues à partir du 68<sup>e</sup> booster, garantie au 80<sup>e</sup>.</p>
       <div class="gc-pity3">
         <div class="gc-pity-row"><span>Oxirien garanti dans</span><b id="gcPityO">${80 - st.pO}</b></div>
         <div class="gc-segs" id="gcSegs">${gcPitySegs(st.pO)}</div>
         <div class="gc-pity-row sm"><span>4★ ou mieux garanti dans</span><b id="gcPity4">${10 - st.p4}</b></div>
       </div>
-      <div class="gc-bn-act">
-        <button type="button" class="gc-sbtn4" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
-        <button type="button" class="gc-sbtn4 big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
+      <div class="tb-packs">
+        <button type="button" class="tc-pack" onclick="gcSummon(1)">${gcCrest()}<b>Booster</b><span>×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
+        <button type="button" class="tc-pack big" onclick="gcSummon(10)">${gcCrest()}<b>Boîte</b><span>×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
       </div>
       <div class="gc-bn-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button><button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier la bannière</button></div>
     </div>
-    ${feat5.length ? `<div class="gc-b4-feat"><span>Aussi dans le portail</span>${feat5.map(c => `<button type="button" class="gc-b4-th" onclick="gcOpenCard('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><em>★★★★★</em></button>`).join('')}</div>` : ''}
+    <div class="tb-stage">
+      ${star ? `<div class="tb-card">${gcCardHtml(star, { click: `gcOpenCard('${escAttr(star.id)}')` })}</div>` : ''}
+      ${feat5.length ? `<div class="tb-feat"><span>Aussi dans le portail</span><div>${feat5.map((c, i) => `<div class="tb-mini" style="--k:${i - (feat5.length - 1) / 2}">${gcCardHtml(c, { click: `gcOpenCard('${escAttr(c.id)}')` })}</div>`).join('')}</div></div>` : ''}
+    </div>
   </section>`;
 }
 
