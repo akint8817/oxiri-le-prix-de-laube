@@ -6824,6 +6824,7 @@ function gcDuelRender(): void {
     <div class="gd3-prompt">${esc(prompt)}</div>
     <div class="gd3-hand" style="--n:${n}">${hand}</div>
     <div class="gd3-top"><button type="button" class="gd3-quit" onclick="${D.over ? 'gaClose()' : 'gcDuelQuit()'}">${D.over ? '← Quitter l’arène' : '✕ Abandonner'}</button><button type="button" class="gd3-quit" id="gaMute" onclick="gaToggleMute()" title="Couper les effets">${gaMuted ? '🔇' : '🔊'}</button><button type="button" class="gd3-quit" onclick="gaToggleVolPanel()" title="Volume">🎚 Volume</button>${gcLoad().dmusic || gcLoad().dfile ? `<button type="button" class="gd3-quit${gcLoad().dmusicOff ? ' off' : ''}" id="gaMusicBtn" onclick="gaToggleMusic()" title="Musique de combat">♪</button>` : ''}<span class="gd3-diff">${gcPv ? 'EN LIGNE' : ({ easy: 'FACILE', normal: 'NORMAL', hard: 'DIFFICILE' } as any)[D.diff] || 'NORMAL'}</span></div>
+    ${D.spPick && myTurn ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invocation spéciale · niveau ${D.spPick.lv} ou moins</b><div class="gd3-choose-row sp">${gcSpList('p', { v: D.spPick.lv }).map(hi => { const su = D.hand.p[hi]; return `<button type="button" onclick="gcDuelSpecial(${hi})"><i class="gd3-mini a"${su.c.img ? ` style="background-image:url('${escAttr(su.c.img)}')"` : ''}></i><span>${esc(su.c.name)}</span><em>NIV ${su.lv} · ATK ${su.atk}</em></button>`; }).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcDuelSpecial(-1)">Ne rien invoquer</button></div></div>` : ''}
     ${choosing && selU ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invoquer ${esc(selU.c.name)}</b><div class="gd3-choose-row">
       <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
       <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
@@ -8294,8 +8295,47 @@ const GC_FX_WHEN: any = {
   magie: [['play', 'Quand tu la joues']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie']],
 };
-const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière']];
+const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main']];
 const GC_FX_WHO: any = [['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)'], ['self', 'cette unité'], ['mine', 'toutes tes unités'], ['all', 'toutes les unités adverses']];
+
+function gcFxCardName(id: string): string {
+  const c = id ? gcPool(true).find(x => x.id === id) : null;
+  return c ? c.name : '?';
+}
+
+// Unités normales (sans effet) de la main, du niveau voulu ou moins, pour une invocation spéciale.
+function gcSpList(side: string, f: any): number[] {
+  const D = gcD;
+  const max = Number(f && f.v) || 4;
+  const out: number[] = [];
+  D.hand[side].forEach((u: any, i: number) => {
+    const ef = gcFxOf(u.c.id);
+    if((u.k || 'unit') === 'unit' && !u.eq && u.lv <= max && !(ef && ef.what)) out.push(i);
+  });
+  return out;
+}
+
+// Invocation spéciale : en attaque, face visible ; ne compte pas comme l'invocation normale du tour.
+function gcSpecial(side: string, hi: number): void {
+  const D = gcD;
+  const u = D.hand[side][hi];
+  const slot = gcFree(side);
+  if(!u || slot < 0) return;
+  D.hand[side].splice(hi, 1);
+  D.field[side][slot] = { u, pos: 'a', sT: D.turn, attacked: false, changed: false, down: false };
+  D.fx.push({ k: 'in', side, i: slot });
+  gcLog((gcPv ? gcPvN(side) + ' invoque spécialement ' : side === 'p' ? 'Tu invoques spécialement ' : 'L’adversaire invoque spécialement ') + u.c.name + ' en attaque.');
+  gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppsummon'], { summoned: { side, i: slot } });
+}
+
+function gcDuelSpecial(hi: number): void {
+  const D = gcD;
+  if(!D || !D.spPick) return;
+  const ok = gcSpList('p', { v: D.spPick.lv }).indexOf(hi) >= 0;
+  D.spPick = null;
+  if(ok) gcSpecial('p', hi);
+  gcDuelRender();
+}
 
 function gcFxOf(id: string): any {
   const st = gcLoad();
@@ -8339,6 +8379,8 @@ function gcFxText(f: any): string {
     debuff: `${who === 'all' ? 'toutes les unités adverses perdent' : tg + ' perd'} ${v || 300} ATK`,
     negate: f.when === 'oppspell' ? 'annule cette magie et la détruit' : 'annule l’attaque',
     revive: 'reprends en main la meilleure unité de ton cimetière',
+    search: `ajoute « ${gcFxCardName(f.card)} » de ton deck à ta main, puis mélange ton deck`,
+    special: `invoque spécialement depuis ta main une unité normale (sans effet) de niveau ${v || 4} ou moins — tu peux encore faire ton invocation normale`,
   };
   return (W[f.when] || 'Effet') + ' : ' + (D[f.what] || '') + '.';
 }
@@ -8377,6 +8419,8 @@ function gcFxCanPlay(side: string, f: any): boolean {
   if(f.what === 'nuke') return gcCount(os) + gcCount(side) > 0;
   if(f.what === 'buff') return gcCount(side) > 0;
   if(f.what === 'revive') return (D.gyc[side] || []).some((u: any) => u.k === 'unit');
+  if(f.what === 'search') return !!f.card && D.deck[side].some((u: any) => u.c.id === f.card);
+  if(f.what === 'special') return gcFree(side) >= 0 && gcSpList(side, f).length > 0;
   if(f.what === 'negate') return false;
   return true;
 }
@@ -8422,6 +8466,22 @@ function gcFxRun(side: string, c: GcCard, f: any, ctx: any): any {
     tg.forEach((i: number) => { const s = i >= 0 ? D.field[os][i] : null; if(s) s.ba = (s.ba || 0) - n; });
   } else if(f.what === 'negate'){
     res.negated = true;
+  } else if(f.what === 'search'){
+    const k = D.deck[side].findIndex((u: any) => u.c.id === f.card);
+    if(k >= 0){
+      const u = D.deck[side].splice(k, 1)[0];
+      D.hand[side].push(u);
+      gcShuffle(D.deck[side]);
+      gcLog((gcPv ? gcPvN(side) + ' ajoute ' : side === 'p' ? 'Tu ajoutes ' : 'L’adversaire ajoute ') + u.c.name + ' à sa main, puis mélange son deck.');
+      gaSfx('shuffle');
+    }
+  } else if(f.what === 'special'){
+    const L = gcSpList(side, f);
+    if(L.length && gcFree(side) >= 0){
+      // le joueur choisit l'unité (s'il y en a plusieurs) ; l'IA prend la plus forte
+      if(side === 'p' && L.length > 1) D.spPick = { lv: Number(f.v) || 4 };
+      else gcSpecial(side, L.sort((a: number, b: number) => D.hand[side][b].atk - D.hand[side][a].atk)[0]);
+    }
   } else if(f.what === 'revive'){
     const g = D.gyc[side] || [];
     let best = -1;
@@ -8542,6 +8602,8 @@ const GC_FX_TPL: any = [
   ['tall', 'Piège · Miroir d’Oxiri : quand l’adversaire attaque, détruit toutes ses unités', { type: 'piege', when: 'oppattack', what: 'destroyall' }],
   ['tatk', 'Piège · Riposte d’acier : détruit uniquement l’unité qui attaque', { type: 'piege', when: 'oppattack', what: 'destroy', who: 'attacker' }],
   ['tspell', 'Piège · Sceau du silence : annule une magie adverse et la détruit', { type: 'piege', when: 'oppspell', what: 'negate' }],
+  ['search', 'Magie · Appel d’archive : ajoute une carte précise de ton deck à ta main (à choisir)', { type: 'magie', when: 'play', what: 'search' }],
+  ['special', 'Magie · Renfort d’Oxiri : invocation spéciale d’une unité normale niveau 4 ou moins', { type: 'magie', when: 'play', what: 'special', v: 4 }],
   ['tneg', 'Piège · Voile d’Essence : annule une attaque', { type: 'piege', when: 'oppattack', what: 'negate' }],
 ];
 
@@ -8561,7 +8623,7 @@ function gcOpenFx(id: string): void {
   const c = gcPool(true).find(x => x.id === id);
   if(!c) return;
   const cur = gcFxOf(id) || {};
-  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '' };
+  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || '' };
   gcFxForm();
 }
 
@@ -8584,7 +8646,8 @@ function gcFxForm(): void {
     <label class="gc-f"><span>Quand</span><select onchange="gcFxDraft.when = this.value; gcFxForm()">${opt(whens, d.when)}</select></label>
     ${showFx ? `<label class="gc-f"><span>Quoi</span><select onchange="gcFxDraft.what = this.value; gcFxForm()"><option value="">—</option>${opt(GC_FX_DO, d.what)}</select></label>
     ${['destroy', 'bounce', 'debuff', 'buff'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Sur qui</span><select onchange="gcFxDraft.who = this.value; gcFxForm()">${opt(GC_FX_WHO.filter((o: any) => d.what === 'buff' ? ['self', 'mine', 'strong'].indexOf(o[0]) >= 0 : ['self', 'mine'].indexOf(o[0]) < 0 && (d.what === 'debuff' || o[0] !== 'all')), d.who)}</select></label>` : ''}
-    ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' ? 1 : 100}" value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
+    ${d.what === 'search' ? `<label class="gc-f"><span>Carte à chercher dans le deck</span><select onchange="gcFxDraft.card = this.value; gcFxForm()"><option value="">— choisis une carte —</option>${gcPool(true).slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${escAttr(x.id)}"${x.id === d.card ? ' selected' : ''}>${esc(x.name)} (${esc(GC_KINDS[x.kind] || '')})</option>`).join('')}</select></label>` : ''}
+    ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace', 'special'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : d.what === 'special' ? '(niveau maximum)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' || d.what === 'special' ? 1 : 100}" value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'special' ? 4 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     <label class="gc-f"><span>Texte de la carte (facultatif — sinon le texte automatique ci-dessous)</span><textarea rows="2" oninput="gcFxDraft.txt = this.value" placeholder="${escAttr(preview)}">${esc(d.txt || '')}</textarea></label>
     <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}
     <div class="gc-m-act">${gcFxOf(d.id) ? `<button type="button" class="gc-btn ghost danger" onclick="gcSaveFx(true)">Retirer l’effet</button>` : ''}<button type="button" class="gc-btn" onclick="gcSaveFx(false)">Enregistrer</button></div>`, 'gc-m-form');
@@ -8596,7 +8659,7 @@ function gcSaveFx(clear: boolean): void {
   const d = gcFxDraft;
   if(!st.fx) st.fx = {};
   if(clear || (d.type === 'auto' && !d.what)) delete st.fx[d.id];
-  else st.fx[d.id] = { type: d.type, when: d.when, what: d.what, who: d.who, v: Number(d.v) || 0, txt: (d.txt || '').trim() };
+  else st.fx[d.id] = { type: d.type, when: d.when, what: d.what, who: d.who, v: Number(d.v) || 0, txt: (d.txt || '').trim(), card: d.what === 'search' ? (d.card || '') : '' };
   gcFxDraft = null;
   gcSave();
   gcCloseModal();
