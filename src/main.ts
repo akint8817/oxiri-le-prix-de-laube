@@ -3040,7 +3040,7 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; }
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
@@ -3623,7 +3623,7 @@ function gcCollHtml(): string {
   return `<section class="gc-coll">
     <div class="gc-coll-head">
       <div class="gc-prog"><b>${owned}</b> / ${pool.length} cartes <span>${pct} %</span><i style="--p:${pct / 100}"></i></div>
-      <div class="gc-reset"${isAki() ? '' : ' hidden'}>${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length ? `<button type="button" class="gc-btn ghost" onclick="gcOpenHidden()">Cartes retirées (${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length})</button>` : ''}<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
+      <div class="gc-reset"${isAki() ? '' : ' hidden'}>${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length ? `<button type="button" class="gc-btn ghost" onclick="gcOpenHidden()">Cartes retirées (${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length})</button>` : ''}<button type="button" class="gc-btn ghost" onclick="gcUnlockAll()" title="Met 3 exemplaires de chaque carte dans ta collection, pour tester">🔓 Tout débloquer</button>${st.collBak ? '<button type="button" class="gc-btn ghost" onclick="gcUnlockUndo()" title="Rend ta collection d’avant le déblocage">↺ Annuler le déblocage</button>' : ''}<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
       <div class="gc-filt">${kb.map(k => `<button type="button" class="${gcFilterK === k[0] ? 'on' : ''}" onclick="gcFilter('k','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
       <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcFilterR === k[0] ? 'on' : ''}" onclick="gcFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
     </div>
@@ -8846,6 +8846,31 @@ function gaPickHtml(D: any): string {
     return `<button type="button" onclick="gcDuelPick(${i})"><i class="gd3-mini a"${u.c.img ? ` style="background-image:url('${escAttr(u.c.img)}')"` : ''}></i><span>${esc(u.c.name)}</span><em>${sub}</em></button>`;
   }).join('');
   return `<div class="gd3-choose"><div class="gd3-choose-in"><b>${esc(P.title)}</b><div class="gd3-choose-row sp pick">${items}</div>${P.noCancel ? '' : '<button type="button" class="gd3-btn ghost" onclick="gcDuelPick(-1)">Annuler</button>'}</div></div>`;
+}
+
+/* ----- Tests (Aki) : débloquer toutes les cartes de la collection (3 exemplaires de chacune), avec retour possible. ----- */
+function gcUnlockAll(): void {
+  if(!isAki()) return;
+  if(!confirm('Débloquer toutes les cartes ?\n\nTa collection reçoit 3 exemplaires de chaque carte du gacha (pour construire des decks de test). Tu pourras revenir à ta collection actuelle avec « Annuler le déblocage ».')) return;
+  const st = gcLoad();
+  if(!st.collBak) st.collBak = { ...st.coll };
+  gcPool().forEach(c => { st.coll[c.id] = Math.max(st.coll[c.id] || 0, 3); });
+  gcSave();
+  gcToast('Toutes les cartes sont débloquées (3 exemplaires chacune).');
+  gcRenderView();
+}
+
+function gcUnlockUndo(): void {
+  if(!isAki()) return;
+  const st = gcLoad();
+  if(!st.collBak) return;
+  if(!confirm('Revenir à ta collection d’avant le déblocage ?')) return;
+  st.coll = { ...st.collBak };
+  delete st.collBak;
+  if(st.deck && st.deck.length && gcDeckCheck(st.deck)) st.deck = [];
+  gcSave();
+  gcToast('Collection rétablie.');
+  gcRenderView();
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
