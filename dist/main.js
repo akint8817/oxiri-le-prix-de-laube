@@ -6715,6 +6715,7 @@ function gcDeckHtml() {
       <div class="gk-act"><button type="button" class="gc-btn ghost" onclick="gcDeckAuto()">Remplir auto</button><button type="button" class="gc-btn ghost" onclick="gcDeckClear()">Vider</button>${saved.length ? '<button type="button" class="gc-btn ghost" onclick="gcDeckReset()">Deck automatique</button>' : ''}<button type="button" class="gc-btn" onclick="gcDeckSave()">Enregistrer</button></div>
     </div>
     <p class="gk-state ${err ? 'bad' : 'ok'}">${err ? esc(err) : saved.length && saved.join() === draft.join() ? '✓ Deck enregistré : il sera utilisé en duel.' : '✓ Deck valide — pense à l’enregistrer.'}${!saved.length ? ' Pour l’instant, le duel compose ton deck automatiquement.' : ''}</p>
+    ${gcExtraZoneHtml(exRows, inDeck, exs)}
     <div class="gk-body">
       <div class="gk-coll">
         <div class="gc-filt">${[['all', 'Tout'], ['unit', 'Unités'], ['eq', 'Soutien'], ['fus', 'Fracture']].map(f => `<button type="button" class="${gcDeckFilt === f[0] ? 'on' : ''}" onclick="gcDeckFilter('${f[0]}')">${f[1]}</button>`).join('')}<span class="gk-tip">Clique une carte pour l'ajouter</span></div>
@@ -6731,11 +6732,6 @@ function gcDeckHtml() {
           const sv = gcStats(c);
           return `<button type="button" class="gk-row r-${c.r}${sv.eq ? ' eq' : ''}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')"><i${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}></i><span><b>${esc(c.name)}</b><small>${gcCType(c) === 'magie' ? 'MAGIE' : gcCType(c) === 'piege' ? 'PIÈGE' : sv.eq ? `ÉQUIP. · +${sv.atk} / +${sv.def}` : `NIV ${sv.lv} · ${sv.atk} / ${sv.def}`}${gcFxOf(c.id) && gcFxOf(c.id).what ? ' · ✦' : ''}</small></span><em>×${inDeck[c.id]}</em></button>`;
         }).join('') || '<p class="gc-empty">Deck vide : ajoute des cartes depuis ta collection.</p>'}
-        <div class="gk-deck-h ex">EXTRA DECK <span>${exs} / 15 · cartes Fracture</span></div>
-        ${exRows.map(c => {
-          const sv = gcStats(c);
-          return `<button type="button" class="gk-row fus r-${c.r}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')"><i${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}></i><span><b>${esc(c.name)}</b><small>FRACTURE · ${sv.atk} / ${sv.def}</small></span><em>×${inDeck[c.id]}</em></button>`;
-        }).join('') || '<p class="gc-empty sm">Aucune carte Fracture : elles se placent ici, hors du deck.</p>'}
       </aside>
     </div>
   </section>`;
@@ -9948,6 +9944,19 @@ function gcExclCommit(st, sid) {
   if(!st.bexcl) st.bexcl = {};
   if(gcExSel.length) st.bexcl[sid] = gcExSel.slice();
   else delete st.bexcl[sid];
+}
+
+// Éditeur de deck : l'extra deck, 15 emplacements réservés aux cartes Fracture (clic = retirer ; « + » = voir les cartes Fracture).
+function gcExtraZoneHtml(exRows, inDeck, exs) {
+  const slots = [];
+  exRows.forEach(c => {
+    for(let k = 0; k < (inDeck[c.id] || 0); k++) slots.push(`<button type="button" class="gk-xs r-${c.r}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')" title="${escAttr(c.name)} · cliquer pour retirer"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<em>${esc(gcInitials(c.name))}</em>`}<b>${esc(c.name)}</b></button>`);
+  });
+  for(let k = slots.length; k < 15; k++) slots.push(k === exs ? `<button type="button" class="gk-xs add" onclick="gcDeckFilter('fus')" title="Afficher les cartes Fracture de ta collection">+</button>` : '<i class="gk-xs empty"></i>');
+  return `<div class="gk-extra">
+      <div class="gk-extra-h"><b>EXTRA DECK</b><em class="${exs > 15 ? 'bad' : ''}">${exs} / 15</em><span>Uniquement les cartes Fracture (fusion) · ne compte pas dans les 40 à 50 cartes du deck · clique une carte Fracture de ta collection pour l’ajouter ici</span></div>
+      <div class="gk-extra-slots">${slots.slice(0, Math.max(15, slots.length)).join('')}</div>
+    </div>`;
 }
 function renderCompte() {
     if (!isLoggedIn()) {
