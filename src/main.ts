@@ -5299,8 +5299,25 @@ function gcDuelHand(i: number): void {
   gcDuelRender();
 }
 
+// Confirmation du changement de position (évite les clics malheureux).
+function gcDuelFlip(ok: boolean): void {
+  const D = gcD;
+  if(!D) return;
+  const i = D.flip;
+  D.flip = -1;
+  const s = i >= 0 ? D.field.p[i] : null;
+  if(ok && s && D.who === 'p' && !D.over && D.phase === 'main' && !s.changed && s.sT !== D.turn){
+    s.pos = s.pos === 'a' ? 'd' : 'a';
+    s.changed = true;
+    gcLog(s.u.c.name + (s.pos === 'a' ? ' passe en attaque.' : ' passe en défense.'));
+    gaSfx('flip');
+  } else gaSfx('cancel');
+  gcDuelRender();
+}
+
 function gcDuelCancel(): void {
   if(!gcD) return;
+  gcD.flip = -1;
   gcD.sel = -1;
   gcD.trib = [];
   gcD.need = 0;
@@ -5342,10 +5359,8 @@ function gcDuelSlot(side: string, i: number): void {
   if(side === 'p' && D.phase === 'main' && D.sel < 0 && s){
     if(s.sT === D.turn){ gcToast('Une carte ne change pas de position le tour où elle est invoquée.'); return; }
     if(s.changed){ gcToast('Position déjà changée ce tour-ci.'); return; }
-    s.pos = s.pos === 'a' ? 'd' : 'a';
-    s.changed = true;
-    gcLog(s.u.c.name + (s.pos === 'a' ? ' passe en attaque.' : ' passe en défense.'));
-    gaSfx('flip');
+    D.flip = i;
+    gaSfx('select');
     gcDuelRender();
     return;
   }
@@ -5378,6 +5393,7 @@ function gcDuelBattle(): void {
   gcD.phase = 'battle';
   gcD.atk = -1;
   gcD.eqSel = -1;
+  gcD.flip = -1;
   gaSfx('phase');
   gcDuelRender();
 }
@@ -5388,6 +5404,7 @@ function gcDuelEnd(): void {
   D.sel = -1;
   D.atk = -1;
   D.eqSel = -1;
+  D.flip = -1;
   if(gcPv) gcPvPass(); else gcAiTurn();
 }
 
@@ -6316,6 +6333,8 @@ function gaOpen(): void {
     document.body.appendChild(ov);
     const cv = document.getElementById('gaEnv') as HTMLCanvasElement | null;
     if(cv) gaEnv(cv);
+    ov.addEventListener('pointerdown', gaDragDown);
+    ov.addEventListener('click', e => { if(gaDragJust){ e.stopPropagation(); e.preventDefault(); } }, true);
   }
   document.body.style.overflow = 'hidden';
   gaTurnShown = 0;
@@ -6386,8 +6405,8 @@ function gcDuelRender(): void {
   else if(!myTurn) prompt = gcPv ? 'Tour de ' + gcPvN('e') + '…' : 'L’adversaire réfléchit…';
   else if(D.eqSel >= 0) prompt = 'Choisis l’unité à équiper';
   else if(D.sel >= 0 && D.trib.length < D.need) prompt = `Choisis ${D.need - D.trib.length} carte${D.need - D.trib.length > 1 ? 's' : ''} à sacrifier sur ton terrain`;
-  else if(D.phase === 'main') prompt = D.summoned ? 'Tu peux équiper tes unités, changer une position (clique sur la carte), ou passer au combat.' : 'Invoque une unité ou joue un équipement depuis ta main.';
-  else prompt = D.atk >= 0 ? (gcCount('e') ? 'Choisis la cible de l’attaque' : 'Le terrain adverse est vide : attaque directe !') : 'Choisis une de tes cartes en attaque';
+  else if(D.phase === 'main') prompt = D.summoned ? 'Tu peux équiper tes unités (clique ou glisse l’équipement sur l’unité), changer une position (clique sur la carte), ou passer au combat.' : 'Invoque une unité ou joue un équipement : clique sur la carte ou fais-la glisser sur le terrain.';
+  else prompt = D.atk >= 0 ? (gcCount('e') ? 'Choisis la cible de l’attaque' : 'Le terrain adverse est vide : attaque directe !') : 'Choisis une de tes cartes en attaque, ou fais-la glisser sur sa cible';
   function zones(side: string): string {
     const m = D.field[side].map((s: any, i: number) => {
       const pos = gaZonePos(side, i, 'm');
@@ -6425,7 +6444,7 @@ function gcDuelRender(): void {
     const fresh = !gaSeen[u.uid];
     gaSeen[u.uid] = true;
     const t = gcTrib(u.lv);
-    return `<div class="gd3-hc r-${c.r}${u.eq ? ' spell' : ''}${ok ? ' ok' : ''}${D.sel === i || D.eqSel === i ? ' sel' : ''}${fresh ? ' fresh' : ''}" style="--k:${k.toFixed(2)};--z:${i}" onclick="gcDuelHand(${i})" onmouseenter="gaHover('h', 'p', ${i})">
+    return `<div class="gd3-hc r-${c.r}${u.eq ? ' spell' : ''}${ok ? ' ok' : ''}${D.sel === i || D.eqSel === i ? ' sel' : ''}${fresh ? ' fresh' : ''}" style="--k:${k.toFixed(2)};--z:${i}" data-i="${i}" onclick="gcDuelHand(${i})" onmouseenter="gaHover('h', 'p', ${i})">
       <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
       ${u.eq ? '<div class="gd3-sp-k">MAGIE · ÉQUIPEMENT</div>' : `<div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>`}
       <div class="gd3-name">${esc(c.name)}</div>
@@ -6438,6 +6457,7 @@ function gcDuelRender(): void {
   const av = getAvatar();
   const choosing = myTurn && D.sel >= 0 && D.trib.length >= D.need;
   const selU = D.sel >= 0 ? D.hand.p[D.sel] : null;
+  const fs = D.flip >= 0 && myTurn && D.phase === 'main' ? D.field.p[D.flip] : null;
   const ui = document.getElementById('gaUi');
   if(ui) ui.innerHTML = `
     <div class="gd3-ehand">${ehand}</div>
@@ -6461,6 +6481,9 @@ function gcDuelRender(): void {
       <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
       <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button></div></div>` : ''}
+    ${fs ? `<div class="gd3-choose" onclick="if(event.target === this) gcDuelFlip(false)"><div class="gd3-choose-in"><b>Changer la position de ${esc(fs.u.c.name)} ?</b><div class="gd3-choose-row">
+      <button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${escAttr(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>
+    </div><button type="button" class="gd3-btn ghost" onclick="gcDuelFlip(false)">Annuler</button></div></div>` : ''}
     ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${escAttr(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
   gaCountLp('p', D.lp.p);
   gaCountLp('e', D.lp.e);
@@ -7375,7 +7398,7 @@ function gcPvDe(o: any, flip: boolean): any {
     log: (o.log || []).slice(),
     fx: (o.fx || []).map((f: any) => ({ ...f, side: gcPvSw(f.side, flip) })),
     diff: 'normal', story: -1, foe: { name: gcPvN('e'), img: '' }, reward: 0, storyLine: '', unlocked: '',
-    sel: -1, need: 0, trib: [], eqSel: -1, atk: -1,
+    sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, flip: -1,
   };
 }
 
@@ -7683,6 +7706,130 @@ function toggleLite(): void {
     requestAnimationFrame(f);
   }, 7000);
 })();
+
+/* ----- Glisser-déposer dans l'arène (en plus du clic, au choix) : une carte de la main glissée sur le terrain l'invoque
+   (ou l'équipe sur l'unité visée), une unité glissée sur une carte adverse l'attaque, sur le côté adverse vide : attaque directe. ----- */
+let gaDrag: any = null;
+let gaDragJust = false;
+
+function gaDragDown(e: PointerEvent): void {
+  const D = gcD;
+  if(!D || D.over || gcDBusy || D.who !== 'p' || e.button > 0) return;
+  const t = e.target as HTMLElement;
+  if(!t || !t.closest) return;
+  if(t.closest('.gd3-choose, .gd3-side, .gd3-top, .gd3-end, .gd3-volp')) return;
+  let kind = '';
+  let i = -1;
+  let img = '';
+  const hc = t.closest('.gd3-hc') as HTMLElement | null;
+  if(hc){
+    if(D.phase !== 'main' || D.sel >= 0 || D.eqSel >= 0) return;
+    i = parseInt(hc.dataset.i || '-1', 10);
+    const u = D.hand.p[i];
+    if(!u) return;
+    kind = u.eq ? 'eq' : 'unit';
+    img = u.c.img || '';
+  } else {
+    const z = t.closest('.gd3-z') as HTMLElement | null;
+    if(!z || z.dataset.s !== 'p' || z.dataset.r !== 'm' || D.phase !== 'battle') return;
+    i = parseInt(z.dataset.i || '-1', 10);
+    const s = D.field.p[i];
+    if(!s || s.pos !== 'a' || s.attacked) return;
+    kind = 'atk';
+    img = s.u.c.img || '';
+  }
+  gaDrag = { kind, i, img, x0: e.clientX, y0: e.clientY, on: false, ghost: null, id: e.pointerId };
+  window.addEventListener('pointermove', gaDragMove);
+  window.addEventListener('pointerup', gaDragUp);
+  window.addEventListener('pointercancel', gaDragEnd);
+}
+
+function gaDragTargets(on: boolean): void {
+  const D = gcD;
+  document.querySelectorAll('.gd3-drop').forEach(el => el.classList.remove('gd3-drop'));
+  const ar = document.querySelector('.gd3-arena');
+  if(ar) ar.classList.toggle('dragging', on);
+  if(!on || !D || !gaDrag) return;
+  const mark = (sel: string) => document.querySelectorAll(sel).forEach(el => el.classList.add('gd3-drop'));
+  if(gaDrag.kind === 'unit') mark('.gd3-z.p[data-r="m"]');
+  else if(gaDrag.kind === 'eq') D.field.p.forEach((s: any, k: number) => { if(s) mark(`.gd3-z.p[data-r="m"][data-i="${k}"]`); });
+  else if(gcCount('e')) D.field.e.forEach((s: any, k: number) => { if(s) mark(`.gd3-z.e[data-r="m"][data-i="${k}"]`); });
+  else mark('.gd3-z.e[data-r="m"], .gd3-lp.e');
+}
+
+function gaDragMove(e: PointerEvent): void {
+  const g = gaDrag;
+  if(!g || e.pointerId !== g.id) return;
+  if(!g.on){
+    if(Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 10) return;
+    g.on = true;
+    const el = document.createElement('div');
+    el.className = 'gd3-ghost ' + g.kind;
+    if(g.img) el.style.backgroundImage = `url('${g.img.replace(/'/g, '%27')}')`;
+    document.body.appendChild(el);
+    g.ghost = el;
+    gaDragTargets(true);
+    gaSfx('select');
+  }
+  g.ghost.style.left = e.clientX + 'px';
+  g.ghost.style.top = e.clientY + 'px';
+  const over = gaDragHit(e.clientX, e.clientY);
+  document.querySelectorAll('.gd3-drop.hot').forEach(el => el.classList.remove('hot'));
+  if(over && over.classList.contains('gd3-drop')) over.classList.add('hot');
+}
+
+// Élément visé sous le pointeur : un emplacement du plateau, ou le panneau de points de vie adverse.
+function gaDragHit(x: number, y: number): HTMLElement | null {
+  const g = gaDrag;
+  if(g && g.ghost) g.ghost.style.display = 'none';
+  const el = document.elementFromPoint(x, y) as HTMLElement | null;
+  if(g && g.ghost) g.ghost.style.display = '';
+  if(!el || !el.closest) return null;
+  return el.closest('.gd3-z, .gd3-lp.e') as HTMLElement | null;
+}
+
+function gaDragUp(e: PointerEvent): void {
+  const g = gaDrag;
+  if(!g || e.pointerId !== g.id) return;
+  const hit = g.on ? gaDragHit(e.clientX, e.clientY) : null;
+  const was = g.on;
+  gaDragEnd();
+  if(!was) return;
+  gaDragJust = true;
+  window.setTimeout(() => { gaDragJust = false; }, 0);
+  const D = gcD;
+  if(!D || D.over || gcDBusy || D.who !== 'p' || !hit) return;
+  const side = hit.classList.contains('gd3-lp') ? 'e' : hit.dataset.s;
+  const row = hit.dataset.r;
+  const k = parseInt(hit.dataset.i || '-1', 10);
+  if(g.kind === 'unit' && side === 'p' && row === 'm'){
+    gcDuelHand(g.i);
+  } else if(g.kind === 'eq' && side === 'p' && row === 'm' && D.field.p[k]){
+    gcDuelHand(g.i);
+    if(gcD && gcD.eqSel === g.i) gcDuelSlot('p', k);
+  } else if(g.kind === 'atk' && side === 'e'){
+    if(D.phase !== 'battle') return;
+    if(gcCount('e')){
+      if(row !== 'm' || !D.field.e[k]) return;
+      D.atk = g.i;
+      gcDuelSlot('e', k);
+    } else {
+      D.atk = g.i;
+      gcDuelDirect();
+    }
+  }
+}
+
+function gaDragEnd(): void {
+  const g = gaDrag;
+  gaDrag = null;
+  window.removeEventListener('pointermove', gaDragMove);
+  window.removeEventListener('pointerup', gaDragUp);
+  window.removeEventListener('pointercancel', gaDragEnd);
+  if(g && g.ghost) g.ghost.remove();
+  document.querySelectorAll('.gd3-drop.hot').forEach(el => el.classList.remove('hot'));
+  gaDragTargets(false);
+}
 function renderCompte(): string {
   if(!isLoggedIn()){
     return `<div class="empty-state">Connecte-toi pour accéder à ton compte.</div>`;
