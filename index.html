@@ -4901,6 +4901,23 @@ body.nav-open .sidebar .nav-link:nth-child(n+10){ transition-delay:.44s, .44s, 0
 .gc-up-act{ display:flex; flex-direction:column; gap:8px; align-items:flex-start; flex:1; min-width:180px; }
 .gc-up-act label.gc-btn{ cursor:pointer; }
 .gc-up-act small{ font-size:11px; opacity:.6; }
+
+.gc-m-rates .gc-modal-in{ width:min(820px, 100%); }
+.gc-rp-h{ margin:20px 0 8px; font-family:'Orbitron', sans-serif; font-size:15px; letter-spacing:.06em; }
+.gc-rp-h small{ font: 11px 'Share Tech Mono', monospace; opacity:.6; margin-left:6px; }
+.gc-rp-g{ margin-top:12px; }
+.gc-rp-t{ font-family:'Orbitron', sans-serif; font-size:13px; letter-spacing:.1em; margin-bottom:8px; }
+.gc-rp-t.co{ color: var(--co); } .gc-rp-t small{ font: 11px 'Share Tech Mono', monospace; color:#fff; opacity:.55; }
+.gc-rp-list{ display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:6px; }
+.gc-rp-c{ --rc: var(--c3); display:flex; align-items:center; gap:8px; padding:5px 8px 5px 5px; border:0; border-left:3px solid var(--rc); border-radius:6px; background: rgba(255,255,255,0.04); color:#fff; text-align:left; cursor:pointer; }
+.gc-rp-c.r-4{ --rc: var(--c4); } .gc-rp-c.r-5{ --rc: var(--c5); } .gc-rp-c.r-o{ --rc: var(--co); }
+.gc-rp-c:hover{ background: rgba(255,255,255,0.09); }
+.gc-rp-c.star{ background: linear-gradient(90deg, rgba(255,40,80,0.22), rgba(255,255,255,0.04)); box-shadow: inset 0 0 0 1px rgba(255,40,80,0.5); }
+.gc-rp-c i{ width:30px; height:40px; flex:none; border-radius:4px; background: #1a1430 center 15%/cover; display:grid; place-items:center; font-style:normal; font-size:10px; font-weight:700; color: rgba(255,255,255,0.4); }
+.gc-rp-c span{ min-width:0; display:flex; flex-direction:column; gap:1px; }
+.gc-rp-c b{ font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.gc-rp-c small{ font: 10px 'Share Tech Mono', monospace; opacity:.6; }
+.gc-rp-c:not(.own) i{ filter: grayscale(.6) brightness(.8); }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -6180,6 +6197,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=180"></script>
+<script src="dist/main.js?v=181"></script>
 </body>
 </html>

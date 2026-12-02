@@ -2532,6 +2532,11 @@ function gcNorm(s) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
+function gcStarId() {
+  const st = gcLoad();
+  return st.star && st.star.indexOf('c:') === 0 ? st.star : 'p:' + st.star;
+}
+
 function gcDefaultStar() {
   const ch = ENTRIES.filter(e => e.cat === 'personnages');
   const a = ch.find(e => gcNorm(e.name).indexOf('aelys') >= 0);
@@ -2614,7 +2619,7 @@ function gcPool() {
     add({ id: 'e:' + e.id, kind: 'objet', name: e.name, sub: e.tagline || '', img: gcEntryImg(e), r: '3', link: 'entry-' + e.id, no: 0 });
   });
   (st.custom || []).forEach((c) => {
-    add({ id: c.id, kind: c.kind, name: c.name, sub: c.sub || '', img: gcImgOf(c.img), r: c.r || '4', link: '', no: 0, q: c.q || '', nopull: !!c.nopull });
+    add({ id: c.id, kind: c.kind, name: c.name, sub: c.sub || '', img: gcImgOf(c.img), r: c.id === st.star ? 'o' : (c.r || '4'), link: '', no: 0, q: c.q || '', nopull: !!c.nopull });
   });
   out.forEach((c, i) => { c.no = i + 1; });
   return out;
@@ -2645,7 +2650,7 @@ function gcRoll(st, pool) {
   st.p4 = r === '3' ? n4 : 0;
   let cands = pool.filter(c => c.r === r);
   if(r === 'o'){
-    const star = cands.find(c => c.id === 'p:' + st.star);
+    const star = cands.find(c => c.id === gcStarId());
     if(star && (cands.length === 1 || Math.random() < 0.75)) cands = [star];
   }
   const c = cands[Math.floor(Math.random() * cands.length)];
@@ -2815,7 +2820,7 @@ function gcPitySegs(n) {
 function gcBannerHtml() {
   const st = gcLoad();
   const pool = gcPool();
-  const star = pool.find(c => c.id === 'p:' + st.star);
+  const star = pool.find(c => c.id === gcStarId());
   const img = gcImgOf(st.bimg) || (star ? star.img : '');
   const feat5 = pool.filter(c => c.r === '5').slice(0, 4);
   const nm = star ? star.name : 'Aucune vedette';
@@ -2930,7 +2935,8 @@ function gcOpenRates() {
     <tr><td class="c5">★★★★★</td><td>2,5 %</td><td>Hybrides de rang A/S, artefacts les plus dangereux…</td></tr>
     <tr><td class="c4">★★★★</td><td>13 %</td><td>Garanti au moins une fois toutes les 10 invocations.</td></tr>
     <tr><td class="c3">★★★</td><td>reste</td><td>Lieux, objets…</td></tr></table>
-    <p class="gc-note">Doublons convertis en cristaux : 3★ +10, 4★ +40, 5★ +160, Oxirien +480. Une invocation coûte ${GC_COST} cristaux.</p>`, 'gc-m-rates');
+    <p class="gc-note">Doublons convertis en cristaux : 3★ +10, 4★ +40, 5★ +160, Oxirien +480. Une invocation coûte ${GC_COST} cristaux.</p>
+    ${gcRatesPoolHtml()}`, 'gc-m-rates');
 }
 
 function gcOpenBannerEditor() {
@@ -2938,7 +2944,7 @@ function gcOpenBannerEditor() {
   const ch = ENTRIES.filter(e => e.cat === 'personnages' || e.cat === 'hybrides');
   gcModal(`<h3>Modifier la bannière</h3>
     <label class="gc-f"><span>Titre de la bannière</span><input id="gcBnTitle" type="text" value="${escAttr(st.title)}"></label>
-    <label class="gc-f"><span>Personnage en vedette (rareté Oxirienne)</span><select id="gcBnStar">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
+    <label class="gc-f"><span>Personnage en vedette (rareté Oxirienne)</span><select id="gcBnStar"><optgroup label="Personnages du site">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>${(st.custom || []).filter((c) => c.kind === 'perso').length ? `<optgroup label="Mes cartes créées">${(st.custom || []).filter((c) => c.kind === 'perso').map((c) => `<option value="${escAttr(c.id)}"${c.id === st.star ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''}</select></label>
     <div class="gc-f"><span>Image de la bannière (facultatif — sinon l'image du personnage en vedette)</span>${gcUpHtml('gcBnImg', st.bimg, 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
     <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSaveBanner()">Enregistrer</button></div>`, 'gc-m-form');
 }
@@ -6101,7 +6107,7 @@ function gcStoryChapters() {
   const pool = gcPool().filter(c => c.kind === 'perso' && c.img && c.id.indexOf('c:') !== 0 && ENTRIES.some(e => 'p:' + e.id === c.id && e.cat === 'personnages'));
   if(!pool.length) return [];
   const sorted = pool.slice().sort((a, b) => (gcStats(a).atk + gcStats(a).def) - (gcStats(b).atk + gcStats(b).def) || a.id.localeCompare(b.id));
-  const star = pool.find(c => c.id === 'p:' + st.star) || sorted[sorted.length - 1];
+  const star = gcPool().find(c => c.id === gcStarId() && !!c.img) || sorted[sorted.length - 1];
   const rest = sorted.filter(c => c.id !== star.id);
   const foes = [];
   for(let k = 0; k < 7 && rest.length; k++) foes.push(rest[Math.round(k * (rest.length - 1) / 6)]);
@@ -6385,6 +6391,19 @@ function gcUpDelete(ref) {
   const key = 'gcimg-' + ref.slice(6);
   delete (cityPagesCache)[key];
   if(db && isLoggedIn()) db.collection('cityPages').doc(key).delete().catch(() => { /* déjà supprimé */ });
+}
+
+// Détail de la bannière : toutes les cartes qu'elle peut donner, par rareté (la vedette en premier).
+function gcRatesPoolHtml() {
+  const st = gcLoad();
+  const pool = gcPool().filter(c => !c.nopull);
+  const sid = gcStarId();
+  const G = [['o', 'Oxirien'], ['5', '★★★★★'], ['4', '★★★★'], ['3', '★★★']];
+  return `<h4 class="gc-rp-h">Cartes disponibles dans cette bannière <small>${pool.length} cartes</small></h4>` + G.map(g => {
+    const list = pool.filter(c => c.r === g[0]).sort((a, b) => (a.id === sid ? -1 : 0) - (b.id === sid ? -1 : 0) || a.name.localeCompare(b.name));
+    if(!list.length) return '';
+    return `<div class="gc-rp-g"><div class="gc-rp-t c${g[0]}">${g[1]} <small>${list.length} carte${list.length > 1 ? 's' : ''}</small></div><div class="gc-rp-list">${list.map(c => `<button type="button" class="gc-rp-c r-${c.r}${c.id === sid ? ' star' : ''}${st.coll[c.id] ? ' own' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.id === sid ? 'VEDETTE · ' : ''}${esc(GC_KINDS[c.kind] || '')}${st.coll[c.id] ? ' · ×' + st.coll[c.id] : ''}</small></span></button>`).join('')}</div></div>`;
+  }).join('');
 }
 function renderCompte() {
     if (!isLoggedIn()) {
