@@ -4024,16 +4024,24 @@ function gcReveal(ov: HTMLElement, ui: HTMLElement, res: GcPull[], before: Recor
     const p = highs[k++];
     gcSnd(p.r === 'o' ? 'splashO' : 'splash5');
     const c = p.c;
-    ui.innerHTML = `<div class="gc-splash r-${p.r}" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
-      <div class="gc-sp-bg"></div>
-      ${c.img ? `<div class="gc-sp-art" style="background-image:url('${escAttr(c.img)}')"></div>` : `<div class="gc-sp-art ph"><span>${esc(gcInitials(c.name))}</span></div>`}
-      <div class="gc-sp-txt">
-        <div class="gc-sp-r">${p.r === 'o' ? '<span class="gc-ox big" data-t="OXIRIEN">OXIRIEN</span>' : '<span class="gc-st">★★★★★</span>'}</div>
-        <h2>${esc(c.name)}</h2>
-        <p>${esc(GC_KINDS[c.kind] || '')}${c.sub ? ' · ' + esc(c.sub) : ''}</p>
-        ${!before[c.id] ? '<em class="gc-new">NOUVEAU</em>' : `<em class="gc-ref">Doublon · +${p.refund} ◆</em>`}
+    const ox = p.r === 'o';
+    let li = 0;
+    const letters = c.name.split(' ').map(w => `<span class="w">${Array.from(w).map(ch => `<span style="--l:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ');
+    ui.innerHTML = `<div class="gc-sp2 r-${p.r}" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
+      <div class="gc-sp2-art">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`}${ox ? '<b class="gl"></b>' : ''}</div>
+      <div class="gc-sp2-shade"></div>
+      <div class="gc-sp2-slash" aria-hidden="true"><i></i><i></i></div>
+      <div class="gc-sp2-mark" aria-hidden="true">${ox ? 'OXIRIEN' : 'V'}</div>
+      <div class="gc-sp2-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><em>OXIRI · LE PRIX DE L'AUBE</em><em class="r">OX-${String(c.no).padStart(3, '0')} · ${esc((GC_KINDS[c.kind] || '').toUpperCase())}</em></div>
+      <div class="gc-sp2-dust" aria-hidden="true">${Array.from({ length: 18 }, () => `<u style="--x:${(Math.random() * 100).toFixed(0)}%;--y:${(Math.random() * 100).toFixed(0)}%;--d:${(4 + Math.random() * 6).toFixed(1)}s;--o:${(Math.random() * -6).toFixed(1)}s"></u>`).join('')}</div>
+      <div class="gc-sp2-txt">
+        <div class="gc-sp2-r"><i></i><span>${ox ? 'OXIRIEN' : Array.from({ length: 5 }, (_v, i) => `<b style="--s:${i}">★</b>`).join('')}</span><i></i></div>
+        <h2>${letters}</h2>
+        <p>${esc(GC_KINDS[c.kind] || '')}${c.sub ? ' — ' + esc(c.sub) : ''}</p>
+        <div class="gc-sp2-tag">${!before[c.id] ? '<em class="nw">Nouvelle carte</em>' : `<em>Doublon · +${p.refund} cristaux</em>`}</div>
       </div>
       <div class="gc-sp-hint">Touchez pour continuer</div>
+      <div class="gc-sp2-flash"></div>
     </div>`;
   }
   ui.addEventListener('gcnext', () => next());
