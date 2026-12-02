@@ -3040,11 +3040,11 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; prot?: Record<string, string>; arch?: Record<string, string>; pF?: number; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; prot?: Record<string, string>; arch?: Record<string, string>; pF?: number; shop?: any; }
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
 const GC_GIFTS: any[] = [];
 let gcGiftBusy = false;
@@ -10656,23 +10656,45 @@ let gcShopQ = '';
 let gcShopOwn = 'all';
 let gcShopArm = '';
 let gcShopArmT = 0;
+let gcShopEd = false;
+
+// Prix d'une rareté (réglable par Aki), puis prix d'une carte (prix propre à la carte, sinon celui de sa rareté ; 0 = hors vente).
+function gcShopRarP(r: string): number {
+  const sh = gcLoad().shop;
+  const v = sh && sh.p && sh.p[r];
+  return typeof v === 'number' && v >= 0 ? v : (GC_SHOP_PRICE[r] || 0);
+}
+
+function gcShopPrice(c: GcCard): number {
+  if(!GC_SHOP_PRICE[c.r]) return 0;
+  const sh = gcLoad().shop;
+  const v = sh && sh.c && sh.c[c.id];
+  return typeof v === 'number' && v >= 0 ? v : gcShopRarP(c.r);
+}
+
+// Cartes qui peuvent passer au shop (3★ et 4★ invocables).
+function gcShopAll(): GcCard[] {
+  return gcPool().filter(c => !c.nopull && GC_SHOP_PRICE[c.r] > 0);
+}
 
 function gcShopList(): GcCard[] {
-  return gcPool().filter(c => !c.nopull && GC_SHOP_PRICE[c.r] > 0);
+  return gcShopAll().filter(c => gcShopPrice(c) > 0);
 }
 
 function gcShopHtml(): string {
   const st = gcLoad();
-  const all = gcShopList();
+  const ed = gcShopEd && isAki();
+  const all = ed ? gcShopAll() : gcShopList();
   const list = all.filter(c => (gcShopR === 'all' || c.r === gcShopR) && (gcShopK === 'all' || c.kind === gcShopK)
     && (gcShopOwn === 'all' || (gcShopOwn === 'missing' ? !st.coll[c.id] : (st.coll[c.id] || 0) < GC_SHOP_MAX)))
     .sort((a, b) => '43'.indexOf(a.r) - '43'.indexOf(b.r) || a.name.localeCompare(b.name));
   const kb = [['all', 'Tout']].concat(Object.keys(GC_KINDS).filter(k => all.some(c => c.kind === k)).map(k => [k, GC_KINDS[k]]));
-  const rb = [['all', 'Toutes'], ['4', '4★ · ' + gcFmt(GC_SHOP_PRICE['4'])], ['3', '3★ · ' + gcFmt(GC_SHOP_PRICE['3'])]];
+  const rb = [['all', 'Toutes']].concat(['4', '3'].filter(r => ed || gcShopRarP(r) > 0).map(r => [r, r + '★ · ' + (gcShopRarP(r) > 0 ? gcFmt(gcShopRarP(r)) : 'hors vente')]));
+  const sh = st.shop || {};
   const ob = [['all', 'Toutes'], ['missing', 'Pas encore obtenues'], ['buy', 'Encore achetables']];
   const cards = list.map((c, i) => {
     const n = st.coll[c.id] || 0;
-    const price = GC_SHOP_PRICE[c.r];
+    const price = gcShopPrice(c);
     const full = n >= GC_SHOP_MAX;
     const poor = st.cur < price;
     const arm = gcShopArm === c.id && Date.now() < gcShopArmT;
@@ -10680,14 +10702,21 @@ function gcShopHtml(): string {
       : `<button type="button" class="gc-shop-buy${arm ? ' arm' : ''}${poor ? ' poor' : ''}" data-id="${escAttr(c.id)}" onclick="gcShopBuy(this.dataset.id)"${poor ? ' title="Pas assez de cristaux"' : ''}>${arm ? 'Confirmer l’achat ?' : `${gcCrystal()} ${gcFmt(price)}`}</button>`;
     return `<div class="gc-shop-it" data-n="${escAttr(gcNorm(c.name + ' ' + (c.sub || '') + ' ' + gcArchOf(c.id)))}">
       ${gcCardHtml(c, { count: n, i: Math.min(i, 30), click: `gcOpenCard('${escAttr(c.id)}')` })}
-      <div class="gc-shop-row"><span class="gc-shop-own${n ? '' : ' no'}">${n ? 'Possédée ×' + n : 'Non possédée'}</span>${btn}</div>
+      <div class="gc-shop-row"><span class="gc-shop-own${n ? '' : ' no'}">${n ? 'Possédée ×' + n : 'Non possédée'}</span>${ed ? `<label class="gc-shop-cp"><span>Prix de cette carte</span><input type="number" min="0" step="10" class="gcShopCP" data-id="${escAttr(c.id)}" value="${sh.c && typeof sh.c[c.id] === 'number' ? sh.c[c.id] : ''}" placeholder="${gcShopRarP(c.r)} (prix ${c.r}★)"></label>` : btn}</div>
     </div>`;
   }).join('');
   return `<section class="gc-shop">
     <div class="gc-shop-head">
       <div class="gc-shop-t"><b>SHOP</b><span>Achète les cartes qu’il te manque à l’unité, avec tes cristaux. Pour le moment : cartes 3★ et 4★ uniquement, ${GC_SHOP_MAX} exemplaires au maximum par carte.</span></div>
       <div class="gc-shop-wal">${gcCrystal()}<b id="gcShopCur">${gcFmt(st.cur)}</b><small>cristaux</small></div>
+      ${isAki() && !ed ? '<button type="button" class="gc-btn ghost" onclick="gcShopEdit(true)">✎ Modifier les prix</button>' : ''}
     </div>
+    ${ed ? `<div class="gc-shop-ed">
+      <b>PRIX DU SHOP</b>
+      <p>Prix par rareté (0 = rareté hors vente). Sous chaque carte, tu peux mettre un prix à part : vide = prix de sa rareté, 0 = carte hors vente.</p>
+      <div class="gc-shop-edr">${['3', '4'].map(r => `<label class="gc-f"><span>Cartes ${r}★</span><input type="number" min="0" step="10" id="gcShopP${r}" value="${gcShopRarP(r)}"></label>`).join('')}</div>
+      <div class="gc-shop-edb"><button type="button" class="gc-btn" onclick="gcShopSaveP()">Enregistrer les prix</button><button type="button" class="gc-btn ghost" onclick="gcShopResetP()">Prix par défaut (${GC_SHOP_PRICE['3']} / ${gcFmt(GC_SHOP_PRICE['4'])})</button><button type="button" class="gc-btn ghost" onclick="gcShopEdit(false)">Annuler</button></div>
+    </div>` : ''}
     <div class="gc-shop-f">
       <input type="search" id="gcShopQ" placeholder="Rechercher une carte…" value="${escAttr(gcShopQ)}" oninput="gcShopSearch(this.value)">
       <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcShopR === k[0] ? 'on' : ''}" onclick="gcShopFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
@@ -10725,7 +10754,7 @@ function gcShopBuy(id: string): void {
   const st = gcLoad();
   const c = gcShopList().find(x => x.id === id);
   if(!c){ gcToast('Cette carte n’est pas en vente.'); return; }
-  const price = GC_SHOP_PRICE[c.r];
+  const price = gcShopPrice(c);
   const n = st.coll[id] || 0;
   if(n >= GC_SHOP_MAX){ gcToast('Tu as déjà ' + GC_SHOP_MAX + ' exemplaires de cette carte.'); return; }
   if(st.cur < price){ gcToast('Pas assez de cristaux : il en faut ' + gcFmt(price) + ' (tu en as ' + gcFmt(st.cur) + ').'); return; }
@@ -10770,6 +10799,52 @@ function gcJeton(side: string, c: GcCard, t: number, pct: number, ctx: any, res:
   gcLog(c.name + ' sacrifie ' + nm + ' et prend sa place : jeton à ' + pct + ' % (' + atk + ' ATK · ' + def + ' DEF).');
   // l'unité qui attaquait a disparu : l'attaque s'arrête
   if(ctx && ctx.attacker && ctx.attacker.side === os && ctx.attacker.i === t) res.negated = true;
+}
+
+/* ----- Shop : réglage des prix (Aki). ----- */
+function gcShopEdit(on: boolean): void {
+  if(on && !isAki()) return;
+  gcShopEd = on;
+  gcShopArm = '';
+  gcRenderView();
+  gcShopSearch(gcShopQ);
+}
+
+function gcShopSaveP(): void {
+  if(!isAki()) return;
+  const st = gcLoad();
+  const num = (v: string) => { const n = Math.floor(Number(v)); return isFinite(n) && n >= 0 ? Math.min(n, 9999999) : -1; };
+  const sh: any = { p: {}, c: { ...((st.shop && st.shop.c) || {}) } };
+  ['3', '4'].forEach(r => {
+    const el = document.getElementById('gcShopP' + r) as HTMLInputElement | null;
+    const n = el ? num(el.value) : -1;
+    sh.p[r] = n >= 0 && el && el.value.trim() !== '' ? n : gcShopRarP(r);
+  });
+  // seules les cartes affichées sont mises à jour (les filtres ne touchent pas aux autres)
+  document.querySelectorAll<HTMLInputElement>('.gcShopCP').forEach(el => {
+    const id = el.dataset.id || '';
+    if(!id) return;
+    const n = num(el.value);
+    if(el.value.trim() === '' || n < 0) delete sh.c[id]; else sh.c[id] = n;
+  });
+  st.shop = sh;
+  gcSave();
+  gcShopEd = false;
+  gcToast('Prix du shop enregistrés');
+  gcRenderView();
+  gcShopSearch(gcShopQ);
+}
+
+function gcShopResetP(): void {
+  if(!isAki()) return;
+  if(!confirm('Remettre les prix par défaut (' + GC_SHOP_PRICE['3'] + ' pour une 3★, ' + GC_SHOP_PRICE['4'] + ' pour une 4★) et effacer les prix propres à chaque carte ?')) return;
+  const st = gcLoad();
+  delete st.shop;
+  gcSave();
+  gcShopEd = false;
+  gcToast('Prix par défaut rétablis');
+  gcRenderView();
+  gcShopSearch(gcShopQ);
 }
 function renderCompte(): string {
   if(!isLoggedIn()){

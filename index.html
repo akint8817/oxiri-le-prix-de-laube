@@ -6280,6 +6280,17 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 @keyframes gcShopArm{ from{ filter: brightness(1); } to{ filter: brightness(1.15); } }
 /* jeton sur le terrain */
 .gd3-sp-k.tok{ background:#3a2a08; color:#ffcf6e; letter-spacing:.3em; box-shadow: 0 0 0 1px rgba(255,207,110,0.5); }
+/* Shop : réglage des prix */
+.gc-shop-ed{ margin-bottom:16px; padding:14px 18px; background: rgba(255,207,110,0.06); box-shadow: inset 3px 0 0 #ffcf6e, inset 0 0 0 1px rgba(255,207,110,0.2); }
+.gc-shop-ed > b{ font: 700 15px 'Barlow Condensed', sans-serif; letter-spacing:.25em; color:#ffcf6e; }
+.gc-shop-ed > p{ margin:6px 0 10px; font-size:13px; color:#b9b2a0; }
+.gc-shop-edr{ display:flex; flex-wrap:wrap; gap:14px; }
+.gc-shop-edr .gc-f{ width:180px; }
+.gc-shop-edb{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.gc-shop-cp{ display:flex; flex-direction:column; gap:3px; }
+.gc-shop-cp span{ font: 10px 'Share Tech Mono', monospace; letter-spacing:.1em; color:#ffcf6e; text-align:center; }
+.gc-shop-cp input{ width:100%; padding:7px 8px; font: 14px 'Share Tech Mono', monospace; text-align:center; color:#fff; background: rgba(10,14,20,0.75); border:0; box-shadow: inset 0 0 0 1px rgba(255,207,110,0.35); outline:none; }
+.gc-shop-cp input:focus{ box-shadow: inset 0 0 0 1px #ffcf6e; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7563,6 +7574,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=229"></script>
+<script src="dist/main.js?v=230"></script>
 </body>
 </html>
