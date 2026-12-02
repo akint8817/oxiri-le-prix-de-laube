@@ -5831,6 +5831,23 @@ html.lite .gd3-ox-art i.r, html.lite .gd3-ox-art i.c, html.lite .gd3-ox-glitch{ 
 .gd3-efx p{ margin:4px 0 0; font: 13px/1.35 'Share Tech Mono', monospace; color:#dbe9f5; }
 @keyframes gdEfx{ 0%{ opacity:0; transform: translateX(-60px) skewX(-8deg); } 12%{ opacity:1; transform:none; } 82%{ opacity:1; transform:none; } 100%{ opacity:0; transform: translateX(40px); } }
 .gd3-peace{ padding:8px 12px; font: 11px 'Share Tech Mono', monospace; letter-spacing:.14em; color:#021219; background: linear-gradient(90deg, #ffe7a8, #ffcf6e); box-shadow: 0 0 16px rgba(255,207,110,0.5); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+/* ===== Pile ou face ===== */
+.gd3-coin{ position:absolute; inset:0; z-index:56; display:grid; place-items:center; background: radial-gradient(ellipse at center, rgba(4,8,13,0.55), rgba(2,4,7,0.88)); animation: gdCoinBg 2.9s ease both; pointer-events:auto; }
+@keyframes gdCoinBg{ 0%{ opacity:0; } 8%{ opacity:1; } 85%{ opacity:1; } 100%{ opacity:0; } }
+.gd3-coin-in{ display:flex; flex-direction:column; align-items:center; gap:22px; perspective:900px; }
+.gd3-coin-in > b{ margin-bottom:120px; font: 900 clamp(22px, 3vw, 36px) 'Orbitron', sans-serif; letter-spacing:.3em; color:#eaf6ff; text-shadow: 0 0 20px rgba(111,231,255,0.7); }
+.gd3-coin-c{ position:relative; width:150px; height:150px; transform-style: preserve-3d; animation: gdCoinP 1.9s cubic-bezier(.25,.6,.3,1) forwards; }
+.gd3-coin-c.e{ animation-name: gdCoinE; }
+.gd3-coin-c .f{ position:absolute; inset:0; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; backface-visibility:hidden; font-style:normal; }
+.gd3-coin-c .f.p{ background: radial-gradient(circle at 35% 30%, #d6f7ff, #6fe7ff 40%, #1d6f8a 80%); box-shadow: 0 0 0 4px #0b2a36, 0 0 0 6px #6fe7ff, 0 0 40px rgba(111,231,255,0.7); color:#021219; }
+.gd3-coin-c .f.e{ background: radial-gradient(circle at 35% 30%, #ffc2cf, #ff3b5c 40%, #7a0c22 80%); box-shadow: 0 0 0 4px #2a0610, 0 0 0 6px #ff3b5c, 0 0 40px rgba(255,59,92,0.7); color:#fff; transform: rotateY(180deg); }
+.gd3-coin-c .f span{ font: 900 46px 'Orbitron', sans-serif; line-height:1; }
+.gd3-coin-c .f small{ font: 10px 'Share Tech Mono', monospace; letter-spacing:.2em; }
+@keyframes gdCoinP{ 0%{ transform: translateY(0) rotateY(0); } 45%{ transform: translateY(-120px) rotateY(1000deg); } 100%{ transform: translateY(0) rotateY(1800deg); } }
+@keyframes gdCoinE{ 0%{ transform: translateY(0) rotateY(0); } 45%{ transform: translateY(-120px) rotateY(1100deg); } 100%{ transform: translateY(0) rotateY(1980deg); } }
+.gd3-coin-in > em{ font-style:normal; font: 700 clamp(18px, 2.2vw, 28px) 'Barlow Condensed', sans-serif; letter-spacing:.2em; opacity:0; animation: gcFade .4s 1.9s forwards; }
+.gd3-coin-in > em.p{ color:#6fe7ff; text-shadow: 0 0 16px rgba(111,231,255,0.8); }
+.gd3-coin-in > em.e{ color:#ff7a92; text-shadow: 0 0 16px rgba(255,59,92,0.8); }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7114,6 +7131,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=200"></script>
+<script src="dist/main.js?v=201"></script>
 </body>
 </html>

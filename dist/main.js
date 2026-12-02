@@ -4754,23 +4754,31 @@ function gcDuelStart(sto = -1) {
   const ch = sto >= 0 ? gcStoryChapters()[sto] : null;
   const dg = ch ? ch.diff : (gcLoad().diff || 'normal');
   const lpe = ch ? ch.lp : dg === 'easy' ? 6000 : 8000;
+  // pile ou face : qui joue en premier
+  const first = Math.random() < 0.5 ? 'p' : 'e';
   gcD = {
-    turn: 1, who: 'p', phase: 'main', diff: dg, lp: { p: 8000, e: lpe }, lpMax: { p: 8000, e: lpe },
+    turn: 1, who: first, coin: first, phase: 'main', diff: dg, lp: { p: 8000, e: lpe }, lpMax: { p: 8000, e: lpe },
     story: ch ? sto : -1, foe: ch ? { name: ch.foe.name, img: ch.foe.img } : null, reward: 0, storyLine: '', unlocked: '',
     deck: { p: myDeck, e: gcBuildDeck(ch ? gcStoryDeck(ch) : gcDeckAi()) },
     hand: { p: [], e: [] }, field: { p: [null, null, null, null, null], e: [null, null, null, null, null] },
     spell: { p: [null, null, null, null, null], e: [null, null, null, null, null] }, gy: { p: 0, e: 0 }, gyc: { p: [], e: [] },
-    summoned: false, sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, fx: [], log: ['Le duel commence : tu joues en premier.'], over: '',
+    summoned: false, sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, fx: [], log: [first === 'p' ? 'Pile ou face : tu joues en premier.' : 'Pile ou face : l\u2019adversaire joue en premier.'], over: '',
   };
   for(let i = 0; i < 5; i++){ gcDuelDraw('p', true); gcDuelDraw('e', true); }
   if(gcD.diff === 'hard') gcDuelDraw('e', true);
   if(ch) gcLog('Chapitre ' + (sto + 1) + ' : ' + ch.foe.name + ' t\u2019attend.');
   else gcLog(gcD.diff === 'easy' ? 'Difficulté facile : l\u2019adversaire commence avec 6 000 LP.' : gcD.diff === 'hard' ? 'Difficulté difficile : l\u2019adversaire a un deck plus fort et une carte de plus.' : 'Difficulté normale.');
-  gcDBusy = false;
+  gcDBusy = true;
   gaInfo = null;
   const old = document.getElementById('gd3');
   if(old) old.remove();
   gaOpen();
+  const D = gcD;
+  window.setTimeout(() => {
+    if(!gcD || gcD !== D) return;
+    gcDBusy = false;
+    if(first === 'e') gcAiTurn(true); else gcDuelRender();
+  }, 2900);
 }
 
 function gcDuelQuit() {
@@ -5097,16 +5105,19 @@ function gcResetFlags(side) {
 }
 
 // Tour de l'ordinateur : pioche, invocation (avec sacrifices si ça vaut le coup), équipements, positions, puis attaques une par une.
-function gcAiTurn() {
+function gcAiTurn(first = false) {
   const D = gcD;
   D.who = 'e';
-  D.turn++;
+  if(!first) D.turn++;
   D.phase = 'main';
   D.summoned = false;
   gcResetFlags('e');
   gcDBusy = true;
-  if(!gcDuelDraw('e', true)){ gcDBusy = false; gcDuelRender(); return; }
-  gcLog('L’adversaire pioche.');
+  // le joueur qui commence ne pioche pas à son premier tour
+  if(!first){
+    if(!gcDuelDraw('e', true)){ gcDBusy = false; gcDuelRender(); return; }
+    gcLog('L’adversaire pioche.');
+  }
   gcTurnStart('e');
   gcDuelRender();
   window.setTimeout(() => {
@@ -6085,6 +6096,21 @@ function gcResetAll() {
   gcUpdateHud();
 }
 
+// Pile ou face animé au début du duel : la pièce est lancée, tourne et retombe sur le côté du joueur qui commence.
+function gaCoin(first) {
+  const l = document.getElementById('gaCut');
+  if(!l) return;
+  const meI = esc((gcMe() || 'a').charAt(0).toUpperCase());
+  const opI = gcPv ? esc(gcPvN('e').charAt(0)) : 'IA';
+  const e = document.createElement('div');
+  e.className = 'gd3-coin';
+  e.innerHTML = `<div class="gd3-coin-in"><b>PILE OU FACE</b><div class="gd3-coin-c ${first}"><i class="f p"><span>${meI}</span><small>TOI</small></i><i class="f e"><span>${opI}</span><small>${gcPv ? esc(gcPvN('e').toUpperCase()) : 'ADVERSAIRE'}</small></i></div><em class="${first}">${first === 'p' ? 'TU COMMENCES' : (gcPv ? esc(gcPvN('e').toUpperCase()) + ' COMMENCE' : 'L\u2019ADVERSAIRE COMMENCE')}</em></div>`;
+  l.appendChild(e);
+  gaSfx('shuffle');
+  window.setTimeout(() => gaSfx('flip'), 1850);
+  window.setTimeout(() => e.remove(), 2900);
+}
+
 function gaOpen() {
   gcBgStop(false);
   let ov = document.getElementById('gd3');
@@ -6125,7 +6151,14 @@ function gaOpen() {
   gaApplyVol();
   gaAmbStart();
   gaSfx('shuffle');
+  const coinNow = !!(gcD && gcD.coin && gcD.turn === 1);
+  if(coinNow) gaTurnShown = 1;
   gcDuelRender();
+  if(coinNow){
+    gaCoin(gcD.coin);
+    window.setTimeout(() => { if(gcD && !gcD.over && document.getElementById('gd3')) gaBanner('DUEL !', 'duel'); }, 2950);
+    if(gcPv){ gcDBusy = true; window.setTimeout(() => { gcDBusy = false; gcDuelRender(); if(gcPvQueue && gcPv){ const q = gcPvQueue; gcPvQueue = null; if(q.mid === gcPv.mid && q.rev > gcPv.rev) gcPvApply(q); } }, 2900); }
+  }
 }
 
 function gaClose() {
@@ -7164,7 +7197,7 @@ function gcPvSer(D, flip) {
   const fld = (arr) => arr.map((s) => s ? { u: gcPvSerU(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down, ba: s.ba || 0, bd: s.bd || 0 } : null);
   const spl = (arr) => arr.map((s) => s ? { u: gcPvSerU(s.u), host: s.host, set: !!s.set } : null);
   return {
-    turn: D.turn, peace: D.peace || 0, who: gcPvSw(D.who, flip), phase: D.phase, over: gcPvSw(D.over || '', flip), summoned: !!D.summoned,
+    turn: D.turn, peace: D.peace || 0, coin: gcPvSw(D.coin || '', flip), who: gcPvSw(D.who, flip), phase: D.phase, over: gcPvSw(D.over || '', flip), summoned: !!D.summoned,
     lp: { p: D.lp[P], e: D.lp[E] }, lpMax: { p: D.lpMax[P], e: D.lpMax[E] }, gy: { p: D.gy[P], e: D.gy[E] },
     gyc: { p: (D.gyc[P] || []).map(gcPvSerU), e: (D.gyc[E] || []).map(gcPvSerU) },
     deck: { p: D.deck[P].map(gcPvSerU), e: D.deck[E].map(gcPvSerU) },
@@ -7185,7 +7218,7 @@ function gcPvDe(o, flip) {
   const fld = (arr) => arr.map((s) => s ? { u: U(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down, ba: s.ba || 0, bd: s.bd || 0 } : null);
   const spl = (arr) => arr.map((s) => s ? { u: U(s.u), host: s.host, set: !!s.set } : null);
   return {
-    turn: o.turn, peace: o.peace || 0, who: gcPvSw(o.who, flip), phase: o.phase, over: gcPvSw(o.over || '', flip), summoned: !!o.summoned,
+    turn: o.turn, peace: o.peace || 0, coin: gcPvSw(o.coin || '', flip), who: gcPvSw(o.who, flip), phase: o.phase, over: gcPvSw(o.over || '', flip), summoned: !!o.summoned,
     lp: { p: o.lp[P], e: o.lp[E] }, lpMax: { p: o.lpMax[P], e: o.lpMax[E] }, gy: { p: o.gy[P], e: o.gy[E] },
     gyc: { p: ((o.gyc || {})[P] || []).map(U), e: ((o.gyc || {})[E] || []).map(U) },
     deck: { p: o.deck[P].map(U), e: o.deck[E].map(U) },
@@ -7389,12 +7422,13 @@ function gcPvStartHost(d) {
   if(!mine || theirs.length < 15){ gcToast('Impossible de lancer le duel : deck invalide.'); gcPvCancel(); return; }
   const me = gcPv.me;
   const opp = gcPv.opp;
+  const first = Math.random() < 0.5 ? 'p' : 'e';
   gcD = {
-    turn: 1, who: 'p', phase: 'main', diff: 'normal', lp: { p: 8000, e: 8000 }, lpMax: { p: 8000, e: 8000 },
+    turn: 1, who: first, coin: first, phase: 'main', diff: 'normal', lp: { p: 8000, e: 8000 }, lpMax: { p: 8000, e: 8000 },
     story: -1, foe: { name: gcName(opp), img: '' }, reward: 0, storyLine: '', unlocked: '',
     deck: { p: mine, e: theirs }, hand: { p: [], e: [] }, field: { p: [null, null, null, null, null], e: [null, null, null, null, null] },
     spell: { p: [null, null, null, null, null], e: [null, null, null, null, null] }, gy: { p: 0, e: 0 }, gyc: { p: [], e: [] },
-    summoned: false, sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, fx: [], log: ['Duel en ligne : ' + gcName(me) + ' contre ' + gcName(opp) + '. ' + gcName(me) + ' commence.'], over: '',
+    summoned: false, sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, fx: [], log: ['Duel en ligne : ' + gcName(me) + ' contre ' + gcName(opp) + '. Pile ou face : ' + gcName(first === 'p' ? me : opp) + ' commence.'], over: '',
   };
   for(let i = 0; i < 5; i++){ gcDuelDraw('p', true); gcDuelDraw('e', true); }
   gcPv.wait = false;
@@ -7407,6 +7441,8 @@ function gcPvStartHost(d) {
   const old = document.getElementById('gd3');
   if(old) old.remove();
   gaOpen();
+  // l'état de départ est publié ; si l'invité commence, c'est lui qui fait foi ensuite
+  if(first === 'e') gcPv.auth = false;
 }
 
 /* ----- Onglet « Modification » : toutes les cartes du gacha (obtenues ou non), pour les modifier ou les supprimer.
