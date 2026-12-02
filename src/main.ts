@@ -3365,8 +3365,8 @@ function gcPitySegs(n: number): string {
   return h;
 }
 
-// Bannière façon table de jeu : à gauche les infos et la jauge de pity, à droite la carte vedette en grand et en relief
-// devant l'illustration voilée ; on invoque en ouvrant un booster (×1) ou une boîte de boosters (×10).
+// Bannière « affiche » : illustration du personnage vedette en grand, bande de couleur en diagonale, nom géant en filigrane,
+// panneau d'infos à droite, raccourcis vers les autres cartes 5★ à gauche, boutons d'invocation en bas à droite.
 function gcBannerHtml(): string {
   const st = gcLoad();
   const pool = gcPool();
@@ -3374,31 +3374,44 @@ function gcBannerHtml(): string {
   const img = gcImgOf(st.bimg) || (star ? star.img : '');
   const feat5 = pool.filter(c => c.r === '5').slice(0, 5);
   const nm = star ? star.name : 'Aucune vedette';
-  return `<section class="gc-banner tb" id="gcBanner">
-    ${img ? `<div class="tb-atmo" style="background-image:url('${escAttr(img)}')"></div>` : '<div class="tb-atmo"></div>'}
-    <div class="tb-veil" aria-hidden="true"></div>
-    <div class="tb-info">
-      <div class="tb-k"><span>BANNIÈRE LIMITÉE</span><i></i><em>FLUX OX-${String(st.total % 1000).padStart(3, '0')}</em></div>
-      <h2 class="tb-title">${esc(st.title)}</h2>
-      <div class="tb-star"><span class="gc-ox">OXIRIEN</span><b>${esc(nm)}</b><small>${esc(star ? star.sub : '')}</small></div>
-      <p class="tb-desc">La carte vedette sort en priorité à chaque invocation Oxirienne. Chances accrues à partir du 68<sup>e</sup> booster, garantie au 80<sup>e</sup>.</p>
-      <div class="gc-pity3">
-        <div class="gc-pity-row"><span>Oxirien garanti dans</span><b id="gcPityO">${80 - st.pO}</b></div>
+  const open = star ? ` onclick="gcOpenCard('${escAttr(star.id)}')"` : '';
+  const left = 80 - st.pO;
+  return `<section class="gc-banner bx" id="gcBanner">
+    <div class="bx-bg"${img ? ` style="background-image:url('${escAttr(img)}')"` : ''}></div>
+    <div class="bx-slab" aria-hidden="true"></div>
+    <div class="bx-stripe" aria-hidden="true"></div>
+    <div class="bx-ghost" aria-hidden="true">${esc(nm)}</div>
+    ${img ? `<div class="bx-art" style="background-image:url('${escAttr(img)}')"${open} title="Voir la carte"></div>` : ''}
+    <div class="bx-top"><span>// PORTAIL D'INVOCATION</span><b>BANNIÈRE LIMITÉE</b></div>
+    ${feat5.length ? `<aside class="bx-side"><span>AUSSI</span>${feat5.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>` : ''}
+    <div class="bx-panel">
+      <div class="bx-title"><h2>${esc(st.title)}</h2><span>Carte vedette · taux augmenté</span></div>
+      <div class="bx-feat"${open}>
+        <div class="bx-face"${img ? ` style="background-image:url('${escAttr(img)}')"` : ''}></div>
+        <div class="bx-who">
+          <small>CARTE VEDETTE</small>
+          <b>${esc(nm)}</b>
+          <div class="bx-rar"><span class="bx-ox">OXIRIEN</span><em>◆◆◆◆◆◆</em></div>
+          <i>${esc(star ? star.sub : '')}</i>
+        </div>
+      </div>
+      <div class="bx-chip">EXCLUSIVITÉ DE LA BANNIÈRE</div>
+      <div class="bx-pity">
+        <p><b id="gcPityO">${left}</b> invocation(s) avant l'Oxirien garanti</p>
         <div class="gc-segs" id="gcSegs">${gcPitySegs(st.pO)}</div>
-        <div class="gc-pity-row sm"><span>4★ ou mieux garanti dans</span><b id="gcPity4">${10 - st.p4}</b></div>
+        <p class="sm">Chances accrues dès le 68<sup>e</sup> · 4★ ou mieux garanti dans <b id="gcPity4">${10 - st.p4}</b></p>
       </div>
-      <div class="tb-packs">
-        <button type="button" class="tc-pack" onclick="gcSummon(1)">${gcCrest()}<b>Booster</b><span>×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
-        <button type="button" class="tc-pack big" onclick="gcSummon(10)">${gcCrest()}<b>Boîte</b><span>×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
-      </div>
-      <div class="gc-bn-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button><button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier la bannière</button></div>
     </div>
-    <div class="tb-stage">
-      ${star ? `<div class="tb-card"><div class="tb-pad" aria-hidden="true"></div>${gcCardHtml(star, { click: `gcOpenCard('${escAttr(star.id)}')` })}</div><div class="tb-scan"><span>Signature</span><b>Oxirienne</b><span>détectée</span></div>` : ''}
-      ${feat5.length ? `<div class="tb-feat"><span>Aussi dans le portail</span><div>${feat5.map((c, i) => `<div class="tb-mini" style="--k:${i - (feat5.length - 1) / 2}">${gcCardHtml(c, { click: `gcOpenCard('${escAttr(c.id)}')` })}</div>`).join('')}</div></div>` : ''}
+    <div class="bx-foot">
+      <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button><button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier la bannière</button></div>
+      <div class="bx-btns">
+        <button type="button" class="bx-go" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
+        <button type="button" class="bx-go big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
+      </div>
     </div>
   </section>`;
 }
+
 
 function gcCollHtml(): string {
   const st = gcLoad();
