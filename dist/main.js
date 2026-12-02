@@ -2612,9 +2612,21 @@ function gcDocState(u) {
   return gcParse(d.gcj) || d.gc || null;
 }
 
+// Images d'origine des cartes tirées du site (avant modification) : une image identique n'a pas besoin d'être copiée dans la config.
+const gcBaseImgs = {};
+
 function gcCfgOf(st) {
   const o = {};
   GC_CFG_KEYS.forEach(k => { o[k] = st[k] === undefined ? null : st[k]; });
+  if(o.cardOv){
+    const ov = {};
+    Object.keys(o.cardOv).forEach(id => {
+      const x = o.cardOv[id];
+      if(x && typeof x.img === 'string' && x.img.length > 200 && x.img === gcBaseImgs[id]){ const y = { ...x }; delete y.img; ov[id] = y; }
+      else ov[id] = x;
+    });
+    o.cardOv = ov;
+  }
   return JSON.stringify(o);
 }
 
@@ -2638,6 +2650,7 @@ function gcWriteCfg(st) {
   const j = gcCfgOf(st);
   gcCfgLast = j;
   gcCfgRaw = j;
+  (cityPagesCache)['gacha-cfg'] = { ...((cityPagesCache)['gacha-cfg'] || {}), cfgj: j };
   writeCityPatch('gacha-cfg', { cfgj: j }).catch(err => console.error('Gacha : réglages des cartes non enregistrés', err));
 }
 const GC_COST = 160;
@@ -2774,6 +2787,7 @@ function gcPool(all = false) {
   function add(c) {
     if(!all && st.hidden && st.hidden[c.id]) return;
     const co = st.cardOv && st.cardOv[c.id];
+    if(c.img) gcBaseImgs[c.id] = c.img;
     if(co){
       if(co.name) c.name = co.name;
       if(typeof co.sub === 'string') c.sub = co.sub;
@@ -7178,8 +7192,10 @@ function gcCardOvSave(id) {
   function val(i) { return ((document.getElementById(i))?.value || '').trim(); }
   if(!st.cardOv) st.cardOv = {};
   const old = st.cardOv[id] || {};
-  const img = gcUpCommit('gcCfImg', id);
-  if(old.img && old.img !== img) gcUpDelete(old.img);
+  const img0 = gcUpCommit('gcCfImg', id);
+  if(old.img && old.img !== img0) gcUpDelete(old.img);
+  // image inchangée (celle du site) : on ne la recopie pas, la carte garde l'image du site
+  const img = img0 && img0 === gcBaseImgs[id] ? undefined : img0;
   const q = val('gcCfQ');
   const sel = val('gcCfKind') || 'perso';
   st.cardOv[id] = { name: val('gcCfName'), sub: val('gcCfSub'), kind: gcCfApplyType(id, sel), img, r: val('gcCfR') || '4', q, nopull: !(document.getElementById('gcCfPull'))?.checked };
