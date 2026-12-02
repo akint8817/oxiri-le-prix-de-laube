@@ -8619,7 +8619,7 @@ function gaEfx(f: any, n: number): void {
    seuls : rien n'attend la réponse de l'autre joueur, ce qui marche aussi contre l'IA et en duel en ligne. ----- */
 const GC_CTYPES: any = [['auto', 'Automatique (unité, ou équipement pour les armes, artefacts et objets)'], ['unit', 'Unité'], ['fusion', 'Fracture (fusion · extra deck)'], ['equip', 'Magie d’équipement'], ['magie', 'Magie normale (effet immédiat)'], ['magiec', 'Magie continue (reste sur le terrain)'], ['piege', 'Piège (posé face cachée)']];
 const GC_FX_WHEN: any = {
-  unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain'], ['quick', 'Quand tu veux, une fois par partie (clique sur elle pendant ta phase principale)'], ['quickt', 'Quand tu veux, une fois par tour (clique sur elle pendant ta phase principale)'], ['hand', 'Depuis ta main (invocation spéciale)']],
+  unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain'], ['quick', 'Quand tu veux, une fois par partie pour chaque exemplaire (clique sur elle pendant ta phase principale)'], ['quickt', 'Quand tu veux, une fois par tour (clique sur elle pendant ta phase principale)'], ['hand', 'Depuis ta main (invocation spéciale)']],
   magie: [['play', 'Quand tu la joues']],
   magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours'], ['oppspell', 'Contre, 1 fois par tour : quand l’adversaire active une magie'], ['opptrap', 'Contre, 1 fois par tour : quand l’adversaire active un piège'], ['oppst', 'Contre, 1 fois par tour : quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Contre, 1 fois par tour : quand un monstre adverse active son effet']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie'], ['opptrap', 'Quand l’adversaire active un piège'], ['oppst', 'Quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Quand un monstre adverse active son effet']],
@@ -8714,7 +8714,7 @@ function gcFxText(f: any): string {
   if(!f || !f.what) return '';
   if(f.txt) return f.txt;
   const v = Number(f.v) || 0;
-  const W: Record<string, string> = { quick: 'Une fois par partie, quand tu veux', quickt: 'Une fois par tour, quand tu veux', hand: 'Depuis ta main', summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité', oppspell: 'Quand l’adversaire active une magie', opptrap: 'Quand l’adversaire active un piège', oppst: 'Quand l’adversaire active une magie ou un piège', oppeffect: 'Quand un monstre adverse active son effet' };
+  const W: Record<string, string> = { quick: 'Une fois par partie (pour chaque exemplaire), quand tu veux', quickt: 'Une fois par tour, quand tu veux', hand: 'Depuis ta main', summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité', oppspell: 'Quand l’adversaire active une magie', opptrap: 'Quand l’adversaire active un piège', oppst: 'Quand l’adversaire active une magie ou un piège', oppeffect: 'Quand un monstre adverse active son effet' };
   const who = f.who || 'strong';
   const tg = who === 'choose' ? 'l’unité adverse de ton choix' : who === 'attacker' ? 'l’unité qui attaque' : who === 'summoned' ? 'l’unité invoquée' : who === 'weak' ? 'l’unité adverse la plus faible' : who === 'rand' ? 'une unité adverse au hasard' : who === 'all' ? 'toutes les unités adverses' : 'l’unité adverse la plus forte';
   const AL = f.arch ? 'de l’archétype « ' + f.arch + ' »' : 'de son archétype';
@@ -11300,7 +11300,7 @@ function gcQuickWhy(side: string, i: number): string {
   const f = gcFxOf(s.u.c.id);
   if(D.who !== side || D.phase !== 'main') return 'Seulement pendant ta phase principale.';
   const o = (D.opt && D.opt[side]) || {};
-  if(f.when === 'quick' && o['q:' + s.u.c.id]) return 'Déjà utilisé dans cette partie.';
+  if(f.when === 'quick' && o['q:' + s.u.uid]) return 'Déjà utilisé dans cette partie.';
   if(f.when === 'quickt' && o['qt:' + s.u.uid] === D.turn) return 'Déjà utilisé ce tour.';
   if(gcRoyaume(side)) return 'Effet étouffé par le Royaume de l’éternité.';
   if(!gcFxCanPlay(side, { ...f, type: 'magie' })) return 'Aucune cible possible pour le moment.';
@@ -11321,7 +11321,7 @@ function gcQuickUse(side: string, i: number): void {
   const f = gcFxOf(s.u.c.id);
   D.opt = D.opt || { p: {}, e: {} };
   D.opt[side] = D.opt[side] || {};
-  if(f.when === 'quick') D.opt[side]['q:' + s.u.c.id] = 1; else D.opt[side]['qt:' + s.u.uid] = D.turn;
+  if(f.when === 'quick') D.opt[side]['q:' + s.u.uid] = 1; else D.opt[side]['qt:' + s.u.uid] = D.turn;
   gcLog((gcPv ? gcPvN(side) + ' active ' : side === 'p' ? 'Tu actives ' : 'L’adversaire active ') + 'l’effet de ' + s.u.c.name + '.');
   if(gcEffectCountered(side, i, s.u.c.name, true) || !gcD || gcD.over || gcD.field[side][i] !== s) return;
   gcFxRun(side, s.u.c, f, { self: { side, i }, type: 'unit' });
