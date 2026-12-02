@@ -5601,6 +5601,7 @@ function gcDuelDirect(): void {
 
 function gcDuelBattle(): void {
   if(!gcD || gcD.turn <= 1 || gcD.who !== 'p') return;
+  if((gcD.peace || 0) > gcD.turn){ gcToast('Trêve : aucune attaque possible pour l’instant.'); return; }
   gcD.phase = 'battle';
   gcD.atk = -1;
   gcD.eqSel = -1;
@@ -5697,7 +5698,7 @@ function gcAiEquip(): boolean {
 
 function gcAiBattle(D: any): void {
   if(!gcD || gcD !== D || D.over){ gcDBusy = false; gcDuelRender(); return; }
-  if(D.turn <= 1){ window.setTimeout(() => gcStartPlayerTurn(D), 500); return; }
+  if(D.turn <= 1 || (D.peace || 0) > D.turn){ window.setTimeout(() => gcStartPlayerTurn(D), 500); return; }
   let from = -1;
   let to = -2;
   for(let i = 0; i < 5 && from < 0; i++){
@@ -6777,10 +6778,11 @@ function gcDuelRender(): void {
     <div class="gd3-lp p" data-s="p"><div class="gd3-av">${av ? `<img src="${av}" alt="">` : esc((gcMe() || 'a').charAt(0).toUpperCase())}</div><div><small>${esc((gcMe() || 'aki').toUpperCase())}</small><span>LP</span><b>${gaLp.p}</b><i style="--p:${(D.lp.p / D.lpMax.p).toFixed(3)}"></i></div></div>
     <aside class="gd3-info" id="gaInfo">${gaInfoHtml()}</aside>
     <div class="gd3-side">
+      ${(D.peace || 0) > D.turn ? `<div class="gd3-peace">TRÊVE · encore ${Math.ceil((D.peace - D.turn) / 2)} tour${Math.ceil((D.peace - D.turn) / 2) > 1 ? 's' : ''} sans attaque</div>` : ''}
       <div class="gd3-turn"><em>TOUR ${D.turn}</em><b>${myTurn ? 'TON TOUR' : D.over ? 'FIN' : 'ADVERSAIRE'}</b></div>
       <div class="gd3-ph${myTurn && D.phase === 'main' ? ' on' : ''}">PHASE PRINCIPALE</div>
       <div class="gd3-ph${myTurn && D.phase === 'battle' ? ' on' : ''}">PHASE DE COMBAT</div>
-      ${myTurn && D.phase === 'main' && D.sel < 0 && D.eqSel < 0 && D.turn > 1 ? '<button type="button" class="gd3-btn" onclick="gcDuelBattle()">⚔ Combat</button>' : ''}
+      ${myTurn && D.phase === 'main' && D.sel < 0 && D.eqSel < 0 && D.turn > 1 && !((D.peace || 0) > D.turn) ? '<button type="button" class="gd3-btn" onclick="gcDuelBattle()">⚔ Combat</button>' : ''}
       ${myTurn && D.phase === 'battle' && D.atk >= 0 && !gcCount('e') ? '<button type="button" class="gd3-btn hot" onclick="gcDuelDirect()">Attaque directe</button>' : ''}
       ${myTurn && (D.atk >= 0 || D.eqSel >= 0 || (D.sel >= 0 && !choosing)) ? '<button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button>' : ''}
       ${myTurn && D.sel < 0 && D.eqSel < 0 ? '<button type="button" class="gd3-btn end" onclick="gcDuelEnd()">Fin du tour</button>' : ''}
@@ -7690,7 +7692,7 @@ function gcPvSer(D: any, flip: boolean): any {
   const fld = (arr: any[]) => arr.map((s: any) => s ? { u: gcPvSerU(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down, ba: s.ba || 0, bd: s.bd || 0 } : null);
   const spl = (arr: any[]) => arr.map((s: any) => s ? { u: gcPvSerU(s.u), host: s.host, set: !!s.set } : null);
   return {
-    turn: D.turn, who: gcPvSw(D.who, flip), phase: D.phase, over: gcPvSw(D.over || '', flip), summoned: !!D.summoned,
+    turn: D.turn, peace: D.peace || 0, who: gcPvSw(D.who, flip), phase: D.phase, over: gcPvSw(D.over || '', flip), summoned: !!D.summoned,
     lp: { p: D.lp[P], e: D.lp[E] }, lpMax: { p: D.lpMax[P], e: D.lpMax[E] }, gy: { p: D.gy[P], e: D.gy[E] },
     gyc: { p: (D.gyc[P] || []).map(gcPvSerU), e: (D.gyc[E] || []).map(gcPvSerU) },
     deck: { p: D.deck[P].map(gcPvSerU), e: D.deck[E].map(gcPvSerU) },
@@ -7711,7 +7713,7 @@ function gcPvDe(o: any, flip: boolean): any {
   const fld = (arr: any[]) => arr.map((s: any) => s ? { u: U(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down, ba: s.ba || 0, bd: s.bd || 0 } : null);
   const spl = (arr: any[]) => arr.map((s: any) => s ? { u: U(s.u), host: s.host, set: !!s.set } : null);
   return {
-    turn: o.turn, who: gcPvSw(o.who, flip), phase: o.phase, over: gcPvSw(o.over || '', flip), summoned: !!o.summoned,
+    turn: o.turn, peace: o.peace || 0, who: gcPvSw(o.who, flip), phase: o.phase, over: gcPvSw(o.over || '', flip), summoned: !!o.summoned,
     lp: { p: o.lp[P], e: o.lp[E] }, lpMax: { p: o.lpMax[P], e: o.lpMax[E] }, gy: { p: o.gy[P], e: o.gy[E] },
     gyc: { p: ((o.gyc || {})[P] || []).map(U), e: ((o.gyc || {})[E] || []).map(U) },
     deck: { p: o.deck[P].map(U), e: o.deck[E].map(U) },
@@ -8254,9 +8256,9 @@ const GC_CTYPES: any = [['auto', 'Automatique (unité, ou équipement pour les a
 const GC_FX_WHEN: any = {
   unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain']],
   magie: [['play', 'Quand tu la joues']],
-  piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité']],
+  piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie']],
 };
-const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière']];
+const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière']];
 const GC_FX_WHO: any = [['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)'], ['self', 'cette unité'], ['mine', 'toutes tes unités'], ['all', 'toutes les unités adverses']];
 
 function gcFxOf(id: string): any {
@@ -8284,7 +8286,7 @@ function gcFxText(f: any): string {
   if(!f || !f.what) return '';
   if(f.txt) return f.txt;
   const v = Number(f.v) || 0;
-  const W: Record<string, string> = { summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité' };
+  const W: Record<string, string> = { summon: 'À son invocation', destroyed: 'Quand elle est détruite', attack: 'Quand elle attaque', turn: 'Au début de chacun de tes tours', cont: 'Tant qu’elle est sur le terrain', play: 'Effet', oppattack: 'Quand l’adversaire attaque', oppdirect: 'Quand l’adversaire attaque directement', oppsummon: 'Quand l’adversaire invoque une unité', oppspell: 'Quand l’adversaire active une magie' };
   const who = f.who || 'strong';
   const tg = who === 'attacker' ? 'l’unité qui attaque' : who === 'summoned' ? 'l’unité invoquée' : who === 'weak' ? 'l’unité adverse la plus faible' : who === 'rand' ? 'une unité adverse au hasard' : who === 'all' ? 'toutes les unités adverses' : 'l’unité adverse la plus forte';
   const mine = who === 'self' ? 'cette unité gagne' : who === 'mine' ? (f.when === 'cont' ? 'tes autres unités gagnent' : 'toutes tes unités gagnent') : 'ta meilleure unité gagne';
@@ -8294,10 +8296,12 @@ function gcFxText(f: any): string {
     draw: `pioche ${v || 1} carte${(v || 1) > 1 ? 's' : ''}`,
     destroy: `détruit ${tg}`,
     destroyall: 'détruit toutes les unités adverses',
+    nuke: 'détruit toutes les unités sur le terrain, les tiennes comprises',
+    peace: `aucun joueur ne peut attaquer pendant ${v || 2} tour${(v || 2) > 1 ? 's' : ''}`,
     bounce: `renvoie ${tg} dans la main de son propriétaire`,
     buff: `${mine} ${v || 300} ATK`,
     debuff: `${who === 'all' ? 'toutes les unités adverses perdent' : tg + ' perd'} ${v || 300} ATK`,
-    negate: 'annule l’attaque',
+    negate: f.when === 'oppspell' ? 'annule cette magie et la détruit' : 'annule l’attaque',
     revive: 'reprends en main la meilleure unité de ton cimetière',
   };
   return (W[f.when] || 'Effet') + ' : ' + (D[f.what] || '') + '.';
@@ -8334,6 +8338,7 @@ function gcFxCanPlay(side: string, f: any): boolean {
   if(!f || !f.what) return false;
   const os = side === 'p' ? 'e' : 'p';
   if(['destroy', 'destroyall', 'bounce', 'debuff'].indexOf(f.what) >= 0) return gcCount(os) > 0;
+  if(f.what === 'nuke') return gcCount(os) + gcCount(side) > 0;
   if(f.what === 'buff') return gcCount(side) > 0;
   if(f.what === 'revive') return (D.gyc[side] || []).some((u: any) => u.k === 'unit');
   if(f.what === 'negate') return false;
@@ -8362,6 +8367,12 @@ function gcFxRun(side: string, c: GcCard, f: any, ctx: any): any {
     if(t >= 0) gcKill(os, t);
   } else if(f.what === 'destroyall'){
     D.field[os].forEach((s: any, i: number) => { if(s) gcKill(os, i); });
+  } else if(f.what === 'nuke'){
+    D.field[os].forEach((s: any, i: number) => { if(s) gcKill(os, i); });
+    D.field[side].forEach((s: any, i: number) => { if(s) gcKill(side, i); });
+  } else if(f.what === 'peace'){
+    // la trêve couvre X tours de chaque joueur (le tour en cours compris)
+    D.peace = Math.max(D.peace || 0, D.turn + 2 * Math.max(1, Math.min(5, v || 2)));
   } else if(f.what === 'bounce'){
     const t = gcFxPick(os, who, ctx);
     if(t >= 0) gcBounce(os, t);
@@ -8441,6 +8452,13 @@ function gcPlayMagie(side: string, hi: number): boolean {
   D.gy[side]++;
   D.gyc[side].push(u);
   gcLog((gcPv ? gcPvN(side) + ' joue ' : side === 'p' ? 'Tu joues ' : 'L’adversaire joue ') + 'la magie ' + u.c.name + '.');
+  const tr = gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppspell'], { spell: true });
+  if(D.over) return true;
+  if(tr.negated){
+    gcLog('La magie ' + u.c.name + ' est annulée et détruite.');
+    D.fx.push({ k: 'efx', side, name: u.c.name, img: u.c.img && String(u.c.img).indexOf('data:') === 0 ? '' : u.c.img, txt: 'Magie annulée et détruite.', t: 'magie' });
+    return true;
+  }
   gcFxRun(side, u.c, f, { type: 'magie' });
   return true;
 }
@@ -8462,7 +8480,13 @@ function gcSetTrap(side: string, hi: number): boolean {
 function gcAiSpells(): void {
   const D = gcD;
   for(let n = 0; n < 4; n++){
-    const hi = D.hand.e.findIndex((u: any) => u.k === 'magie' && gcFxCanPlay('e', gcFxOf(u.c.id)));
+    const hi = D.hand.e.findIndex((u: any) => {
+      if(u.k !== 'magie') return false;
+      const f = gcFxOf(u.c.id);
+      if(!gcFxCanPlay('e', f)) return false;
+      if(f.what === 'nuke' || f.what === 'peace') return gcCount('p') > gcCount('e');
+      return true;
+    });
     if(hi < 0) break;
     gcPlayMagie('e', hi);
     if(D.over) return;
@@ -8473,6 +8497,28 @@ function gcAiSpells(): void {
 
 /* --- éditeur d'effet (onglet Modification et fiche de carte) --- */
 let gcFxDraft: any = null;
+const GC_FX_TPL: any = [
+  ['', '— Partir d’un modèle (facultatif) —', null],
+  ['nuke', 'Magie · Effondrement : détruit toutes les unités du terrain', { type: 'magie', when: 'play', what: 'nuke' }],
+  ['draw2', 'Magie · Réserve d’Essence : pioche 2 cartes', { type: 'magie', when: 'play', what: 'draw', v: 2 }],
+  ['peace', 'Magie · Trêve de l’Aube : aucune attaque pendant 2 tours', { type: 'magie', when: 'play', what: 'peace', v: 2 }],
+  ['tnuke', 'Piège · Onde de rupture : quand l’adversaire attaque, détruit toutes les unités du terrain', { type: 'piege', when: 'oppattack', what: 'nuke' }],
+  ['tall', 'Piège · Miroir d’Oxiri : quand l’adversaire attaque, détruit toutes ses unités', { type: 'piege', when: 'oppattack', what: 'destroyall' }],
+  ['tatk', 'Piège · Riposte d’acier : détruit uniquement l’unité qui attaque', { type: 'piege', when: 'oppattack', what: 'destroy', who: 'attacker' }],
+  ['tspell', 'Piège · Sceau du silence : annule une magie adverse et la détruit', { type: 'piege', when: 'oppspell', what: 'negate' }],
+  ['tneg', 'Piège · Voile d’Essence : annule une attaque', { type: 'piege', when: 'oppattack', what: 'negate' }],
+];
+
+function gcFxTpl(k: string): void {
+  const t = GC_FX_TPL.find((x: any) => x[0] === k);
+  if(!t || !t[2] || !gcFxDraft) return;
+  gcFxDraft.type = t[2].type;
+  gcFxDraft.when = t[2].when;
+  gcFxDraft.what = t[2].what;
+  gcFxDraft.who = t[2].who || 'strong';
+  gcFxDraft.v = t[2].v || '';
+  gcFxForm();
+}
 
 function gcOpenFx(id: string): void {
   if(!gcAllowed()) return;
@@ -8496,12 +8542,13 @@ function gcFxForm(): void {
   const preview = showFx && d.what ? gcFxText({ ...d, txt: '' }) : '';
   gcModal(`<h3>Effet · ${esc(c.name)}</h3>
     <p class="gc-note" style="margin:0 0 14px">Les effets s'appliquent pour tous les joueurs, en duel contre l'IA comme en ligne. Les cibles sont choisies automatiquement et les pièges se déclenchent tout seuls.</p>
+    <label class="gc-f"><span>Modèle</span><select onchange="gcFxTpl(this.value)">${GC_FX_TPL.map((t: any) => `<option value="${t[0]}">${esc(t[1])}</option>`).join('')}</select></label>
     <label class="gc-f"><span>Type de carte</span><select onchange="gcFxDraft.type = this.value; gcFxForm()">${opt(GC_CTYPES, d.type)}</select></label>
     ${t === 'equip' ? '<p class="gc-note">Une magie d’équipement donne ses bonus d’ATK et de DEF (réglables dans la fiche de la carte) à l’unité équipée.</p>' : `
     <label class="gc-f"><span>Quand</span><select onchange="gcFxDraft.when = this.value; gcFxForm()">${opt(whens, d.when)}</select></label>
     ${showFx ? `<label class="gc-f"><span>Quoi</span><select onchange="gcFxDraft.what = this.value; gcFxForm()"><option value="">—</option>${opt(GC_FX_DO, d.what)}</select></label>
     ${['destroy', 'bounce', 'debuff', 'buff'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Sur qui</span><select onchange="gcFxDraft.who = this.value; gcFxForm()">${opt(GC_FX_WHO.filter((o: any) => d.what === 'buff' ? ['self', 'mine', 'strong'].indexOf(o[0]) >= 0 : ['self', 'mine'].indexOf(o[0]) < 0 && (d.what === 'debuff' || o[0] !== 'all')), d.who)}</select></label>` : ''}
-    ${['dmg', 'heal', 'draw', 'buff', 'debuff'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' ? '(nombre de cartes, 5 au plus)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' ? 1 : 100}" value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'draw' ? 1 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
+    ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' ? 1 : 100}" value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     <label class="gc-f"><span>Texte de la carte (facultatif — sinon le texte automatique ci-dessous)</span><textarea rows="2" oninput="gcFxDraft.txt = this.value" placeholder="${escAttr(preview)}">${esc(d.txt || '')}</textarea></label>
     <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}
     <div class="gc-m-act">${gcFxOf(d.id) ? `<button type="button" class="gc-btn ghost danger" onclick="gcSaveFx(true)">Retirer l’effet</button>` : ''}<button type="button" class="gc-btn" onclick="gcSaveFx(false)">Enregistrer</button></div>`, 'gc-m-form');
