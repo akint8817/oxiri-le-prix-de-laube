@@ -2926,7 +2926,7 @@ function gcCardHtml(c, opts) {
       <div class="tc-lvrow">${spk ? `<span class="tc-spell ${ct}">CARTE ${spk}</span>` : sv.eq ? '<span class="tc-spell">MAGIE · ÉQUIPEMENT</span>' : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
       <div class="tc-art">${art}</div>
       <div class="tc-type">${gcIcon(c.kind)}<span>${esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
-      <div class="tc-text${fxt ? ' fx' : ''}">${fxt ? (spk ? '' : '✦ ') + esc(fxt) : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
+      <div class="tc-text${fxt ? ' fx' + (fxt.length > 190 ? ' l5' : fxt.length > 140 ? ' l4' : fxt.length > 95 ? ' l3' : fxt.length > 60 ? ' l2' : '') : ''}">${fxt ? (spk ? '' : '✦ ') + esc(fxt) : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
       <div class="tc-foot"><span>${no}</span><b>${spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${sv.atk} <small>ATK</small> · ${sv.def} <small>DEF</small>`}</b></div>
       <div class="gc-holo"></div>
       ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
