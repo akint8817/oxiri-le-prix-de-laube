@@ -3035,7 +3035,7 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; }
 
 const GC_DOC = 'gacha-aki';
 const GC_LS = 'akiGachaState';
@@ -3093,7 +3093,7 @@ function gcLoad(): GcState {
   // une remise à zéro (epoch plus récent) l'emporte toujours ; sinon on garde la sauvegarde avec le plus d'invocations
   if(!src || (local && ((local.epoch || 0) > (src.epoch || 0) || ((local.epoch || 0) === (src.epoch || 0) && (local.total || 0) > (src.total || 0))))) src = local || src;
   const b = gcBlank();
-  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, custom: (src.custom || []).slice(), story: { cleared: { ...((src.story && src.story.cleared) || {}) } }, quotes: { ...(src.quotes || {}) }, stats: { ...(src.stats || {}) }, duel: { w: 0, l: 0, ...(src.duel || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
+  gcState = src ? { ...b, ...src, coll: { ...(src.coll || {}) }, rar: { ...(src.rar || {}) }, custom: (src.custom || []).slice(), cardOv: { ...(src.cardOv || {}) }, hidden: { ...(src.hidden || {}) }, story: { cleared: { ...((src.story && src.story.cleared) || {}) } }, quotes: { ...(src.quotes || {}) }, stats: { ...(src.stats || {}) }, duel: { w: 0, l: 0, ...(src.duel || {}) }, hist: (src.hist || []).slice(0, 150) } : b;
   if(!gcState!.star) gcState!.star = gcDefaultStar();
   return gcState!;
 }
@@ -3114,10 +3114,22 @@ function gcEntryImg(e: Entry): string {
 }
 
 // Toutes les cartes du pool, numérotées dans un ordre stable (personnages, artefacts, armes, lieux, bestiaire, objets).
-function gcPool(): GcCard[] {
+function gcPool(all: boolean = false): GcCard[] {
   const st = gcLoad();
   const out: GcCard[] = [];
   function add(c: GcCard): void {
+    if(!all && st.hidden && st.hidden[c.id]) return;
+    const co = st.cardOv && st.cardOv[c.id];
+    if(co){
+      if(co.name) c.name = co.name;
+      if(typeof co.sub === 'string') c.sub = co.sub;
+      if(co.kind) c.kind = co.kind;
+      if(typeof co.img === 'string') c.img = gcImgOf(co.img);
+      if(co.r) c.r = co.r;
+      if(co.q) c.q = co.q;
+      c.nopull = !!co.nopull;
+      if(c.id === gcStarId()) c.r = 'o';
+    }
     const ov = st.rar[c.id];
     if(ov && /^(3|4|5|o)$/.test(ov)) c.r = ov;
     if(st.quotes[c.id]) c.q = st.quotes[c.id];
@@ -3395,7 +3407,7 @@ function gcCollHtml(): string {
   return `<section class="gc-coll">
     <div class="gc-coll-head">
       <div class="gc-prog"><b>${owned}</b> / ${pool.length} cartes <span>${pct} %</span><i style="--p:${pct / 100}"></i></div>
-      <div class="gc-reset"><button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
+      <div class="gc-reset">${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length ? `<button type="button" class="gc-btn ghost" onclick="gcOpenHidden()">Cartes retirées (${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length})</button>` : ''}<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
       <div class="gc-filt">${kb.map(k => `<button type="button" class="${gcFilterK === k[0] ? 'on' : ''}" onclick="gcFilter('k','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
       <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcFilterR === k[0] ? 'on' : ''}" onclick="gcFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
     </div>
@@ -3509,7 +3521,7 @@ function gcOpenCard(id: string): void {
       <div class="gc-m-act" style="margin:-4px 0 12px"><button type="button" class="gc-btn ghost" onclick="gcResetStats('${escAttr(id)}')">Stats auto</button><button type="button" class="gc-btn" onclick="gcSaveStats('${escAttr(id)}')">Enregistrer les stats</button></div>
       ${c.kind === 'perso' ? `<label class="gc-f"><span>Citation affichée avant la révélation Oxirienne</span><textarea id="gcQuoteIn" rows="3" placeholder="${escAttr(gcQuoteOf(c))}">${esc(st.quotes[id] || '')}</textarea></label><div class="gc-m-act" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="gc-btn ghost" onclick="gcSaveQuote('${escAttr(id)}')">Enregistrer la citation</button></div>` : ''}
       <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
-      <div class="gc-m-act">${c.id.indexOf('c:') === 0 ? `<button type="button" class="gc-btn ghost" onclick="gcCustomForm('${escAttr(c.id)}')">✎ Modifier la carte</button>` : ''}${c.link ? `<button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button>` : ''}</div>
+      <div class="gc-m-act"><button type="button" class="gc-btn ghost danger" onclick="${c.id.indexOf('c:') === 0 ? 'gcCustomDelete' : 'gcCardRemove'}('${escAttr(c.id)}')">🗑 Supprimer</button><button type="button" class="gc-btn ghost" onclick="gcCustomForm('${escAttr(c.id)}')">✎ Modifier la carte</button>${c.link ? `<button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button>` : ''}</div>
     </div></div>`, 'gc-m-card');
 }
 
@@ -6551,7 +6563,10 @@ function gcZeroCur(): void {
 /* ----- Cartes personnalisées : on choisit nom, type, rareté, image et statistiques. ----- */
 function gcCustomForm(id: string): void {
   const st = gcLoad();
-  const c = id ? (st.custom || []).find((x: any) => x.id === id) : null;
+  const cu = id ? (st.custom || []).find((x: any) => x.id === id) : null;
+  const base = id && !cu ? gcFind(id) : null;
+  const co = base && st.cardOv ? st.cardOv[id] : null;
+  const c: any = cu || (base ? { ...base, img: co && typeof co.img === 'string' ? co.img : base.img, nopull: !!base.nopull } : null);
   const k = c ? c.kind : 'perso';
   const r = c ? c.r : '4';
   const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
@@ -6570,7 +6585,8 @@ function gcCustomForm(id: string): void {
       <label class="gc-chk"><input id="gcCfPull" type="checkbox"${!c || !c.nopull ? ' checked' : ''}> Peut sortir dans les invocations</label>
       ${c ? '' : '<label class="gc-chk"><input id="gcCfGive" type="checkbox" checked> Ajouter un exemplaire à ma collection</label>'}
     </div>
-    <div class="gc-m-act">${c ? `<button type="button" class="gc-btn ghost danger" onclick="gcCustomDelete('${escAttr(c.id)}')">Supprimer la carte</button>` : ''}<button type="button" class="gc-btn" onclick="gcCustomSave('${c ? escAttr(c.id) : ''}')">${c ? 'Enregistrer' : 'Créer la carte'}</button></div>`, 'gc-m-form');
+    ${base ? '<p class="gc-note" style="margin:0 0 10px">Carte tirée du site : tes modifications ne valent que pour le gacha, la fiche du site ne change pas.</p>' : ''}
+    <div class="gc-m-act">${c ? `<button type="button" class="gc-btn ghost danger" onclick="${cu ? 'gcCustomDelete' : 'gcCardRemove'}('${escAttr(c.id)}')">Supprimer la carte</button>` : ''}${base && (co || st.stats[id]) ? `<button type="button" class="gc-btn ghost" onclick="gcCardRestore('${escAttr(id)}')">Rétablir l'original</button>` : ''}<button type="button" class="gc-btn" onclick="gcCustomSave('${c ? escAttr(c.id) : ''}')">${c ? 'Enregistrer' : 'Créer la carte'}</button></div>`, 'gc-m-form');
   gcCfKind();
 }
 
@@ -6591,6 +6607,7 @@ function gcCustomSave(id: string): void {
   const name = val('gcCfName');
   if(!name){ gcToast('Donne un nom à la carte.'); return; }
   if(!st.custom) st.custom = [];
+  if(id && !(st.custom || []).some((x: any) => x.id === id)){ gcCardOvSave(id); return; }
   const nid = id || 'c:' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
   const old = id ? (st.custom || []).find((x: any) => x.id === id) : null;
   const img = gcUpCommit('gcCfImg', nid);
@@ -6933,6 +6950,72 @@ function gcRatesPoolHtml(): string {
     if(!list.length) return '';
     return `<div class="gc-rp-g"><div class="gc-rp-t c${g[0]}">${g[1]} <small>${list.length} carte${list.length > 1 ? 's' : ''}</small></div><div class="gc-rp-list">${list.map(c => `<button type="button" class="gc-rp-c r-${c.r}${c.id === sid ? ' star' : ''}${st.coll[c.id] ? ' own' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.id === sid ? 'VEDETTE · ' : ''}${esc(GC_KINDS[c.kind] || '')}${st.coll[c.id] ? ' · ×' + st.coll[c.id] : ''}</small></span></button>`).join('')}</div></div>`;
   }).join('');
+}
+
+/* ----- Modifier ou retirer les cartes tirées du site (persos, armes, lieux…) : les changements ne valent que pour le gacha. ----- */
+function gcCardOvSave(id: string): void {
+  const st = gcLoad();
+  function val(i: string): string { return ((document.getElementById(i) as HTMLInputElement | null)?.value || '').trim(); }
+  if(!st.cardOv) st.cardOv = {};
+  const old = st.cardOv[id] || {};
+  const img = gcUpCommit('gcCfImg', id);
+  if(old.img && old.img !== img) gcUpDelete(old.img);
+  const q = val('gcCfQ');
+  st.cardOv[id] = { name: val('gcCfName'), sub: val('gcCfSub'), kind: val('gcCfKind') || 'perso', img, r: val('gcCfR') || '4', q, nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
+  delete st.rar[id];
+  if(q) st.quotes[id] = q; else delete st.quotes[id];
+  const lv = parseInt(val('gcCfLv'), 10);
+  const atk = parseInt(val('gcCfAtk'), 10);
+  const def = parseInt(val('gcCfDef'), 10);
+  st.stats[id] = { lv: lv >= 1 && lv <= 10 ? lv : 4, atk: atk >= 0 ? atk : 0, def: def >= 0 ? def : 0 };
+  gcSave();
+  gcCloseModal();
+  gcToast('Carte modifiée');
+  gcRenderView();
+}
+
+function gcCardRestore(id: string): void {
+  if(!confirm('Rétablir cette carte telle qu\u2019elle est sur le site (nom, image, rareté, stats) ?')) return;
+  const st = gcLoad();
+  const old = st.cardOv ? st.cardOv[id] : null;
+  if(old && old.img) gcUpDelete(old.img);
+  if(st.cardOv) delete st.cardOv[id];
+  delete st.stats[id];
+  delete st.rar[id];
+  delete st.quotes[id];
+  gcSave();
+  gcCloseModal();
+  gcToast('Carte rétablie');
+  gcRenderView();
+}
+
+function gcCardRemove(id: string): void {
+  if(!confirm('Supprimer cette carte du gacha ?\n\nElle ne sortira plus en invocation et ses exemplaires quittent ta collection et ton deck. La fiche du site n\u2019est pas touchée, et tu pourras la remettre depuis « Cartes retirées ».')) return;
+  const st = gcLoad();
+  if(!st.hidden) st.hidden = {};
+  st.hidden[id] = true;
+  delete st.coll[id];
+  if(st.deck) st.deck = st.deck.filter(x => x !== id);
+  gcSave();
+  gcCloseModal();
+  gcToast('Carte retirée du gacha');
+  gcRenderView();
+}
+
+function gcOpenHidden(): void {
+  const st = gcLoad();
+  const list = gcPool(true).filter(c => st.hidden && st.hidden[c.id]);
+  gcModal(`<h3>Cartes retirées du gacha</h3>
+    <div class="gc-rp-list">${list.map(c => `<div class="gc-rp-c r-${c.r}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${esc(GC_KINDS[c.kind] || '')}</small></span><button type="button" class="gc-btn ghost" onclick="gcCardUnhide('${escAttr(c.id)}')">Remettre</button></div>`).join('') || '<p class="gc-empty">Aucune carte retirée.</p>'}</div>`, 'gc-m-rates');
+}
+
+function gcCardUnhide(id: string): void {
+  const st = gcLoad();
+  if(st.hidden) delete st.hidden[id];
+  gcSave();
+  gcToast('Carte remise dans le gacha');
+  gcRenderView();
+  gcOpenHidden();
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
