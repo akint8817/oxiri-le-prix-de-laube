@@ -2517,7 +2517,62 @@ function renderCustomPage(id) {
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts'];
+// Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
+const GC_GIFTS = [];
+let gcGiftBusy = false;
+
+function gcClaimGifts(st) {
+  if(!gcAllowed() || !gcFromDb || gcGiftBusy) return;
+  const got = st.gotGifts || [];
+  const all = GC_GIFTS.concat(st.gifts || []);
+  let n = 0;
+  const me = gcMe();
+  let msg = '';
+  all.forEach((g) => {
+    if(!g || !g.id || got.indexOf(g.id) >= 0 || !(g.n > 0)) return;
+    if(g.to && g.to.indexOf(me) < 0) return;
+    got.push(g.id);
+    n += g.n;
+    if(g.msg) msg = g.msg;
+  });
+  if(!n) return;
+  st.gotGifts = got;
+  st.cur += n;
+  gcGiftBusy = true;
+  window.setTimeout(() => {
+    gcGiftBusy = false;
+    gcSave();
+    gcUpdateHud();
+    gcToast('Cadeau d’Aki : +' + gcFmt(n) + ' cristaux d’Essence' + (msg ? ' — « ' + msg + ' »' : ''));
+  }, 0);
+}
+
+// Aki donne des cristaux aux joueurs de son choix (ils les reçoivent à leur prochaine ouverture du gacha).
+function gcGiftAll() {
+  if(!isAki()) return;
+  gcModal(`<h3>Donner des cristaux</h3>
+    <p class="gc-note" style="margin:0 0 14px">Les joueurs choisis les reçoivent une seule fois, à leur prochaine ouverture du gacha (tout de suite s'ils l'ont déjà ouvert).</p>
+    <div class="gc-f"><span>À qui ?</span><div class="gc-gift-to">${GC_PLAYERS.map(u => `<label><input type="checkbox" value="${escAttr(u)}" checked> ${esc(gcName(u))}</label>`).join('')}</div></div>
+    <label class="gc-f"><span>Nombre de cristaux</span><input id="gcGiftN" type="number" min="1" step="160" value="3200"></label>
+    <label class="gc-f"><span>Petit mot (facultatif)</span><input id="gcGiftMsg" type="text" maxlength="80" placeholder="Bon tirage !"></label>
+    <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSendGift()">Envoyer</button></div>`, 'gc-m-form');
+}
+
+function gcSendGift() {
+  if(!isAki()) return;
+  const to = Array.from(document.querySelectorAll('.gc-gift-to input:checked')).map(i => i.value);
+  const n = parseInt((document.getElementById('gcGiftN'))?.value || '', 10);
+  const msg = ((document.getElementById('gcGiftMsg'))?.value || '').trim();
+  if(!to.length){ gcToast('Choisis au moins un joueur.'); return; }
+  if(!(n > 0)){ gcToast('Indique un nombre de cristaux.'); return; }
+  const st = gcLoad();
+  st.gifts = (st.gifts || []).concat([{ id: 'g-' + Date.now().toString(36), n, to, msg }]).slice(-40);
+  gcSave();
+  gcCloseModal();
+  gcToast(gcFmt(n) + ' cristaux envoyés à ' + to.map(gcName).join(', '));
+  gcClaimGifts(st);
+}
 // Part des invocations Oxiriennes qui donnent la vedette du portail (le reste : un des autres Oxiriens).
 const GC_FEAT = 0.6;
 const GC_NEW = 1600;
@@ -2669,7 +2724,7 @@ function gcLoad() {
   if(gcState && gcStateUser !== gcMe()){ gcState = null; gcFromDb = false; gcPv = null; gcCfgLast = ''; gcCfgRaw = ''; }
   if(gcState){
     const cd = (cityPagesCache)['gacha-cfg'];
-    if(cd && cd.cfgj && cd.cfgj !== gcCfgRaw) gcApplyCfg(gcState);
+    if(cd && cd.cfgj && cd.cfgj !== gcCfgRaw){ gcApplyCfg(gcState); gcClaimGifts(gcState); }
     return gcState;
   }
   let src = gcDocState(gcMe());
@@ -2687,6 +2742,7 @@ function gcLoad() {
     // première fois : Aki publie ses réglages de cartes pour tout le monde
     if((cityPagesCache)['gacha-cfg'] || !isAki()) gcApplyCfg(gcState);
     else if(gcAllowed()) gcWriteCfg(gcState);
+    gcClaimGifts(gcState);
   }
   return gcState;
 }
@@ -2890,7 +2946,8 @@ function renderGachaPage() {
           <div class="gc-cur" title="Cristaux d'Essence">${gcCrystal()}<b id="gcCur">${gcFmt(st.cur)}</b></div>
           <button type="button" class="gc-btn ghost" id="gcDailyBtn" onclick="gcDaily()">${st.daily === gcToday() ? '✓ Bonus du jour' : '+ Bonus du jour'}</button>
           ${isAki() ? `<button type="button" class="gc-btn ghost" onclick="gcRecharge()">+ Recharge test</button>
-          <button type="button" class="gc-btn ghost" onclick="gcZeroCur()" title="Remettre les cristaux à 0">⟲ 0</button>` : ''}
+          <button type="button" class="gc-btn ghost" onclick="gcZeroCur()" title="Remettre les cristaux à 0">⟲ 0</button>
+          <button type="button" class="gc-btn ghost" onclick="gcGiftAll()" title="Donner des cristaux aux joueurs de ton choix">🎁 Donner</button>` : ''}
           <button type="button" class="gc-btn ghost" onclick="gcOpenSumMusic()" title="Musique de fond du gacha">♪ Musique</button>
         </div>
       </div>
