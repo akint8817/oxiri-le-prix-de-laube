@@ -7212,6 +7212,9 @@ function gcCustomForm(id: string): void {
   const k = cf && cf.what === 'isolde' ? 'magiec' : cf && ['magie', 'magiec', 'piege'].indexOf(cf.type) >= 0 ? cf.type : c ? c.kind : 'perso';
   const r = c ? c.r : '4';
   const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
+  const fx0: any = cf || {};
+  gcFxEmb = true;
+  gcFxDraft = { id: c ? c.id : '', type: gcCfFxType(k), when: fx0.when || '', what: fx0.what || '', who: fx0.who || 'strong', v: fx0.v || '', txt: fx0.txt || '', card: fx0.card || (cf ? gcFxTarget(cf) : '') || '' };
   const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['magie', 'Magie normale'], ['magiec', 'Magie continue'], ['piege', 'Piège']];
   gcModal(`<h3>${c ? 'Modifier la carte' : 'Créer une carte'}</h3>
     <div class="gc-cform">
@@ -7223,6 +7226,7 @@ function gcCustomForm(id: string): void {
       </div>
       <div class="gc-f"><span>Image de la carte</span>${gcUpHtml('gcCfImg', c ? c.img : '', 'JPG, PNG, WebP… L\u2019image est redimensionnée et compressée automatiquement.')}</div>
       <div class="gc-dstats"><label id="gcCfLvW"><span>Niveau</span><input id="gcCfLv" type="number" min="1" max="10" value="${sv.lv || 4}"></label><label><span id="gcCfAtkL">ATK</span><input id="gcCfAtk" type="number" min="0" max="9999" step="50" value="${sv.atk}"></label><label><span id="gcCfDefL">DEF</span><input id="gcCfDef" type="number" min="0" max="9999" step="50" value="${sv.def}"></label></div>
+      <div class="gc-cf-fx"><div class="gc-cf-fx-h"><b>Effet de la carte</b><small>Optionnel pour les unités · les magies et pièges ont besoin d’un effet pour servir en duel. Les cibles sont choisies automatiquement.</small></div><div id="gcCfFx"></div></div>
       <label class="gc-f"><span>Citation (affichée avant la révélation si la carte est Oxirienne)</span><input id="gcCfQ" type="text" value="${escAttr(c ? c.q || '' : '')}"></label>
       <label class="gc-chk"><input id="gcCfPull" type="checkbox"${!c || !c.nopull ? ' checked' : ''}> Peut sortir dans les invocations</label>
       ${c ? '' : '<label class="gc-chk"><input id="gcCfGive" type="checkbox" checked> Ajouter un exemplaire à ma collection</label>'}
@@ -7232,8 +7236,20 @@ function gcCustomForm(id: string): void {
   gcCfKind();
 }
 
-function gcCfKind(): void {
+function gcCfFxType(k: string): string {
+  return k === 'magie' || k === 'magiec' || k === 'piege' ? k : k === 'arme' || k === 'artefact' || k === 'objet' ? 'equip' : 'unit';
+}
+
+function gcCfKind(keep: boolean = false): void {
   const k = (document.getElementById('gcCfKind') as HTMLSelectElement | null)?.value || 'perso';
+  if(gcFxEmb && gcFxDraft){
+    const nt = gcCfFxType(k);
+    if(nt !== gcFxDraft.type){
+      gcFxDraft.type = nt;
+      if(!keep){ gcFxDraft.when = ''; if(nt === 'equip') gcFxDraft.what = ''; }
+    }
+    gcFxForm();
+  }
   const eq = k === 'arme' || k === 'artefact' || k === 'objet';
   const sp = k === 'magie' || k === 'magiec' || k === 'piege';
   const st0 = document.querySelector('.gc-cform .gc-dstats') as HTMLElement | null;
@@ -7263,6 +7279,7 @@ function gcCustomSave(id: string): void {
   const card: any = { id: nid, kind: gcCfApplyType(nid, sel), name, sub: val('gcCfSub'), img, r: val('gcCfR') || '4', q: val('gcCfQ'), nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
   const k = st.custom.findIndex((x: any) => x.id === nid);
   if(k >= 0) st.custom[k] = card; else st.custom.push(card);
+  gcCfFxCommit(nid, sel);
   const lv = parseInt(val('gcCfLv'), 10);
   const atk = parseInt(val('gcCfAtk'), 10);
   const def = parseInt(val('gcCfDef'), 10);
@@ -7694,6 +7711,7 @@ function gcCardOvSave(id: string): void {
   const q = val('gcCfQ');
   const sel = val('gcCfKind') || 'perso';
   st.cardOv[id] = { name: val('gcCfName'), sub: val('gcCfSub'), kind: gcCfApplyType(id, sel), img, r: val('gcCfR') || '4', q, nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
+  gcCfFxCommit(id, sel);
   delete st.rar[id];
   if(q) st.quotes[id] = q; else delete st.quotes[id];
   const lv = parseInt(val('gcCfLv'), 10);
@@ -8804,11 +8822,26 @@ function gcFxTpl(k: string): void {
   gcFxDraft.what = t[2].what;
   gcFxDraft.who = t[2].who || 'strong';
   gcFxDraft.v = t[2].v || '';
+  if(gcFxEmb){
+    const ks = document.getElementById('gcCfKind') as HTMLSelectElement | null;
+    if(ks){
+      const cur = ks.value;
+      const isEq = cur === 'arme' || cur === 'artefact' || cur === 'objet';
+      const isSp = cur === 'magie' || cur === 'magiec' || cur === 'piege';
+      const nt = t[2].type;
+      if(nt === 'magie' || nt === 'magiec' || nt === 'piege') ks.value = nt;
+      else if(nt === 'equip' && !isEq) ks.value = 'arme';
+      else if(nt === 'unit' && (isEq || isSp)) ks.value = 'perso';
+      gcCfKind(true);
+      return;
+    }
+  }
   gcFxForm();
 }
 
 function gcOpenFx(id: string): void {
   if(!gcAllowed()) return;
+  gcFxEmb = false;
   const c = gcPool(true).find(x => x.id === id);
   if(!c) return;
   const cur = gcFxOf(id) || {};
@@ -8816,29 +8849,40 @@ function gcOpenFx(id: string): void {
   gcFxForm();
 }
 
+// Vrai quand l'éditeur d'effet est intégré au formulaire de création ou de modification d'une carte.
+let gcFxEmb = false;
+
 function gcFxForm(): void {
   const d = gcFxDraft;
-  const c = gcPool(true).find(x => x.id === d.id);
-  if(!c) return;
-  const autoT = c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet' ? 'equip' : 'unit';
+  if(!d) return;
+  const c = d.id ? gcPool(true).find(x => x.id === d.id) : null;
+  if(!c && !gcFxEmb) return;
+  const autoT = c && (c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet') ? 'equip' : 'unit';
   const t = d.type === 'auto' ? autoT : d.type;
   const whens = GC_FX_WHEN[t] || [];
   if(whens.length && !whens.some((w: any) => w[0] === d.when)) d.when = whens[0][0];
   const showFx = t !== 'equip' && !!d.when;
   const opt = (list: any, v: string) => list.map((o: any) => `<option value="${escAttr(o[0])}"${o[0] === v ? ' selected' : ''}>${esc(o[1])}</option>`).join('');
   const preview = showFx && d.what ? gcFxText({ ...d, txt: '' }) : '';
-  gcModal(`<h3>Effet · ${esc(c.name)}</h3>
-    <p class="gc-note" style="margin:0 0 14px">Les effets s'appliquent pour tous les joueurs, en duel contre l'IA comme en ligne. Les cibles sont choisies automatiquement et les pièges se déclenchent tout seuls.</p>
-    <label class="gc-f"><span>Modèle</span><select onchange="gcFxTpl(this.value)">${GC_FX_TPL.map((t: any) => `<option value="${t[0]}">${esc(t[1])}</option>`).join('')}</select></label>
-    <label class="gc-f"><span>Type de carte</span><select onchange="gcFxDraft.type = this.value; gcFxForm()">${opt(GC_CTYPES, d.type)}</select></label>
+  const body = `<label class="gc-f"><span>Modèle</span><select onchange="gcFxTpl(this.value)">${GC_FX_TPL.map((x: any) => `<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</select></label>
+    ${gcFxEmb ? '' : `<label class="gc-f"><span>Type de carte</span><select onchange="gcFxDraft.type = this.value; gcFxForm()">${opt(GC_CTYPES, d.type)}</select></label>`}
     ${t === 'equip' ? '<p class="gc-note">Une magie d’équipement donne ses bonus d’ATK et de DEF (réglables dans la fiche de la carte) à l’unité équipée.</p>' : `
     <label class="gc-f"><span>Quand</span><select onchange="gcFxDraft.when = this.value; gcFxForm()">${opt(whens, d.when)}</select></label>
-    ${showFx ? `<label class="gc-f"><span>Quoi</span><select onchange="gcFxDraft.what = this.value; if((gcFxDraft.when === 'oppattack' || gcFxDraft.when === 'oppdirect') && ['destroy', 'bounce', 'debuff'].indexOf(this.value) >= 0) gcFxDraft.who = 'attacker'; gcFxForm()"><option value="">—</option>${opt(GC_FX_DO, d.what)}</select></label>
+    ${showFx ? `<label class="gc-f"><span>Quoi</span><select onchange="gcFxDraft.what = this.value; gcFxDraft.v = ''; if((gcFxDraft.when === 'oppattack' || gcFxDraft.when === 'oppdirect') && ['destroy', 'bounce', 'debuff'].indexOf(this.value) >= 0) gcFxDraft.who = 'attacker'; gcFxForm()"><option value="">—</option>${opt(GC_FX_DO, d.what)}</select></label>
     ${['destroy', 'bounce', 'debuff', 'buff'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Sur qui</span><select onchange="gcFxDraft.who = this.value; gcFxForm()">${opt(GC_FX_WHO.filter((o: any) => d.what === 'buff' ? ['self', 'mine', 'strong'].indexOf(o[0]) >= 0 : ['self', 'mine'].indexOf(o[0]) < 0 && (d.what === 'debuff' || o[0] !== 'all')), d.who)}</select></label>` : ''}
     ${['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>${d.what === 'search' ? 'Carte à chercher dans le deck' : 'Carte concernée'}</span><select onchange="gcFxDraft.card = this.value; gcFxForm()"><option value="">— choisis une carte —</option>${gcPool(true).slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${escAttr(x.id)}"${x.id === d.card ? ' selected' : ''}>${esc(x.name)} (${esc(GC_KINDS[x.kind] || '')})</option>`).join('')}</select></label>` : ''}
     ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace', 'special', 'altar'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : d.what === 'special' || d.what === 'altar' ? '(niveau maximum)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' || d.what === 'special' ? 1 : 100}" value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'special' ? 4 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     <label class="gc-f"><span>Texte de la carte (facultatif — sinon le texte automatique ci-dessous)</span><textarea rows="2" oninput="gcFxDraft.txt = this.value" placeholder="${escAttr(preview)}">${esc(d.txt || '')}</textarea></label>
-    <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}
+    <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}`;
+  if(gcFxEmb){
+    const el = document.getElementById('gcCfFx');
+    if(el) el.innerHTML = body;
+    return;
+  }
+  if(!c) return;
+  gcModal(`<h3>Effet · ${esc(c.name)}</h3>
+    <p class="gc-note" style="margin:0 0 14px">Les effets s'appliquent pour tous les joueurs, en duel contre l'IA comme en ligne. Les cibles sont choisies automatiquement et les pièges se déclenchent tout seuls.</p>
+    ${body}
     <div class="gc-m-act">${gcFxOf(d.id) ? `<button type="button" class="gc-btn ghost danger" onclick="gcSaveFx(true)">Retirer l’effet</button>` : ''}<button type="button" class="gc-btn" onclick="gcSaveFx(false)">Enregistrer</button></div>`, 'gc-m-form');
 }
 
@@ -9257,11 +9301,30 @@ function gcCfApplyType(id: string, sel: string): string {
   return sel;
 }
 
-// Après l'enregistrement d'une magie ou d'un piège sans effet : on ouvre directement l'éditeur d'effet.
+// L'effet est maintenant réglé directement dans la fiche : on referme simplement l'éditeur intégré.
 function gcCfAfter(id: string, sel: string): void {
-  if(sel !== 'magie' && sel !== 'magiec' && sel !== 'piege') return;
-  const f = gcFxOf(id);
-  if(!f || !f.what) window.setTimeout(() => gcOpenFx(id), 150);
+  gcFxEmb = false;
+  gcFxDraft = null;
+}
+
+// Écrit l'effet réglé dans la fiche de la carte (création ou modification).
+function gcCfFxCommit(id: string, sel: string): void {
+  const d = gcFxEmb ? gcFxDraft : null;
+  if(!d) return;
+  const st = gcLoad();
+  if(!st.fx) st.fx = {};
+  const t = gcCfFxType(sel);
+  const prev = st.fx[id] || GC_BUILTIN_FX[id] || null;
+  const needCard = ['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0;
+  const has = t !== 'equip' && !!d.when && !!d.what;
+  const txt = (d.txt || '').trim();
+  if(has || (t !== 'unit' && t !== 'equip')){
+    st.fx[id] = { type: t, when: d.when, what: has ? d.what : '', who: d.who, v: Number(d.v) || 0, txt, card: needCard ? (d.card || '') : '', cardName: needCard && !d.card && prev ? (prev.cardName || '') : '' };
+  } else if(txt){
+    st.fx[id] = { type: t, when: '', what: '', who: 'strong', v: 0, txt, card: '', cardName: '' };
+  } else if(GC_BUILTIN_FX[id]){
+    st.fx[id] = { type: t, when: '', what: '', who: 'strong', v: 0, txt: '', card: '', cardName: '' };
+  } else delete st.fx[id];
 }
 
 /* ----- Demandes à un joueur pendant l'action de l'autre : activer un piège quand on est attaqué, Décret de l'immortelle,
