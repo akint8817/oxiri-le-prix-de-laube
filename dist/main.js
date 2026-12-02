@@ -2850,7 +2850,7 @@ function gcBannerHtml() {
     ${img ? `<div class="tb-atmo" style="background-image:url('${escAttr(img)}')"></div>` : '<div class="tb-atmo"></div>'}
     <div class="tb-veil" aria-hidden="true"></div>
     <div class="tb-info">
-      <div class="tb-k"><span>BANNIÈRE LIMITÉE</span><i></i></div>
+      <div class="tb-k"><span>BANNIÈRE LIMITÉE</span><i></i><em>FLUX OX-${String(st.total % 1000).padStart(3, '0')}</em></div>
       <h2 class="tb-title">${esc(st.title)}</h2>
       <div class="tb-star"><span class="gc-ox">OXIRIEN</span><b>${esc(nm)}</b><small>${esc(star ? star.sub : '')}</small></div>
       <p class="tb-desc">La carte vedette sort en priorité à chaque invocation Oxirienne. Chances accrues à partir du 68<sup>e</sup> booster, garantie au 80<sup>e</sup>.</p>
@@ -2866,7 +2866,7 @@ function gcBannerHtml() {
       <div class="gc-bn-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button><button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier la bannière</button></div>
     </div>
     <div class="tb-stage">
-      ${star ? `<div class="tb-card">${gcCardHtml(star, { click: `gcOpenCard('${escAttr(star.id)}')` })}</div>` : ''}
+      ${star ? `<div class="tb-card"><div class="tb-pad" aria-hidden="true"></div>${gcCardHtml(star, { click: `gcOpenCard('${escAttr(star.id)}')` })}</div><div class="tb-scan"><span>Signature</span><b>Oxirienne</b><span>détectée</span></div>` : ''}
       ${feat5.length ? `<div class="tb-feat"><span>Aussi dans le portail</span><div>${feat5.map((c, i) => `<div class="tb-mini" style="--k:${i - (feat5.length - 1) / 2}">${gcCardHtml(c, { click: `gcOpenCard('${escAttr(c.id)}')` })}</div>`).join('')}</div></div>` : ''}
     </div>
   </section>`;
