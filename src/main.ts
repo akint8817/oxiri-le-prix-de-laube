@@ -3040,11 +3040,13 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; }
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs'];
+// Part des invocations Oxiriennes qui donnent la vedette du portail (le reste : un des autres Oxiriens).
+const GC_FEAT = 0.6;
 const GC_NEW = 1600;
 let gcStateUser = '';
 
@@ -3131,9 +3133,46 @@ function gcNorm(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
-function gcStarId(): string {
+// Vedette historique (portail principal) : le personnage choisi dans l'éditeur de bannière.
+function gcLegacyStarId(): string {
   const st = gcLoad();
   return st.star && st.star.indexOf('c:') === 0 ? st.star : 'p:' + st.star;
+}
+
+// Tous les personnages Oxiriens disponibles : chacun a son propre portail.
+function gcOxList(): GcCard[] {
+  const main = gcLegacyStarId();
+  return gcPool().filter(c => c.r === 'o' && !c.nopull).sort((a, b) => (a.id === main ? -1 : 0) - (b.id === main ? -1 : 0) || a.name.localeCompare(b.name));
+}
+
+// Vedette du portail affiché : celui choisi par le joueur, sinon le portail principal.
+function gcStarId(): string {
+  const st = gcLoad();
+  if(st.bsel && gcOxList().some(c => c.id === st.bsel)) return st.bsel;
+  return gcLegacyStarId();
+}
+
+function gcBannerTitle(c: GcCard | undefined): string {
+  const st = gcLoad();
+  if(!c) return st.title;
+  if(st.btitles && st.btitles[c.id]) return st.btitles[c.id];
+  if(c.id === gcLegacyStarId()) return st.title;
+  const fn = c.name.split(' ')[0];
+  return /^[aeiouyhâàéèêëîïôûüAEIOUYHÂÀÉÈÊËÎÏÔÛÜ]/.test(fn) ? 'Écho d’' + fn : 'Écho de ' + fn;
+}
+
+function gcSetBanner(id: string): void {
+  const st = gcLoad();
+  st.bsel = id;
+  gcSave();
+  gcRenderView();
+}
+
+function gcPortalsHtml(): string {
+  const L = gcOxList();
+  if(L.length < 2) return '';
+  const sid = gcStarId();
+  return `<div class="bx-sel"><span>PORTAILS</span><div>${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
 }
 
 function gcDefaultStar(): string {
@@ -3214,7 +3253,7 @@ function gcPool(all: boolean = false): GcCard[] {
       if(co.r) c.r = co.r;
       if(co.q) c.q = co.q;
       c.nopull = !!co.nopull;
-      if(c.id === gcStarId()) c.r = 'o';
+      if(c.id === gcLegacyStarId()) c.r = 'o';
     }
     const ov = st.rar[c.id];
     if(ov && /^(3|4|5|o)$/.test(ov)) c.r = ov;
@@ -3277,7 +3316,8 @@ function gcRoll(st: GcState, pool: GcCard[]): GcPull {
   let cands = pool.filter(c => c.r === r);
   if(r === 'o'){
     const star = cands.find(c => c.id === gcStarId());
-    if(star && (cands.length === 1 || Math.random() < 0.75)) cands = [star];
+    if(star && (cands.length === 1 || Math.random() < GC_FEAT)) cands = [star];
+    else if(star) cands = cands.filter(c => c.id !== star.id);
   }
   const c = cands[Math.floor(Math.random() * cands.length)];
   const dup = (st.coll[c.id] || 0) > 0;
@@ -3448,7 +3488,7 @@ function gcRenderView(): void {
   const v = document.getElementById('gcView');
   if(!v) return;
   document.querySelectorAll<HTMLElement>('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
-  v.innerHTML = gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcBannerHtml();
+  v.innerHTML = gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
   gcUpdateHud();
 }
 
@@ -3465,7 +3505,8 @@ function gcBannerHtml(): string {
   const st = gcLoad();
   const pool = gcPool();
   const star = pool.find(c => c.id === gcStarId());
-  const img = gcImgOf(st.bimg) || (star ? star.img : '');
+  const own = star && st.bimgs && st.bimgs[star.id] ? st.bimgs[star.id] : '';
+  const img = gcImgOf(own) || (star && star.id === gcLegacyStarId() ? gcImgOf(st.bimg) : '') || (star ? star.img : '');
   const feat5 = pool.filter(c => c.r === '5').slice(0, 5);
   const nm = star ? star.name : 'Aucune vedette';
   const open = star ? ` onclick="gcOpenCard('${escAttr(star.id)}')"` : '';
@@ -3479,7 +3520,7 @@ function gcBannerHtml(): string {
     <div class="bx-top"><span>// PORTAIL D'INVOCATION</span><b>BANNIÈRE LIMITÉE</b></div>
     ${feat5.length ? `<aside class="bx-side"><span>AUSSI</span>${feat5.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>` : ''}
     <div class="bx-panel">
-      <div class="bx-title"><h2>${esc(st.title)}</h2><span>Carte vedette · taux augmenté</span></div>
+      <div class="bx-title"><h2>${esc(gcBannerTitle(star))}</h2><span>Carte vedette · taux augmenté</span></div>
       <div class="bx-feat"${open}>
         <div class="bx-face"${img ? ` style="background-image:url('${escAttr(img)}')"` : ''}></div>
         <div class="bx-who">
@@ -3584,7 +3625,7 @@ function gcCloseModal(): void {
 
 function gcOpenRates(): void {
   gcModal(`<h3>Taux d'invocation</h3>
-    <table class="gc-rates"><tr><td><span class="gc-ox">OXIRIEN</span></td><td>0,3 %</td><td>Pity doux dès le 68<sup>e</sup> tirage (+4,5 % par tirage), garanti au 80<sup>e</sup> (en moyenne un Oxirien tous les ~76 tirages). 75 % de chances que ce soit la vedette.</td></tr>
+    <table class="gc-rates"><tr><td><span class="gc-ox">OXIRIEN</span></td><td>0,3 %</td><td>Pity doux dès le 68<sup>e</sup> tirage (+4,5 % par tirage), garanti au 80<sup>e</sup> (en moyenne un Oxirien tous les ~76 tirages). 60 % de chances que ce soit la vedette du portail, sinon un des autres personnages Oxiriens. Le compteur est commun à tous les portails.</td></tr>
     <tr><td class="c5">★★★★★</td><td>4 %</td><td>Hybrides de rang A/S, artefacts les plus dangereux…</td></tr>
     <tr><td class="c4">★★★★</td><td>13 %</td><td>Garanti au moins une fois toutes les 10 invocations.</td></tr>
     <tr><td class="c3">★★★</td><td>reste</td><td>Lieux, objets…</td></tr></table>
@@ -3595,24 +3636,62 @@ function gcOpenRates(): void {
 function gcOpenBannerEditor(): void {
   if(!isAki()) return;
   const st = gcLoad();
+  const pool = gcPool();
+  const sid = gcStarId();
+  const star = pool.find(c => c.id === sid);
+  const main = sid === gcLegacyStarId();
   const ch = ENTRIES.filter(e => e.cat === 'personnages' || e.cat === 'hybrides');
-  gcModal(`<h3>Modifier la bannière</h3>
-    <label class="gc-f"><span>Titre de la bannière</span><input id="gcBnTitle" type="text" value="${escAttr(st.title)}"></label>
-    <label class="gc-f"><span>Personnage en vedette (rareté Oxirienne)</span><select id="gcBnStar"><optgroup label="Personnages du site">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>${(st.custom || []).filter((c: any) => c.kind === 'perso').length ? `<optgroup label="Mes cartes créées">${(st.custom || []).filter((c: any) => c.kind === 'perso').map((c: any) => `<option value="${escAttr(c.id)}"${c.id === st.star ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''}</select></label>
-    <div class="gc-f"><span>Image de la bannière (facultatif — sinon l'image du personnage en vedette)</span>${gcUpHtml('gcBnImg', st.bimg, 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
+  const persos = pool.filter(c => c.kind === 'perso' && c.r !== 'o');
+  const own = (st.bimgs && st.bimgs[sid]) || (main ? st.bimg : '');
+  gcModal(`<h3>Portail · ${esc(star ? star.name : "?")}</h3>
+    <label class="gc-f"><span>Titre de ce portail</span><input id="gcBnTitle" type="text" value="${escAttr(gcBannerTitle(star))}"></label>
+    <div class="gc-f"><span>Image de ce portail (facultatif — sinon l'image du personnage)</span>${gcUpHtml('gcBnImg', own, 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
+    ${main ? `<label class="gc-f"><span>Personnage du portail principal</span><select id="gcBnStar"><optgroup label="Personnages du site">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>${(st.custom || []).filter((c: any) => c.kind === 'perso').length ? `<optgroup label="Mes cartes créées">${(st.custom || []).filter((c: any) => c.kind === 'perso').map((c: any) => `<option value="${escAttr(c.id)}"${c.id === st.star ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''}</select></label>` : `<div class="gc-m-act" style="justify-content:flex-start;margin:-4px 0 14px"><button type="button" class="gc-btn ghost danger" onclick="gcCloseBanner('${escAttr(sid)}')">Fermer ce portail</button></div>`}
+    <label class="gc-f"><span>Ouvrir un nouveau portail pour un personnage (il devient Oxirien)</span><select id="gcBnNew"><option value="">—</option>${persos.map(c => `<option value="${escAttr(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
     <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSaveBanner()">Enregistrer</button></div>`, 'gc-m-form');
 }
 
 function gcSaveBanner(): void {
   if(!isAki()) return;
   const st = gcLoad();
-  const t = (document.getElementById('gcBnTitle') as HTMLInputElement | null)?.value.trim();
-  const s = (document.getElementById('gcBnStar') as HTMLSelectElement | null)?.value;
-  const im = gcUpCommit('gcBnImg', 'banner');
-  if(t) st.title = t;
-  if(s) st.star = s;
-  if(st.bimg && st.bimg !== im) gcUpDelete(st.bimg);
-  st.bimg = im || '';
+  const sid = gcStarId();
+  const main = sid === gcLegacyStarId();
+  const t = ((document.getElementById('gcBnTitle') as HTMLInputElement | null)?.value || '').trim();
+  const s2 = (document.getElementById('gcBnStar') as HTMLSelectElement | null)?.value;
+  const nw = (document.getElementById('gcBnNew') as HTMLSelectElement | null)?.value || '';
+  const im = gcUpCommit('gcBnImg', 'banner-' + gcSlug(sid));
+  if(!st.btitles) st.btitles = {};
+  if(!st.bimgs) st.bimgs = {};
+  if(main){
+    if(t) st.title = t;
+    if(st.bimg && st.bimg !== im) gcUpDelete(st.bimg);
+    st.bimg = im || '';
+  } else {
+    if(t) st.btitles[sid] = t; else delete st.btitles[sid];
+    if(st.bimgs[sid] && st.bimgs[sid] !== im) gcUpDelete(st.bimgs[sid]);
+    if(im) st.bimgs[sid] = im; else delete st.bimgs[sid];
+  }
+  if(main && s2 && s2 !== st.star) st.star = s2;
+  if(nw){
+    st.rar[nw] = 'o';
+    st.bsel = nw;
+  }
+  gcSave();
+  gcCloseModal();
+  if(nw) gcToast('Nouveau portail ouvert');
+  gcRenderView();
+}
+
+// Fermer un portail : le personnage reprend sa rareté normale (il ne sort plus comme Oxirien).
+function gcCloseBanner(id: string): void {
+  if(!isAki()) return;
+  if(!confirm('Fermer ce portail ? Le personnage reprend sa rareté normale.')) return;
+  const st = gcLoad();
+  delete st.rar[id];
+  if(st.cardOv && st.cardOv[id] && st.cardOv[id].r === 'o') delete st.cardOv[id].r;
+  if(st.btitles) delete st.btitles[id];
+  if(st.bimgs){ if(st.bimgs[id]) gcUpDelete(st.bimgs[id]); delete st.bimgs[id]; }
+  st.bsel = '';
   gcSave();
   gcCloseModal();
   gcRenderView();

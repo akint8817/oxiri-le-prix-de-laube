@@ -5727,6 +5727,18 @@ html.lite #liteNavLink{ color:#6fe7ff; }
 @keyframes gdOxRing{ 0%{ opacity:1; transform: scale(.2); } 100%{ opacity:0; transform: scale(6); } }
 @keyframes gdOxCrack{ 0%{ height:0; opacity:1; } 60%{ height: var(--h); opacity:1; } 100%{ height: var(--h); opacity:0; } }
 html.lite .gd3-ox-art i.r, html.lite .gd3-ox-art i.c, html.lite .gd3-ox-glitch{ display:none; }
+/* ===== Sélecteur de portails (un par personnage Oxirien) ===== */
+.bx-sel{ display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+.bx-sel > span{ flex:none; font: 11px 'Share Tech Mono', monospace; letter-spacing:.3em; color: var(--cy, #6fe7ff); opacity:.8; }
+.bx-sel > div{ display:flex; gap:10px; overflow-x:auto; padding:4px 2px 6px; scrollbar-width:thin; }
+.bx-sel button{ flex:none; display:flex; align-items:center; gap:10px; min-width:190px; padding:6px 14px 6px 6px; border:0; cursor:pointer; text-align:left; color:#b9cbd9; background: rgba(5,10,16,0.85); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.18); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); transition: box-shadow .2s ease, background .2s ease; }
+.bx-sel button:hover{ background: rgba(255,59,92,0.08); box-shadow: inset 0 0 0 1px rgba(255,59,92,0.45); }
+.bx-sel button.on{ color:#fff; background: linear-gradient(90deg, rgba(255,59,92,0.32), rgba(5,10,16,0.9)); box-shadow: inset 0 0 0 1px #ff3b5c, inset 3px 0 0 #ff3b5c; }
+.bx-sel button i{ flex:none; width:44px; height:44px; background:#0a0f16 center 18%/cover; box-shadow: 0 0 0 1px rgba(255,59,92,0.6); display:grid; place-items:center; font: 700 13px 'Orbitron', sans-serif; font-style:normal; color: rgba(255,255,255,0.4); }
+.bx-sel button b{ display:block; font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:17px; letter-spacing:.05em; text-transform:uppercase; line-height:1.1; }
+.bx-sel button small{ display:block; font: 10px 'Share Tech Mono', monospace; letter-spacing:.12em; color:#8fa3b5; }
+.bx-sel button.on small{ color:#ffb3c0; }
+@media (max-width: 700px){ .bx-sel{ flex-direction:column; align-items:stretch; gap:6px; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7010,6 +7022,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=195"></script>
+<script src="dist/main.js?v=196"></script>
 </body>
 </html>
