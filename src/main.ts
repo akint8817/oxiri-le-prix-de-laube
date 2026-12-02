@@ -3551,6 +3551,7 @@ function renderGachaPage(): string {
       <div class="gc-tabs" role="tablist">
         <button type="button" data-t="banner" onclick="gcSetTab('banner')">Bannière</button>
         <button type="button" data-t="coll" onclick="gcSetTab('coll')">Collection</button>
+        <button type="button" data-t="shop" onclick="gcSetTab('shop')">Shop</button>
         <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
         <button type="button" data-t="story" onclick="gcSetTab('story')">Histoire</button>
         <button type="button" data-t="hist" onclick="gcSetTab('hist')">Historique</button>
@@ -3623,7 +3624,7 @@ function gcRenderView(): void {
   const v = document.getElementById('gcView');
   if(!v) return;
   document.querySelectorAll<HTMLElement>('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
-  v.innerHTML = gcTab === 'notes' ? gcNotesHtml() : gcTab === 'players' ? gcPlayersHtml() : gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
+  v.innerHTML = gcTab === 'notes' ? gcNotesHtml() : gcTab === 'players' ? gcPlayersHtml() : gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'shop' ? gcShopHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
   gcUpdateHud();
 }
 
@@ -10629,6 +10630,105 @@ function gcArchCommit(id: string): void {
   const ex = gcArchList().find(a => gcNorm(a) === gcNorm(v));
   if(ex) v = ex;
   if(v) st.arch[id] = v; else delete st.arch[id];
+}
+
+/* ----- Shop : acheter des cartes à l'unité avec des cristaux (3★ et 4★ seulement pour le moment). ----- */
+const GC_SHOP_PRICE: Record<string, number> = { '3': 320, '4': 1600 };
+const GC_SHOP_MAX = 3;
+let gcShopR = 'all';
+let gcShopK = 'all';
+let gcShopQ = '';
+let gcShopOwn = 'all';
+let gcShopArm = '';
+let gcShopArmT = 0;
+
+function gcShopList(): GcCard[] {
+  return gcPool().filter(c => !c.nopull && GC_SHOP_PRICE[c.r] > 0);
+}
+
+function gcShopHtml(): string {
+  const st = gcLoad();
+  const all = gcShopList();
+  const list = all.filter(c => (gcShopR === 'all' || c.r === gcShopR) && (gcShopK === 'all' || c.kind === gcShopK)
+    && (gcShopOwn === 'all' || (gcShopOwn === 'missing' ? !st.coll[c.id] : (st.coll[c.id] || 0) < GC_SHOP_MAX)))
+    .sort((a, b) => '43'.indexOf(a.r) - '43'.indexOf(b.r) || a.name.localeCompare(b.name));
+  const kb = [['all', 'Tout']].concat(Object.keys(GC_KINDS).filter(k => all.some(c => c.kind === k)).map(k => [k, GC_KINDS[k]]));
+  const rb = [['all', 'Toutes'], ['4', '4★ · ' + gcFmt(GC_SHOP_PRICE['4'])], ['3', '3★ · ' + gcFmt(GC_SHOP_PRICE['3'])]];
+  const ob = [['all', 'Toutes'], ['missing', 'Pas encore obtenues'], ['buy', 'Encore achetables']];
+  const cards = list.map((c, i) => {
+    const n = st.coll[c.id] || 0;
+    const price = GC_SHOP_PRICE[c.r];
+    const full = n >= GC_SHOP_MAX;
+    const poor = st.cur < price;
+    const arm = gcShopArm === c.id && Date.now() < gcShopArmT;
+    const btn = full ? `<button type="button" class="gc-shop-buy full" disabled>${GC_SHOP_MAX} / ${GC_SHOP_MAX} possédés</button>`
+      : `<button type="button" class="gc-shop-buy${arm ? ' arm' : ''}${poor ? ' poor' : ''}" data-id="${escAttr(c.id)}" onclick="gcShopBuy(this.dataset.id)"${poor ? ' title="Pas assez de cristaux"' : ''}>${arm ? 'Confirmer l’achat ?' : `${gcCrystal()} ${gcFmt(price)}`}</button>`;
+    return `<div class="gc-shop-it" data-n="${escAttr(gcNorm(c.name + ' ' + (c.sub || '') + ' ' + gcArchOf(c.id)))}">
+      ${gcCardHtml(c, { count: n, i: Math.min(i, 30), click: `gcOpenCard('${escAttr(c.id)}')` })}
+      <div class="gc-shop-row"><span class="gc-shop-own${n ? '' : ' no'}">${n ? 'Possédée ×' + n : 'Non possédée'}</span>${btn}</div>
+    </div>`;
+  }).join('');
+  return `<section class="gc-shop">
+    <div class="gc-shop-head">
+      <div class="gc-shop-t"><b>SHOP</b><span>Achète les cartes qu’il te manque à l’unité, avec tes cristaux. Pour le moment : cartes 3★ et 4★ uniquement, ${GC_SHOP_MAX} exemplaires au maximum par carte.</span></div>
+      <div class="gc-shop-wal">${gcCrystal()}<b id="gcShopCur">${gcFmt(st.cur)}</b><small>cristaux</small></div>
+    </div>
+    <div class="gc-shop-f">
+      <input type="search" id="gcShopQ" placeholder="Rechercher une carte…" value="${escAttr(gcShopQ)}" oninput="gcShopSearch(this.value)">
+      <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcShopR === k[0] ? 'on' : ''}" onclick="gcShopFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
+      <div class="gc-filt">${kb.map(k => `<button type="button" class="${gcShopK === k[0] ? 'on' : ''}" onclick="gcShopFilter('k','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
+      <div class="gc-filt">${ob.map(k => `<button type="button" class="${gcShopOwn === k[0] ? 'on' : ''}" onclick="gcShopFilter('o','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
+    </div>
+    <div class="gc-grid gc-shop-grid">${cards || '<p class="gc-empty">Aucune carte dans cette sélection.</p>'}</div>
+    <p class="gc-empty" id="gcShopNone" hidden>Aucune carte ne correspond à la recherche.</p>
+  </section>`;
+}
+
+function gcShopFilter(kind: string, val: string): void {
+  if(kind === 'r') gcShopR = val; else if(kind === 'k') gcShopK = val; else gcShopOwn = val;
+  gcShopArm = '';
+  gcRenderView();
+  gcShopSearch(gcShopQ);
+}
+
+// Recherche sans tout redessiner (le champ garde le focus).
+function gcShopSearch(q: string): void {
+  gcShopQ = q;
+  const n = gcNorm(q);
+  let vis = 0;
+  document.querySelectorAll<HTMLElement>('.gc-shop-it').forEach(el => {
+    const ok = !n || (el.dataset.n || '').indexOf(n) >= 0;
+    el.hidden = !ok;
+    if(ok) vis++;
+  });
+  const none = document.getElementById('gcShopNone');
+  if(none) none.hidden = vis > 0 || !document.querySelector('.gc-shop-it');
+}
+
+// Premier clic : le bouton demande confirmation (4 s) ; second clic : achat.
+function gcShopBuy(id: string): void {
+  const st = gcLoad();
+  const c = gcShopList().find(x => x.id === id);
+  if(!c){ gcToast('Cette carte n’est pas en vente.'); return; }
+  const price = GC_SHOP_PRICE[c.r];
+  const n = st.coll[id] || 0;
+  if(n >= GC_SHOP_MAX){ gcToast('Tu as déjà ' + GC_SHOP_MAX + ' exemplaires de cette carte.'); return; }
+  if(st.cur < price){ gcToast('Pas assez de cristaux : il en faut ' + gcFmt(price) + ' (tu en as ' + gcFmt(st.cur) + ').'); return; }
+  if(gcShopArm !== id || Date.now() > gcShopArmT){
+    gcShopArm = id;
+    gcShopArmT = Date.now() + 4000;
+    gcRenderView();
+    gcShopSearch(gcShopQ);
+    setTimeout(() => { if(gcShopArm === id && Date.now() >= gcShopArmT && gcTab === 'shop'){ gcShopArm = ''; gcRenderView(); gcShopSearch(gcShopQ); } }, 4100);
+    return;
+  }
+  gcShopArm = '';
+  st.cur -= price;
+  st.coll[id] = n + 1;
+  gcSave();
+  gcToast('« ' + c.name + ' » ajoutée à ta collection (−' + gcFmt(price) + ' cristaux).');
+  gcRenderView();
+  gcShopSearch(gcShopQ);
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
