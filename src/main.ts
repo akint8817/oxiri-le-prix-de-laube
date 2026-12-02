@@ -5414,13 +5414,13 @@ function gcKill(side: string, i: number): void {
 
 function gcPlace(side: string, hi: number, trib: number[], pos: string): void {
   const u = gcD.hand[side][hi];
-  trib.forEach(i => gcRemove(side, i, true));
+  trib.forEach(i => { if(i >= 0) gcRemove(side, i, true); else gcRemove(side === 'p' ? 'e' : 'p', -i - 1, true); });
   gcD.hand[side].splice(hi, 1);
   const slot = gcFree(side);
   const divine = gcIsDivineU(u);
   const down = pos === 'd' && !divine;
   gcD.field[side][slot] = { u, pos, sT: gcD.turn, attacked: false, changed: false, down };
-  if(divine){ if(gcD.tb) gcD.tb[side] = null; if(gcD.rit) gcD.rit[side] = 0; }
+  if(divine){ if(gcD.tb) gcD.tb[side] = null; if(gcD.rit) gcD.rit[side] = 0; if(gcD.tbc) gcD.tbc[side] = null; if(gcD.ftr) gcD.ftr[side] = null; }
   gcD.summoned = true;
   gcD.fx.push({ k: 'in', side, i: slot });
   const tr = trib.length ? ' en sacrifiant ' + trib.length + ' carte' + (trib.length > 1 ? 's' : '') : '';
@@ -5511,7 +5511,7 @@ function gcDuelHand(i: number): void {
   }
   if(D.summoned){ gcToast('Une seule invocation par tour.'); return; }
   const t = gcNeed('p', u);
-  if(gcCount('p') < t){ gcToast(gcIsDivineU(u) ? `Monstre oxirien : il faut ${t} carte${t > 1 ? 's' : ''} sur ton terrain à sacrifier.` : `Niveau ${u.lv} : il faut ${t} carte${t > 1 ? 's' : ''} sur ton terrain à sacrifier.`); return; }
+  if(gcCount('p') + gcFoeAvail('p', u) < t){ gcToast(gcIsDivineU(u) ? `Monstre oxirien : il faut ${t} carte${t > 1 ? 's' : ''} sur ton terrain à sacrifier.` : `Niveau ${u.lv} : il faut ${t} carte${t > 1 ? 's' : ''} sur ton terrain à sacrifier.`); return; }
   if(t === 0 && gcFree('p') < 0){ gcToast('Ton terrain est plein.'); return; }
   D.sel = i;
   D.need = t;
@@ -5567,6 +5567,15 @@ function gcDuelSlot(side: string, i: number): void {
     if(!s) return;
     gcEquip('p', D.eqSel, i);
     D.eqSel = -1;
+    gcDuelRender();
+    return;
+  }
+  if(side === 'e' && D.sel >= 0 && s && gcFoeTribOk('p', D.hand.p[D.sel]) && !gcImmune('e', i, 'p')){
+    const key = -i - 1;
+    const kk = D.trib.indexOf(key);
+    if(kk >= 0) D.trib.splice(kk, 1);
+    else if(D.trib.length < D.need && !D.trib.some((x: number) => x < 0)) D.trib.push(key);
+    gaSfx('tick');
     gcDuelRender();
     return;
   }
@@ -5679,13 +5688,20 @@ function gcAiMain(): void {
   const cands = D.hand.e.map((u: GcUnit, i: number) => ({ u, i })).filter((x: any) => x.u.k === 'unit' || (!x.u.k && !x.u.eq)).sort((a: any, b: any) => b.u.atk - a.u.atk);
   for(const c of cands){
     const t = gcNeed('e', c.u);
-    if(own.length < t) continue;
+    const fa = gcFoeAvail('e', c.u);
+    if(own.length + fa < t) continue;
     if(t === 0 && gcFree('e') < 0) continue;
-    const trib = own.slice(0, t);
+    const useFoe = fa > 0 && t > 0;
+    const trib = own.slice(0, useFoe ? t - 1 : t);
     const lost = trib.reduce((m: number, x: any) => Math.max(m, gcAtk('e', x.s)), 0);
-    if(t > 0 && c.u.atk <= lost + 300) continue;
+    if(t > 0 && !gcIsDivineU(c.u) && c.u.atk <= lost + 300) continue;
     const pos = c.u.atk >= pMax || c.u.atk >= c.u.def ? 'a' : 'd';
-    gcPlace('e', c.i, trib.map((x: any) => x.i), pos);
+    const ti: number[] = trib.map((x: any) => x.i);
+    if(useFoe){
+      const fi = D.field.p.map((s: any, i: number) => s && !gcImmune('p', i, 'e') ? i : -1).filter((i: number) => i >= 0).sort((a: number, b: number) => gcAtk('p', D.field.p[b]) - gcAtk('p', D.field.p[a]))[0];
+      if(fi !== undefined) ti.push(-fi - 1);
+    }
+    gcPlace('e', c.i, ti, pos);
     break;
   }
   D.field.e.forEach((s: any) => {
@@ -6483,6 +6499,15 @@ function gaSpellHtml(e: any, side: string, k: number): string {
       ${mine ? `<div class="gd3-down-tag">PIÈGE · ${esc(c.name)}</div>` : ''}
     </div>`;
   }
+  if(e.cont){
+    const can = side === 'p' && gcFilUsable('p', k);
+    return `<div class="gd3-card spell cont magie r-${c.r}${can ? ' can' : ''}" onmouseenter="gaHover('s', '${side}', ${k})">
+      <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+      <div class="gd3-sp-k magie">MAGIE CONTINUE</div>
+      <div class="gd3-name">${esc(c.name)}</div>
+      ${can ? '<div class="gd3-ad sp"><small>Clique pour activer</small></div>' : ''}
+    </div>`;
+  }
   return `<div class="gd3-card spell r-${c.r}" onmouseenter="gaHover('s', '${side}', ${k})">
     <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
     <div class="gd3-sp-k">MAGIE · ÉQUIP.</div>
@@ -6762,13 +6787,14 @@ function gcDuelRender(): void {
         else if(side === 'p' && D.sel >= 0 && D.trib.length < D.need) cls = D.trib.indexOf(i) >= 0 ? ' picked' : ' pick';
         else if(side === 'p' && D.phase === 'battle' && s.pos === 'a' && !s.attacked) cls = D.atk === i ? ' sel' : ' can';
         else if(side === 'e' && D.atk >= 0) cls = ' tgt';
+        else if(side === 'e' && D.sel >= 0 && gcFoeTribOk('p', D.hand.p[D.sel]) && !gcImmune('e', i, 'p')) cls = D.trib.indexOf(-i - 1) >= 0 ? ' picked' : D.trib.length < D.need ? ' pick' : '';
         else if(side === 'p' && D.phase === 'main' && D.sel < 0 && s.sT !== D.turn && !s.changed) cls = ' turnable';
       }
       return `<div class="gd3-z ${side}" data-s="${side}" data-r="m" data-i="${i}" style="left:${pos[0]}px;top:${pos[1]}px" onclick="gcDuelSlot('${side}', ${i})"><i class="gd3-z-fr"></i>${s ? gaCardHtml(s, side, i, cls) : ''}</div>`;
     }).join('');
     const sp = D.spell[side].map((e: any, k: number) => {
       const pos = gaZonePos(side, k, 's');
-      return `<div class="gd3-z sz ${side}" data-s="${side}" data-r="s" data-i="${k}" style="left:${pos[0]}px;top:${pos[1]}px"><i class="gd3-z-fr"></i>${e ? gaSpellHtml(e, side, k) : ''}</div>`;
+      return `<div class="gd3-z sz ${side}" data-s="${side}" data-r="s" data-i="${k}" style="left:${pos[0]}px;top:${pos[1]}px"${side === 'p' ? ` onclick="gcDuelSpellZone(${k})"` : ''}><i class="gd3-z-fr"></i>${e ? gaSpellHtml(e, side, k) : ''}</div>`;
     }).join('');
     return m + sp;
   }
@@ -6786,7 +6812,7 @@ function gcDuelRender(): void {
       if(u.k === 'magie') ok = gcFxCanPlay('p', gcFxOf(c.id));
       else if(u.k === 'piege') ok = gcFreeS('p') >= 0 && !!gcFxOf(c.id);
       else if(u.eq) ok = gcCount('p') > 0 && gcFreeS('p') >= 0;
-      else { const t = gcNeed('p', u); ok = !D.summoned && gcCount('p') >= t && (t > 0 || gcFree('p') >= 0); }
+      else { const t = gcNeed('p', u); ok = !D.summoned && gcCount('p') + gcFoeAvail('p', u) >= t && (t > 0 || gcFree('p') >= 0); }
     }
     const k = i - (n - 1) / 2;
     const fresh = !gaSeen[u.uid];
@@ -7730,10 +7756,11 @@ function gcPvSer(D: any, flip: boolean): any {
   const P = flip ? 'e' : 'p';
   const E = flip ? 'p' : 'e';
   const fld = (arr: any[]) => arr.map((s: any) => s ? { u: gcPvSerU(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down, ba: s.ba || 0, bd: s.bd || 0 } : null);
-  const spl = (arr: any[]) => arr.map((s: any) => s ? { u: gcPvSerU(s.u), host: s.host, set: !!s.set } : null);
+  const spl = (arr: any[]) => arr.map((s: any) => s ? { u: gcPvSerU(s.u), host: s.host, set: !!s.set, cont: !!s.cont } : null);
   return {
     turn: D.turn, peace: D.peace || 0, coin: gcPvSw(D.coin || '', flip),
-    tb: { p: ((D.tb || {})[P]) || null, e: ((D.tb || {})[E]) || null }, rit: { p: ((D.rit || {})[P]) || 0, e: ((D.rit || {})[E]) || 0 }, opt: { p: ((D.opt || {})[P]) || {}, e: ((D.opt || {})[E]) || {} }, who: gcPvSw(D.who, flip), phase: D.phase, over: gcPvSw(D.over || '', flip), summoned: !!D.summoned,
+    tb: { p: ((D.tb || {})[P]) || null, e: ((D.tb || {})[E]) || null }, rit: { p: ((D.rit || {})[P]) || 0, e: ((D.rit || {})[E]) || 0 }, opt: { p: ((D.opt || {})[P]) || {}, e: ((D.opt || {})[E]) || {} },
+    tbc: { p: ((D.tbc || {})[P]) || null, e: ((D.tbc || {})[E]) || null }, ftr: { p: ((D.ftr || {})[P]) || null, e: ((D.ftr || {})[E]) || null }, who: gcPvSw(D.who, flip), phase: D.phase, over: gcPvSw(D.over || '', flip), summoned: !!D.summoned,
     lp: { p: D.lp[P], e: D.lp[E] }, lpMax: { p: D.lpMax[P], e: D.lpMax[E] }, gy: { p: D.gy[P], e: D.gy[E] },
     gyc: { p: (D.gyc[P] || []).map(gcPvSerU), e: (D.gyc[E] || []).map(gcPvSerU) },
     deck: { p: D.deck[P].map(gcPvSerU), e: D.deck[E].map(gcPvSerU) },
@@ -7752,7 +7779,7 @@ function gcPvDe(o: any, flip: boolean): any {
   const E = flip ? 'p' : 'e';
   const U = (u: any) => gcPvDeU(u, map);
   const fld = (arr: any[]) => arr.map((s: any) => s ? { u: U(s.u), pos: s.pos, sT: s.sT, attacked: !!s.attacked, changed: !!s.changed, down: !!s.down, ba: s.ba || 0, bd: s.bd || 0 } : null);
-  const spl = (arr: any[]) => arr.map((s: any) => s ? { u: U(s.u), host: s.host, set: !!s.set } : null);
+  const spl = (arr: any[]) => arr.map((s: any) => s ? { u: U(s.u), host: s.host, set: !!s.set, cont: !!s.cont } : null);
   return {
     turn: o.turn, peace: o.peace || 0, coin: gcPvSw(o.coin || '', flip), who: gcPvSw(o.who, flip), phase: o.phase, over: gcPvSw(o.over || '', flip), summoned: !!o.summoned,
     lp: { p: o.lp[P], e: o.lp[E] }, lpMax: { p: o.lpMax[P], e: o.lpMax[E] }, gy: { p: o.gy[P], e: o.gy[E] },
@@ -7766,6 +7793,7 @@ function gcPvDe(o: any, flip: boolean): any {
     diff: 'normal', story: -1, foe: { name: gcPvN('e'), img: '' }, reward: 0, storyLine: '', unlocked: '',
     sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, flip: -1,
     tb: { p: ((o.tb || {})[P]) || null, e: ((o.tb || {})[E]) || null }, rit: { p: ((o.rit || {})[P]) || 0, e: ((o.rit || {})[E]) || 0 }, opt: { p: ((o.opt || {})[P]) || {}, e: ((o.opt || {})[E]) || {} },
+    tbc: { p: ((o.tbc || {})[P]) || null, e: ((o.tbc || {})[E]) || null }, ftr: { p: ((o.ftr || {})[P]) || null, e: ((o.ftr || {})[E]) || null },
   };
 }
 
@@ -8303,7 +8331,7 @@ const GC_FX_WHEN: any = {
   magie: [['play', 'Quand tu la joues']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie']],
 };
-const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense']];
+const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une unité adverse'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler l’attaque ou la magie adverse (piège)'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Défausser 2 cartes : un monstre adverse peut servir de sacrifice pour une carte']];
 const GC_FX_WHO: any = [['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)'], ['self', 'cette unité'], ['mine', 'toutes tes unités'], ['all', 'toutes les unités adverses']];
 
 function gcFxCardName(id: string): string {
@@ -8380,7 +8408,7 @@ function gcFxText(f: any): string {
     draw: `pioche ${v || 1} carte${(v || 1) > 1 ? 's' : ''}`,
     destroy: `détruit ${tg}`,
     destroyall: 'détruit toutes les unités adverses',
-    nuke: 'détruit toutes les unités sur le terrain, les tiennes comprises',
+    nuke: 'détruit toutes les cartes du terrain (unités, magies et pièges posés), les tiennes comprises',
     peace: `aucun joueur ne peut attaquer pendant ${v || 2} tour${(v || 2) > 1 ? 's' : ''}`,
     bounce: `renvoie ${tg} dans la main de son propriétaire`,
     buff: `${mine} ${v || 300} ATK`,
@@ -8388,6 +8416,9 @@ function gcFxText(f: any): string {
     negate: f.when === 'oppspell' ? 'annule cette magie et la détruit' : 'annule l’attaque',
     revive: 'reprends en main la meilleure unité de ton cimetière',
     search: `ajoute « ${gcFxCardName(f.card)} » de ton deck à ta main, puis mélange ton deck`,
+    isolde: `magie continue — une fois par tour, envoie un monstre de ta main au cimetière : il compte comme un sacrifice pour l’invocation de « ${gcFxCardName(gcFxTarget(f))} ». Si cette carte va au cimetière, pioche une carte`,
+    aelys: `sacrifie deux monstres que tu contrôles : ajoute « ${gcFxCardName(gcFxTarget(f))} » de ton deck à ta main. Si tu en as sacrifié trois, invoque-la immédiatement`,
+    edne: `envoie deux cartes de ta main au cimetière et révèle « ${gcFxCardName(gcFxTarget(f))} » : pour son invocation ce tour, un monstre adverse peut servir de sacrifice`,
     prep: 'révèle un monstre oxirien de ta main : ajoute à ta main une unité ou une magie de ton deck (une seule fois par tour)',
     tribut: 'sacrifie une de tes unités : pour l’invocation d’un monstre oxirien ce tour, ce sacrifice compte double',
     ancients: 'ajoute un monstre oxirien de ton cimetière à ta main, puis défausse une carte',
@@ -8433,6 +8464,7 @@ function gcFxCanPlay(side: string, f: any): boolean {
   if(f.what === 'buff') return gcCount(side) > 0;
   if(f.what === 'revive') return (D.gyc[side] || []).some((u: any) => u.k === 'unit');
   if(['prep', 'tribut', 'ancients', 'ritual', 'altar'].indexOf(f.what) >= 0) return gcFxDivineCan(side, f);
+  if(['isolde', 'aelys', 'edne'].indexOf(f.what) >= 0) return gcFxCharCan(side, f);
   if(f.what === 'search') return !!f.card && D.deck[side].some((u: any) => u.c.id === f.card);
   if(f.what === 'special') return gcFree(side) >= 0 && gcSpList(side, f).length > 0;
   if(f.what === 'negate') return false;
@@ -8465,6 +8497,14 @@ function gcFxRun(side: string, c: GcCard, f: any, ctx: any): any {
   } else if(f.what === 'nuke'){
     D.field[os].forEach((s: any, i: number) => { if(s && !gcImmune(os, i, side)) gcKill(os, i); });
     D.field[side].forEach((s: any, i: number) => { if(s) gcKill(side, i); });
+    [os, side].forEach(sd => D.spell[sd].forEach((e: any, k: number) => {
+      if(!e) return;
+      D.spell[sd][k] = null;
+      D.gy[sd]++;
+      D.gyc[sd].push(e.u);
+      D.fx.push({ k: 'die', side: sd, row: 's', i: k, img: '' });
+      gcSpellGone(sd, e);
+    }));
   } else if(f.what === 'peace'){
     // la trêve couvre X tours de chaque joueur (le tour en cours compris)
     D.peace = Math.max(D.peace || 0, D.turn + 2 * Math.max(1, Math.min(5, v || 2)));
@@ -8485,6 +8525,8 @@ function gcFxRun(side: string, c: GcCard, f: any, ctx: any): any {
     else gcLog('Le monstre divin ignore l’effet.');
   } else if(['prep', 'tribut', 'ancients', 'ritual', 'altar'].indexOf(f.what) >= 0){
     gcFxDivine(side, f);
+  } else if(f.what === 'aelys' || f.what === 'edne'){
+    gcFxChar(side, f);
   } else if(f.what === 'search'){
     const k = D.deck[side].findIndex((u: any) => u.c.id === f.card);
     if(k >= 0){
@@ -8563,6 +8605,23 @@ function gcPlayMagie(side: string, hi: number): boolean {
     if(side === 'p') gcToast(f && f.what ? 'Pas de cible possible pour cette magie maintenant.' : 'Cette magie n’a pas encore d’effet (onglet Modification).');
     return false;
   }
+  if(f.what === 'isolde'){
+    const k = gcFreeS(side);
+    D.hand[side].splice(hi, 1);
+    gcLog((gcPv ? gcPvN(side) + ' active ' : side === 'p' ? 'Tu actives ' : 'L’adversaire active ') + 'la magie continue ' + u.c.name + '.');
+    const tr0 = gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppspell'], { spell: true });
+    if(D.over) return true;
+    if(tr0.negated){
+      D.gy[side]++;
+      D.gyc[side].push(u);
+      gcLog('La magie ' + u.c.name + ' est annulée et détruite.');
+      gcSpellGone(side, { u });
+      return true;
+    }
+    D.spell[side][k] = { u, host: 0, cont: true };
+    D.fx.push({ k: 'efx', side, name: u.c.name, img: u.c.img && String(u.c.img).indexOf('data:') === 0 ? '' : u.c.img, txt: gcFxText(f), t: 'magie' });
+    return true;
+  }
   D.hand[side].splice(hi, 1);
   D.gy[side]++;
   D.gyc[side].push(u);
@@ -8601,12 +8660,15 @@ function gcAiSpells(): void {
       if(!gcFxCanPlay('e', f)) return false;
       if(f.what === 'nuke' || f.what === 'peace') return gcCount('p') > gcCount('e');
       if(f.what === 'tribut' || f.what === 'ritual') return gcHasDivineInHand('e') && gcCount('e') >= 2 && !D.summoned;
+      if(f.what === 'aelys') return !D.summoned;
+      if(f.what === 'edne') return !D.summoned && gcCount('p') > 0;
       return true;
     });
     if(hi < 0) break;
     gcPlayMagie('e', hi);
     if(D.over) return;
   }
+  gcAiFil();
   const ti = D.hand.e.findIndex((u: any) => u.k === 'piege' && gcFxOf(u.c.id));
   if(ti >= 0 && gcFreeS('e') >= 0 && !(D.diff === 'easy' && Math.random() < 0.5)) gcSetTrap('e', ti);
 }
@@ -8643,7 +8705,7 @@ function gcOpenFx(id: string): void {
   const c = gcPool(true).find(x => x.id === id);
   if(!c) return;
   const cur = gcFxOf(id) || {};
-  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || '' };
+  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '' };
   gcFxForm();
 }
 
@@ -8666,7 +8728,7 @@ function gcFxForm(): void {
     <label class="gc-f"><span>Quand</span><select onchange="gcFxDraft.when = this.value; gcFxForm()">${opt(whens, d.when)}</select></label>
     ${showFx ? `<label class="gc-f"><span>Quoi</span><select onchange="gcFxDraft.what = this.value; gcFxForm()"><option value="">—</option>${opt(GC_FX_DO, d.what)}</select></label>
     ${['destroy', 'bounce', 'debuff', 'buff'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Sur qui</span><select onchange="gcFxDraft.who = this.value; gcFxForm()">${opt(GC_FX_WHO.filter((o: any) => d.what === 'buff' ? ['self', 'mine', 'strong'].indexOf(o[0]) >= 0 : ['self', 'mine'].indexOf(o[0]) < 0 && (d.what === 'debuff' || o[0] !== 'all')), d.who)}</select></label>` : ''}
-    ${d.what === 'search' ? `<label class="gc-f"><span>Carte à chercher dans le deck</span><select onchange="gcFxDraft.card = this.value; gcFxForm()"><option value="">— choisis une carte —</option>${gcPool(true).slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${escAttr(x.id)}"${x.id === d.card ? ' selected' : ''}>${esc(x.name)} (${esc(GC_KINDS[x.kind] || '')})</option>`).join('')}</select></label>` : ''}
+    ${['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>${d.what === 'search' ? 'Carte à chercher dans le deck' : 'Carte concernée'}</span><select onchange="gcFxDraft.card = this.value; gcFxForm()"><option value="">— choisis une carte —</option>${gcPool(true).slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${escAttr(x.id)}"${x.id === d.card ? ' selected' : ''}>${esc(x.name)} (${esc(GC_KINDS[x.kind] || '')})</option>`).join('')}</select></label>` : ''}
     ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace', 'special', 'altar'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : d.what === 'special' || d.what === 'altar' ? '(niveau maximum)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' || d.what === 'special' ? 1 : 100}" value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'special' ? 4 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     <label class="gc-f"><span>Texte de la carte (facultatif — sinon le texte automatique ci-dessous)</span><textarea rows="2" oninput="gcFxDraft.txt = this.value" placeholder="${escAttr(preview)}">${esc(d.txt || '')}</textarea></label>
     <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}
@@ -8679,7 +8741,7 @@ function gcSaveFx(clear: boolean): void {
   const d = gcFxDraft;
   if(!st.fx) st.fx = {};
   if(clear || (d.type === 'auto' && !d.what)) delete st.fx[d.id];
-  else st.fx[d.id] = { type: d.type, when: d.when, what: d.what, who: d.who, v: Number(d.v) || 0, txt: (d.txt || '').trim(), card: d.what === 'search' ? (d.card || '') : '' };
+  else st.fx[d.id] = { type: d.type, when: d.when, what: d.what, who: d.who, v: Number(d.v) || 0, txt: (d.txt || '').trim(), card: ['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0 ? (d.card || '') : '', cardName: !d.card && gcFxOf(d.id) ? (gcFxOf(d.id).cardName || '') : '' };
   gcFxDraft = null;
   gcSave();
   gcCloseModal();
@@ -8696,6 +8758,9 @@ const GC_BUILTIN: any = [
   { id: 'b:anciens', name: 'Appel des anciens', r: '4' },
   { id: 'b:ascension', name: 'Rituel d’ascension', r: '5' },
   { id: 'b:autel', name: 'Autel de l’éveil', r: '4' },
+  { id: 'b:fil', name: 'Le Fil du Destin', r: '5' },
+  { id: 'b:trone', name: 'Le Trône des Sacrifices', r: '5' },
+  { id: 'b:fracture', name: 'Fracture de la Réalité', r: '5' },
 ];
 const GC_BUILTIN_FX: any = {
   'b:sacre': { type: 'magie', when: 'play', what: 'prep', who: 'strong', v: 0, txt: 'Révèle un monstre oxirien de ta main. Ajoute à ta main une carte Monstre ou Magie nécessaire à son invocation depuis ton Deck. Tu ne peux activer qu’une seule « Préparatifs du sacre » par tour.' },
@@ -8703,6 +8768,9 @@ const GC_BUILTIN_FX: any = {
   'b:anciens': { type: 'magie', when: 'play', what: 'ancients', who: 'strong', v: 0, txt: 'Ajoute un monstre oxirien depuis ton Cimetière à ta main. Tu dois ensuite défausser une carte de ta main.' },
   'b:ascension': { type: 'magie', when: 'play', what: 'ritual', who: 'strong', v: 0, txt: 'Ce tour, tu peux invoquer normalement un monstre oxirien en ignorant une condition de sacrifice. Tu dois néanmoins sacrifier au moins deux monstres.' },
   'b:autel': { type: 'magie', when: 'play', what: 'altar', who: 'strong', v: 4, txt: 'Invoque spécialement un monstre de niveau 4 ou moins depuis ton Deck en position de défense. Ce monstre ne peut pas attaquer ce tour.' },
+  'b:fil': { type: 'magie', when: 'play', what: 'isolde', who: 'strong', v: 0, cardName: 'isolde', txt: 'Magie continue. Une fois par tour, tu peux envoyer un monstre de ta main au Cimetière : il est considéré comme un sacrifice pour l’invocation d’Isolde. Si cette carte est envoyée au Cimetière, pioche une carte.' },
+  'b:trone': { type: 'magie', when: 'play', what: 'aelys', who: 'strong', v: 0, cardName: 'aelys', txt: 'Sacrifie deux monstres que tu contrôles. Ajoute Aelys depuis ton Deck à ta main. Si tu as sacrifié trois monstres, tu peux immédiatement procéder à son invocation normale.' },
+  'b:fracture': { type: 'magie', when: 'play', what: 'edne', who: 'strong', v: 0, cardName: 'edne', txt: 'Envoie deux cartes depuis ta main au Cimetière. Révèle Edne Gelal depuis ta main. Pour son invocation, tu peux considérer un monstre adverse comme un sacrifice supplémentaire.' },
 };
 
 function gcIsDivineU(u: any): boolean {
@@ -8715,7 +8783,8 @@ function gcNeed(side: string, u: any): number {
   const D = gcD;
   const tb = D.tb && D.tb[side] && D.tb[side].t === D.turn ? D.tb[side].n : 0;
   const rit = !!(D.rit && D.rit[side] === D.turn);
-  return rit ? Math.max(0, 2 - tb) : Math.max(0, 3 - 2 * tb);
+  const fil = D.tbc && D.tbc[side] && D.tbc[side].t === D.turn && D.tbc[side].target === u.c.id ? D.tbc[side].n : 0;
+  return Math.max(0, (rit ? Math.max(0, 2 - tb) : Math.max(0, 3 - 2 * tb)) - fil);
 }
 
 // Un monstre divin n'est pas touché par les effets de l'adversaire.
@@ -8833,7 +8902,10 @@ function gcDuelPick(i: number): void {
   const P = D.pick;
   if(i < 0 && P.noCancel) return;
   D.pick = null;
-  if(i >= 0 && P.ids.indexOf(i) >= 0) gcPickResolve('p', P.mode, i);
+  if(i >= 0 && P.ids.indexOf(i) >= 0){
+    if(P.mode === 'fil') gcCharResolve('p', 'fil', [i], P);
+    else gcPickResolve('p', P.mode, i);
+  }
   gcDuelRender();
 }
 
@@ -8843,9 +8915,10 @@ function gaPickHtml(D: any): string {
     const u = P.src === 'deck' ? D.deck.p[i] : P.src === 'hand' ? D.hand.p[i] : D.field.p[i] ? D.field.p[i].u : null;
     if(!u) return '';
     const sub = u.k === 'magie' ? 'MAGIE' : u.k === 'piege' ? 'PIÈGE' : u.eq ? 'ÉQUIPEMENT' : `NIV ${u.lv} · ATK ${u.atk}`;
+    if(P.multi) return `<button type="button" class="${P.sel.indexOf(i) >= 0 ? 'on' : ''}" onclick="gcDuelPickToggle(${i})"><i class="gd3-mini a"${u.c.img ? ` style="background-image:url('${escAttr(u.c.img)}')"` : ''}></i><span>${esc(u.c.name)}</span><em>${sub}</em></button>`;
     return `<button type="button" onclick="gcDuelPick(${i})"><i class="gd3-mini a"${u.c.img ? ` style="background-image:url('${escAttr(u.c.img)}')"` : ''}></i><span>${esc(u.c.name)}</span><em>${sub}</em></button>`;
   }).join('');
-  return `<div class="gd3-choose"><div class="gd3-choose-in"><b>${esc(P.title)}</b><div class="gd3-choose-row sp pick">${items}</div>${P.noCancel ? '' : '<button type="button" class="gd3-btn ghost" onclick="gcDuelPick(-1)">Annuler</button>'}</div></div>`;
+  return `<div class="gd3-choose"><div class="gd3-choose-in"><b>${esc(P.title)}</b><div class="gd3-choose-row sp pick">${items}</div>${P.multi ? `<button type="button" class="gd3-btn end"${P.sel.length < P.multi.min ? ' disabled' : ''} onclick="gcDuelPickOk()">Valider · ${P.sel.length} carte${P.sel.length > 1 ? 's' : ''} choisie${P.sel.length > 1 ? 's' : ''}</button>` : ''}${P.noCancel ? '' : '<button type="button" class="gd3-btn ghost" onclick="gcDuelPick(-1)">Annuler</button>'}</div></div>`;
 }
 
 /* ----- Tests (Aki) : débloquer toutes les cartes de la collection (3 exemplaires de chacune), avec retour possible. ----- */
@@ -8871,6 +8944,177 @@ function gcUnlockUndo(): void {
   gcSave();
   gcToast('Collection rétablie.');
   gcRenderView();
+}
+
+/* ----- Magies propres à chaque personnage Oxirien : Le Fil du Destin (Isolde, magie continue), Le Trône des Sacrifices (Aelys),
+   Fracture de la Réalité (Edne). La carte visée se règle dans l'éditeur d'effet ; par défaut elle est trouvée par son nom. ----- */
+function gcFxTarget(f: any): string {
+  if(!f) return '';
+  if(f.card) return f.card;
+  if(f.cardName){
+    const c = gcPool(true).find(x => gcNorm(x.name).indexOf(f.cardName) >= 0);
+    return c ? c.id : '';
+  }
+  return '';
+}
+
+// Un monstre adverse peut-il servir de sacrifice pour cette unité (Fracture de la Réalité) ?
+function gcFoeTribOk(side: string, u: any): boolean {
+  const D = gcD;
+  return !!(u && D && D.ftr && D.ftr[side] && D.ftr[side].t === D.turn && u.c.id === D.ftr[side].target);
+}
+
+function gcFoeAvail(side: string, u: any): number {
+  if(!gcFoeTribOk(side, u)) return 0;
+  const os = side === 'p' ? 'e' : 'p';
+  return gcD.field[os].some((s: any, i: number) => s && !gcImmune(os, i, side)) ? 1 : 0;
+}
+
+// Le Fil du Destin envoyé au cimetière : on pioche une carte.
+function gcSpellGone(sd: string, e: any): void {
+  const D = gcD;
+  const f = e && gcFxOf(e.u.c.id);
+  if(f && f.what === 'isolde' && D.deck[sd].length){
+    D.hand[sd].push(D.deck[sd].pop());
+    gcLog(e.u.c.name + ' part au cimetière : ' + (gcPv ? gcPvN(sd) + ' pioche' : sd === 'p' ? 'tu pioches' : 'l’adversaire pioche') + ' une carte.');
+  }
+}
+
+function gcFilUsable(side: string, k: number): boolean {
+  const D = gcD;
+  const e = D.spell[side][k];
+  if(!e || !e.cont) return false;
+  const f = gcFxOf(e.u.c.id);
+  if(!f || f.what !== 'isolde') return false;
+  if(D.who !== side || D.phase !== 'main' || D.over) return false;
+  if(D.opt && D.opt[side] && D.opt[side]['fil' + e.u.uid] === D.turn) return false;
+  const tg = gcFxTarget(f);
+  return D.hand[side].some((u: any) => (u.k || 'unit') === 'unit' && !u.eq && u.c.id !== tg);
+}
+
+// Clic sur une de mes zones magie : activer Le Fil du Destin.
+function gcDuelSpellZone(k: number): void {
+  const D = gcD;
+  if(!D || gcDBusy || D.who !== 'p' || D.sel >= 0 || D.eqSel >= 0) return;
+  if(!gcFilUsable('p', k)){ const e = D.spell.p[k]; if(e && e.cont) gcToast('Pas utilisable pour l’instant (une fois par tour, il faut un monstre en main).'); return; }
+  const e = D.spell.p[k];
+  const tg = gcFxTarget(gcFxOf(e.u.c.id));
+  const ids: number[] = [];
+  D.hand.p.forEach((u: any, i: number) => { if((u.k || 'unit') === 'unit' && !u.eq && u.c.id !== tg) ids.push(i); });
+  D.pick = { mode: 'fil', src: 'hand', ids, title: e.u.c.name + ' : choisis le monstre de ta main à envoyer au cimetière', key: 'fil' + e.u.uid, target: tg };
+  gcDuelRender();
+}
+
+function gcCharResolve(side: string, mode: string, sel: number[], P: any): void {
+  const D = gcD;
+  const os = side === 'p' ? 'e' : 'p';
+  D.opt = D.opt || { p: {}, e: {} };
+  D.opt[side] = D.opt[side] || {};
+  if(mode === 'fil'){
+    const i = sel[0];
+    const u = D.hand[side][i];
+    if(!u) return;
+    D.hand[side].splice(i, 1);
+    D.gy[side]++;
+    D.gyc[side].push(u);
+    D.opt[side][P.key] = D.turn;
+    D.tbc = D.tbc || {};
+    const prev = D.tbc[side] && D.tbc[side].t === D.turn ? D.tbc[side].n : 0;
+    D.tbc[side] = { t: D.turn, n: prev + 1, target: P.target };
+    gcLog(u.c.name + ' est envoyé au cimetière : il compte comme un sacrifice pour l’invocation de ' + gcFxCardName(P.target) + ' ce tour.');
+    gaSfx('flip');
+  } else if(mode === 'trone'){
+    const n = sel.length;
+    sel.slice().sort((a, b) => b - a).forEach(i => { if(D.field[side][i]) gcRemove(side, i, true); });
+    const k = D.deck[side].findIndex((u: any) => u.c.id === P.target);
+    if(k < 0) return;
+    const u = D.deck[side].splice(k, 1)[0];
+    gcShuffle(D.deck[side]);
+    D.hand[side].push(u);
+    gcLog(n + ' monstres sacrifiés : ' + u.c.name + ' rejoint la main' + (n >= 3 && !D.summoned ? ' et répond immédiatement à l’appel.' : '.'));
+    if(n >= 3 && !D.summoned && gcFree(side) >= 0) gcPlace(side, D.hand[side].length - 1, [], 'a');
+  } else if(mode === 'fracture'){
+    sel.slice().sort((a, b) => b - a).forEach(i => {
+      const u = D.hand[side][i];
+      if(!u) return;
+      D.hand[side].splice(i, 1);
+      D.gy[side]++;
+      D.gyc[side].push(u);
+    });
+    D.ftr = D.ftr || {};
+    D.ftr[side] = { t: D.turn, target: P.target };
+    gcLog((gcPv ? gcPvN(side) + ' révèle ' : side === 'p' ? 'Tu révèles ' : 'L’adversaire révèle ') + gcFxCardName(P.target) + ' : pour son invocation ce tour, un monstre adverse peut servir de sacrifice.');
+    void os;
+  }
+}
+
+// Effets à l'activation (appelés par gcFxRun).
+function gcFxChar(side: string, f: any): void {
+  const D = gcD;
+  const human = side === 'p';
+  const tg = gcFxTarget(f);
+  if(f.what === 'aelys'){
+    const ids: number[] = [];
+    D.field[side].forEach((s: any, i: number) => { if(s) ids.push(i); });
+    if(ids.length < 2) return;
+    if(human){ D.pick = { mode: 'trone', src: 'field', ids, multi: { min: 2, max: Math.min(3, ids.length) }, sel: [], target: tg, noCancel: true, title: 'Le Trône des Sacrifices : choisis 2 monstres à sacrifier (3 pour l’invoquer tout de suite)' }; return; }
+    const order = ids.sort((a: number, b: number) => gcAtk(side, D.field[side][a]) - gcAtk(side, D.field[side][b]));
+    gcCharResolve(side, 'trone', order.slice(0, ids.length >= 3 && !D.summoned ? 3 : 2), { target: tg });
+  } else if(f.what === 'edne'){
+    const ids: number[] = [];
+    D.hand[side].forEach((u: any, i: number) => { if(u.c.id !== tg) ids.push(i); });
+    if(ids.length < 2) return;
+    if(human){ D.pick = { mode: 'fracture', src: 'hand', ids, multi: { min: 2, max: 2 }, sel: [], target: tg, noCancel: true, title: 'Fracture de la Réalité : choisis 2 cartes de ta main à envoyer au cimetière' }; return; }
+    const order = ids.sort((a: number, b: number) => (D.hand[side][a].atk || 0) - (D.hand[side][b].atk || 0));
+    gcCharResolve(side, 'fracture', order.slice(0, 2), { target: tg });
+  }
+}
+
+function gcFxCharCan(side: string, f: any): boolean {
+  const D = gcD;
+  const tg = gcFxTarget(f);
+  if(!tg) return false;
+  if(f.what === 'isolde') return gcFreeS(side) >= 0;
+  if(f.what === 'aelys') return gcCount(side) >= 2 && D.deck[side].some((u: any) => u.c.id === tg);
+  if(f.what === 'edne') return D.hand[side].some((u: any) => u.c.id === tg) && D.hand[side].filter((u: any) => u.c.id !== tg).length - 1 >= 2;
+  return false;
+}
+
+// Sélection multiple dans la fenêtre de choix (Trône, Fracture).
+function gcDuelPickToggle(i: number): void {
+  const D = gcD;
+  if(!D || !D.pick || !D.pick.multi) return;
+  const P = D.pick;
+  const k = P.sel.indexOf(i);
+  if(k >= 0) P.sel.splice(k, 1);
+  else if(P.sel.length < P.multi.max) P.sel.push(i);
+  gaSfx('tick');
+  gcDuelRender();
+}
+
+function gcDuelPickOk(): void {
+  const D = gcD;
+  if(!D || !D.pick || !D.pick.multi) return;
+  const P = D.pick;
+  if(P.sel.length < P.multi.min) return;
+  D.pick = null;
+  gcCharResolve('p', P.mode, P.sel.slice(), P);
+  gcDuelRender();
+}
+
+// L'IA active Le Fil du Destin si elle a Isolde en main.
+function gcAiFil(): void {
+  const D = gcD;
+  D.spell.e.forEach((e: any, k: number) => {
+    if(!e || !e.cont || !gcFilUsable('e', k)) return;
+    const tg = gcFxTarget(gcFxOf(e.u.c.id));
+    if(!D.hand.e.some((u: any) => u.c.id === tg)) return;
+    const ids: number[] = [];
+    D.hand.e.forEach((u: any, i: number) => { if((u.k || 'unit') === 'unit' && !u.eq && u.c.id !== tg) ids.push(i); });
+    if(!ids.length) return;
+    const w = ids.sort((a: number, b: number) => D.hand.e[a].atk - D.hand.e[b].atk)[0];
+    gcCharResolve('e', 'fil', [w], { key: 'fil' + e.u.uid, target: tg });
+  });
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
