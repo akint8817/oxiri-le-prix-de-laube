@@ -6926,9 +6926,10 @@ function gcDuelRender(): void {
         else if(side === 'p' && D.phase === 'battle' && s.pos === 'a' && !s.attacked) cls = D.atk === i ? ' sel' : ' can';
         else if(side === 'e' && D.atk >= 0) cls = ' tgt';
         else if(side === 'e' && D.sel >= 0 && gcFoeTribOk('p', D.hand.p[D.sel]) && !gcImmune('e', i, 'p')) cls = D.trib.indexOf(-i - 1) >= 0 ? ' picked' : D.trib.length < D.need ? ' pick' : '';
+        else if(side === 'p' && D.phase === 'main' && D.sel < 0 && !D.pick && gcQuickHas('p', i) && !gcQuickWhy('p', i)) cls = ' fxok';
         else if(side === 'p' && D.phase === 'main' && D.sel < 0 && s.sT !== D.turn && !s.changed) cls = ' turnable';
       }
-      return `<div class="gd3-z ${side}" data-s="${side}" data-r="m" data-i="${i}" style="left:${pos[0]}px;top:${pos[1]}px" onclick="gcDuelSlot('${side}', ${i})"><i class="gd3-z-fr"></i>${s ? gaCardHtml(s, side, i, cls) : ''}</div>`;
+      return `<div class="gd3-z ${side}" data-s="${side}" data-r="m" data-i="${i}" style="left:${pos[0]}px;top:${pos[1]}px" onclick="gcDuelSlot('${side}', ${i})"><i class="gd3-z-fr"></i>${s ? gaCardHtml(s, side, i, cls) : ''}${cls === ' fxok' ? '<em class="gd3-fxtag">✦ EFFET</em>' : ''}</div>`;
     }).join('');
     const sp = D.spell[side].map((e: any, k: number) => {
       const pos = gaZonePos(side, k, 's');
@@ -7380,7 +7381,7 @@ function gcCustomForm(id: string): void {
   const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
   const fx0: any = cf || {};
   gcFxEmb = true;
-  gcFxDraft = { id: c ? c.id : '', type: gcCfFxType(k), when: fx0.when || '', what: fx0.what || '', who: fx0.who || 'strong', v: fx0.v || '', txt: fx0.txt || '', card: fx0.card || (cf ? gcFxTarget(cf) : '') || '', mats: (fx0.mats || ['', '']).slice(), arch: fx0.arch || '', af: fx0.af || '', st: fx0.st || '' };
+  gcFxDraft = { id: c ? c.id : '', type: gcCfFxType(k), when: fx0.when || '', what: fx0.what || '', who: fx0.who || 'strong', v: fx0.v || '', txt: fx0.txt || '', card: fx0.card || (cf ? gcFxTarget(cf) : '') || '', mats: (fx0.mats || ['', '']).slice(), arch: fx0.arch || '', af: fx0.af || '', st: fx0.st || '', ax: (fx0.ax || []).slice() };
   const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['fusion', 'Fracture (fusion · extra deck)'], ['magie', 'Magie normale'], ['magiefus', 'Magie de fusion'], ['magiec', 'Magie continue'], ['piege', 'Piège']];
   gcModal(`<h3>${c ? 'Modifier la carte' : 'Créer une carte'}</h3>
     <div class="gc-cform">
@@ -8729,7 +8730,7 @@ function gcFxText(f: any): string {
     sdestroyall: 'détruit toutes les magies et tous les pièges du terrain adverse (cartes posées comprises)',
     peek: `regarde ${Math.min(5, v || 3) > 1 ? 'les ' + Math.min(5, v || 3) + ' cartes' : 'la carte'} du dessus de ton deck`,
     absorb: f.when === 'cont' ? 'les dégâts de combat que tu subis quand tu es attaqué te rendent autant de PV à la place' : f.when === 'oppattack' || f.when === 'oppdirect' ? 'les dégâts de combat de cette attaque te rendent autant de PV à la place' : 'les dégâts de combat de la prochaine attaque que tu reçois te rendent autant de PV à la place',
-    asearch: `ajoute à ta main ${an > 1 ? an + ' cartes' : 'une carte'}${afl} ${AL} depuis ton deck, puis mélange ton deck`,
+    asearch: `ajoute à ta main ${an > 1 ? an + ' cartes' : 'une carte'}${afl} ${AL}${f.ax && f.ax.length ? ' (sauf ' + f.ax.map((x: string) => '« ' + gcFxCardName(x) + ' »').join(', ') + ')' : ''} depuis ton deck, puis mélange ton deck`,
     abuff: `${who === 'self' && f.type !== 'magiec' ? 'cette unité gagne' : who === 'mine' ? 'toutes tes unités gagnent' : 'tes unités ' + AL + ' gagnent'} ${v || 200} ${stl} par carte ${AL} face visible sur ton terrain`,
     adebuff: `${who === 'all' || f.when === 'cont' ? 'toutes les unités adverses perdent' : tg + ' perd'} ${v || 200} ${stl} par carte ${AL} face visible sur ton terrain`,
     invade: `tu peux l’invoquer spécialement sur le terrain adverse en sacrifiant un monstre adverse au choix — même insensible aux effets ou non ciblable, car c’est un sacrifice. Elle passe sous le contrôle de l’adversaire${v ? `, avec ${Math.min(100, v)} % de l’ATK et de la DEF de base du monstre sacrifié` : ''}. Ne compte pas comme ton invocation normale`,
@@ -9167,6 +9168,7 @@ function gcFxTpl(k: string): void {
   gcFxDraft.arch = t[2].arch || '';
   gcFxDraft.af = t[2].af || '';
   gcFxDraft.st = t[2].st || '';
+  gcFxDraft.ax = [];
   if(gcFxEmb){
     const ks = document.getElementById('gcCfKind') as HTMLSelectElement | null;
     if(ks){
@@ -9190,7 +9192,7 @@ function gcOpenFx(id: string): void {
   const c = gcPool(true).find(x => x.id === id);
   if(!c) return;
   const cur = gcFxOf(id) || {};
-  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '', mats: (cur.mats || ['', '']).slice(), arch: cur.arch || '', af: cur.af || '', st: cur.st || '' };
+  gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '', mats: (cur.mats || ['', '']).slice(), arch: cur.arch || '', af: cur.af || '', st: cur.st || '', ax: (cur.ax || []).slice() };
   gcFxForm();
 }
 
@@ -11058,6 +11060,7 @@ function gcFxArchF(d: any): any {
   const o: any = {};
   if(d.arch) o.arch = d.arch;
   if(d.what === 'asearch' && d.af) o.af = d.af;
+  if(d.what === 'asearch' && d.ax && d.ax.length) o.ax = d.ax.slice();
   if(d.what !== 'asearch' && d.st === 'both') o.st = 'both';
   return o;
 }
@@ -11067,10 +11070,15 @@ function gcFxArchUi(d: any): string {
   const sel = (L: any[], v: string, key: string) => `<select onchange="gcFxDraft.${key} = this.value; ${upd}">${L.map((o: any) => `<option value="${escAttr(o[0])}"${o[0] === v ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
   const own = d.id ? gcArchOf(d.id) : '';
   const archs = gcArchList();
-  let h = `<label class="gc-f"><span>Archétype concerné</span>${sel([['', 'Le même que cette carte' + (own ? ' (' + own + ')' : ' (à régler dans la fiche de la carte)')]].concat(archs.map(a => [a, a])), d.arch || '', 'arch')}</label>`;
+  const archSel = sel([['', 'Le même que cette carte' + (own ? ' (' + own + ')' : ' (à régler dans la fiche de la carte)')]].concat(archs.map(a => [a, a])), d.arch || '', 'arch');
+  let h = `<label class="gc-f"><span>Archétype concerné</span>${d.what === 'asearch' ? archSel.replace('<select onchange="', '<select onchange="gcFxDraft.ax = []; setTimeout(gcFxForm); ') : archSel}</label>`;
   if(d.what === 'asearch'){
     h += `<label class="gc-f"><span>Type de carte cherchée</span>${sel([['', 'N’importe laquelle'], ['unit', 'Unité'], ['magie', 'Magie (équipements compris)'], ['piege', 'Piège']], d.af || '', 'af')}</label>`;
     h += `<label class="gc-f"><span>Nombre de cartes à chercher (3 au plus)</span><input type="number" min="1" max="3" step="1" value="${escAttr(String(d.v || ''))}" placeholder="1" oninput="gcFxDraft.v = this.value; ${upd}"></label>`;
+    const ar = d.arch || own;
+    const cards = ar ? gcPool(true).filter(c => gcArchOf(c.id) === ar).sort((a, b) => a.name.localeCompare(b.name)) : [];
+    if(!d.ax) d.ax = [];
+    h += `<div class="gc-f"><span>Cartes exclues de cette recherche — <b id="gcAxN">${d.ax.length}</b> · coche les cartes de l’archétype que cet effet ne peut pas aller chercher</span>${ar ? `<div class="gc-fr-pick ex ax">${cards.map(c => `<label class="gc-fr-o r-${c.r}"><input type="checkbox" value="${escAttr(c.id)}"${d.ax.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcFxAxToggle(this)">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}</small></span></label>`).join('') || '<p class="gc-note">Aucune carte dans cet archétype.</p>'}</div>` : '<p class="gc-note">Choisis un archétype (ou donne-en un à cette carte) pour pouvoir exclure des cartes.</p>'}</div>`;
     return h;
   }
   const W = d.what === 'abuff' ? [['self', d.type === 'magiec' ? 'tes unités de l’archétype' : 'cette unité'], ['arch', 'tes unités de l’archétype'], ['mine', 'toutes tes unités']] : (d.when === 'cont' ? [['all', 'toutes les unités adverses']] : [['all', 'toutes les unités adverses'], ['choose', 'au choix (tu choisis la carte)'], ['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)']]);
@@ -11143,7 +11151,8 @@ function gcFxASearch(side: string, c: GcCard, f: any): void {
   if(!ar){ gcLog(c.name + ' n’a pas d’archétype : rien à chercher.'); return; }
   const n = Math.max(1, Math.min(3, Number(f.v) || 1));
   const ids: number[] = [];
-  D.deck[side].forEach((u: any, i: number) => { if(gcArchOf(u.c.id) === ar && gcAfOk(u, f.af || '')) ids.push(i); });
+  const ax: string[] = f.ax || [];
+  D.deck[side].forEach((u: any, i: number) => { if(gcArchOf(u.c.id) === ar && gcAfOk(u, f.af || '') && ax.indexOf(u.c.id) < 0) ids.push(i); });
   if(!ids.length){ gcLog('Aucune carte de l’archétype « ' + ar + ' » dans le deck.'); return; }
   const k = Math.min(n, ids.length);
   if(side === 'p' && D.who === 'p'){
@@ -11289,6 +11298,17 @@ function gcAiQuick(): void {
     if(D.over) return;
     if(gcQuickHas('e', i) && !gcQuickWhy('e', i)) gcQuickUse('e', i);
   }
+}
+
+function gcFxAxToggle(el: HTMLInputElement): void {
+  if(!gcFxDraft) return;
+  const ax: string[] = gcFxDraft.ax || [];
+  const id = el.value;
+  gcFxDraft.ax = el.checked ? (ax.indexOf(id) < 0 ? ax.concat([id]) : ax) : ax.filter((x: string) => x !== id);
+  const n = document.getElementById('gcAxN');
+  if(n) n.textContent = String(gcFxDraft.ax.length);
+  const pv = document.getElementById('gcFxPrev');
+  if(pv) pv.textContent = gcFxText({ ...gcFxDraft, txt: '' });
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
