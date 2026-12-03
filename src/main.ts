@@ -3535,7 +3535,7 @@ function renderGachaPage(): string {
         <div class="gc-brand"><span class="gc-k">PORTAIL D'INVOCATION // ACCÈS ${esc(gcMe().toUpperCase())}</span><h1>Gacha</h1></div>
         <div class="gc-wallet gc-hub">
           <div class="gc-cur" title="Cristaux d'Essence">${gcCrystal()}<b id="gcCur">${gcFmt(st.cur)}</b></div>
-          <button type="button" class="gc-hb${st.daily === gcToday() ? ' done' : ''}" id="gcHbDaily" onclick="gcDaily()" title="Bonus du jour : +${gcFmt(GC_DAILY)} cristaux">${GC_ICO.sun}<span>Bonus</span><em class="gc-bdg" id="gcBdgDaily"${st.daily === gcToday() ? ' hidden' : ''}>!</em></button>
+          <button type="button" class="gc-hb${st.daily === gcToday() ? ' done' : ''}" id="gcHbDaily" onclick="gcDaily()" title="Faveur du jour : 160 à 480 cristaux (1 600 par semaine), une fois par jour">${GC_ICO.star}<span>Faveur</span><em class="gc-bdg" id="gcBdgDaily"${st.daily === gcToday() ? ' hidden' : ''}>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenNotif()" title="Notifications">${GC_ICO.bell}<span>Notifications</span><em class="gc-bdg" id="gcNotesDot"${gcNotesUnread() ? '' : ' hidden'}>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenGifts()" title="Boîte à cadeaux">${GC_ICO.gift}<span>Cadeaux</span><em class="gc-bdg" id="gcBdgGift" hidden>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenFriends()" title="Amis">${GC_ICO.friends}<span>Amis</span><em class="gc-bdg g" id="gcBdgFr" hidden>0</em></button>
@@ -3724,13 +3724,25 @@ function gcHistHtml(): string {
 }
 
 function gcDaily(): void {
-  const st = gcLoad();
-  if(st.daily === gcToday()){ gcToast('Bonus déjà récupéré aujourd’hui.'); return; }
+  if(document.getElementById('gcFav')) return;
+  const st: any = gcLoad();
+  if(st.daily === gcToday()){
+    const t = new Date();
+    const m = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1).getTime() - t.getTime();
+    const hh = Math.floor(m / 3600000);
+    const mm = Math.floor(m % 3600000 / 60000);
+    gcToast('Faveur déjà reçue aujourd’hui · la prochaine dans ' + (hh ? hh + ' h ' : '') + mm + ' min (à minuit).');
+    return;
+  }
+  // la récompense est donnée tout de suite (l'animation ne fait que la montrer)
+  const W = gcFavWeek();
+  const n = gcFavPlan(W.k)[W.d];
+  if(!st.favW || st.favW.k !== W.k) st.favW = { k: W.k, n: 0 };
+  st.favW.n += n;
   st.daily = gcToday();
-  st.cur += GC_DAILY;
+  st.cur += n;
   gcSave();
-  gcUpdateHud();
-  gcToast('+' + gcFmt(GC_DAILY) + ' cristaux d’Essence');
+  gcFavShow(n, st.favW.n);
 }
 
 function gcRecharge(): void {
@@ -11425,7 +11437,8 @@ const GC_ICO: Record<string, string> = {
   bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.8 2H4.2z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
   gift: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="12"/><path d="M3.5 13h17M12 9v12"/><path d="M12 9c-3 0-5.2-1.3-4.7-3.2C7.8 4 11 4.6 12 9c1-4.4 4.2-5 4.7-3.2C17.2 7.7 15 9 12 9z"/></svg>',
   friends: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.8 20c0-3.6 2.8-6.2 6.2-6.2s6.2 2.6 6.2 6.2"/><circle cx="17.2" cy="9" r="2.6"/><path d="M16.4 14.1c2.9.2 4.9 2.5 4.9 5.4"/></svg>',
-  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>'
+  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 6.4 6.9.5-5.3 4.4 1.7 6.7L12 16.8l-5.9 3.7 1.7-6.7-5.3-4.4 6.9-.5z"/><path d="M12 7.5v1.5M12 13v.5" opacity=".6"/></svg>'
 };
 
 function gcHubBadges(): void {
@@ -11533,7 +11546,7 @@ function gcOpenMenu(): void {
   const it = (fn: string, ic: string, b: string, sm: string) => `<button type="button" onclick="gcCloseModal(); ${fn}"><i>${ic}</i><b>${b}</b><small>${sm}</small></button>`;
   gcModal(`<h3>Menu</h3>
     <div class="gc-menu-g">
-      ${it('gcDaily()', '☀', st.daily === gcToday() ? 'Bonus du jour reçu' : 'Bonus du jour', '+' + gcFmt(GC_DAILY) + ' cristaux, une fois par jour')}
+      ${it('gcDaily()', '✦', st.daily === gcToday() ? 'Faveur reçue aujourd’hui' : 'Faveur du jour', '160 à 480 cristaux · 1 600 par semaine')}
       ${it('gcOpenSumMusic()', '♪', 'Musique du gacha', 'Musique de fond des invocations')}
       ${it("gcOpenRates('hist')", '☰', 'Historique d’invocation', gcFmt(st.total) + ' invocations au total')}
       ${it("gcOpenRates('rates')", '%', 'Taux et détails', 'Taux, cartes de chaque rareté')}
@@ -11606,6 +11619,127 @@ function gcDuelHtml(): string {
     </div>
     ${gcDuelDeckLine()}
   </section>`;
+}
+
+/* ----- Faveur du jour : une fois par jour (remise à minuit), 160 cristaux minimum, 1 600 en tout sur la semaine (lundi → dimanche). ----- */
+function gcFavWeek(): any {
+  const t = new Date();
+  const d = (t.getDay() + 6) % 7;
+  const m = new Date(t.getFullYear(), t.getMonth(), t.getDate() - d);
+  return { k: m.getFullYear() + '-' + (m.getMonth() + 1) + '-' + m.getDate(), d };
+}
+
+// Répartition de la semaine, tirée au hasard mais fixe pour un joueur et une semaine : 7 × 160 + 6 × 80 = 1 600.
+function gcFavPlan(k: string): number[] {
+  const str = gcMe() + '|faveur|' + k;
+  let h = 2166136261;
+  for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let a = h >>> 0;
+  const rnd = () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [160, 160, 160, 160, 160, 160, 160];
+  let units = 6;
+  while(units > 0){
+    const i = Math.floor(rnd() * 7);
+    if(out[i] < 480){ out[i] += 80; units--; }
+  }
+  return out;
+}
+
+function gcFavTier(n: number): string[] {
+  if(n >= 480) return ['astral', 'Faveur astrale'];
+  if(n >= 320) return ['eclat', 'Faveur éclatante'];
+  if(n >= 240) return ['rare', 'Faveur rare'];
+  return ['base', 'Faveur'];
+}
+
+let gcFavTimers: number[] = [];
+let gcFavDone = false;
+
+function gcFavShow(n: number, week: number): void {
+  const T = gcFavTier(n);
+  gcFavDone = false;
+  gcFavTimers.forEach(t => clearTimeout(t));
+  gcFavTimers = [];
+  let stars = '';
+  for(let i = 0; i < 46; i++) stars += `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;animation-delay:${(Math.random() * 2.4).toFixed(2)}s;--s:${(1 + Math.random() * 2.2).toFixed(1)}px"></i>`;
+  let shards = '';
+  for(let i = 0; i < 16; i++) shards += `<i style="--a:${Math.round(i * 22.5 + Math.random() * 12)}deg;--d:${(28 + Math.random() * 20).toFixed(0)}vmin;--w:${(0.6 + Math.random() * 1.1).toFixed(2)}"></i>`;
+  let spark = '';
+  for(let i = 0; i < 9; i++) spark += `<i style="--x:${Math.round(Math.cos(i * 0.7) * (60 + i * 6))}%;--y:${Math.round(Math.sin(i * 0.7) * (55 + i * 5))}%;animation-delay:${(2.0 + i * 0.07).toFixed(2)}s"></i>`;
+  const hand = `<svg class="gcf-hsvg" viewBox="0 0 200 260" aria-hidden="true">
+      <defs><linearGradient id="gcfHg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4f9ff"/><stop offset="1" stop-color="#a6ebff"/></linearGradient></defs>
+      <g fill="url(#gcfHg)">
+        <rect x="58" y="44" width="22" height="92" rx="11"/>
+        <rect x="84" y="28" width="23" height="108" rx="11.5"/>
+        <rect x="111" y="38" width="22" height="98" rx="11"/>
+        <rect x="137" y="62" width="19" height="78" rx="9.5"/>
+        <rect x="56" y="100" width="102" height="100" rx="32"/>
+        <rect x="34" y="112" width="24" height="80" rx="12" transform="rotate(-36 46 192)"/>
+      </g>
+      <g fill="none" stroke="#7fd9f2" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M69 120v-8M95 118v-10M122 118v-8M146 124v-6"/><path d="M78 168c14 8 40 8 58-2"/></g>
+      <rect x="50" y="192" width="114" height="52" rx="7" fill="#0d2633" stroke="#6fe7ff" stroke-width="2"/>
+      <path d="M54 206h106" stroke="#ffcf6e" stroke-width="2"/><path d="M107 214l6 8-6 8-6-8z" fill="#ffcf6e"/>
+    </svg>`;
+  const emblem = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><circle cx="50" cy="50" r="27" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/><path d="M50 12l6 32 32 6-32 6-6 32-6-32-32-6 32-6z" fill="currentColor"/><path d="M50 30l3 17 17 3-17 3-3 17-3-17-17-3 17-3z" fill="#fff" opacity=".85"/></svg>`;
+  const ov = document.createElement('div');
+  ov.className = 'gcf t-' + T[0];
+  ov.id = 'gcFav';
+  ov.innerHTML = `<div class="gcf-sky"><i class="gcf-beam b1"></i><i class="gcf-beam b2"></i><i class="gcf-beam b3"></i><i class="gcf-beam b4"></i></div>
+    <div class="gcf-stars">${stars}</div>
+    <div class="gcf-burst"></div>
+    <div class="gcf-hand">${hand}<div class="gcf-gem">${emblem}</div></div>
+    <div class="gcf-card"><div class="gcf-card-in">${emblem}<span>FAVEUR</span></div><div class="gcf-spark">${spark}</div></div>
+    <div class="gcf-boom"></div>
+    <div class="gcf-shards">${shards}</div>
+    <div class="gcf-res">
+      <small>FAVEUR DU JOUR</small>
+      <div class="gcf-cry">${gcCrystal()}</div>
+      <b>+<span id="gcFavN">0</span></b>
+      <span class="gcf-u">cristaux d’Essence</span>
+      <em>${T[1]}</em>
+      <p>Cette semaine : <b>${gcFmt(week)}</b> / 1 600 cristaux · prochaine faveur à minuit</p>
+      <button type="button" class="gc-btn" onclick="event.stopPropagation(); gcFavClose()">Récupérer</button>
+    </div>
+    <div class="gcf-skip">Clique pour passer</div>`;
+  ov.addEventListener('click', () => { if(!gcFavDone) gcFavReveal(n, true); });
+  document.body.appendChild(ov);
+  const at = (ms: number, fn: any) => { gcFavTimers.push(window.setTimeout(fn, ms)); };
+  at(750, () => gaSfx('summon'));
+  at(1900, () => gaSfx('flip'));
+  at(3250, () => gaSfx('shatter'));
+  at(3350, () => gcFavReveal(n, false));
+}
+
+function gcFavReveal(n: number, skip: boolean): void {
+  if(gcFavDone) return;
+  gcFavDone = true;
+  gcFavTimers.forEach(t => clearTimeout(t));
+  gcFavTimers = [];
+  const ov = document.getElementById('gcFav');
+  if(!ov) return;
+  ov.classList.add(skip ? 'skip' : 'done');
+  gaSfx(n >= 320 ? 'summonbig' : 'select');
+  const el = document.getElementById('gcFavN');
+  const t0 = performance.now();
+  const step = (t: number) => {
+    const k = Math.min(1, (t - t0) / 900);
+    if(el) el.textContent = gcFmt(Math.round(n * (1 - Math.pow(1 - k, 3))));
+    if(k < 1 && document.getElementById('gcFav')) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function gcFavClose(): void {
+  gcFavTimers.forEach(t => clearTimeout(t));
+  gcFavTimers = [];
+  const ov = document.getElementById('gcFav');
+  if(ov){ ov.classList.add('out'); window.setTimeout(() => ov.remove(), 350); }
+  gcUpdateHud();
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
