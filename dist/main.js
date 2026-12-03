@@ -11396,10 +11396,11 @@ function gcTutoCount() {
 // Cartes prêtées par l'Académie : de vraies cartes du jeu (hors oxiriennes et cartes protégées), avec des stats fixées pour la leçon.
 function gcTutoCards() {
   const pool = gcPool().filter(c => c.img && c.r !== 'o' && !gcProtOf(c) && !gcIsFusion(c) && !/isolde|aelys|oxiri/.test(gcNorm(c.name))).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  const un = pool.filter(c => c.kind === 'perso' || c.kind === 'bete');
+  // on se fie au type réel de la carte (onglet Modification), pas seulement à sa catégorie
+  const un = pool.filter(c => (c.kind === 'perso' || c.kind === 'bete') && gcCType(c) === 'unit');
   const li = pool.filter(c => c.kind === 'lieu');
-  const eq = pool.filter(c => c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet');
-  const U = un.length ? un : pool;
+  const eq = pool.filter(c => gcCType(c) === 'equip');
+  const U = un.length ? un : pool.filter(c => gcCType(c) === 'unit');
   const L = li.length ? li : U;
   const E = eq.length ? eq : U;
   return { u: (i) => U[i % U.length], l: (i) => L[i % L.length], e: (i) => E[i % E.length] };
@@ -11490,7 +11491,7 @@ function gcTutoLessons() {
   return [
     {
       t: 'Les bases', d: 'Points de vie, invocation, pioche et attaque directe.', lp: 3000, turn: 1,
-      win: 'Premier duel, première victoire. Je l’avais dit : tu as l’œil. Bon, je ne l’avais dit à personne, mais je le pensais.',
+      win: 'GG WP ! Premier duel, première victoire. Je n’avais pas vu une ouverture aussi propre depuis mes débuts en LCK.',
       build: (D, K) => {
         D.hand.p.push(gcTutoU(D, K.u(0), 4, 1800, 1200, 'A'));
         gcTutoFill(D, K, 'p', 3, 20);
@@ -11498,18 +11499,18 @@ function gcTutoLessons() {
         gcTutoFill(D, K, 'e', 6, 30);
       },
       steps: [
-        { s: ['Ah, une nouvelle recrue ! Je suis Faker, instructeur de l’Académie d’Oxiri. La rose ? Cadeau d’un admirateur. J’en reçois beaucoup.', 'Un duel, c’est simple : chaque joueur a des LP, ses points de vie. Tu tombes à 0, tu perds. Moi aussi. Voilà, tu sais déjà l’essentiel.', 'En bas, ta main. Au milieu, le terrain : ta ligne d’unités devant, et derrière, ta ligne MAGIE pour les sorts et les pièges.'], hl: () => '.gd3-lp' },
-        { s: ['Commençons. Clique sur l’unité de ta main (ou fais-la glisser sur le terrain), puis choisis EN ATTAQUE.'], why: 'Chaque tour, tu as droit à UNE invocation normale. Les unités de niveau 4 ou moins arrivent gratuitement ; au-dessus, il faut des sacrifices (leçon 3).', hl: gcTHlSum(['A'], []), ok: gcTOkSum(['A'], []), done: () => gcTF('p', 'A') >= 0, no: 'Invoque ton unité en attaque, rien d’autre pour l’instant.' },
-        { s: ['Parfait. Elle est en ATTAQUE, prête à frapper.', 'Mais attention : celui qui commence la partie ne peut pas attaquer au premier tour. C’est la règle, pas ma faute. Termine ton tour.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { gcLog('Faker regarde ses cartes… et passe son tour.'); fin(); } },
-        { s: ['Je passe mon tour. Si, si, c’est voulu. Pédagogie.'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
+        { s: ['Ah, une nouvelle recrue ! Je suis Faker, mid laner de légende… pardon, instructeur de l’Académie T1. La rose ? Cadeau d’un fan. J’en reçois beaucoup.', 'Un duel, c’est simple : chaque joueur a des LP, ses points de vie. Tu tombes à 0, c’est comme un Nexus qui explose : game over. Voilà, tu sais déjà l’essentiel.', 'En bas, ta main. Au milieu, le terrain : ta ligne d’unités devant, et derrière, ta ligne MAGIE pour les sorts et les pièges.'], hl: () => '.gd3-lp' },
+        { s: ['Comme en début de game, on pose ses bases. Clique sur l’unité de ta main (ou fais-la glisser sur le terrain), puis choisis EN ATTAQUE.'], why: 'Chaque tour, tu as droit à UNE invocation normale. Les unités de niveau 4 ou moins arrivent gratuitement ; au-dessus, il faut des sacrifices (leçon 3).', hl: gcTHlSum(['A'], []), ok: gcTOkSum(['A'], []), done: () => gcTF('p', 'A') >= 0, no: 'Invoque ton unité en attaque, rien d’autre pour l’instant.' },
+        { s: ['Parfait. Elle est en ATTAQUE, prête à frapper.', 'Mais attention : celui qui commence la partie ne peut pas attaquer au premier tour. Pas d’invade niveau 1 ici. Termine ton tour.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { gcLog('Faker regarde ses cartes… et farm tranquillement.'); fin(); } },
+        { s: ['Je passe mon tour. Si, si, c’est calculé. Comme toujours.'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
         { s: ['Nouveau tour : tu as pioché une carte. On pioche au début de chaque tour, sauf au tout premier de la partie.', 'Invoque ta nouvelle unité en attaque. Une invocation par tour, n’oublie pas.'], hl: gcTHlSum(['B'], []), ok: gcTOkSum(['B'], []), done: () => gcTF('p', 'B') >= 0, no: 'Invoque la carte que tu viens de piocher, en attaque.' },
-        { s: ['Maintenant, passe en PHASE DE COMBAT avec le bouton « Combat ».'], hl: () => GT_BATTLE, ok: (a) => a === 'battle', done: (D) => D.phase === 'battle', no: 'Le bouton « Combat », à droite.' },
-        { s: ['Mon terrain est vide : clique sur une de tes unités, puis sur « Attaque directe ». Son ATK part droit dans mes LP.', 'Chaque unité attaque une fois par tour. Vas-y avec les deux. Je ne vais pas pleurer… beaucoup.'], why: 'Une attaque directe n’est possible que si l’adversaire n’a plus aucune unité sur le terrain. Sinon, il faut d’abord passer par ses unités.', hl: gcTHlAtk(['A', 'B'], ''), ok: gcTOkAtk(['A', 'B'], ''), done: (D) => !!D.over, no: 'Choisis une de tes unités, puis « Attaque directe ».' },
+        { s: ['Maintenant, on engage le teamfight : passe en PHASE DE COMBAT avec le bouton « Combat ».'], hl: () => GT_BATTLE, ok: (a) => a === 'battle', done: (D) => D.phase === 'battle', no: 'Le bouton « Combat », à droite.' },
+        { s: ['Mon terrain est vide : clique sur une de tes unités, puis sur « Attaque directe ». Son ATK part droit dans mes LP.', 'Chaque unité attaque une fois par tour. Vas-y avec les deux. Je ne vais pas taper /ff… pas encore.'], why: 'Une attaque directe n’est possible que si l’adversaire n’a plus aucune unité sur le terrain. Sinon, il faut d’abord passer par ses unités.', hl: gcTHlAtk(['A', 'B'], ''), ok: gcTOkAtk(['A', 'B'], ''), done: (D) => !!D.over, no: 'Choisis une de tes unités, puis « Attaque directe ».' },
       ],
     },
     {
       t: 'Attaque et défense', d: 'Positions, ATK contre ATK, ATK contre DEF.', lp: 1300,
-      win: 'Attaque, défense, et tu as compris quand frapper. Tu apprends plus vite que mon dernier élève. Lui, il attaquait les murs.',
+      win: 'Attaque, défense, et tu as compris quand engager. Mon dernier élève, lui, plongeait sous la tour niveau 1.',
       build: (D, K) => {
         D.field.p[1] = gcTutoF(gcTutoU(D, K.u(2), 4, 1000, 2400, 'Y'), 'a');
         D.hand.p.push(gcTutoU(D, K.u(3), 4, 1900, 900, 'X'));
@@ -11524,14 +11525,14 @@ function gcTutoLessons() {
         { s: ['Ton autre unité a 1 000 d’ATK mais 2 400 de DEF. En attaque, c’est un pétard mouillé ; en défense, c’est un mur.', 'Clique dessus et passe-la EN DÉFENSE.'], why: 'Tu peux changer la position d’une unité une fois par tour, pendant ta phase principale, mais pas le tour où elle vient d’arriver.', hl: (D) => D.flip >= 0 ? GT_FLIP : gcTS('p', 'Y'), ok: (a, x, y, D) => (a === 'slot' && x === 'p' && D.field.p[y] && D.field.p[y].u.tr === 'Y') || a === 'flip', done: (D) => { const i = gcTF('p', 'Y'); return i >= 0 && D.field.p[i].pos === 'd'; }, no: 'Clique sur ton unité à 2 400 de DEF pour la mettre en défense.' },
         { s: ['Passe en phase de combat.'], hl: () => GT_BATTLE, ok: (a) => a === 'battle', done: (D) => D.phase === 'battle', no: 'Le bouton « Combat ».' },
         { s: ['Mon unité couchée est en défense : 1 200 de DEF. Attaque-la avec ta nouvelle unité (1 900 d’ATK).'], why: 'Si ton ATK dépasse la DEF d’une unité en défense, elle est détruite… mais son joueur ne perd aucun LP. La défense protège les points de vie.', hl: gcTHlAtk(['X'], 'B'), ok: gcTOkAtk(['X'], 'B'), done: () => gcTF('e', 'B') < 0, no: 'Attaque mon unité en défense avec ton unité à 1 900 d’ATK.' },
-        { s: ['Détruite, et zéro dégât pour moi. La défense, c’est une assurance-vie.', 'Ton unité a déjà attaqué ce tour. Termine ton tour… et regarde bien ce qui arrive à celui qui attaque un mur.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { const a = gcTF('e', 'A'); const y = gcTF('p', 'Y'); if(a < 0 || y < 0){ fin(); return; } gcAttack('e', a, y, () => { gcDuelRender(); fin(); }); } },
-        { s: ['J’attaque ton mur avec 1 500 d’ATK. Courage, moi.'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
-        { s: ['Aïe. 1 500 contre 2 400 de DEF : mon unité rebondit et c’est MOI qui prends la différence, 900 dégâts.', 'À toi. Combat, puis attaque mon unité en attaque : ATK contre ATK, la plus faible est détruite et son joueur perd la différence.'], why: 'ATK contre ATK : la plus faible est détruite et son joueur perd l’écart. En cas d’égalité, les deux sont détruites.', hl: gcTHlAtk(['X'], 'A'), ok: gcTOkAtk(['X'], 'A'), done: (D) => !!D.over, no: 'Combat, puis attaque mon unité en attaque avec ta grande unité.' },
+        { s: ['Détruite, et zéro dégât pour moi. La défense, c’est comme jouer sous sa tour : pas glorieux, mais on survit.', 'Ton unité a déjà attaqué ce tour. Termine ton tour… et regarde bien ce qui arrive à celui qui attaque un mur.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { const a = gcTF('e', 'A'); const y = gcTF('p', 'Y'); if(a < 0 || y < 0){ fin(); return; } gcAttack('e', a, y, () => { gcDuelRender(); fin(); }); } },
+        { s: ['J’attaque ton mur avec 1 500 d’ATK. Ça sent le mauvais engage…'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
+        { s: ['Aïe. 1 500 contre 2 400 de DEF : mon unité rebondit et c’est MOI qui prends la différence, 900 dégâts. Ne le dis pas au coach.', 'À toi. Combat, puis attaque mon unité en attaque : ATK contre ATK, la plus faible est détruite et son joueur perd la différence.'], why: 'ATK contre ATK : la plus faible est détruite et son joueur perd l’écart. En cas d’égalité, les deux sont détruites.', hl: gcTHlAtk(['X'], 'A'), ok: gcTOkAtk(['X'], 'A'), done: (D) => !!D.over, no: 'Combat, puis attaque mon unité en attaque avec ta grande unité.' },
       ],
     },
     {
       t: 'Les sacrifices', d: 'Niveaux, unités de niveau 5 à 8 et sacrifices.', lp: 5300,
-      win: 'Tu as sacrifié sans trembler. C’est un peu inquiétant, mais en duel, c’est parfait.',
+      win: 'Tu as sacrifié sans trembler. Comme lâcher un drake pour prendre le Baron : ça, c’est du macro.',
       build: (D, K) => {
         D.field.p[0] = gcTutoF(gcTutoU(D, K.u(6), 1, 400, 300, 'S1'), 'a');
         D.field.p[1] = gcTutoF(gcTutoU(D, K.u(7), 2, 600, 500, 'S2'), 'a');
@@ -11543,18 +11544,18 @@ function gcTutoLessons() {
         gcTutoFill(D, K, 'e', 6, 30);
       },
       steps: [
-        { s: ['Leçon 3 : les sacrifices. Regarde les étoiles sur tes cartes : c’est leur niveau.', 'Niveau 1 à 4 : gratuit. Niveau 5 ou 6 : un sacrifice. Niveau 7 ou 8 : deux sacrifices. Plus c’est puissant, plus ça coûte. Comme les loyers à Oxiri.'] },
+        { s: ['Leçon 3 : les sacrifices. Regarde les étoiles sur tes cartes : c’est leur niveau.', 'Niveau 1 à 4 : gratuit. Niveau 5 ou 6 : un sacrifice. Niveau 7 ou 8 : deux sacrifices. Plus c’est puissant, plus ça coûte. Comme les objets légendaires : il faut farmer avant.'] },
         { s: ['Invoque ton unité de niveau 6, puis choisis UNE de tes petites unités à sacrifier : elle part au cimetière pour lui faire de la place.'], why: 'Sacrifier n’est pas perdre : tu échanges une unité faible contre une bien plus forte. Le badge « SACRIFICE » sur la carte te dit combien il en faut.', hl: gcTHlSum(['M6'], ['S1', 'S2', 'S3']), ok: gcTOkSum(['M6'], ['S1', 'S2', 'S3']), done: () => gcTF('p', 'M6') >= 0, no: 'Invoque ton unité de niveau 6 en sacrifiant une petite unité.' },
         { s: ['Et voilà 2 300 d’ATK. Combat ! Attaque mon unité (2 000 d’ATK).'], hl: gcTHlAtk(['M6'], 'F'), ok: gcTOkAtk(['M6'], 'F'), done: () => gcTF('e', 'F') < 0, no: 'Combat, puis attaque mon unité avec ton unité de niveau 6.' },
-        { s: ['Ton unité de niveau 7 demande DEUX sacrifices, et tu as déjà invoqué ce tour. Patience : termine ton tour.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { gcLog('Faker fouille sa main… sans succès.'); fin(); } },
-        { s: ['Je n’ai rien à jouer. Ne me regarde pas comme ça.'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
-        { s: ['Invoque ton unité de niveau 7 en sacrifiant tes DEUX petites unités restantes. Garde la grande, elle a du travail.'], hl: gcTHlSum(['M7'], ['S1', 'S2', 'S3']), ok: gcTOkSum(['M7'], ['S1', 'S2', 'S3']), done: () => gcTF('p', 'M7') >= 0, no: 'Invoque ton unité de niveau 7 avec tes deux petites unités en sacrifice.' },
+        { s: ['Ton unité de niveau 7 demande DEUX sacrifices, et tu as déjà invoqué ce tour. Patience : termine ton tour.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { gcLog('Faker fouille sa main… pas de Flash.'); fin(); } },
+        { s: ['Je n’ai rien à jouer. Même moi, j’ai des games sans Flash. Ne me regarde pas comme ça.'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
+        { s: ['Invoque ton unité de niveau 7 en sacrifiant tes DEUX petites unités restantes. Garde la grande, c’est ton carry.'], hl: gcTHlSum(['M7'], ['S1', 'S2', 'S3']), ok: gcTOkSum(['M7'], ['S1', 'S2', 'S3']), done: () => gcTF('p', 'M7') >= 0, no: 'Invoque ton unité de niveau 7 avec tes deux petites unités en sacrifice.' },
         { s: ['2 700 d’ATK ! Mon terrain est vide : combat, et attaque directe avec tes deux grosses unités.'], hl: gcTHlAtk(['M6', 'M7'], ''), ok: gcTOkAtk(['M6', 'M7'], ''), done: (D) => !!D.over, no: 'Combat, puis attaque directe avec tes deux unités.' },
       ],
     },
     {
       t: 'Les magies', d: 'Magies à effet et magies d’équipement.', lp: 1200,
-      win: 'Une magie au bon moment vaut mieux que dix unités. Je le note dans mon carnet de citations. Celle-là est de moi.',
+      win: 'Une magie au bon moment, c’est comme un Flash bien placé : ça retourne une game entière. Celle-là, je la note.',
       build: (D, K) => {
         D.field.p[2] = gcTutoF(gcTutoU(D, K.u(12), 4, 1600, 1200, 'U'), 'a');
         D.hand.p.push(gcTutoSp(D, 'foudre', 'Foudre de l’Aube', K.l(0).img, 'magie', { when: 'play', what: 'destroy', who: 'strong', txt: 'Détruit l’unité adverse la plus forte.' }, 'SP'));
@@ -11566,16 +11567,16 @@ function gcTutoLessons() {
         gcTutoFill(D, K, 'e', 6, 30);
       },
       steps: [
-        { s: ['Leçon 4 : les magies. Les unités, ce sont les muscles ; les magies, c’est le cerveau.', 'Une magie se joue depuis ta main pendant ta phase principale. Elle ne compte PAS comme ton invocation du tour.'] },
-        { s: ['Mon unité de 2 500 d’ATK te fait peur ? Normal. Joue « Foudre de l’Aube » : elle détruit mon unité la plus forte.'], why: 'Survole une carte pour lire son effet avant de la jouer. Les magies à effet partent au cimetière une fois utilisées.', hl: () => gcTSH('SP'), ok: (a, x, y, D) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'SP', done: () => gcTF('e', 'F1') < 0, no: 'Joue d’abord « Foudre de l’Aube ».' },
+        { s: ['Leçon 4 : les magies. Les unités, c’est la mécanique ; les magies, c’est le macro.', 'Une magie se joue depuis ta main pendant ta phase principale. Elle ne compte PAS comme ton invocation du tour.'] },
+        { s: ['Mon unité de 2 500 d’ATK est fed ? Normal, je l’ai bien farmée. Joue « Foudre de l’Aube » : elle détruit mon unité la plus forte.'], why: 'Survole une carte pour lire son effet avant de la jouer. Les magies à effet partent au cimetière une fois utilisées.', hl: () => gcTSH('SP'), ok: (a, x, y, D) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'SP', done: () => gcTF('e', 'F1') < 0, no: 'Joue d’abord « Foudre de l’Aube ».' },
         { s: ['Maintenant, une magie d’ÉQUIPEMENT : clique dessus, puis sur ton unité. Elle gagne son bonus d’ATK et de DEF.'], why: 'L’équipement reste dans ta ligne magie tant que l’unité équipée est en vie. Si elle est détruite, l’équipement part avec elle.', hl: (D) => D.eqSel >= 0 ? gcTS('p', 'U') : gcTSH('EQ'), ok: (a, x, y, D) => (a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'EQ') || (a === 'slot' && x === 'p' && D.eqSel >= 0 && D.field.p[y] && D.field.p[y].u.tr === 'U'), done: (D) => D.spell.p.some((e) => e && e.u.tr === 'EQ'), no: 'Clique sur ton équipement, puis sur ton unité.' },
-        { s: ['1 600 + 600 = 2 200 d’ATK. Je vérifie toujours mes calculs.', 'Il me reste 1 200 LP. Joue « Souffle ardent » : 800 dégâts directs, sans même attaquer.'], hl: () => gcTSH('DM'), ok: (a, x, y, D) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'DM', done: (D) => D.lp.e <= 400, no: 'Joue « Souffle ardent ».' },
+        { s: ['1 600 + 600 = 2 200 d’ATK. Ton unité vient de finir son objet.', 'Il me reste 1 200 LP. Joue « Souffle ardent » : 800 dégâts directs, sans même attaquer.'], hl: () => gcTSH('DM'), ok: (a, x, y, D) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'DM', done: (D) => D.lp.e <= 400, no: 'Joue « Souffle ardent ».' },
         { s: ['Plus que 400 LP. Combat ! Attaque mon unité restante avec ton unité équipée : 2 200 contre 1 800.'], hl: gcTHlAtk(['U'], 'F2'), ok: gcTOkAtk(['U'], 'F2'), done: (D) => !!D.over, no: 'Combat, puis attaque mon unité avec ton unité équipée.' },
       ],
     },
     {
       t: 'Les pièges', d: 'Poser un piège et le déclencher au bon moment.', lp: 1500,
-      win: 'Tu m’as eu. Avec mon propre cours. Je ne sais pas si je dois être fier ou vexé. Fier. Un peu vexé.',
+      win: 'Un piège caché dans le buisson… Hide on bush, c’est MON pseudo, ça. Fier de toi. Un peu vexé.',
       build: (D, K) => {
         D.field.p[2] = gcTutoF(gcTutoU(D, K.u(15), 4, 1500, 1200, 'P'), 'a');
         D.hand.p.push(gcTutoSp(D, 'riposte', 'Riposte de l’Aube', K.l(2).img, 'piege', { when: 'oppattack', what: 'destroy', who: 'attacker', txt: 'Quand une unité adverse attaque : détruis-la.' }, 'TR'));
@@ -11584,17 +11585,17 @@ function gcTutoLessons() {
         gcTutoFill(D, K, 'e', 6, 30);
       },
       steps: [
-        { s: ['Leçon 5 : les pièges. Mon unité a 2 500 d’ATK, la tienne 1 500. Sur le papier, tu es cuit.', 'Mais un piège se pose FACE CACHÉE dans ta ligne magie et se déclenche pendant le tour de l’adversaire. Surprise garantie.'] },
+        { s: ['Leçon 5 : les pièges. Mon unité a 2 500 d’ATK, la tienne 1 500. Sur le papier, c’est une lane perdue.', 'Mais un piège se pose FACE CACHÉE dans ta ligne magie et se déclenche pendant le tour de l’adversaire. Comme un gank qui sort du buisson.'] },
         { s: ['Clique sur ton piège pour le poser.'], why: 'L’adversaire ne voit que le dos de la carte. Le piège attend sa condition (ici : « quand une unité adverse attaque ») pour se déclencher.', hl: () => gcTSH('TR'), ok: (a, x, y, D) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'TR', done: (D) => D.spell.p.some((e) => e && e.set && e.u.tr === 'TR'), no: 'Pose ton piège d’abord.' },
-        { s: ['N’attaque surtout pas : 1 500 contre 2 500, ce serait du suicide. Termine ton tour et laisse-moi tomber dans le panneau.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => !!D.ask, no: 'Ne fais rien d’autre : « Fin du tour ».', foe: (D, fin) => { const f = gcTF('e', 'F'); const p = gcTF('p', 'P'); if(f < 0 || p < 0){ fin(); return; } gcAttack('e', f, p, () => { gcDuelRender(); fin(); }); } },
-        { s: ['Je t’attaque ! C’est le moment : active ton piège.'], hl: () => '.gd3-choose-row button[onclick^="gcAskTrap("]', ok: (a, x) => a === 'ask' && x >= 0, done: () => gcTF('e', 'F') < 0, no: 'Active ton piège !' },
-        { s: ['Argh ! Détruite en plein élan. Retiens la leçon inverse aussi : une carte face cachée chez l’adversaire doit toujours te rendre prudent.'], done: (D) => D.who === 'p', no: 'Patience, mon tour se termine.' },
+        { s: ['N’attaque surtout pas : 1 500 contre 2 500, ce serait de l’int pur. Termine ton tour et laisse-moi tomber dans le panneau.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => !!D.ask, no: 'Ne fais rien d’autre : « Fin du tour ».', foe: (D, fin) => { const f = gcTF('e', 'F'); const p = gcTF('p', 'P'); if(f < 0 || p < 0){ fin(); return; } gcAttack('e', f, p, () => { gcDuelRender(); fin(); }); } },
+        { s: ['Je t’attaque… sans ward, évidemment. C’est le moment : active ton piège !'], hl: () => '.gd3-choose-row button[onclick^="gcAskTrap("]', ok: (a, x) => a === 'ask' && x >= 0, done: () => gcTF('e', 'F') < 0, no: 'Active ton piège !' },
+        { s: ['Argh ! Facecheck puni. Retiens la leçon inverse aussi : une carte face cachée chez l’adversaire doit toujours te rendre prudent.'], done: (D) => D.who === 'p', no: 'Patience, mon tour se termine.' },
         { s: ['Mon terrain est vide. Combat, puis attaque directe : 1 500 dégâts, pile ce qu’il me reste.'], hl: gcTHlAtk(['P'], ''), ok: gcTOkAtk(['P'], ''), done: (D) => !!D.over, no: 'Combat, puis attaque directe.' },
       ],
     },
     {
       t: 'Invocations spéciales et effets', d: 'Invoquer plusieurs fois par tour et activer un effet.', lp: 4900,
-      win: 'Trois unités, un effet, zéro hésitation. Tu es prêt pour l’examen. Moi, je suis prêt pour une pause.',
+      win: 'Trois unités, un effet, zéro hésitation : un vrai teamfight. Tu es prêt pour l’examen.',
       build: (D, K) => {
         D.field.p[1] = gcTutoF(gcTutoU(D, K.u(17), 4, 1000, 1000, 'Q', { type: 'unit', when: 'quick', what: 'dmg', v: 800, txt: 'Une fois par partie, quand tu veux : inflige 800 dégâts à l’adversaire.' }), 'a');
         D.hand.p.push(gcTutoSp(D, 'appel', 'Appel de l’Aube', K.l(3).img, 'magie', { when: 'play', what: 'special', v: 4, sfx: 'any', txt: 'Invoque spécialement une unité de niveau 4 ou moins depuis ta main.' }, 'SPS'));
@@ -11604,17 +11605,17 @@ function gcTutoLessons() {
         gcTutoFill(D, K, 'e', 6, 30);
       },
       steps: [
-        { s: ['Dernière leçon : invocations spéciales et effets. Là, ça devient sérieux. Enfin, un peu.', 'Une invocation SPÉCIALE fait venir une unité grâce à un effet. Elle ne compte pas comme ton invocation normale : tu peux donc invoquer plusieurs fois dans le même tour.'] },
+        { s: ['Dernière leçon : invocations spéciales et effets. Là, on passe en mode Worlds.', 'Une invocation SPÉCIALE fait venir une unité grâce à un effet. Elle ne compte pas comme ton invocation normale : tu peux donc invoquer plusieurs fois dans le même tour.'] },
         { s: ['Joue « Appel de l’Aube » et choisis l’unité à invoquer.'], why: 'Une unité invoquée spécialement arrive en attaque, face visible. D’autres cartes invoquent depuis le deck ou le cimetière : lis bien leurs effets.', hl: (D) => D.spPick ? '.gd3-choose-row.sp button' : gcTSH('SPS'), ok: (a, x, y, D) => (a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'SPS') || a === 'special', done: () => gcCount('p') >= 2, no: 'Joue « Appel de l’Aube ».' },
         { s: ['Et tu as toujours droit à ton invocation normale. Invoque ton autre unité, en attaque.'], hl: gcTHlSum(['K', 'N'], []), ok: gcTOkSum(['K', 'N'], []), done: () => gcCount('p') >= 3, no: 'Invoque ton autre unité en attaque.' },
-        { s: ['Regarde ton unité marquée « ✦ EFFET » : elle a un effet que tu peux activer quand tu veux.', 'Clique dessus, puis sur son effet : 800 dégâts directs dans mes LP.'], why: 'Le badge ✦ EFFET signale les cartes qui ont un effet. Certains se déclenchent seuls (à l’invocation, en attaquant…), d’autres s’activent quand tu veux, comme celui-ci. Survole une carte pour lire son effet.', hl: (D) => D.flip >= 0 ? '.gd3-quick' : gcTS('p', 'Q'), ok: (a, x, y, D) => (a === 'slot' && x === 'p' && D.field.p[y] && D.field.p[y].u.tr === 'Q') || a === 'quick', done: (D) => D.lp.e <= 4100, no: 'Clique sur ton unité marquée « ✦ EFFET », puis sur son effet.' },
-        { s: ['Il me reste 4 100 LP et tu as trois unités. Combat, puis attaque directe avec tout le monde. Fais-toi plaisir.'], hl: gcTHlAtk(['Q', 'K', 'N'], ''), ok: gcTOkAtk(['Q', 'K', 'N'], ''), done: (D) => !!D.over, no: 'Combat, puis attaque directe avec chacune de tes unités.' },
+        { s: ['Regarde ton unité marquée « ✦ EFFET » : elle a un effet que tu peux activer quand tu veux.', 'Clique dessus, puis sur son effet : 800 dégâts directs dans mes LP. Une ult bien timée, rien de plus.'], why: 'Le badge ✦ EFFET signale les cartes qui ont un effet. Certains se déclenchent seuls (à l’invocation, en attaquant…), d’autres s’activent quand tu veux, comme celui-ci. Survole une carte pour lire son effet.', hl: (D) => D.flip >= 0 ? '.gd3-quick' : gcTS('p', 'Q'), ok: (a, x, y, D) => (a === 'slot' && x === 'p' && D.field.p[y] && D.field.p[y].u.tr === 'Q') || a === 'quick', done: (D) => D.lp.e <= 4100, no: 'Clique sur ton unité marquée « ✦ EFFET », puis sur son effet.' },
+        { s: ['Il me reste 4 100 LP et tu as trois unités. Combat, puis attaque directe avec tout le monde. Pentakill autorisé.'], hl: gcTHlAtk(['Q', 'K', 'N'], ''), ok: gcTOkAtk(['Q', 'K', 'N'], ''), done: (D) => !!D.over, no: 'Combat, puis attaque directe avec chacune de tes unités.' },
       ],
     },
     {
       t: 'Examen final', d: 'Un vrai duel contre Faker, avec un deck prêté.', lp: 4000, turn: 1, free: true,
-      win: 'Examen réussi ! Officiellement, tu es duelliste d’Oxiri. Officieusement, tu m’as un peu humilié. On gardera ça entre nous.',
-      lose: 'Raté, mais tu as tenu tête. Retente quand tu veux : même les maîtres ont perdu un jour. Moi, une seule fois. Bon, deux.',
+      win: 'Examen réussi ! Bienvenue chez T1, recrue. Officieusement, tu m’as un peu outplay. On gardera ça entre nous.',
+      lose: 'Raté, mais tu as tenu tête. Retente quand tu veux : même le Roi Démon Invaincu a perdu des games. Pas beaucoup, mais quand même.',
       build: (D) => {
         D.diff = 'easy';
         D.fxs = JSON.parse(JSON.stringify(gcLoad().fx || {}));
@@ -11624,7 +11625,7 @@ function gcTutoLessons() {
         for(let i = 0; i < 5; i++){ gcDuelDraw('p', true); gcDuelDraw('e', true); }
       },
       steps: [
-        { s: ['L’examen final ! Un vrai duel contre moi : je joue pour de vrai, en mode facile. Enfin… presque facile.', 'Tu as un deck prêté par l’Académie. Sers-toi de tout ce que tu as appris. Je t’observe. Pas de pression.'] },
+        { s: ['L’examen final ! Un vrai duel contre moi : je joue pour de vrai, en mode facile. Enfin… facile pour un mid laner de légende.', 'Tu as un deck prêté par l’Académie. Sers-toi de tout ce que tu as appris. Je t’observe depuis le banc. T1 fighting !'] },
       ],
     },
   ];
@@ -11694,7 +11695,7 @@ function gcTutoFinish(winner) {
     st.tuto.done[T.L] = (st.tuto.done[T.L] || 0) + 1;
     if(first){ st.cur += GC_TUTO_REWARD; D.reward = GC_TUTO_REWARD; gcUpdateHud(); }
     D.storyLine = ls.win;
-  } else D.storyLine = ls.lose || 'Pas grave, on recommence. Même les maîtres ont perdu un jour.';
+  } else D.storyLine = ls.lose || 'Pas grave, on relance une game.';
   gcSave();
   gcTutoSay();
   window.setTimeout(() => gaSfx(winner === 'p' ? 'win' : 'lose'), 300);
@@ -11857,9 +11858,9 @@ function gcTutoHtml() {
     <div class="gt-hero">
       <div class="gt-hero-pp" style="background-image:url('${escAttr(GC_TUTO_IMG)}')"></div>
       <div class="gt-hero-tx">
-        <div class="gc-bn-k">ACADÉMIE D’OXIRI</div>
+        <div class="gc-bn-k">ACADÉMIE T1</div>
         <h2>Apprendre à duelliser</h2>
-        <p class="gt-quote"><b>${esc(GC_TUTO_NAME)}</b> « ${n >= 6 ? (d[6] ? 'Tu as tout réussi, examen compris. Je n’ai plus rien à t’apprendre… pour l’instant.' : 'Toutes les leçons sont faites. Il ne reste que l’examen. Tu ne vas pas t’arrêter si près ?') : n ? 'Content de te revoir. On reprend où on s’était arrêtés ?' : 'Six leçons courtes, une par notion. Fais-les dans l’ordre que tu veux, mais la première est un bon début. Promis, je suis drôle.'} »</p>
+        <p class="gt-quote"><b>${esc(GC_TUTO_NAME)}</b> « ${n >= 6 ? (d[6] ? 'Tu as tout réussi, examen compris. Je n’ai plus rien à t’apprendre… pour l’instant.' : 'Toutes les leçons sont faites. Il ne reste que l’examen. Tu ne vas pas t’arrêter si près ?') : n ? 'Content de te revoir. On relance une game ?' : 'Six leçons courtes, une par notion. Fais-les dans l’ordre que tu veux, mais la première est un bon début. Promis, je suis plus drôle qu’en interview.'} »</p>
         <div class="gt-prog"><i style="--p:${(n / 6).toFixed(3)}"></i></div>
         <small>${n} / 6 leçons · +${GC_TUTO_REWARD} cristaux pour chaque leçon (et l’examen) réussie la première fois</small>
         ${next >= 0 ? `<button type="button" class="gc-btn" onclick="gcTutoStart(${next})">${next < 6 ? (n ? 'Continuer · leçon ' + (next + 1) : 'Commencer la leçon 1') : 'Passer l’examen'} ▸</button>` : ''}
