@@ -12060,7 +12060,7 @@ function gcTutoLessons(): any[] {
     },
     {
       t: 'Les sacrifices', d: 'Niveaux, unités de niveau 5 à 8 et sacrifices.', lp: 5300,
-      win: 'Tu as sacrifié sans trembler. Comme lâcher un drake pour prendre le Baron : ça, c’est du macro.',
+      win: 'Tu as sacrifié sans trembler. Comme lâcher un drake pour prendre le Baron : ça, c’est de la macro.',
       build: (D: any, K: any) => {
         D.field.p[0] = gcTutoF(gcTutoU(D, K.u(6), 1, 400, 300, 'S1'), 'a');
         D.field.p[1] = gcTutoF(gcTutoU(D, K.u(7), 2, 600, 500, 'S2'), 'a');
@@ -12095,7 +12095,7 @@ function gcTutoLessons(): any[] {
         gcTutoFill(D, K, 'e', 6, 30);
       },
       steps: [
-        { s: ['Leçon 4 : les magies. Les unités, c’est la mécanique ; les magies, c’est le macro.', 'Une magie se joue depuis ta main pendant ta phase principale. Elle ne compte PAS comme ton invocation du tour.'] },
+        { s: ['Leçon 4 : les magies. Les unités, c’est la mécanique ; les magies, c’est la macro.', 'Une magie se joue depuis ta main pendant ta phase principale. Elle ne compte PAS comme ton invocation du tour.'] },
         { s: ['Mon unité de 2 500 d’ATK est fed ? Normal, je l’ai bien farmée. Joue « Foudre de l’Aube » : elle détruit mon unité la plus forte.'], why: 'Survole une carte pour lire son effet avant de la jouer. Les magies à effet partent au cimetière une fois utilisées.', hl: () => gcTSH('SP'), ok: (a: string, x: any, y: any, D: any) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'SP', done: () => gcTF('e', 'F1') < 0, no: 'Joue d’abord « Foudre de l’Aube ».' },
         { s: ['Maintenant, une magie d’ÉQUIPEMENT : clique dessus, puis sur ton unité. Elle gagne son bonus d’ATK et de DEF.'], why: 'L’équipement reste dans ta ligne magie tant que l’unité équipée est en vie. Si elle est détruite, l’équipement part avec elle.', hl: (D: any) => D.eqSel >= 0 ? gcTS('p', 'U') : gcTSH('EQ'), ok: (a: string, x: any, y: any, D: any) => (a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'EQ') || (a === 'slot' && x === 'p' && D.eqSel >= 0 && D.field.p[y] && D.field.p[y].u.tr === 'U'), done: (D: any) => D.spell.p.some((e: any) => e && e.u.tr === 'EQ'), no: 'Clique sur ton équipement, puis sur ton unité.' },
         { s: ['1 600 + 600 = 2 200 d’ATK. Ton unité vient de finir son objet.', 'Il me reste 1 200 LP. Joue « Souffle ardent » : 800 dégâts directs, sans même attaquer.'], hl: () => gcTSH('DM'), ok: (a: string, x: any, y: any, D: any) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'DM', done: (D: any) => D.lp.e <= 400, no: 'Joue « Souffle ardent ».' },
