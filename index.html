@@ -6685,6 +6685,9 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gc-snd-mute input{ accent-color:#ff5a7a; width:16px; height:16px; }
 .gc-snd-act{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
 @media (max-width: 640px){ .gc-snd-r{ grid-template-columns: 26px minmax(0, 1fr) 48px; } .gc-snd-r input[type="range"]{ grid-column: 1 / -1; grid-row: 2; } }
+
+/* barre du haut : le compteur de cristaux a le même espacement et la même hauteur que les boutons */
+.gc-hub .gc-cur{ margin:0; align-self:stretch; height:auto; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7968,6 +7971,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=258"></script>
+<script src="dist/main.js?v=259"></script>
 </body>
 </html>
