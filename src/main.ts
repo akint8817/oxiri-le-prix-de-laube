@@ -11896,8 +11896,8 @@ function gcFitPage(): void {
   p.style.height = Math.max(420, Math.floor(lim - top - 8)) + 'px';
 }
 
-/* ===== Académie : tutoriel du duel (leçons guidées avec Maître Rose) ===== */
-const GC_TUTO_NAME = 'Maître Rose';
+/* ===== Académie : tutoriel du duel (leçons guidées avec Faker) ===== */
+const GC_TUTO_NAME = 'Faker';
 const GC_TUTO_IMG = 'assets/characters/instructeur.jpg';
 const GC_TUTO_REWARD = 320;
 const GT_BATTLE = '.gd3-btn[onclick^="gcDuelBattle"]';
@@ -12026,9 +12026,9 @@ function gcTutoLessons(): any[] {
         gcTutoFill(D, K, 'e', 6, 30);
       },
       steps: [
-        { s: ['Ah, une nouvelle recrue ! Je suis Maître Rose, instructeur de l’Académie d’Oxiri. Oui, la rose fait partie de l’uniforme.', 'Un duel, c’est simple : chaque joueur a des LP, ses points de vie. Tu tombes à 0, tu perds. Moi aussi. Voilà, tu sais déjà l’essentiel.', 'En bas, ta main. Au milieu, le terrain : ta ligne d’unités devant, et derrière, ta ligne MAGIE pour les sorts et les pièges.'], hl: () => '.gd3-lp' },
+        { s: ['Ah, une nouvelle recrue ! Je suis Faker, instructeur de l’Académie d’Oxiri. La rose ? Cadeau d’un admirateur. J’en reçois beaucoup.', 'Un duel, c’est simple : chaque joueur a des LP, ses points de vie. Tu tombes à 0, tu perds. Moi aussi. Voilà, tu sais déjà l’essentiel.', 'En bas, ta main. Au milieu, le terrain : ta ligne d’unités devant, et derrière, ta ligne MAGIE pour les sorts et les pièges.'], hl: () => '.gd3-lp' },
         { s: ['Commençons. Clique sur l’unité de ta main (ou fais-la glisser sur le terrain), puis choisis EN ATTAQUE.'], why: 'Chaque tour, tu as droit à UNE invocation normale. Les unités de niveau 4 ou moins arrivent gratuitement ; au-dessus, il faut des sacrifices (leçon 3).', hl: gcTHlSum(['A'], []), ok: gcTOkSum(['A'], []), done: () => gcTF('p', 'A') >= 0, no: 'Invoque ton unité en attaque, rien d’autre pour l’instant.' },
-        { s: ['Parfait. Elle est en ATTAQUE, prête à frapper.', 'Mais attention : celui qui commence la partie ne peut pas attaquer au premier tour. C’est la règle, pas ma faute. Termine ton tour.'], hl: () => GT_END, ok: (a: string) => a === 'end', done: (D: any) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D: any, fin: any) => { gcLog('Maître Rose regarde ses cartes… et passe son tour.'); fin(); } },
+        { s: ['Parfait. Elle est en ATTAQUE, prête à frapper.', 'Mais attention : celui qui commence la partie ne peut pas attaquer au premier tour. C’est la règle, pas ma faute. Termine ton tour.'], hl: () => GT_END, ok: (a: string) => a === 'end', done: (D: any) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D: any, fin: any) => { gcLog('Faker regarde ses cartes… et passe son tour.'); fin(); } },
         { s: ['Je passe mon tour. Si, si, c’est voulu. Pédagogie.'], done: (D: any) => D.who === 'p', no: 'Patience, c’est mon tour.' },
         { s: ['Nouveau tour : tu as pioché une carte. On pioche au début de chaque tour, sauf au tout premier de la partie.', 'Invoque ta nouvelle unité en attaque. Une invocation par tour, n’oublie pas.'], hl: gcTHlSum(['B'], []), ok: gcTOkSum(['B'], []), done: () => gcTF('p', 'B') >= 0, no: 'Invoque la carte que tu viens de piocher, en attaque.' },
         { s: ['Maintenant, passe en PHASE DE COMBAT avec le bouton « Combat ».'], hl: () => GT_BATTLE, ok: (a: string) => a === 'battle', done: (D: any) => D.phase === 'battle', no: 'Le bouton « Combat », à droite.' },
@@ -12074,7 +12074,7 @@ function gcTutoLessons(): any[] {
         { s: ['Leçon 3 : les sacrifices. Regarde les étoiles sur tes cartes : c’est leur niveau.', 'Niveau 1 à 4 : gratuit. Niveau 5 ou 6 : un sacrifice. Niveau 7 ou 8 : deux sacrifices. Plus c’est puissant, plus ça coûte. Comme les loyers à Oxiri.'] },
         { s: ['Invoque ton unité de niveau 6, puis choisis UNE de tes petites unités à sacrifier : elle part au cimetière pour lui faire de la place.'], why: 'Sacrifier n’est pas perdre : tu échanges une unité faible contre une bien plus forte. Le badge « SACRIFICE » sur la carte te dit combien il en faut.', hl: gcTHlSum(['M6'], ['S1', 'S2', 'S3']), ok: gcTOkSum(['M6'], ['S1', 'S2', 'S3']), done: () => gcTF('p', 'M6') >= 0, no: 'Invoque ton unité de niveau 6 en sacrifiant une petite unité.' },
         { s: ['Et voilà 2 300 d’ATK. Combat ! Attaque mon unité (2 000 d’ATK).'], hl: gcTHlAtk(['M6'], 'F'), ok: gcTOkAtk(['M6'], 'F'), done: () => gcTF('e', 'F') < 0, no: 'Combat, puis attaque mon unité avec ton unité de niveau 6.' },
-        { s: ['Ton unité de niveau 7 demande DEUX sacrifices, et tu as déjà invoqué ce tour. Patience : termine ton tour.'], hl: () => GT_END, ok: (a: string) => a === 'end', done: (D: any) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D: any, fin: any) => { gcLog('Maître Rose fouille sa main… sans succès.'); fin(); } },
+        { s: ['Ton unité de niveau 7 demande DEUX sacrifices, et tu as déjà invoqué ce tour. Patience : termine ton tour.'], hl: () => GT_END, ok: (a: string) => a === 'end', done: (D: any) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D: any, fin: any) => { gcLog('Faker fouille sa main… sans succès.'); fin(); } },
         { s: ['Je n’ai rien à jouer. Ne me regarde pas comme ça.'], done: (D: any) => D.who === 'p', no: 'Patience, c’est mon tour.' },
         { s: ['Invoque ton unité de niveau 7 en sacrifiant tes DEUX petites unités restantes. Garde la grande, elle a du travail.'], hl: gcTHlSum(['M7'], ['S1', 'S2', 'S3']), ok: gcTOkSum(['M7'], ['S1', 'S2', 'S3']), done: () => gcTF('p', 'M7') >= 0, no: 'Invoque ton unité de niveau 7 avec tes deux petites unités en sacrifice.' },
         { s: ['2 700 d’ATK ! Mon terrain est vide : combat, et attaque directe avec tes deux grosses unités.'], hl: gcTHlAtk(['M6', 'M7'], ''), ok: gcTOkAtk(['M6', 'M7'], ''), done: (D: any) => !!D.over, no: 'Combat, puis attaque directe avec tes deux unités.' },
@@ -12140,7 +12140,7 @@ function gcTutoLessons(): any[] {
       ],
     },
     {
-      t: 'Examen final', d: 'Un vrai duel contre Maître Rose, avec un deck prêté.', lp: 4000, turn: 1, free: true,
+      t: 'Examen final', d: 'Un vrai duel contre Faker, avec un deck prêté.', lp: 4000, turn: 1, free: true,
       win: 'Examen réussi ! Officiellement, tu es duelliste d’Oxiri. Officieusement, tu m’as un peu humilié. On gardera ça entre nous.',
       lose: 'Raté, mais tu as tenu tête. Retente quand tu veux : même les maîtres ont perdu un jour. Moi, une seule fois. Bon, deux.',
       build: (D: any) => {
