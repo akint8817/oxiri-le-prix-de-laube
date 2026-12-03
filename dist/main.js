@@ -3005,7 +3005,7 @@ function renderGachaPage() {
     <div class="gc-page" id="gcPage">
       <div class="gc-bg" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="gc-bar">
-        <div class="gc-brand"><span class="gc-k">PORTAIL D'INVOCATION // ACCÈS ${esc(gcMe().toUpperCase())}</span><h1>Gacha</h1></div>
+        <div class="gc-brand gc-brand2"><button type="button" class="gc-navb" onclick="toggleNav()" title="Menu du site" aria-label="Menu du site"><i>✦</i></button><div class="gc-brand-t"><span class="gc-k">PORTAIL D'INVOCATION // ACCÈS ${esc(gcMe().toUpperCase())}</span><h1>Gacha</h1></div></div>
         <div class="gc-wallet gc-hub">
           <div class="gc-cur" title="Cristaux d'Essence">${gcCrystal()}<b id="gcCur">${gcFmt(st.cur)}</b></div>
           <button type="button" class="gc-hb${st.daily === gcToday() ? ' done' : ''}" id="gcHbDaily" onclick="gcDaily()" title="Faveur du jour : 160 à 480 cristaux (1 600 par semaine), une fois par jour">${GC_ICO.star}<span>Faveur</span><em class="gc-bdg" id="gcBdgDaily"${st.daily === gcToday() ? ' hidden' : ''}>!</em></button>
