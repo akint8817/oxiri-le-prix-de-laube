@@ -3739,6 +3739,7 @@ function gcDaily(): void {
   const n = gcFavPlan(W.k)[W.d];
   if(!st.favW || st.favW.k !== W.k) st.favW = { k: W.k, n: 0 };
   st.favW.n += n;
+  st.favT = { d: gcToday(), n };
   st.daily = gcToday();
   st.cur += n;
   gcSave();
@@ -11551,7 +11552,7 @@ function gcOpenMenu(): void {
       ${it("gcOpenRates('hist')", '☰', 'Historique d’invocation', gcFmt(st.total) + ' invocations au total')}
       ${it("gcOpenRates('rates')", '%', 'Taux et détails', 'Taux, cartes de chaque rareté')}
       ${it("gcSetTab('deck')", '▤', 'Éditeur de deck', 'Composer le deck de duel')}
-      ${isAki() ? it('gcGiftAll()', '🎁', 'Envoyer un cadeau', 'Cristaux et / ou carte') + it('gcRecharge()', '+', 'Recharge test', '+16 000 cristaux') + it('gcZeroCur()', '⟲', 'Remettre à 0', 'Cristaux à zéro') : ''}
+      ${isAki() ? it('gcGiftAll()', '🎁', 'Envoyer un cadeau', 'Cristaux et / ou carte') + it('gcFavReset()', '↺', 'Réinitialiser ma faveur', 'Pour revoir l’animation (la faveur du jour est reprise)') + it('gcRecharge()', '+', 'Recharge test', '+16 000 cristaux') + it('gcZeroCur()', '⟲', 'Remettre à 0', 'Cristaux à zéro') : ''}
     </div>`, 'gc-m-hub gc-m-menu');
 }
 
@@ -11740,6 +11741,22 @@ function gcFavClose(): void {
   const ov = document.getElementById('gcFav');
   if(ov){ ov.classList.add('out'); window.setTimeout(() => ov.remove(), 350); }
   gcUpdateHud();
+}
+
+// Aki : rend la faveur du jour à nouveau disponible (les cristaux de la faveur déjà reçue aujourd'hui sont repris, pour ne pas les compter deux fois).
+function gcFavReset(): void {
+  if(!isAki()) return;
+  const st: any = gcLoad();
+  const t = st.favT;
+  if(t && t.d === gcToday() && st.daily === gcToday()){
+    st.cur = Math.max(0, st.cur - t.n);
+    if(st.favW && st.favW.k === gcFavWeek().k) st.favW.n = Math.max(0, st.favW.n - t.n);
+  }
+  st.favT = null;
+  st.daily = '';
+  gcSave();
+  gcUpdateHud();
+  gcToast('Faveur réinitialisée : clique sur « Faveur » pour revoir l’animation.');
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
