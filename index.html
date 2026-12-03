@@ -6871,6 +6871,37 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gd3-av-c{ position:absolute; right:3px; bottom:3px; width:9px; height:9px; background:var(--ac); clip-path: polygon(100% 0, 100% 100%, 0 100%); box-shadow: 0 0 6px var(--ac); }
 .gd-pvp-av{ flex:none; width:40px; height:40px; display:grid; place-items:center; text-decoration:none; font:900 16px 'Orbitron', sans-serif; color:#eaf6ff; background:#0b1620 center/cover no-repeat; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.4); }
 .gd-pvp-p.on .gd-pvp-av{ box-shadow: inset 0 0 0 2px #6fe7ff; }
+
+/* ----- Profil des joueurs : photo, citation, cartes mises en avant (fiche Amis + édition de profil) ----- */
+.gc-pl-head.ban{ position:relative; margin:-18px -18px 0; padding:22px 18px 16px; overflow:hidden; }
+.gc-pl-head.ban::before{ content:''; position:absolute; inset:0; z-index:0; background: var(--ban) center 22%/cover no-repeat; opacity:.38; filter: saturate(.9); -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); }
+.gc-pl-head.ban::after{ content:''; position:absolute; inset:0; z-index:0; background: linear-gradient(90deg, rgba(5,8,12,0.85), rgba(5,8,12,0.2) 70%); }
+.gc-pl-head > *{ position:relative; z-index:1; }
+.gc-prof-av.gd3-av.pic{ width:62px; height:62px; --cut:12px; }
+.gc-prof-av.big.gd3-av.pic{ width:120px; height:120px; --cut:20px; padding:4px; }
+.gc-pl-av.big{ width:110px; height:110px; font-size:40px; }
+.gc-prof-q{ position:relative; margin:0; padding:10px 14px 10px 34px; background: rgba(111,231,255,0.05); box-shadow: inset 2px 0 0 #6fe7ff; }
+.gc-prof-q::before{ content:'«'; position:absolute; left:10px; top:2px; font: 900 26px 'Orbitron', sans-serif; color:#6fe7ff; opacity:.75; }
+.gc-prof-q p{ margin:0; font-style:italic; font-size:14px; line-height:1.5; color:#d9ecf3; overflow-wrap:anywhere; }
+.gc-prof-cards{ display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap:8px; }
+.gc-prof-cards button{ --rc:#8fa3b5; display:flex; flex-direction:column; gap:4px; padding:0; border:0; background:none; cursor:pointer; color:#cfe3ea; text-align:center; min-width:0; }
+.gc-prof-cards button.r-o{ --rc:#ff3b5c; } .gc-prof-cards button.r-5{ --rc:#ffc85a; } .gc-prof-cards button.r-4{ --rc:#b878ff; } .gc-prof-cards button.r-3{ --rc:#6ebeff; }
+.gc-prof-cards i{ aspect-ratio:3/4; background:#05070a center 15%/cover no-repeat; box-shadow: inset 0 0 0 1px var(--rc), 0 0 12px color-mix(in srgb, var(--rc) 30%, transparent); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); transition: transform .2s; }
+.gc-prof-cards button:hover i{ transform: translateY(-3px); }
+.gc-prof-cards b{ font: 600 10.5px/1.2 'Share Tech Mono', monospace; letter-spacing:.04em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gc-modal.gc-m-prof .gc-modal-in{ width:min(820px, 94vw); max-width:none; }
+.gc-prof-ed{ display:flex; flex-direction:column; gap:14px; }
+.gc-prof-ph{ display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+.gc-prof-ph-act{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex:1; min-width:240px; }
+.gc-prof-ph-act small{ flex-basis:100%; color:#8fa3b5; font-size:12px; }
+.gc-prof-ed .gc-f > span{ display:flex; justify-content:space-between; gap:10px; }
+.gc-prof-ed .gc-f em{ font-style:normal; color:#6fe7ff; font-family:'Share Tech Mono', monospace; }
+.gc-prof-ed textarea{ width:100%; box-sizing:border-box; padding:10px 12px; color:#fff; font:14px/1.5 inherit; resize:vertical; border:1px solid #2c2a24; }
+.gc-prof-search{ width:100%; box-sizing:border-box; margin:0 0 10px; }
+.gc-prof-pick{ display:grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap:10px; max-height:40vh; overflow:auto; padding:2px; }
+.gc-prof-pick .gvs-pk-c{ position:relative; }
+.gc-prof-pick .gvs-pk-c u{ position:absolute; top:4px; left:4px; min-width:20px; height:20px; display:grid; place-items:center; text-decoration:none; font:900 11px 'Orbitron', sans-serif; color:#05070a; background:#6fe7ff; opacity:0; transform:scale(.6); transition: opacity .15s, transform .15s; }
+.gc-prof-pick .gvs-pk-c.on u{ opacity:1; transform:none; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8154,6 +8185,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=264"></script>
+<script src="dist/main.js?v=265"></script>
 </body>
 </html>

@@ -8150,14 +8150,17 @@ function gcPlayersHtml() {
 function gcPlayerCardHtml(u, mine) {
   const S = gcPlayerStats(u);
   const on = mine || gcPvOnline(u);
-  const head = `<div class="gc-pl-head"><i class="gc-pl-av">${esc(gcName(u).charAt(0))}</i><div><b>${esc(gcName(u))}</b><small class="${on ? 'on' : ''}">${mine ? 'C\u2019EST TOI' : on ? 'EN LIGNE' : 'HORS LIGNE'}</small></div>${!mine ? `<button type="button" class="gc-btn ghost" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button>` : ''}</div>`;
-  if(!S) return `<article class="gc-pl${mine ? ' me' : ''}">${head}<p class="gc-empty">Pas encore entré dans le portail.</p></article>`;
+  const P = gcProfOf(u);
+  const ban = P.cards.length ? gcImgOf(P.cards[0].img) : '';
+  const head = `<div class="gc-pl-head${ban ? ' ban' : ''}"${ban ? ` style="--ban:url('${escAttr(ban)}')"` : ''}>${gcProfAv(u, '')}<div><b>${esc(gcName(u))}</b><small class="${on ? 'on' : ''}">${mine ? 'C\u2019EST TOI' : on ? 'EN LIGNE' : 'HORS LIGNE'}</small></div>${!mine ? `<button type="button" class="gc-btn ghost" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button>` : `<button type="button" class="gc-btn ghost" onclick="gcCloseModal(); gcOpenProfile()">✎ Profil</button>`}</div>${gcProfQuoteHtml(P.quote)}`;
+  if(!S) return `<article class="gc-pl${mine ? ' me' : ''}">${head}${gcProfCardsHtml(P.cards)}<p class="gc-empty">Pas encore entré dans le portail.</p></article>`;
   const pct = S.poolN ? Math.min(100, Math.round(S.unique / S.poolN * 100)) : 0;
   const ratio = (w, l) => w + l ? Math.round(w / (w + l) * 100) + ' %' : '—';
   const R = [['o', 'OXIRIEN'], ['5', '★★★★★'], ['4', '★★★★'], ['3', '★★★']];
   const luck = S.oxPulls && S.total ? 'environ 1 Oxirien tous les ' + Math.round(Math.min(S.total, 150) / S.oxPulls) + ' tirages (150 derniers)' : '';
   return `<article class="gc-pl${mine ? ' me' : ''}">
     ${head}
+    ${gcProfCardsHtml(P.cards)}
     <div class="gc-pl-big">
       <div><b>${gcFmt(S.total)}</b><span>invocations</span></div>
       <div><b>${gcFmt(S.copies)}</b><span>cartes obtenues</span></div>
@@ -11119,6 +11122,7 @@ function gcOpenMenu() {
   const it = (fn, ic, b, sm) => `<button type="button" onclick="gcCloseModal(); ${fn}"><i>${ic}</i><b>${b}</b><small>${sm}</small></button>`;
   gcModal(`<h3>Menu</h3>
     <div class="gc-menu-g">
+      ${it('gcOpenProfile()', '◈', 'Édition de profil', 'Photo, citation et cartes mises en avant')}
       ${it('gcDaily()', '✦', st.daily === gcToday() ? 'Faveur reçue aujourd’hui' : 'Faveur du jour', '160 à 480 cristaux · 1 600 par semaine')}
       ${it('gcOpenSound()', '🔊', 'Sons et musique', 'Régler chaque son du jeu')}
       ${it('gcOpenSumMusic()', '♪', 'Musique du gacha', 'Musique de fond des invocations')}
@@ -12631,6 +12635,131 @@ function gcVsPreview() {
 function gcAvBox(side, img, letter) {
   if(!img) return `<div class="gd3-av${side ? ' ' + side : ''}">${esc(letter)}</div>`;
   return `<div class="gd3-av pic${side ? ' ' + side : ''}"><img src="${escAttr(img)}" alt=""><i class="gd3-av-sh"></i><b class="gd3-av-c"></b></div>`;
+}
+
+/* ----- Édition de profil (Menu) : photo de profil, citation et cartes mises en avant, affichées sur la fiche « Amis ».
+   La citation et les cartes sont dans la sauvegarde du joueur (st.profile), la photo en ligne (voir getAvatarOf). ----- */
+const GC_PROF_MAX = 5;
+const GC_PROF_QMAX = 180;
+let gcProfSel = [];
+
+function gcProfOf(u) {
+  const d = u === gcMe() ? gcLoad() : gcDocState(u);
+  const p = (d && d.profile) || {};
+  const map = {};
+  gcPool(true).forEach(c => { map[c.id] = c; });
+  return { quote: typeof p.quote === 'string' ? p.quote : '', cards: (Array.isArray(p.cards) ? p.cards : []).map((id) => map[id]).filter((c) => !!c).slice(0, GC_PROF_MAX) };
+}
+
+// cadre HUD de la photo (le même que dans l'arène), en plus grand
+function gcProfAv(u, cls) {
+  const pic = getAvatarOf(u);
+  return pic ? `<div class="gd3-av pic gc-prof-av ${cls}"><img src="${escAttr(pic)}" alt=""><i class="gd3-av-sh"></i><b class="gd3-av-c"></b></div>` : `<i class="gc-pl-av ${cls}">${esc(gcName(u).charAt(0))}</i>`;
+}
+
+function gcProfQuoteHtml(q) {
+  return q ? `<blockquote class="gc-prof-q"><p>${esc(q)}</p></blockquote>` : '';
+}
+
+function gcProfCardsHtml(cards) {
+  if(!cards.length) return '';
+  return `<div class="gc-pl-sec"><span>Cartes mises en avant</span><div class="gc-prof-cards">${cards.map(c => `<button type="button" class="r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i style="background-image:url('${escAttr(gcImgOf(c.img))}')"></i><b>${esc(c.name)}</b></button>`).join('')}</div></div>`;
+}
+
+function gcOpenProfile() {
+  const st = gcLoad();
+  const P = gcProfOf(gcMe());
+  gcProfSel = P.cards.map((c) => c.id);
+  const R = { o: 4, '5': 3, '4': 2, '3': 1 };
+  const own = gcPool(true).filter(c => (st.coll[c.id] || 0) > 0 && !!gcImgOf(c.img));
+  own.sort((a, b) => ((R[b.r] || 0) - (R[a.r] || 0)) || ((b.kind === 'perso' ? 1 : 0) - (a.kind === 'perso' ? 1 : 0)) || a.name.localeCompare(b.name));
+  gcModal(`<h3>Édition de profil</h3>
+    <p class="gc-note">Ce que tes amis voient sur ta fiche (Menu › Amis) : ta photo, ta citation et les cartes que tu mets en avant.</p>
+    <div class="gc-prof-ed">
+      <div class="gc-prof-ph">
+        <div id="gcProfPh">${gcProfAv(gcMe(), 'big')}</div>
+        <div class="gc-prof-ph-act">
+          <label class="gc-btn">📁 Changer de photo<input type="file" accept="image/*" hidden onchange="gcProfPhoto(this)"></label>
+          <button type="button" class="gc-btn ghost" onclick="gcProfPhotoDel()">Retirer</button>
+          <small>Recadrée au carré automatiquement. Elle s’affiche aussi dans l’arène et l’animation « VS ».</small>
+        </div>
+      </div>
+      <label class="gc-f"><span>Citation <em id="gcProfQn">${P.quote.length} / ${GC_PROF_QMAX}</em></span><textarea id="gcProfQ" maxlength="${GC_PROF_QMAX}" rows="3" placeholder="Une phrase qui te ressemble…" oninput="gcProfQn(this)">${esc(P.quote)}</textarea></label>
+      <div class="gc-f"><span>Cartes mises en avant <em id="gcProfN">${gcProfSel.length} / ${GC_PROF_MAX}</em></span>
+        <input type="text" class="gc-prof-search" placeholder="Chercher une carte de ta collection…" oninput="gcProfFilter(this.value)">
+        <div class="gc-prof-pick" id="gcProfPick">${own.map(c => `<button type="button" class="gvs-pk-c r-${c.r}" data-id="${escAttr(c.id)}" data-n="${escAttr(gcNorm(c.name))}" onclick="gcProfToggle(this)" title="${escAttr(c.name)}"><i style="background-image:url('${escAttr(gcImgOf(c.img))}')"></i><u></u><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>
+      </div>
+    </div>
+    <div class="gc-m-act"><button type="button" class="gc-btn ghost" onclick="gcCloseModal(); gcOpenFriends()">Voir ma fiche</button><button type="button" class="gc-btn" onclick="gcProfSave()">Enregistrer</button></div>`, 'gc-m-form gc-m-prof');
+  gcProfMarks();
+}
+
+function gcProfQn(t) {
+  const n = document.getElementById('gcProfQn');
+  if(n) n.textContent = t.value.length + ' / ' + GC_PROF_QMAX;
+}
+
+function gcProfFilter(q) {
+  const n = gcNorm(q || '');
+  document.querySelectorAll('#gcProfPick .gvs-pk-c').forEach(el => { el.hidden = !!n && (el.dataset.n || '').indexOf(n) < 0; });
+}
+
+// numéro d'ordre sur chaque carte choisie
+function gcProfMarks() {
+  document.querySelectorAll('#gcProfPick .gvs-pk-c').forEach(el => {
+    const k = gcProfSel.indexOf(el.dataset.id || '');
+    el.classList.toggle('on', k >= 0);
+    const u = el.querySelector('u');
+    if(u) u.textContent = k >= 0 ? String(k + 1) : '';
+  });
+  const n = document.getElementById('gcProfN');
+  if(n) n.textContent = gcProfSel.length + ' / ' + GC_PROF_MAX;
+}
+
+function gcProfToggle(el) {
+  const id = el.dataset.id || '';
+  const k = gcProfSel.indexOf(id);
+  if(k >= 0) gcProfSel.splice(k, 1);
+  else if(gcProfSel.length >= GC_PROF_MAX){ gcToast(GC_PROF_MAX + ' cartes au plus.'); return; }
+  else gcProfSel.push(id);
+  gcProfMarks();
+}
+
+function gcProfPhoto(input) {
+  const f = input.files && input.files[0];
+  if(!f) return;
+  if(f.size > 12 * 1024 * 1024){ gcToast('Image trop lourde (12 Mo maximum).'); return; }
+  const ph = document.getElementById('gcProfPh');
+  if(ph) ph.innerHTML = '<i class="gc-pl-av big">…</i>';
+  const reader = new FileReader();
+  reader.onload = () => {
+    avatarShrink(String(reader.result)).then(img => {
+      try { localStorage.setItem(avatarKey(), img); } catch(e){ /* stockage local plein */ }
+      avatarPublish(img);
+      updateAuthUI();
+      const p2 = document.getElementById('gcProfPh');
+      if(p2) p2.innerHTML = gcProfAv(gcMe(), 'big');
+      gcToast('Photo de profil mise à jour');
+    }).catch(() => { gcToast('Image illisible.'); const p2 = document.getElementById('gcProfPh'); if(p2) p2.innerHTML = gcProfAv(gcMe(), 'big'); });
+  };
+  reader.readAsDataURL(f);
+}
+
+function gcProfPhotoDel() {
+  if(!getAvatarOf(gcMe())) return;
+  if(!confirm('Retirer ta photo de profil ?')) return;
+  removeAvatar();
+  const ph = document.getElementById('gcProfPh');
+  if(ph) ph.innerHTML = gcProfAv(gcMe(), 'big');
+}
+
+function gcProfSave() {
+  const st = gcLoad();
+  const q = (((document.getElementById('gcProfQ')) || { value: '' }).value || '').replace(/\s+/g, ' ').trim().slice(0, GC_PROF_QMAX);
+  st.profile = { quote: q, cards: gcProfSel.slice(0, GC_PROF_MAX) };
+  gcSave();
+  gcCloseModal();
+  gcToast('Profil enregistré');
 }
 function renderCompte() {
     if (!isLoggedIn()) {
