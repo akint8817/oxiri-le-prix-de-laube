@@ -11887,6 +11887,8 @@ function gcFitPage(): void {
   const p = document.getElementById('gcPage');
   if(!p) return;
   if(!window.matchMedia('(min-width: 900px) and (min-height: 560px)').matches){ p.style.height = ''; return; }
+  // plein écran (comme l'arène) : le cadre couvre toute la fenêtre, rien à calculer
+  if(getComputedStyle(p).position === 'fixed'){ p.style.height = ''; return; }
   // position sans les transformations (l'animation d'entrée de la page décale le cadre pendant un instant)
   let top = -window.scrollY;
   for(let e: any = p; e; e = e.offsetParent) top += e.offsetTop;

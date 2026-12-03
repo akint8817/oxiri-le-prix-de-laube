@@ -6702,6 +6702,13 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
   html:has(#gcPage) #content.content{ padding-top:62px; }
 }
 @media (max-width: 640px){ .gc-navb{ width:44px; height:44px; } .gc-navb i{ font-size:19px; } }
+
+/* ===== Gacha en plein écran, comme l'arène : le cadre couvre toute la fenêtre ===== */
+@media (min-width: 900px) and (min-height: 560px){
+  html:has(#gcPage) #content{ animation:none; }
+  html:has(#gcPage) .gc-page{ position:fixed; inset:0; z-index:950; height:auto !important; margin:0; border:0; }
+  html:has(#gcPage) #musicBar, html:has(#gcPage) #authDock{ visibility:hidden; }
+}
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7985,6 +7992,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=260"></script>
+<script src="dist/main.js?v=261"></script>
 </body>
 </html>
