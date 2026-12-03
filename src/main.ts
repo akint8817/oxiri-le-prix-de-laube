@@ -3040,7 +3040,7 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; prot?: Record<string, string>; arch?: Record<string, string>; pF?: number; shop?: any; tuto?: any; uiVol?: number; saga?: any; sagaP?: any; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; prot?: Record<string, string>; arch?: Record<string, string>; pF?: number; shop?: any; tuto?: any; uiVol?: number; saga?: any; sagaP?: any; vsCard?: string; }
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
@@ -5428,13 +5428,20 @@ function gcDuelStart(sto: number = -1, sg: any = null): void {
   gaInfo = null;
   const old = document.getElementById('gd3');
   if(old) old.remove();
-  gaOpen();
   const D = gcD;
-  window.setTimeout(() => {
-    if(!gcD || gcD !== D) return;
-    gcDBusy = false;
-    if(first === 'e') gcAiTurn(true); else gcDuelRender();
-  }, 2900);
+  const open = () => {
+    if(gcD !== D) return;
+    gaOpen();
+    window.setTimeout(() => {
+      if(!gcD || gcD !== D) return;
+      gcDBusy = false;
+      if(first === 'e') gcAiTurn(true); else gcDuelRender();
+    }, 2900);
+  };
+  // contre un boss d'histoire : animation « VS » avant d'entrer dans l'arène
+  if(sg && sg.boss) gcVsPlay(gcVsSide(gcMe(), 'ACTE I · ' + sg.place.toUpperCase()), { name: sg.name, sub: 'BOSS · ' + sg.sub, img: sg.img, tint: sg.tint }, open, true);
+  else if(ch && sto === gcStoryChapters().length - 1) gcVsPlay(gcVsSide(gcMe(), 'CHAPITRE ' + (sto + 1)), { name: ch.foe.name, sub: 'BOSS · ' + ch.title, img: ch.foe.img }, open, true);
+  else open();
 }
 
 function gcDuelQuit(): void {
@@ -8182,7 +8189,7 @@ function gcPvApply(d: any): void {
       gcCloseModal();
       gcDBusy = false;
       gaInfo = null;
-      gaOpen();
+      gcVsPv(() => { if(gcPv && gcD && !document.getElementById('gd3')) gaOpen(); });
     } else gcDuelRender();
     if(gcPvQueue){
       const q = gcPvQueue;
@@ -8333,8 +8340,9 @@ function gcPvStartHost(d: any): void {
   gaInfo = null;
   const old = document.getElementById('gd3');
   if(old) old.remove();
-  gaOpen();
-  // l'état de départ est publié ; si l'invité commence, c'est lui qui fait foi ensuite
+  // l'état de départ est publié à l'ouverture de l'arène (après l'animation « VS ») ; si l'invité commence, c'est lui qui fait foi ensuite
+  const D0 = gcD;
+  gcVsPv(() => { if(gcD === D0 && gcPv && !document.getElementById('gd3')) gaOpen(); });
   if(first === 'e') gcPv.auth = false;
 }
 
@@ -11603,7 +11611,7 @@ function gcDuelBack(t: string): string {
 
 function gcDuelDeckLine(): string {
   const st = gcLoad();
-  return `<div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>`;
+  return `<div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>` + gcVsLine();
 }
 
 function gcDuelPvpHtml(): string {
@@ -12972,6 +12980,114 @@ function gcSagaReset(): void {
   gcCloseModal();
   gcToast('Acte I remis par défaut');
   gcRenderView();
+}
+
+/* ----- Animation « VS » avant un duel en ligne ou contre un boss d'histoire : flash, écran coupé en deux,
+   les deux combattants entrent, « V » et « S » s'écrasent au centre dans un éclair, puis les noms.
+   Chaque joueur a une « carte de duel » (st.vsCard, sinon sa meilleure carte) qui sert de portrait. ----- */
+let gcVsT: number[] = [];
+let gcVsCb: any = null;
+const gcVsDone: Record<string, number> = {};
+
+function gcVsCard(u: string): any {
+  const st: any = u === gcMe() ? gcLoad() : gcDocState(u);
+  if(!st) return null;
+  const pool = gcPool(true).filter(c => !!gcImgOf(c.img));
+  if(st.vsCard){
+    const c = pool.find(x => x.id === st.vsCard);
+    if(c) return c;
+  }
+  const coll = st.coll || {};
+  const R: any = { o: 4, '5': 3, '4': 2, '3': 1 };
+  const own = pool.filter(c => (coll[c.id] || 0) > 0);
+  own.sort((a, b) => ((b.kind === 'perso' ? 1 : 0) - (a.kind === 'perso' ? 1 : 0)) || ((R[b.r] || 0) - (R[a.r] || 0)) || ((coll[b.id] || 0) - (coll[a.id] || 0)) || a.id.localeCompare(b.id));
+  return own[0] || null;
+}
+
+function gcVsSide(u: string, sub: string): any {
+  const c = gcVsCard(u);
+  return { name: gcName(u), sub, img: c ? gcImgOf(c.img) : '' };
+}
+
+// L = joueur (à gauche), R = adversaire (à droite) : { name, sub, img } ; done est appelé à la fin (ou si on passe).
+function gcVsPlay(L: any, R: any, done: any, boss: boolean = false): void {
+  gcVsEnd(false);
+  gcVsCb = done;
+  const ov = document.createElement('div');
+  ov.id = 'gvs';
+  ov.className = 'gvs' + (boss ? ' boss' : '');
+  ov.style.setProperty('--r', R.tint || (boss ? '#c05cff' : '#ff3b6b'));
+  const side = (k: string, s: any) => `<div class="gvs-side ${k}"><div class="gvs-bg"></div><div class="gvs-lines"></div>${s.img ? `<div class="gvs-pp" style="background-image:url('${escAttr(s.img)}')"></div>` : `<div class="gvs-pp none"><b>${esc((s.name || '?').charAt(0).toUpperCase())}</b></div>`}</div>`;
+  ov.innerHTML = `${side('l', L)}${side('r', R)}
+    <svg class="gvs-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="61,-4 52,22 59,25 47,52 55,55 43,80 50,83 39,104"/><polyline class="b2" points="61,-4 52,22 59,25 47,52 55,55 43,80 50,83 39,104"/></svg>
+    <div class="gvs-vs"><b class="v">V</b><b class="s">S</b></div>
+    <div class="gvs-nm l"><small>${esc(L.sub || '')}</small><b>${esc(L.name || '')}</b></div>
+    <div class="gvs-nm r"><small>${esc(R.sub || '')}</small><b>${esc(R.name || '')}</b></div>
+    <div class="gvs-flash"></div>
+    <em class="gvs-skip">Clic pour passer</em>`;
+  ov.addEventListener('click', () => gcVsEnd(true));
+  document.body.appendChild(ov);
+  gaSfx('gate');
+  const at = (ms: number, f: any) => gcVsT.push(window.setTimeout(f, ms));
+  at(1380, () => { gaSfx('shatter'); gaSfx('summonbig'); });
+  at(1700, () => gaSfx('arrive'));
+  at(3300, () => { const o = document.getElementById('gvs'); if(o) o.classList.add('out'); gaSfx('portal'); });
+  at(3750, () => gcVsEnd(true));
+}
+
+function gcVsEnd(run: boolean): void {
+  gcVsT.forEach(t => window.clearTimeout(t));
+  gcVsT = [];
+  const ov = document.getElementById('gvs');
+  const cb = gcVsCb;
+  gcVsCb = null;
+  if(ov){
+    if(run && !ov.classList.contains('out')){ ov.classList.add('out'); window.setTimeout(() => ov.remove(), 380); }
+    else ov.remove();
+  }
+  if(run && cb) cb();
+}
+
+// Duel en ligne : une seule fois par partie (l'hôte avant d'ouvrir l'arène, l'invité à la réception du plateau).
+function gcVsPv(done: any): void {
+  if(!gcPv || gcVsDone[gcPv.mid]){ done(); return; }
+  gcVsDone[gcPv.mid] = 1;
+  gcVsPlay(gcVsSide(gcMe(), 'DUEL EN LIGNE'), gcVsSide(gcPv.opp, 'ADVERSAIRE'), done);
+}
+
+/* ----- choix de la carte de duel ----- */
+function gcVsLine(): string {
+  const st = gcLoad();
+  const c = gcVsCard(gcMe());
+  return `<div class="gd-opt"><span>Carte de duel</span><div class="gd-deckline gvs-line"><i style="background-image:url('${escAttr(c ? gcImgOf(c.img) : '')}')"></i><div><b>${c ? esc(c.name) : 'Aucune carte'}</b><small>Ton portrait dans l’animation « VS » des duels en ligne${st.vsCard ? '' : ' (choisie automatiquement : ta meilleure carte)'}.</small></div><button type="button" class="gc-btn" onclick="gcVsPick()">Changer</button></div></div>`;
+}
+
+function gcVsPick(): void {
+  const st = gcLoad();
+  const cur = gcVsCard(gcMe());
+  const R: any = { o: 4, '5': 3, '4': 2, '3': 1 };
+  const own = gcPool(true).filter(c => (st.coll[c.id] || 0) > 0 && !!gcImgOf(c.img));
+  own.sort((a, b) => ((b.kind === 'perso' ? 1 : 0) - (a.kind === 'perso' ? 1 : 0)) || ((R[b.r] || 0) - (R[a.r] || 0)) || a.name.localeCompare(b.name));
+  gcModal(`<h3>Carte de duel</h3>
+    <p class="gc-note">Elle s’affiche en grand dans l’animation « VS » au début de chaque duel en ligne, chez toi et chez ton adversaire. Seules les cartes de ta collection sont proposées.</p>
+    <div class="gvs-pk-act"><button type="button" class="gc-btn ghost${st.vsCard ? '' : ' on'}" onclick="gcVsSet('')">Automatique (ma meilleure carte)</button><button type="button" class="gc-btn ghost" onclick="gcVsPreview()">▶ Voir l’animation</button></div>
+    <div class="gvs-pk">${own.map(c => `<button type="button" class="gvs-pk-c${cur && cur.id === c.id && st.vsCard ? ' on' : ''}" onclick="gcVsSet('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i style="background-image:url('${escAttr(gcImgOf(c.img))}')"></i><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>`, 'gc-m-form gc-m-vs');
+}
+
+function gcVsSet(id: string): void {
+  const st = gcLoad();
+  if(id) st.vsCard = id; else delete st.vsCard;
+  gcSave();
+  gcCloseModal();
+  gcToast(id ? 'Carte de duel choisie' : 'Carte de duel : automatique');
+  gcRenderView();
+}
+
+// aperçu : contre un autre joueur du gacha
+function gcVsPreview(): void {
+  gcCloseModal();
+  const opp = GC_PLAYERS.find(u => u !== gcMe()) || gcMe();
+  gcVsPlay(gcVsSide(gcMe(), 'DUEL EN LIGNE'), gcVsSide(opp, 'ADVERSAIRE'), null);
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
