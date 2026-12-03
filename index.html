@@ -6328,6 +6328,78 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gc-fr-pick.ax{ max-height:240px; }
 /* niveaux d'invocation par effet */
 .gc-lvrow{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+/* ===== barre du haut (notifications, cadeaux, amis, menu) ===== */
+.gc-hub{ gap:6px; align-items:stretch; padding:6px; background: linear-gradient(180deg, rgba(10,20,28,0.92), rgba(5,10,15,0.92)); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.28), 0 6px 24px rgba(0,0,0,0.35); }
+.gc-hub .gc-cur{ align-self:center; margin:0 6px 0 2px; }
+.gc-hb{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-width:78px; padding:9px 8px 7px; border:0; border-radius:0; background: linear-gradient(180deg, rgba(111,231,255,0.08), rgba(111,231,255,0.02)); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.16); color:#bfeefc; cursor:pointer; transition: background .15s, box-shadow .15s, transform .15s, color .15s; }
+.gc-hb:hover{ background: rgba(111,231,255,0.15); box-shadow: inset 0 0 0 1px #6fe7ff, 0 0 18px rgba(111,231,255,0.18); color:#fff; transform: translateY(-1px); }
+.gc-hb svg{ width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; filter: drop-shadow(0 0 5px rgba(111,231,255,0.5)); }
+.gc-hb span{ font: 9.5px 'Share Tech Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:#86aabb; white-space:nowrap; }
+.gc-hb:hover span{ color:#d6f6ff; }
+.gc-hb.done svg{ opacity:.4; filter:none; }
+.gc-bdg{ position:absolute; top:-7px; right:-7px; z-index:2; min-width:19px; height:19px; padding:0 5px; border-radius:10px; background:#ff3b5c; color:#fff; font: 800 11px/19px 'Orbitron', sans-serif; font-style:normal; text-align:center; box-shadow: 0 0 10px rgba(255,59,92,0.85), 0 0 0 2px #061016; animation: gcBdgP 1.6s ease-in-out infinite; pointer-events:none; }
+.gc-bdg.g{ background:#22c98d; box-shadow: 0 0 10px rgba(34,201,141,0.7), 0 0 0 2px #061016; animation:none; }
+.gc-bdg[hidden]{ display:none; }
+@keyframes gcBdgP{ 50%{ transform: scale(1.18); } }
+@media (max-width: 720px){ .gc-hb{ min-width:58px; padding:8px 4px 6px; } .gc-hb span{ font-size:8px; letter-spacing:.06em; } }
+
+/* fenêtres de la barre */
+.gc-m-hub .gc-modal-in{ width:min(860px, 100%); }
+.gc-m-hub h3{ font-family:'Orbitron', sans-serif; letter-spacing:.14em; text-transform:uppercase; }
+.gc-m-hub .gc-notes{ max-width:none; }
+.gc-m-hub .gc-notes > .gc-bn-k{ display:none; }
+.gc-rv{ margin:0 0 16px; }
+.gc-rv button small{ opacity:.7; margin-left:4px; }
+.gc-m-rates .gc-hist table{ width:100%; }
+
+/* boîte à cadeaux */
+.gc-gift-send{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 16px; }
+.gc-gift-send small{ color:#86aabb; font-size:12px; }
+.gc-gift-sec{ margin:0 0 18px; }
+.gc-gift-h{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid rgba(111,231,255,0.18); }
+.gc-gift-h span{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.22em; color:#6fe7ff; }
+.gc-gift-it{ display:flex; align-items:center; gap:14px; padding:10px 12px; margin:0 0 8px; background: linear-gradient(90deg, rgba(255,207,110,0.08), rgba(111,231,255,0.03)); box-shadow: inset 0 0 0 1px rgba(255,207,110,0.28); }
+.gc-gift-it > div{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.gc-gift-it b{ color:#fff3d6; font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.gc-gift-it small{ color:#9fb8c4; font-size:12px; }
+.gc-gift-it q{ color:#e8dcc0; font-style:italic; font-size:13px; }
+.gc-gift-it.done, .gc-gift-it.sent{ background: rgba(111,231,255,0.03); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.14); }
+.gc-gift-it.done b, .gc-gift-it.sent b{ color:#d6e6ee; }
+.gc-gift-it u{ text-decoration:none; padding:1px 6px; margin-right:3px; background: rgba(255,255,255,0.05); color:#9fb8c4; }
+.gc-gift-it u.ok{ color:#22c98d; background: rgba(34,201,141,0.1); }
+.gc-gift-ic{ flex:none; width:48px; height:48px; display:grid; place-items:center; font-style:normal; color:#ffcf6e; background: rgba(255,207,110,0.1) center/cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255,207,110,0.35); }
+.gc-gift-ic svg{ width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.gc-gift-ic.card{ width:42px; height:58px; }
+.gc-gift-ok{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.12em; color:#22c98d; }
+
+/* menu */
+.gc-menu-g{ display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:8px; }
+.gc-menu-g button{ display:grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap:10px; align-items:center; text-align:left; padding:12px 14px; border:0; background: rgba(111,231,255,0.04); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.18); color:#e6f7fd; cursor:pointer; transition: background .15s, box-shadow .15s; }
+.gc-menu-g button:hover{ background: rgba(111,231,255,0.12); box-shadow: inset 0 0 0 1px #6fe7ff; }
+.gc-menu-g i{ grid-row: 1 / 3; font-style:normal; font-size:20px; color:#6fe7ff; text-align:center; }
+.gc-menu-g b{ font-size:14px; }
+.gc-menu-g small{ font-size:11.5px; color:#86aabb; }
+
+/* duel : choix du mode */
+.gd-modes{ padding:4px 0 10px; }
+.gd-modes h2{ font-family:'Orbitron', sans-serif; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:#eafcff; font-size:26px; margin:4px 0 18px; }
+.gd-mode-live{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 16px; padding:10px 14px; background: rgba(111,231,255,0.07); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.35); color:#cdeffa; }
+.gd-mode-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin:0 0 18px; }
+.gd-mode{ --ac:#6fe7ff; position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:6px; min-height:300px; padding:22px; text-align:left; border:0; border-radius:0; cursor:pointer; color:#fff; background: linear-gradient(160deg, #0f202b, #05090d); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 35%, transparent); transition: transform .22s, box-shadow .22s; }
+.gd-mode.pvp{ --ac:#ff5a7a; }
+.gd-mode.story{ --ac:#ffcf6e; }
+.gd-mode::before{ content:''; position:absolute; inset:0; background: var(--img, none) center 20%/cover no-repeat; opacity:.42; filter: saturate(.85); transition: opacity .3s, transform .5s; }
+.gd-mode::after{ content:''; position:absolute; inset:0; background: linear-gradient(180deg, transparent 25%, rgba(4,8,12,0.75) 62%, rgba(4,8,12,0.97)), linear-gradient(90deg, color-mix(in srgb, var(--ac) 22%, transparent), transparent 55%); }
+.gd-mode > *{ position:relative; z-index:1; }
+.gd-mode:hover{ transform: translateY(-4px); box-shadow: inset 0 0 0 1px var(--ac), 0 14px 34px color-mix(in srgb, var(--ac) 22%, transparent); }
+.gd-mode:hover::before{ opacity:.62; transform: scale(1.05); }
+.gd-mode em{ font: 10.5px 'Share Tech Mono', monospace; font-style:normal; letter-spacing:.22em; color: var(--ac); padding:3px 8px; background: rgba(0,0,0,0.45); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 45%, transparent); }
+.gd-mode em.on::before{ content:''; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:#22c98d; box-shadow: 0 0 6px #22c98d; vertical-align:1px; }
+.gd-mode b{ font: 900 21px/1.15 'Orbitron', sans-serif; letter-spacing:.08em; text-transform:uppercase; text-shadow: 0 2px 12px rgba(0,0,0,0.8); }
+.gd-mode small{ font: 11.5px 'Share Tech Mono', monospace; letter-spacing:.06em; color:#c3dbe5; }
+.gd-modes > .gd-opt{ max-width:none; }
+.gd-back{ display:flex; align-items:center; gap:14px; margin:0 0 14px; }
+.gd-back span{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.22em; text-transform:uppercase; color:#6fe7ff; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7611,6 +7683,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=241"></script>
+<script src="dist/main.js?v=242"></script>
 </body>
 </html>

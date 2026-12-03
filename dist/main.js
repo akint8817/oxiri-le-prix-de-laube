@@ -2523,38 +2523,29 @@ const GC_GIFTS = [];
 let gcGiftBusy = false;
 
 function gcClaimGifts(st) {
-  if(!gcAllowed() || !gcFromDb || gcGiftBusy) return;
+  // les cadeaux attendent dans la boîte à cadeaux : on met juste à jour le badge
+  if(!gcAllowed() || !st) return;
+  window.setTimeout(gcHubBadges, 0);
+}
+
+// Cadeaux pas encore acceptés par le joueur connecté.
+function gcGiftPending(st) {
+  if(!gcAllowed() || !st) return [];
   const got = st.gotGifts || [];
-  const all = GC_GIFTS.concat(st.gifts || []);
-  let n = 0;
   const me = gcMe();
-  let msg = '';
-  all.forEach((g) => {
-    if(!g || !g.id || got.indexOf(g.id) >= 0 || !(g.n > 0)) return;
-    if(g.to && g.to.indexOf(me) < 0) return;
-    got.push(g.id);
-    n += g.n;
-    if(g.msg) msg = g.msg;
-  });
-  if(!n) return;
-  st.gotGifts = got;
-  st.cur += n;
-  gcGiftBusy = true;
-  window.setTimeout(() => {
-    gcGiftBusy = false;
-    gcSave();
-    gcUpdateHud();
-    gcToast('Cadeau d’Aki : +' + gcFmt(n) + ' cristaux d’Essence' + (msg ? ' — « ' + msg + ' »' : ''));
-  }, 0);
+  return GC_GIFTS.concat(st.gifts || []).filter((g) => g && g.id && got.indexOf(g.id) < 0 && (g.n > 0 || g.c) && (!g.to || g.to.indexOf(me) >= 0));
 }
 
 // Aki donne des cristaux aux joueurs de son choix (ils les reçoivent à leur prochaine ouverture du gacha).
 function gcGiftAll() {
   if(!isAki()) return;
-  gcModal(`<h3>Donner des cristaux</h3>
-    <p class="gc-note" style="margin:0 0 14px">Les joueurs choisis les reçoivent une seule fois, à leur prochaine ouverture du gacha (tout de suite s'ils l'ont déjà ouvert).</p>
+  const R = [['o', 'Oxirien'], ['5', '5★'], ['4', '4★'], ['3', '3★']];
+  const pool = gcPool();
+  gcModal(`<h3>Envoyer un cadeau</h3>
+    <p class="gc-note" style="margin:0 0 14px">Le cadeau arrive dans la boîte à cadeaux des joueurs choisis : ils n'ont plus qu'à l'accepter.</p>
     <div class="gc-f"><span>À qui ?</span><div class="gc-gift-to">${GC_PLAYERS.map(u => `<label><input type="checkbox" value="${escAttr(u)}" checked> ${esc(gcName(u))}</label>`).join('')}</div></div>
-    <label class="gc-f"><span>Nombre de cristaux</span><input id="gcGiftN" type="number" min="1" step="160" value="3200"></label>
+    <label class="gc-f"><span>Nombre de cristaux (0 pour n'envoyer qu'une carte)</span><input id="gcGiftN" type="number" min="0" step="160" value="3200"></label>
+    <label class="gc-f"><span>Carte offerte (facultatif)</span><select id="gcGiftCard"><option value="">Aucune carte</option>${R.map(r => `<optgroup label="${r[1]}">${pool.filter(c => c.r === r[0]).sort((x, y) => x.name.localeCompare(y.name)).map(c => `<option value="${escAttr(c.id)}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <label class="gc-f"><span>Petit mot (facultatif)</span><input id="gcGiftMsg" type="text" maxlength="80" placeholder="Bon tirage !"></label>
     <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcSendGift()">Envoyer</button></div>`, 'gc-m-form');
 }
@@ -2564,14 +2555,17 @@ function gcSendGift() {
   const to = Array.from(document.querySelectorAll('.gc-gift-to input:checked')).map(i => i.value);
   const n = parseInt((document.getElementById('gcGiftN'))?.value || '', 10);
   const msg = ((document.getElementById('gcGiftMsg'))?.value || '').trim();
+  const cid = (document.getElementById('gcGiftCard'))?.value || '';
   if(!to.length){ gcToast('Choisis au moins un joueur.'); return; }
-  if(!(n > 0)){ gcToast('Indique un nombre de cristaux.'); return; }
+  if(!(n > 0) && !cid){ gcToast('Indique des cristaux ou choisis une carte.'); return; }
   const st = gcLoad();
-  st.gifts = (st.gifts || []).concat([{ id: 'g-' + Date.now().toString(36), n, to, msg }]).slice(-40);
+  const g = { id: 'g-' + Date.now().toString(36), n: n > 0 ? n : 0, to, msg, t: Date.now() };
+  if(cid) g.c = cid;
+  st.gifts = (st.gifts || []).concat([g]).slice(-40);
   gcSave();
   gcCloseModal();
-  gcToast(gcFmt(n) + ' cristaux envoyés à ' + to.map(gcName).join(', '));
-  gcClaimGifts(st);
+  gcToast('Cadeau (' + gcGiftWhat(g, false) + ') envoyé à ' + to.map(gcName).join(', '));
+  gcHubBadges();
 }
 // Part des invocations Oxiriennes qui donnent la vedette du portail (le reste : un des autres Oxiriens).
 const GC_FEAT = 0.6;
@@ -3012,13 +3006,13 @@ function renderGachaPage() {
       <div class="gc-bg" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="gc-bar">
         <div class="gc-brand"><span class="gc-k">PORTAIL D'INVOCATION // ACCÈS ${esc(gcMe().toUpperCase())}</span><h1>Gacha</h1></div>
-        <div class="gc-wallet">
+        <div class="gc-wallet gc-hub">
           <div class="gc-cur" title="Cristaux d'Essence">${gcCrystal()}<b id="gcCur">${gcFmt(st.cur)}</b></div>
-          <button type="button" class="gc-btn ghost" id="gcDailyBtn" onclick="gcDaily()">${st.daily === gcToday() ? '✓ Bonus du jour' : '+ Bonus du jour'}</button>
-          ${isAki() ? `<button type="button" class="gc-btn ghost" onclick="gcRecharge()">+ Recharge test</button>
-          <button type="button" class="gc-btn ghost" onclick="gcZeroCur()" title="Remettre les cristaux à 0">⟲ 0</button>
-          <button type="button" class="gc-btn ghost" onclick="gcGiftAll()" title="Donner des cristaux aux joueurs de ton choix">🎁 Donner</button>` : ''}
-          <button type="button" class="gc-btn ghost" onclick="gcOpenSumMusic()" title="Musique de fond du gacha">♪ Musique</button>
+          <button type="button" class="gc-hb${st.daily === gcToday() ? ' done' : ''}" id="gcHbDaily" onclick="gcDaily()" title="Bonus du jour : +${gcFmt(GC_DAILY)} cristaux">${GC_ICO.sun}<span>Bonus</span><em class="gc-bdg" id="gcBdgDaily"${st.daily === gcToday() ? ' hidden' : ''}>!</em></button>
+          <button type="button" class="gc-hb" onclick="gcOpenNotif()" title="Notifications">${GC_ICO.bell}<span>Notifications</span><em class="gc-bdg" id="gcNotesDot"${gcNotesUnread() ? '' : ' hidden'}>!</em></button>
+          <button type="button" class="gc-hb" onclick="gcOpenGifts()" title="Boîte à cadeaux">${GC_ICO.gift}<span>Cadeaux</span><em class="gc-bdg" id="gcBdgGift" hidden>!</em></button>
+          <button type="button" class="gc-hb" onclick="gcOpenFriends()" title="Amis">${GC_ICO.friends}<span>Amis</span><em class="gc-bdg g" id="gcBdgFr" hidden>0</em></button>
+          <button type="button" class="gc-hb" onclick="gcOpenMenu()" title="Menu">${GC_ICO.menu}<span>Menu</span></button>
         </div>
       </div>
       <div class="gc-tabs" role="tablist">
@@ -3026,10 +3020,7 @@ function renderGachaPage() {
         <button type="button" data-t="coll" onclick="gcSetTab('coll')">Collection</button>
         <button type="button" data-t="shop" onclick="gcSetTab('shop')">Shop</button>
         <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
-        <button type="button" data-t="story" onclick="gcSetTab('story')">Histoire</button>
-        <button type="button" data-t="hist" onclick="gcSetTab('hist')">Historique</button>
-        <button type="button" data-t="players" onclick="gcSetTab('players')">Joueurs</button>
-        <button type="button" data-t="notes" onclick="gcSetTab('notes')">Notes de patch<i class="gc-tab-dot" id="gcNotesDot"${gcNotesUnread() ? '' : ' hidden'}></i></button>
+        <button type="button" data-t="deck" onclick="gcSetTab('deck')">Deck</button>
         <button type="button" data-t="edit" onclick="gcSetTab('edit')">Modification</button>
       </div>
       <div class="gc-view" id="gcView"></div>
@@ -3071,8 +3062,7 @@ function gcUpdateHud() {
   const st = gcLoad();
   const c = document.getElementById('gcCur');
   if(c) c.textContent = gcFmt(st.cur);
-  const d = document.getElementById('gcDailyBtn');
-  if(d) d.textContent = st.daily === gcToday() ? '✓ Bonus du jour' : '+ Bonus du jour';
+  gcHubBadges();
   const p = document.getElementById('gcPityO');
   if(p) p.textContent = String(80 - st.pO);
   const p4 = document.getElementById('gcPity4');
@@ -3088,15 +3078,19 @@ function gcUpdateHud() {
 }
 
 function gcSetTab(t) {
+  // l'éditeur de deck repart du deck enregistré quand on arrive sur l'onglet
+  if(t === 'deck' && gcTab !== 'deck'){ const st = gcLoad(); gcDeckDraft = st.deck && st.deck.length ? st.deck.slice() : []; }
+  // cliquer sur « Duel » ramène au choix du mode
+  if(t === 'duel') gcDuelMode = '';
   gcTab = t;
   gcRenderView();
-  if(t === 'duel' || t === 'story') gcCheckStarter();
+  if(t === 'duel' || t === 'deck' || t === 'story') gcCheckStarter();
 }
 
 function gcRenderView() {
   const v = document.getElementById('gcView');
   if(!v) return;
-  document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === gcTab));
+  document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === (gcTab === 'story' ? 'duel' : gcTab)));
   v.innerHTML = gcTab === 'notes' ? gcNotesHtml() : gcTab === 'players' ? gcPlayersHtml() : gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'shop' ? gcShopHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
   gcUpdateHud();
 }
@@ -3238,15 +3232,20 @@ function gcCloseModal() {
   if(m) m.remove();
 }
 
-function gcOpenRates() {
-  gcModal(`<h3>Taux d'invocation</h3>
-    <table class="gc-rates"><tr><td><span class="gc-ox">OXIRIEN</span></td><td>0,3 %</td><td>Pity doux dès le 68<sup>e</sup> tirage (+4,5 % par tirage), garanti au 80<sup>e</sup> (en moyenne un Oxirien tous les ~76 tirages). 60 % de chances que ce soit la vedette du portail, sinon un des autres personnages Oxiriens. Le compteur est commun à tous les portails.</td></tr>
+let gcRatesV = 'rates';
+function gcOpenRates(v = '') {
+  if(v) gcRatesV = v;
+  const V = [['rates', 'Taux'], ['full', 'Détails et taux'], ['hist', 'Historique']];
+  const rates = `<table class="gc-rates"><tr><td><span class="gc-ox">OXIRIEN</span></td><td>0,3 %</td><td>Pity doux dès le 68<sup>e</sup> tirage (+4,5 % par tirage), garanti au 80<sup>e</sup> (en moyenne un Oxirien tous les ~76 tirages). 60 % de chances que ce soit la vedette du portail, sinon un des autres personnages Oxiriens. Le compteur est commun à tous les portails.</td></tr>
     <tr><td class="c5">★★★★★</td><td>4 %</td><td>Hybrides de rang A/S, artefacts les plus dangereux…</td></tr>
     <tr><td class="c4">★★★★</td><td>13 %</td><td>Garanti au moins une fois toutes les 10 invocations.</td></tr>
     <tr><td class="c3">★★★</td><td>reste</td><td>Lieux, objets…</td></tr></table>
     <p class="gc-note">Doublons convertis en cristaux : 3★ +10, 4★ +40, 5★ +160, Oxirien +480. Une invocation coûte ${GC_COST} cristaux.</p>
-    <p class="gc-note fr">Cartes en vedette : les ${gcFeat(gcStarId()).length} cartes mises en avant sur le portail (hors Oxirien). L’une d’elles est garantie toutes les ${GC_FR_PITY} invocations (compteur commun à tous les portails, remis à zéro dès qu’une carte en vedette sort). Quand la rareté tirée est celle d’une carte en vedette, 50 % de chances que ce soit elle.${gcStarId() === GC_FR_ID ? ' Sur le portail Fracture, la part « vedette » des Oxiriens va aux Oxiriens Fracture.' : ''}</p>
-    ${gcRatesPoolHtml()}`, 'gc-m-rates');
+    <p class="gc-note fr">Cartes en vedette : les ${gcFeat(gcStarId()).length} cartes mises en avant sur le portail (hors Oxirien). L’une d’elles est garantie toutes les ${GC_FR_PITY} invocations (compteur commun à tous les portails, remis à zéro dès qu’une carte en vedette sort). Quand la rareté tirée est celle d’une carte en vedette, 50 % de chances que ce soit elle.${gcStarId() === GC_FR_ID ? ' Sur le portail Fracture, la part « vedette » des Oxiriens va aux Oxiriens Fracture.' : ''}</p>`;
+  const st = gcLoad();
+  gcModal(`<h3>${gcRatesV === 'hist' ? 'Historique d’invocation' : 'Taux d’invocation'}</h3>
+    <div class="gc-filt gc-rv">${V.map(x => `<button type="button" class="${gcRatesV === x[0] ? 'on' : ''}" onclick="gcOpenRates('${x[0]}')">${x[1]}${x[0] === 'hist' && st.total ? ` <small>${gcFmt(st.total)}</small>` : ''}</button>`).join('')}</div>
+    ${gcRatesV === 'hist' ? gcHistHtml() : rates + (gcRatesV === 'full' ? gcRatesPoolHtml() : '')}`, 'gc-m-rates');
 }
 
 function gcOpenBannerEditor() {
@@ -6171,7 +6170,7 @@ function gaInfoHtml() {
 }
 
 // Le tableau « Duel » de la page : présentation, règles, bilan, et bouton pour entrer dans l'arène.
-function gcDuelHtml() {
+function gcDuelIaHtml() {
   const st = gcLoad();
   const live = gcD && !gcD.over;
   const dg = st.diff || 'normal';
@@ -6183,8 +6182,7 @@ function gcDuelHtml() {
         <h2>Duel d'Oxiri</h2>
         <p>Ton deck : 40 à 50 cartes tirées de ta collection (3 exemplaires maximum par carte). Bilan : <b>${st.duel.w}</b> victoire${st.duel.w > 1 ? 's' : ''} · <b>${st.duel.l}</b> défaite${st.duel.l > 1 ? 's' : ''}.</p>
         ${units < 15 && !(st.deck && st.deck.length && !gcDeckCheck(st.deck)) ? `<p class="gd-warn">Il te faut au moins 15 unités pour jouer (tu en as ${units}). ${st.starter ? 'Fais quelques invocations pour compléter ton deck.' : '<button type="button" class="gc-btn" onclick="gcCheckStarter()">Récupérer le deck de départ</button>'}</p>` : ''}
-        <div class="gd-opt gd-pvp"><span>Duel en ligne</span><div class="gd-pvp-list" id="gdPvp">${gcPvListHtml()}</div></div>
-        <div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>
+        ${gcDuelDeckLine()}
         <div class="gd-opt"><span>Difficulté de l'IA</span><div class="gd-diff">${DIFF.map(d => `<button type="button" class="${dg === d[0] ? 'on' : ''}" onclick="gcSetDiff('${d[0]}')"><b>${d[1]}</b><small>${d[2]}</small></button>`).join('')}</div></div>
         <div class="gd-opt"><span>Volume</span><div class="gd-vols">${gaVolHtml()}</div></div>
         <div class="gd-opt"><span>Musique de combat</span>
@@ -7662,6 +7660,7 @@ function gcPvSync() {
     });
     const el = document.getElementById('gdPvp');
     if(el) el.innerHTML = gcPvListHtml();
+    gcHubBadges();
   } catch(e){ console.error('Duel en ligne :', e); }
 }
 
@@ -8031,9 +8030,9 @@ function gcPlayerStats(u) {
 
 function gcPlayersHtml() {
   const me = gcMe();
-  const order = [me].concat(GC_PLAYERS.filter(u => u !== me));
+  const order = GC_PLAYERS.filter(u => u !== me).concat([me]);
   return `<section class="gc-players">
-    <div class="gc-bn-k">JOUEURS DU PORTAIL</div>
+    <div class="gc-bn-k">MES AMIS · ${order.length - 1} JOUEUR${order.length > 2 ? 'S' : ''}</div>
     <div class="gc-pl-grid">${order.map(u => gcPlayerCardHtml(u, u === me)).join('')}</div>
   </section>`;
 }
@@ -10890,6 +10889,195 @@ function gcDesObj(tz, n) {
   if(tz === 'st') return n > 1 ? n + ' magies ou pièges' : 'une magie ou un piège';
   if(tz === 'any') return n > 1 ? n + ' cartes (unités, magies ou pièges)' : 'une carte (unité, magie ou piège)';
   return n > 1 ? n + ' unités' : 'une unité';
+}
+
+/* ----- Barre du haut : bonus du jour, notifications (notes de patch), boîte à cadeaux, amis, menu ----- */
+const GC_ICO = {
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.8 2H4.2z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="12"/><path d="M3.5 13h17M12 9v12"/><path d="M12 9c-3 0-5.2-1.3-4.7-3.2C7.8 4 11 4.6 12 9c1-4.4 4.2-5 4.7-3.2C17.2 7.7 15 9 12 9z"/></svg>',
+  friends: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.8 20c0-3.6 2.8-6.2 6.2-6.2s6.2 2.6 6.2 6.2"/><circle cx="17.2" cy="9" r="2.6"/><path d="M16.4 14.1c2.9.2 4.9 2.5 4.9 5.4"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>'
+};
+
+function gcHubBadges() {
+  if(!document.getElementById('gcPage') || !gcAllowed()) return;
+  const st = gcLoad();
+  const set = (id, show, txt) => {
+    const e = document.getElementById(id);
+    if(!e) return;
+    e.hidden = !show;
+    if(txt) e.textContent = txt;
+  };
+  const today = st.daily === gcToday();
+  set('gcBdgDaily', !today, '');
+  const hd = document.getElementById('gcHbDaily');
+  if(hd) hd.classList.toggle('done', today);
+  set('gcNotesDot', gcNotesUnread(), '');
+  const gp = gcGiftPending(st).length;
+  set('gcBdgGift', gp > 0, String(gp));
+  const on = GC_PLAYERS.filter(u => u !== gcMe() && gcPvOnline(u)).length;
+  set('gcBdgFr', on > 0, String(on));
+}
+
+function gcOpenNotif() {
+  gcModal(`<h3>Notifications</h3>
+    <div class="gc-filt gc-rv"><button type="button" class="on">Notes de patch</button></div>
+    ${gcNotesHtml()}`, 'gc-m-hub');
+  gcHubBadges();
+}
+
+// Ce que contient un cadeau (cristaux et / ou carte).
+function gcGiftWhat(g, rich) {
+  const out = [];
+  if(g.n > 0) out.push((rich ? gcCrystal() + ' ' : '') + gcFmt(g.n) + ' cristaux');
+  const c = g.c ? gcCardById(g.c) : null;
+  if(c) out.push('la carte « ' + (rich ? esc(c.name) : c.name) + ' »');
+  return out.join(' + ') || '—';
+}
+
+function gcGiftIc(g) {
+  const c = g.c ? gcCardById(g.c) : null;
+  return c && c.img ? `<i class="gc-gift-ic card" style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="gc-gift-ic">${GC_ICO.gift}</i>`;
+}
+
+function gcGiftDate(t) {
+  if(!t) return '';
+  const d = new Date(t);
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function gcOpenGifts() {
+  const st = gcLoad();
+  const P = gcGiftPending(st).slice().reverse();
+  const log = st.giftLog || [];
+  const from = esc(gcName('aki'));
+  let h = `<h3>Boîte à cadeaux</h3>`;
+  if(isAki()) h += `<div class="gc-gift-send"><button type="button" class="gc-btn" onclick="gcGiftAll()">🎁 Envoyer un cadeau</button><small>Cristaux et / ou carte, aux joueurs de ton choix.</small></div>`;
+  h += `<div class="gc-gift-sec"><div class="gc-gift-h"><span>À RÉCUPÉRER · ${P.length}</span>${P.length > 1 ? '<button type="button" class="gc-btn" onclick="gcAcceptGift(\'*\')">Tout accepter</button>' : ''}</div>`;
+  h += P.length ? P.map((g) => `<div class="gc-gift-it">${gcGiftIc(g)}<div><b>${gcGiftWhat(g, true)}</b><small>De la part de ${from}${g.t ? ' · ' + esc(gcGiftDate(g.t)) : ''}</small>${g.msg ? `<q>${esc(g.msg)}</q>` : ''}</div><button type="button" class="gc-btn" onclick="gcAcceptGift('${escAttr(g.id)}')">Accepter</button></div>`).join('') : '<p class="gc-empty">Aucun cadeau en attente.</p>';
+  h += `</div>`;
+  if(log.length) h += `<div class="gc-gift-sec"><div class="gc-gift-h"><span>DÉJÀ REÇUS</span></div>${log.map((g) => `<div class="gc-gift-it done">${gcGiftIc(g)}<div><b>${gcGiftWhat(g, true)}</b><small>Accepté le ${esc(gcGiftDate(g.t))}</small>${g.msg ? `<q>${esc(g.msg)}</q>` : ''}</div><span class="gc-gift-ok">✓ Reçu</span></div>`).join('')}</div>`;
+  if(isAki() && (st.gifts || []).length){
+    const sent = (st.gifts || []).slice().reverse().slice(0, 15);
+    h += `<div class="gc-gift-sec"><div class="gc-gift-h"><span>ENVOYÉS</span></div>${sent.map((g) => `<div class="gc-gift-it sent">${gcGiftIc(g)}<div><b>${gcGiftWhat(g, true)}</b><small>${g.t ? esc(gcGiftDate(g.t)) + ' · ' : ''}${(g.to || GC_PLAYERS).map((u) => {
+      const d = u === gcMe() ? st : gcDocState(u);
+      const ok = d && (d.gotGifts || []).indexOf(g.id) >= 0;
+      return `<u class="${ok ? 'ok' : ''}">${esc(gcName(u))} ${ok ? '✓' : '…'}</u>`;
+    }).join(' ')}</small>${g.msg ? `<q>${esc(g.msg)}</q>` : ''}</div></div>`).join('')}</div>`;
+  }
+  gcModal(h, 'gc-m-hub gc-m-gift');
+}
+
+function gcAcceptGift(id) {
+  if(!gcAllowed()) return;
+  if(!gcFromDb){ gcToast('Connexion à la base en cours… réessaie dans un instant.'); return; }
+  const st = gcLoad();
+  const L = gcGiftPending(st).filter((g) => id === '*' || g.id === id);
+  if(!L.length) return;
+  let n = 0;
+  const names = [];
+  L.forEach((g) => {
+    if(g.n > 0) n += g.n;
+    const c = g.c ? gcCardById(g.c) : null;
+    if(c){ st.coll[c.id] = (st.coll[c.id] || 0) + 1; names.push('« ' + c.name + ' »'); }
+  });
+  st.gotGifts = (st.gotGifts || []).concat(L.map((g) => g.id));
+  st.cur += n;
+  const now = Date.now();
+  st.giftLog = L.map((g) => ({ id: g.id, n: g.n > 0 ? g.n : 0, c: g.c || '', msg: g.msg || '', t: now })).concat(st.giftLog || []).slice(0, 30);
+  gcSave();
+  gaSfx('select');
+  gcToast('Cadeau accepté : ' + [n ? '+' + gcFmt(n) + ' cristaux' : '', names.join(', ')].filter(x => x).join(' et '));
+  if(gcTab !== 'banner') gcRenderView();
+  gcUpdateHud();
+  gcOpenGifts();
+}
+
+function gcOpenFriends() {
+  gcModal(`<h3>Amis</h3>
+    ${isAki() ? '<div class="gc-gift-send"><button type="button" class="gc-btn ghost" onclick="gcGiftAll()">🎁 Envoyer un cadeau</button></div>' : ''}
+    ${gcPlayersHtml()}`, 'gc-m-hub gc-m-fr');
+}
+
+function gcOpenMenu() {
+  const st = gcLoad();
+  const it = (fn, ic, b, sm) => `<button type="button" onclick="gcCloseModal(); ${fn}"><i>${ic}</i><b>${b}</b><small>${sm}</small></button>`;
+  gcModal(`<h3>Menu</h3>
+    <div class="gc-menu-g">
+      ${it('gcDaily()', '☀', st.daily === gcToday() ? 'Bonus du jour reçu' : 'Bonus du jour', '+' + gcFmt(GC_DAILY) + ' cristaux, une fois par jour')}
+      ${it('gcOpenSumMusic()', '♪', 'Musique du gacha', 'Musique de fond des invocations')}
+      ${it("gcOpenRates('hist')", '☰', 'Historique d’invocation', gcFmt(st.total) + ' invocations au total')}
+      ${it("gcOpenRates('rates')", '%', 'Taux et détails', 'Taux, cartes de chaque rareté')}
+      ${it("gcSetTab('deck')", '▤', 'Éditeur de deck', 'Composer le deck de duel')}
+      ${isAki() ? it('gcGiftAll()', '🎁', 'Envoyer un cadeau', 'Cristaux et / ou carte') + it('gcRecharge()', '+', 'Recharge test', '+16 000 cristaux') + it('gcZeroCur()', '⟲', 'Remettre à 0', 'Cristaux à zéro') : ''}
+    </div>`, 'gc-m-hub gc-m-menu');
+}
+
+/* ----- Duel : choix du mode (contre l'IA, contre un ami, mode histoire) ----- */
+let gcDuelMode = '';
+
+function gcDuelGo(m) {
+  gcDuelMode = m;
+  gaSfx('select');
+  gcRenderView();
+  const v = document.getElementById('gcView');
+  if(v && m) v.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+function gcDuelBack(t) {
+  return `<div class="gd-back"><button type="button" class="gc-btn ghost" onclick="gcDuelGo('')">← Modes de duel</button><span>${t}</span></div>`;
+}
+
+function gcDuelDeckLine() {
+  const st = gcLoad();
+  return `<div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>`;
+}
+
+function gcDuelPvpHtml() {
+  const st = gcLoad();
+  const pv = st.pvp || { w: 0, l: 0 };
+  return `<section class="gd-intro">
+      <div class="gd-intro-in">
+        <div class="gc-bn-k">MODE DUEL · EN LIGNE</div>
+        <h2>Duel contre amis</h2>
+        <p>Défie un ami connecté : il reçoit le défi s'il a le site ouvert. Chacun joue avec son propre deck. Bilan : <b>${pv.w}</b> victoire${pv.w > 1 ? 's' : ''} · <b>${pv.l}</b> défaite${pv.l > 1 ? 's' : ''}.</p>
+        <div class="gd-opt gd-pvp"><span>Mes amis</span><div class="gd-pvp-list" id="gdPvp">${gcPvListHtml()}</div></div>
+        ${gcDuelDeckLine()}
+      </div>
+    </section>`;
+}
+
+function gcDuelHtml() {
+  if(gcDuelMode === 'ia') return gcDuelBack('Contre l’IA') + gcDuelIaHtml();
+  if(gcDuelMode === 'pvp') return gcDuelBack('Contre amis') + gcDuelPvpHtml();
+  if(gcDuelMode === 'story') return gcDuelBack('Mode histoire') + gcStoryHtml();
+  const st = gcLoad();
+  const live = gcD && !gcD.over;
+  const chs = gcStoryChapters();
+  const cl = (st.story && st.story.cleared) || {};
+  const done = chs.filter((c) => cl[c.i]).length;
+  const next = chs.find((c) => !cl[c.i]) || chs[chs.length - 1];
+  const pool = gcPool();
+  const star = pool.find(c => c.id === gcStarId());
+  const ox = pool.filter(c => c.r === 'o' && c.img && (!star || c.id !== star.id));
+  const imgIa = star && star.img ? star.img : '';
+  const imgPv = ox.length ? ox[0].img : '';
+  const imgSt = next && next.foe ? next.foe.img : '';
+  const on = GC_PLAYERS.filter(u => u !== gcMe() && gcPvOnline(u)).length;
+  const pv = st.pvp || { w: 0, l: 0 };
+  const bg = (u) => u ? ` style="--img:url('${escAttr(u)}')"` : '';
+  return `<section class="gd-modes">
+    <div class="gc-bn-k">MODE DUEL</div>
+    <h2>Choisis ton duel</h2>
+    ${live ? '<div class="gd-mode-live"><span>Un duel contre l’IA est en cours.</span><button type="button" class="gc-btn" onclick="gaOpen()">Reprendre le duel</button></div>' : ''}
+    <div class="gd-mode-grid">
+      <button type="button" class="gd-mode ia"${bg(imgIa)} onclick="gcDuelGo('ia')"><em>SOLO</em><b>Duel contre l’IA</b><small>Facile, normal ou difficile · ${st.duel.w} V · ${st.duel.l} D</small></button>
+      <button type="button" class="gd-mode pvp"${bg(imgPv)} onclick="gcDuelGo('pvp')"><em class="${on ? 'on' : ''}">${on ? on + ' AMI' + (on > 1 ? 'S' : '') + ' EN LIGNE' : 'EN LIGNE'}</em><b>Duel contre amis</b><small>Défie un ami connecté · ${pv.w} V · ${pv.l} D</small></button>
+      <button type="button" class="gd-mode story"${bg(imgSt)} onclick="gcDuelGo('story')"><em>${done} / ${chs.length} CHAPITRES</em><b>Mode histoire</b><small>${next ? 'Prochain adversaire : ' + esc(cl[next.i] ? 'tous vaincus' : next.foe.name) : 'Affronte les figures d’Oxiri'}</small></button>
+    </div>
+    ${gcDuelDeckLine()}
+  </section>`;
 }
 function renderCompte() {
     if (!isLoggedIn()) {
