@@ -933,6 +933,7 @@ function initFirestoreSync() {
         const m = {};
         snap.forEach((doc) => { m[doc.id] = doc.data(); });
         cityPagesCache = m;
+        avatarSyncUp();
         // les échanges du duel en ligne et la présence ne redessinent pas la page
         const changed = snap.docChanges ? snap.docChanges().map((c) => c.doc.id) : [];
         gcPvSync();
@@ -2010,28 +2011,89 @@ const AVATAR_KEY = 'akiAvatar';
 function avatarKey() {
     return AVATAR_KEY + '_' + (getCurrentUser() || 'guest');
 }
+// La photo de profil est aussi enregistrée en ligne (cityPages/avatar-<compte>) : les autres joueurs la voient (duels en ligne…).
+function avatarDocId(u) {
+  return 'avatar-' + u.replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function getAvatarOf(u) {
+  if(!u) return null;
+  const d = (cityPagesCache)[avatarDocId(u)];
+  if(d && d.img) return d.img;
+  if(u === getCurrentUser()) return localStorage.getItem(AVATAR_KEY + '_' + u);
+  return null;
+}
+
 function getAvatar() {
-    return localStorage.getItem(avatarKey());
+  const u = getCurrentUser();
+  return u ? getAvatarOf(u) : localStorage.getItem(avatarKey());
 }
-function setAvatarFromFile(file) {
-    if (file.size > 2 * 1024 * 1024) { alert('Image trop lourde (2 Mo maximum).'); return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-        try {
-            localStorage.setItem(avatarKey(), reader.result);
-        } catch {
-            alert("Impossible d'enregistrer cette image (trop volumineuse pour le stockage local).");
-            return;
-        }
-        updateAuthUI();
-        if ((window.location.hash || '').includes('compte')) render();
+
+// Recadre au carré (centre) et réduit à 320 px en JPEG : une photo légère, rapide à charger pour tout le monde.
+function avatarShrink(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onerror = () => reject(new Error('image illisible'));
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      const n = Math.min(320, s);
+      const cv = document.createElement('canvas');
+      cv.width = n; cv.height = n;
+      const ctx = cv.getContext('2d');
+      if(!ctx){ reject(new Error('canvas indisponible')); return; }
+      ctx.fillStyle = '#0b1620'; ctx.fillRect(0, 0, n, n);
+      ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
+      resolve(cv.toDataURL('image/jpeg', 0.86));
     };
-    reader.readAsDataURL(file);
+    img.src = src;
+  });
 }
+
+function avatarPublish(img) {
+  const u = getCurrentUser();
+  if(!u || !isLoggedIn()) return;
+  const data = { img, updated: Date.now() };
+  (cityPagesCache)[avatarDocId(u)] = data;
+  writeCityPatch(avatarDocId(u), data).catch(err => { console.error('Photo de profil non envoyée', err); alert("La photo n'a pas pu être enregistrée en ligne."); });
+}
+
+// Une photo déjà choisie avant (gardée seulement sur cet appareil) est envoyée en ligne une fois.
+let avatarSyncTried = false;
+function avatarSyncUp() {
+  if(avatarSyncTried || !isLoggedIn()) return;
+  const u = getCurrentUser();
+  if(!u) return;
+  avatarSyncTried = true;
+  const d = (cityPagesCache)[avatarDocId(u)];
+  const local = localStorage.getItem(AVATAR_KEY + '_' + u);
+  if(d && d.img || !local) return;
+  avatarShrink(local).then(img => { try { localStorage.setItem(AVATAR_KEY + '_' + u, img); } catch(e){ /* stockage plein */ } avatarPublish(img); }).catch(() => { /* image locale illisible */ });
+}
+
+function setAvatarFromFile(file) {
+  if(file.size > 12*1024*1024){ alert('Image trop lourde (12 Mo maximum).'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    avatarShrink(String(reader.result)).then(img => {
+      try { localStorage.setItem(avatarKey(), img); } catch(e){ /* stockage local plein : la version en ligne suffit */ }
+      avatarPublish(img);
+      updateAuthUI();
+      if((window.location.hash || '').includes('compte')) render();
+    }).catch(() => alert('Image illisible.'));
+  };
+  reader.readAsDataURL(file);
+}
+
 function removeAvatar() {
-    localStorage.removeItem(avatarKey());
-    updateAuthUI();
-    if ((window.location.hash || '').includes('compte')) render();
+  localStorage.removeItem(avatarKey());
+  const u = getCurrentUser();
+  if(u){
+    delete (cityPagesCache)[avatarDocId(u)];
+    const db = getFirestoreDb();
+    if(db && isLoggedIn()) db.collection('cityPages').doc(avatarDocId(u)).delete().catch(() => { /* déjà supprimée */ });
+  }
+  updateAuthUI();
+  if((window.location.hash || '').includes('compte')) render();
 }
 function getCustomPagesRaw() {
     return customPagesCache;
@@ -6500,8 +6562,8 @@ function gcDuelRender() {
   const ui = document.getElementById('gaUi');
   if(ui) ui.innerHTML = `
     <div class="gd3-ehand">${ehand}</div>
-    <div class="gd3-lp e" data-s="e"><div class="gd3-av e">${D.foe && D.foe.img ? `<img src="${escAttr(D.foe.img)}" alt="">` : (gcPv ? esc(gcPvN('e').charAt(0)) : 'IA')}</div><div><small>${D.foe ? esc(D.foe.name.toUpperCase()) : 'ADVERSAIRE · IA D\u2019OXIRI'}</small><span>LP</span><b>${gaLp.e}</b><i style="--p:${(D.lp.e / D.lpMax.e).toFixed(3)}"></i></div></div>
-    <div class="gd3-lp p" data-s="p"><div class="gd3-av">${av ? `<img src="${av}" alt="">` : esc((gcMe() || 'a').charAt(0).toUpperCase())}</div><div><small>${esc((gcMe() || 'aki').toUpperCase())}</small><span>LP</span><b>${gaLp.p}</b><i style="--p:${(D.lp.p / D.lpMax.p).toFixed(3)}"></i></div></div>
+    <div class="gd3-lp e" data-s="e">${gcAvBox('e', gcPv ? getAvatarOf(gcPv.opp) || '' : (D.foe && D.foe.img) || '', gcPv ? gcPvN('e').charAt(0) : 'IA')}<div><small>${D.foe ? esc(D.foe.name.toUpperCase()) : 'ADVERSAIRE · IA D\u2019OXIRI'}</small><span>LP</span><b>${gaLp.e}</b><i style="--p:${(D.lp.e / D.lpMax.e).toFixed(3)}"></i></div></div>
+    <div class="gd3-lp p" data-s="p">${gcAvBox('', av || '', (gcMe() || 'a').charAt(0).toUpperCase())}<div><small>${esc((gcMe() || 'aki').toUpperCase())}</small><span>LP</span><b>${gaLp.p}</b><i style="--p:${(D.lp.p / D.lpMax.p).toFixed(3)}"></i></div></div>
     <aside class="gd3-info" id="gaInfo">${gaInfoHtml()}</aside>
     <div class="gd3-side">
       ${(D.peace || 0) > D.turn ? `<div class="gd3-peace">TRÊVE · encore ${Math.ceil((D.peace - D.turn) / 2)} tour${Math.ceil((D.peace - D.turn) / 2) > 1 ? 's' : ''} sans attaque</div>` : ''}
@@ -7729,7 +7791,8 @@ function gcPvListHtml() {
   const others = GC_PLAYERS.filter(u => u !== me);
   return others.map(u => {
     const on = gcPvOnline(u);
-    return `<div class="gd-pvp-p${on ? ' on' : ''}"><i></i><b>${esc(gcName(u))}</b><small>${on ? 'en ligne' : 'hors ligne'}</small><button type="button" class="gc-btn" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button></div>`;
+    const pic = getAvatarOf(u);
+    return `<div class="gd-pvp-p${on ? ' on' : ''}"><u class="gd-pvp-av"${pic ? ` style="background-image:url('${escAttr(pic)}')"` : ''}>${pic ? '' : esc(gcName(u).charAt(0))}</u><i></i><b>${esc(gcName(u))}</b><small>${on ? 'en ligne' : 'hors ligne'}</small><button type="button" class="gc-btn" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button></div>`;
   }).join('') + `<small class="gd-hint">Bilan en ligne : <b>${pv.w}</b> victoire${pv.w > 1 ? 's' : ''} · <b>${pv.l}</b> défaite${pv.l > 1 ? 's' : ''}. Ton adversaire reçoit le défi s'il a le site ouvert (connecté à son compte). Chacun joue avec son propre deck.</small>`;
 }
 
@@ -12477,8 +12540,10 @@ function gcVsCard(u) {
 }
 
 function gcVsSide(u, sub) {
-  const c = gcVsCard(u);
-  return { name: gcName(u), sub, img: c ? gcImgOf(c.img) : '' };
+  const st = u === gcMe() ? gcLoad() : gcDocState(u);
+  const pic = !(st && st.vsCard) ? getAvatarOf(u) : '';
+  const c = pic ? null : gcVsCard(u);
+  return { name: gcName(u), sub, img: pic || (c ? gcImgOf(c.img) : '') };
 }
 
 // L = joueur (à gauche), R = adversaire (à droite) : { name, sub, img } ; done est appelé à la fin (ou si on passe).
@@ -12531,7 +12596,7 @@ function gcVsPv(done) {
 function gcVsLine() {
   const st = gcLoad();
   const c = gcVsCard(gcMe());
-  return `<div class="gd-opt"><span>Carte de duel</span><div class="gd-deckline gvs-line"><i style="background-image:url('${escAttr(c ? gcImgOf(c.img) : '')}')"></i><div><b>${c ? esc(c.name) : 'Aucune carte'}</b><small>Ton portrait dans l’animation « VS » des duels en ligne${st.vsCard ? '' : ' (choisie automatiquement : ta meilleure carte)'}.</small></div><button type="button" class="gc-btn" onclick="gcVsPick()">Changer</button></div></div>`;
+  return `<div class="gd-opt"><span>Carte de duel</span><div class="gd-deckline gvs-line"><i style="background-image:url('${escAttr(!st.vsCard && getAvatarOf(gcMe()) ? getAvatarOf(gcMe()) || '' : c ? gcImgOf(c.img) : '')}')"></i><div><b>${!st.vsCard && getAvatarOf(gcMe()) ? 'Ma photo de profil' : c ? esc(c.name) : 'Aucune carte'}</b><small>Ton portrait dans l’animation « VS » des duels en ligne${st.vsCard ? '' : getAvatarOf(gcMe()) ? ' (automatique : ta photo de profil)' : ' (choisie automatiquement : ta meilleure carte)'}.</small></div><button type="button" class="gc-btn" onclick="gcVsPick()">Changer</button></div></div>`;
 }
 
 function gcVsPick() {
@@ -12542,7 +12607,7 @@ function gcVsPick() {
   own.sort((a, b) => ((b.kind === 'perso' ? 1 : 0) - (a.kind === 'perso' ? 1 : 0)) || ((R[b.r] || 0) - (R[a.r] || 0)) || a.name.localeCompare(b.name));
   gcModal(`<h3>Carte de duel</h3>
     <p class="gc-note">Elle s’affiche en grand dans l’animation « VS » au début de chaque duel en ligne, chez toi et chez ton adversaire. Seules les cartes de ta collection sont proposées.</p>
-    <div class="gvs-pk-act"><button type="button" class="gc-btn ghost${st.vsCard ? '' : ' on'}" onclick="gcVsSet('')">Automatique (ma meilleure carte)</button><button type="button" class="gc-btn ghost" onclick="gcVsPreview()">▶ Voir l’animation</button></div>
+    <div class="gvs-pk-act"><button type="button" class="gc-btn ghost${st.vsCard ? '' : ' on'}" onclick="gcVsSet('')">Automatique (ma photo de profil, sinon ma meilleure carte)</button><button type="button" class="gc-btn ghost" onclick="gcVsPreview()">▶ Voir l’animation</button></div>
     <div class="gvs-pk">${own.map(c => `<button type="button" class="gvs-pk-c${cur && cur.id === c.id && st.vsCard ? ' on' : ''}" onclick="gcVsSet('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i style="background-image:url('${escAttr(gcImgOf(c.img))}')"></i><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>`, 'gc-m-form gc-m-vs');
 }
 
@@ -12560,6 +12625,12 @@ function gcVsPreview() {
   gcCloseModal();
   const opp = GC_PLAYERS.find(u => u !== gcMe()) || gcMe();
   gcVsPlay(gcVsSide(gcMe(), 'DUEL EN LIGNE'), gcVsSide(opp, 'ADVERSAIRE'), null);
+}
+
+// Portrait des barres de LP de l'arène : une photo s'affiche dans un cadre HUD animé, sinon l'initiale (ou « IA »).
+function gcAvBox(side, img, letter) {
+  if(!img) return `<div class="gd3-av${side ? ' ' + side : ''}">${esc(letter)}</div>`;
+  return `<div class="gd3-av pic${side ? ' ' + side : ''}"><img src="${escAttr(img)}" alt=""><i class="gd3-av-sh"></i><b class="gd3-av-c"></b></div>`;
 }
 function renderCompte() {
     if (!isLoggedIn()) {

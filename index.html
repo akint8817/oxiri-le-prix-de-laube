@@ -6859,6 +6859,18 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gvs-pk-c.on i{ box-shadow: inset 0 0 0 2px #6fe7ff, 0 0 14px rgba(111,231,255,0.5); }
 .gvs-pk-c small{ font-size:11px; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gc-modal.gc-m-vs .gc-modal-in{ width:min(820px, 94vw); max-width:none; }
+
+/* ----- Photo de profil dans l'arène : cadre HUD biseauté, liseré lumineux qui tourne, reflet et trame ----- */
+@property --gav-a{ syntax:'<angle>'; inherits:false; initial-value:0deg; }
+.gd3-av.pic{ --ac:#6fe7ff; --cut:14px; position:relative; flex:none; width:76px; height:76px; padding:3px; box-sizing:border-box; border-radius:0; overflow:visible; display:block; box-shadow:none; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); background: conic-gradient(from var(--gav-a), var(--ac), rgba(0,0,0,0.2) 22%, color-mix(in srgb, var(--ac) 60%, #fff) 50%, rgba(0,0,0,0.2) 74%, var(--ac)); animation: gavSpin 4.5s linear infinite; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ac) 55%, transparent)); }
+.gd3-av.pic.e{ --ac:#ff3b6b; }
+@keyframes gavSpin{ to{ --gav-a:360deg; } }
+.gd3-av.pic img{ display:block; width:100%; height:100%; object-fit:cover; background:#05070a; clip-path: polygon(calc(var(--cut) - 2px) 0, 100% 0, 100% calc(100% - var(--cut) + 2px), calc(100% - var(--cut) + 2px) 100%, 0 100%, 0 calc(var(--cut) - 2px)); }
+.gd3-av-sh{ position:absolute; inset:3px; pointer-events:none; clip-path: polygon(calc(var(--cut) - 2px) 0, 100% 0, 100% calc(100% - var(--cut) + 2px), calc(100% - var(--cut) + 2px) 100%, 0 100%, 0 calc(var(--cut) - 2px)); background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.38) 50%, transparent 62%), repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0 1px, transparent 1px 3px), linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--ac) 35%, transparent)); background-size: 260% 100%, auto, auto; animation: gavSheen 3.8s ease-in-out infinite; }
+@keyframes gavSheen{ 0%, 55%{ background-position: 140% 0, 0 0, 0 0; } 100%{ background-position: -40% 0, 0 0, 0 0; } }
+.gd3-av-c{ position:absolute; right:3px; bottom:3px; width:9px; height:9px; background:var(--ac); clip-path: polygon(100% 0, 100% 100%, 0 100%); box-shadow: 0 0 6px var(--ac); }
+.gd-pvp-av{ flex:none; width:40px; height:40px; display:grid; place-items:center; text-decoration:none; font:900 16px 'Orbitron', sans-serif; color:#eaf6ff; background:#0b1620 center/cover no-repeat; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.4); }
+.gd-pvp-p.on .gd-pvp-av{ box-shadow: inset 0 0 0 2px #6fe7ff; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8142,6 +8154,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=263"></script>
+<script src="dist/main.js?v=264"></script>
 </body>
 </html>
