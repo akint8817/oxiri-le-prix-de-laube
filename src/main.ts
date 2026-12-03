@@ -3739,11 +3739,12 @@ function gcDaily(): void {
   const n = gcFavPlan(W.k)[W.d];
   if(!st.favW || st.favW.k !== W.k) st.favW = { k: W.k, n: 0 };
   st.favW.n += n;
+  st.favW.days = (st.favW.days || []).filter((x: number) => x !== W.d).concat([W.d]);
   st.favT = { d: gcToday(), n };
   st.daily = gcToday();
   st.cur += n;
   gcSave();
-  gcFavShow(n, st.favW.n);
+  gcFavShow(n, st.favW);
 }
 
 function gcRecharge(): void {
@@ -11661,58 +11662,99 @@ function gcFavTier(n: number): string[] {
 let gcFavTimers: number[] = [];
 let gcFavDone = false;
 
-function gcFavShow(n: number, week: number): void {
+function gcFavShow(n: number, fw: any): void {
   const T = gcFavTier(n);
+  const W = gcFavWeek();
+  const plan = gcFavPlan(W.k);
+  const got: number[] = (fw && fw.days) || [W.d];
   gcFavDone = false;
   gcFavTimers.forEach(t => clearTimeout(t));
   gcFavTimers = [];
-  let stars = '';
-  for(let i = 0; i < 46; i++) stars += `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;animation-delay:${(Math.random() * 2.4).toFixed(2)}s;--s:${(1 + Math.random() * 2.2).toFixed(1)}px"></i>`;
+  const R = (a: number, b: number) => a + Math.random() * (b - a);
+  // particules d'Essence qui convergent vers le centre
+  let parts = '';
+  for(let i = 0; i < 44; i++){
+    const ang = Math.random() * Math.PI * 2;
+    const d = R(38, 75);
+    parts += `<i style="--x:${(Math.cos(ang) * d).toFixed(1)}vmin;--y:${(Math.sin(ang) * d).toFixed(1)}vmin;--s:${R(2, 5).toFixed(1)}px;animation-delay:${R(0.75, 1.9).toFixed(2)}s"></i>`;
+  }
+  // éclats du cristal
   let shards = '';
-  for(let i = 0; i < 16; i++) shards += `<i style="--a:${Math.round(i * 22.5 + Math.random() * 12)}deg;--d:${(28 + Math.random() * 20).toFixed(0)}vmin;--w:${(0.6 + Math.random() * 1.1).toFixed(2)}"></i>`;
-  let spark = '';
-  for(let i = 0; i < 9; i++) spark += `<i style="--x:${Math.round(Math.cos(i * 0.7) * (60 + i * 6))}%;--y:${Math.round(Math.sin(i * 0.7) * (55 + i * 5))}%;animation-delay:${(2.0 + i * 0.07).toFixed(2)}s"></i>`;
-  const hand = `<svg class="gcf-hsvg" viewBox="0 0 200 260" aria-hidden="true">
-      <defs><linearGradient id="gcfHg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4f9ff"/><stop offset="1" stop-color="#a6ebff"/></linearGradient></defs>
-      <g fill="url(#gcfHg)">
-        <rect x="58" y="44" width="22" height="92" rx="11"/>
-        <rect x="84" y="28" width="23" height="108" rx="11.5"/>
-        <rect x="111" y="38" width="22" height="98" rx="11"/>
-        <rect x="137" y="62" width="19" height="78" rx="9.5"/>
-        <rect x="56" y="100" width="102" height="100" rx="32"/>
-        <rect x="34" y="112" width="24" height="80" rx="12" transform="rotate(-36 46 192)"/>
-      </g>
-      <g fill="none" stroke="#7fd9f2" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M69 120v-8M95 118v-10M122 118v-8M146 124v-6"/><path d="M78 168c14 8 40 8 58-2"/></g>
-      <rect x="50" y="192" width="114" height="52" rx="7" fill="#0d2633" stroke="#6fe7ff" stroke-width="2"/>
-      <path d="M54 206h106" stroke="#ffcf6e" stroke-width="2"/><path d="M107 214l6 8-6 8-6-8z" fill="#ffcf6e"/>
+  for(let i = 0; i < 18; i++){
+    const ang = i * 20 + R(-8, 8);
+    shards += `<i style="--a:${ang.toFixed(0)}deg;--d:${R(26, 58).toFixed(0)}vmin;--r:${R(-260, 260).toFixed(0)}deg;--w:${R(0.6, 1.5).toFixed(2)}"></i>`;
+  }
+  // poussière d'Essence qui retombe après l'éclat
+  let dust = '';
+  for(let i = 0; i < 26; i++) dust += `<i style="left:${R(4, 96).toFixed(1)}%;animation-delay:${R(3.1, 4.6).toFixed(2)}s;animation-duration:${R(3.5, 6).toFixed(1)}s;--s:${R(2, 4).toFixed(1)}px"></i>`;
+  const cry = `<svg class="gcf-xtal" viewBox="0 0 100 140" aria-hidden="true">
+      <polygon points="50,4 14,62 50,72" class="f1"/><polygon points="50,4 86,62 50,72" class="f2"/>
+      <polygon points="14,62 50,136 50,72" class="f3"/><polygon points="86,62 50,136 50,72" class="f4"/>
+      <polyline points="50,4 50,72 50,136" class="edge"/><polyline points="14,62 50,72 86,62" class="edge"/>
+      <polygon points="50,4 86,62 50,136 14,62" class="rim"/>
+      <g class="crk"><path d="M50 72 L38 52 L41 38"/><path d="M50 72 L66 86 L64 104"/><path d="M50 72 L30 74 L22 66"/><path d="M50 72 L58 50 L70 56"/><path d="M50 72 L46 98 L52 118"/></g>
     </svg>`;
-  const emblem = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><circle cx="50" cy="50" r="27" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/><path d="M50 12l6 32 32 6-32 6-6 32-6-32-32-6 32-6z" fill="currentColor"/><path d="M50 30l3 17 17 3-17 3-3 17-3-17-17-3 17-3z" fill="#fff" opacity=".85"/></svg>`;
+  const rings = `<svg class="gcf-rings" viewBox="0 0 200 200" aria-hidden="true">
+      <g class="r1"><circle cx="100" cy="100" r="96" stroke-dasharray="1.5 5.5"/></g>
+      <g class="r2"><circle cx="100" cy="100" r="86" stroke-dasharray="46 8 6 8"/><path d="M100 8l4 7h-8z M100 192l4-7h-8z M8 100l7 4v-8z M192 100l-7 4v-8z" class="tri"/></g>
+      <g class="r3"><circle cx="100" cy="100" r="74" stroke-dasharray="120 20 10 20"/></g>
+      <g class="r4"><circle cx="100" cy="100" r="64" stroke-dasharray="1 3"/></g>
+    </svg>`;
+  const DN = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  const week = DN.map((dn, i) => {
+    const has = got.indexOf(i) >= 0;
+    const cls = i === W.d ? 'today' : has ? 'on' : i < W.d ? 'miss' : 'off';
+    return `<i class="${cls}"><small>${dn}</small><b>${has || i === W.d ? plan[i] : i < W.d ? '—' : '?'}</b></i>`;
+  }).join('');
+  const jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
   const ov = document.createElement('div');
   ov.className = 'gcf t-' + T[0];
   ov.id = 'gcFav';
-  ov.innerHTML = `<div class="gcf-sky"><i class="gcf-beam b1"></i><i class="gcf-beam b2"></i><i class="gcf-beam b3"></i><i class="gcf-beam b4"></i></div>
-    <div class="gcf-stars">${stars}</div>
-    <div class="gcf-burst"></div>
-    <div class="gcf-hand">${hand}<div class="gcf-gem">${emblem}</div></div>
-    <div class="gcf-card"><div class="gcf-card-in">${emblem}<span>FAVEUR</span></div><div class="gcf-spark">${spark}</div></div>
-    <div class="gcf-boom"></div>
-    <div class="gcf-shards">${shards}</div>
+  ov.innerHTML = `<div class="gcf-grid"></div>
+    <div class="gcf-hud">
+      <div class="gcf-tl"><b>// FAVEUR DE L’AUBE</b><span>CANAL D’ESSENCE · SYNCHRONISATION <u id="gcFavSync">0</u> %</span></div>
+      <div class="gcf-br"><span>OXIRI // ${jours[W.d].toUpperCase()}</span><b>JOUR ${W.d + 1} / 7</b></div>
+      <i class="gcf-cn c1"></i><i class="gcf-cn c2"></i><i class="gcf-cn c3"></i><i class="gcf-cn c4"></i>
+    </div>
+    <div class="gcf-hz"><i></i></div>
+    <div class="gcf-stage">
+      ${rings}
+      <div class="gcf-parts">${parts}</div>
+      <div class="gcf-core">${cry}</div>
+      <div class="gcf-shards">${shards}</div>
+    </div>
+    <div class="gcf-dawn"></div>
+    <div class="gcf-flash"></div>
+    <div class="gcf-dust">${dust}</div>
     <div class="gcf-res">
-      <small>FAVEUR DU JOUR</small>
-      <div class="gcf-cry">${gcCrystal()}</div>
-      <b>+<span id="gcFavN">0</span></b>
-      <span class="gcf-u">cristaux d’Essence</span>
+      <div class="gcf-res-k"><span>// FAVEUR DE L’AUBE</span><span>${jours[W.d]}</span></div>
+      <div class="gcf-res-m">
+        <div class="gcf-res-x">${cry}</div>
+        <div class="gcf-res-n"><b>+<span id="gcFavN">0</span></b><span>cristaux d’Essence</span></div>
+      </div>
       <em>${T[1]}</em>
-      <p>Cette semaine : <b>${gcFmt(week)}</b> / 1 600 cristaux · prochaine faveur à minuit</p>
+      <div class="gcf-week">${week}</div>
+      <p>Cette semaine : <b>${gcFmt((fw && fw.n) || n)}</b> / 1 600 · prochaine faveur à minuit</p>
       <button type="button" class="gc-btn" onclick="event.stopPropagation(); gcFavClose()">Récupérer</button>
     </div>
     <div class="gcf-skip">Clique pour passer</div>`;
   ov.addEventListener('click', () => { if(!gcFavDone) gcFavReveal(n, true); });
   document.body.appendChild(ov);
   const at = (ms: number, fn: any) => { gcFavTimers.push(window.setTimeout(fn, ms)); };
-  at(750, () => gaSfx('summon'));
-  at(1900, () => gaSfx('flip'));
-  at(3250, () => gaSfx('shatter'));
+  // compteur de synchronisation
+  const t0 = performance.now();
+  const sync = () => {
+    const el = document.getElementById('gcFavSync');
+    if(!el || gcFavDone) return;
+    const k = Math.min(1, (performance.now() - t0) / 2750);
+    el.textContent = String(Math.round(100 * k * k * (3 - 2 * k)));
+    if(k < 1) requestAnimationFrame(sync);
+  };
+  requestAnimationFrame(sync);
+  at(150, () => gaSfx('phase'));
+  at(900, () => gaSfx('summon'));
+  at(2250, () => gaSfx('equip'));
+  at(2950, () => gaSfx('shatter'));
   at(3350, () => gcFavReveal(n, false));
 }
 
@@ -11750,7 +11792,10 @@ function gcFavReset(): void {
   const t = st.favT;
   if(t && t.d === gcToday() && st.daily === gcToday()){
     st.cur = Math.max(0, st.cur - t.n);
-    if(st.favW && st.favW.k === gcFavWeek().k) st.favW.n = Math.max(0, st.favW.n - t.n);
+    if(st.favW && st.favW.k === gcFavWeek().k){
+      st.favW.n = Math.max(0, st.favW.n - t.n);
+      st.favW.days = (st.favW.days || []).filter((x: number) => x !== gcFavWeek().d);
+    }
   }
   st.favT = null;
   st.daily = '';
