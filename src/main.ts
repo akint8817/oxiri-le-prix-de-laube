@@ -3555,9 +3555,14 @@ function renderGachaPage(): string {
 }
 
 function initGachaPage(): void {
-  // le jeu tient dans la fenêtre : on remonte en haut de la page
+  // le jeu tient dans la fenêtre : on remonte en haut de la page et on cale la hauteur jusqu'au lecteur de musique
   window.scrollTo(0, 0);
   gcRenderView();
+  gcFitPage();
+  window.setTimeout(gcFitPage, 120);
+  window.setTimeout(gcFitPage, 700);
+  window.setTimeout(gcFitPage, 1600);
+  if(!gcFitBound){ gcFitBound = true; window.addEventListener('resize', gcFitPage); }
   const page = document.getElementById('gcPage');
   if(page) gcBindTilt(page);
   gcBgStart();
@@ -3624,6 +3629,7 @@ function gcRenderView(): void {
   document.querySelectorAll<HTMLElement>('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === (gcTab === 'story' ? 'duel' : gcTab)));
   // la bannière remplit tout le cadre ; les autres onglets défilent à l'intérieur
   v.classList.toggle('fitb', ['notes', 'players', 'edit', 'coll', 'shop', 'hist', 'duel', 'deck', 'story'].indexOf(gcTab) < 0);
+  gcFitPage();
   v.innerHTML = gcTab === 'notes' ? gcNotesHtml() : gcTab === 'players' ? gcPlayersHtml() : gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'shop' ? gcShopHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
   gcUpdateHud();
 }
@@ -11855,6 +11861,21 @@ function gcFavReset(): void {
   gcSave();
   gcUpdateHud();
   gcToast('Faveur réinitialisée : clique sur « Faveur » pour revoir l’animation.');
+}
+
+/* ----- Hauteur du gacha : il occupe tout l'espace jusqu'à la barre de musique (sans défilement de la page) ----- */
+let gcFitBound = false;
+function gcFitPage(): void {
+  const p = document.getElementById('gcPage');
+  if(!p) return;
+  if(!window.matchMedia('(min-width: 900px) and (min-height: 560px)').matches){ p.style.height = ''; return; }
+  // position sans les transformations (l'animation d'entrée de la page décale le cadre pendant un instant)
+  let top = -window.scrollY;
+  for(let e: any = p; e; e = e.offsetParent) top += e.offsetTop;
+  const mb = document.getElementById('musicBar');
+  const r = mb ? mb.getBoundingClientRect() : null;
+  const lim = r && r.height > 0 && r.top > top ? r.top : window.innerHeight;
+  p.style.height = Math.max(420, Math.floor(lim - top - 8)) + 'px';
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
