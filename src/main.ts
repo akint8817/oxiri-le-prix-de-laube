@@ -3040,11 +3040,11 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; prot?: Record<string, string>; arch?: Record<string, string>; pF?: number; shop?: any; tuto?: any; uiVol?: number; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; prot?: Record<string, string>; arch?: Record<string, string>; pF?: number; shop?: any; tuto?: any; uiVol?: number; saga?: any; sagaP?: any; }
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop', 'saga'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
 const GC_GIFTS: any[] = [];
 let gcGiftBusy = false;
@@ -5400,12 +5400,12 @@ function gcDeckAi(): GcCard[] {
   return out;
 }
 
-function gcDuelStart(sto: number = -1): void {
+function gcDuelStart(sto: number = -1, sg: any = null): void {
   const myDeck = gcDuelDeck();
   if(!myDeck){ gcToast('Il te faut au moins 15 unités dans ta collection (ou un deck valide) pour jouer.'); return; }
   const ch = sto >= 0 ? gcStoryChapters()[sto] : null;
-  const dg = ch ? ch.diff : (gcLoad().diff || 'normal');
-  const lpe = ch ? ch.lp : dg === 'easy' ? 6000 : 8000;
+  const dg = sg ? sg.diff : ch ? ch.diff : (gcLoad().diff || 'normal');
+  const lpe = sg ? sg.lp : ch ? ch.lp : dg === 'easy' ? 6000 : 8000;
   // pile ou face : qui joue en premier
   const first = Math.random() < 0.5 ? 'p' : 'e';
   gcFxFrozen = null;
@@ -5413,15 +5413,16 @@ function gcDuelStart(sto: number = -1): void {
   gcD = {
     fxs,
     turn: 1, who: first, coin: first, phase: 'main', diff: dg, lp: { p: 8000, e: lpe }, lpMax: { p: 8000, e: lpe },
-    story: ch ? sto : -1, foe: ch ? { name: ch.foe.name, img: ch.foe.img } : null, reward: 0, storyLine: '', unlocked: '',
-    deck: { p: myDeck, e: gcBuildDeck(ch ? gcStoryDeck(ch) : gcDeckAi()) }, extra: { p: gcDuelExtra(), e: ch ? [] : gcAiExtra() },
+    story: ch ? sto : -1, saga: sg ? sg.i : -1, foe: sg ? { name: sg.name, img: sg.img } : ch ? { name: ch.foe.name, img: ch.foe.img } : null, reward: 0, storyLine: '', unlocked: '',
+    deck: { p: myDeck, e: gcBuildDeck(sg ? gcSagaDeck(sg) : ch ? gcStoryDeck(ch) : gcDeckAi()) }, extra: { p: gcDuelExtra(), e: ch || sg ? [] : gcAiExtra() },
     hand: { p: [], e: [] }, field: { p: [null, null, null, null, null], e: [null, null, null, null, null] },
     spell: { p: [null, null, null, null, null], e: [null, null, null, null, null] }, gy: { p: 0, e: 0 }, gyc: { p: [], e: [] },
     summoned: false, sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, fx: [], log: [first === 'p' ? 'Pile ou face : tu joues en premier.' : 'Pile ou face : l\u2019adversaire joue en premier.'], over: '',
   };
   for(let i = 0; i < 5; i++){ gcDuelDraw('p', true); gcDuelDraw('e', true); }
   if(gcD.diff === 'hard') gcDuelDraw('e', true);
-  if(ch) gcLog('Chapitre ' + (sto + 1) + ' : ' + ch.foe.name + ' t\u2019attend.');
+  if(sg) gcLog('Acte I · ' + sg.place + ' : ' + sg.name + ' t\u2019attend.');
+  else if(ch) gcLog('Chapitre ' + (sto + 1) + ' : ' + ch.foe.name + ' t\u2019attend.');
   else gcLog(gcD.diff === 'easy' ? 'Difficulté facile : l\u2019adversaire commence avec 6 000 LP.' : gcD.diff === 'hard' ? 'Difficulté difficile : l\u2019adversaire a un deck plus fort et une carte de plus.' : 'Difficulté normale.');
   gcDBusy = true;
   gaInfo = null;
@@ -5475,6 +5476,7 @@ function gcDuelFinish(winner: string, why: string): void {
     if(winner === 'p') st.pvp.w++; else st.pvp.l++;
   } else if(winner === 'p') st.duel.w++; else st.duel.l++;
   gcStoryResult(winner === 'p');
+  gcSagaResult(winner === 'p');
   gcSave();
   window.setTimeout(() => gaSfx(winner === 'p' ? 'win' : 'lose'), 300);
 }
@@ -7047,7 +7049,7 @@ function gcDuelRender(): void {
       ${gcQuickHas('p', D.flip) ? gcQuickBtn(D.flip) : ''}
       ${!gcQuickHas('p', D.flip) || (!fs.changed && fs.sT !== D.turn) ? `<button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${escAttr(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>` : ''}
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelFlip(false)">Annuler</button></div></div>` : ''}
-    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${escAttr(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : D.tuto ? gcTutoEndBtns(D) : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
+    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${escAttr(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : D.tuto ? gcTutoEndBtns(D) : D.saga >= 0 ? `<button type="button" class="gd3-btn" onclick="gcSagaFight(${D.saga})">Rejouer</button>` : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
   gaCountLp('p', D.lp.p);
   gaCountLp('e', D.lp.e);
   const fx = D.fx || [];
@@ -11623,6 +11625,7 @@ function gcDuelHtml(): string {
   if(gcDuelMode === 'pvp') return gcDuelBack('Contre amis') + gcDuelPvpHtml();
   if(gcDuelMode === 'story') return gcDuelBack('Mode histoire') + gcStoryHtml();
   if(gcDuelMode === 'tuto') return gcDuelBack('Académie') + gcTutoHtml();
+  if(gcDuelMode === 'saga') return gcDuelBack('Histoire · Acte I') + gcSagaHtml();
   const st = gcLoad();
   const live = gcD && !gcD.over;
   const chs = gcStoryChapters();
@@ -11638,6 +11641,10 @@ function gcDuelHtml(): string {
   const on = GC_PLAYERS.filter(u => u !== gcMe() && gcPvOnline(u)).length;
   const pv = st.pvp || { w: 0, l: 0 };
   const bg = (u: string) => u ? ` style="--img:url('${escAttr(u)}')"` : '';
+  const sgL = gcSagaList();
+  const sgW = gcSagaWon();
+  const sgN = sgL.filter((x: any) => sgW[x.i]).length;
+  const sgImg = gcImgOf((st.saga && st.saga.map) || '') || gcImgOf(sgL[0].imgRef) || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(gcSagaMapSvg());
   return `<section class="gd-modes">
     <div class="gc-bn-k">MODE DUEL</div>
     <h2>Choisis ton duel</h2>
@@ -11647,6 +11654,7 @@ function gcDuelHtml(): string {
       <button type="button" class="gd-mode ia"${bg(imgIa)} onclick="gcDuelGo('ia')"><em>SOLO</em><b>Duel contre l’IA</b><small>Facile, normal ou difficile · ${st.duel.w} V · ${st.duel.l} D</small></button>
       <button type="button" class="gd-mode pvp"${bg(imgPv)} onclick="gcDuelGo('pvp')"><em class="${on ? 'on' : ''}">${on ? on + ' AMI' + (on > 1 ? 'S' : '') + ' EN LIGNE' : 'EN LIGNE'}</em><b>Duel contre amis</b><small>Défie un ami connecté · ${pv.w} V · ${pv.l} D</small></button>
       <button type="button" class="gd-mode story"${bg(imgSt)} onclick="gcDuelGo('story')"><em>${done} / ${chs.length} CHAPITRES</em><b>Mode histoire</b><small>${next ? 'Prochain adversaire : ' + esc(cl[next.i] ? 'tous vaincus' : next.foe.name) : 'Affronte les figures d’Oxiri'}</small></button>
+      <button type="button" class="gd-mode saga"${bg(sgImg)} onclick="gcDuelGo('saga')"><em>TEST · ACTE I · ${sgN} / ${sgL.length} DUELS</em><b>Les Bas-Fonds</b><small>Histoire : la basse ville de Novelance, sa carte et ses 4 duels</small></button>
       <button type="button" class="gd-mode tuto" style="--img:url('${escAttr(GC_TUTO_IMG)}')" onclick="gcDuelGo('tuto')"><em>${gcTutoCount()} / 6 LEÇONS${gcTutoDoneMap()[6] ? ' · ★' : ''}</em><b>Académie</b><small>Apprends à jouer avec ${esc(GC_TUTO_NAME)} · +${GC_TUTO_REWARD} cristaux par leçon</small></button>
     </div>
     ${gcDuelDeckLine()}
@@ -12480,6 +12488,490 @@ function gcOpenSound(): void {
     </div>
     <label class="gc-snd-mute"><input type="checkbox"${gaMuted ? ' checked' : ''} onchange="if(this.checked !== gaMuted) gaToggleMute()"><span>Couper tous les effets sonores (clics compris)</span></label>
     <div class="gc-snd-act"><button type="button" class="gc-btn ghost">Tester le clic</button><button type="button" class="gc-btn ghost" onclick="gaSfx('summon')">Tester un effet</button></div>`, 'gc-m-hub gc-m-snd');
+}
+
+/* ----- Mode histoire · Acte I « Les Bas-Fonds » (version test) : carte de la basse ville de Novelance et 4 duels scénarisés.
+   Noms, titres, portraits, fonds de scène, positions sur la carte et dialogues se modifient avec le bouton ✎ (Aki),
+   et sont enregistrés dans la config partagée (st.saga). La progression de chaque joueur est dans st.sagaP. ----- */
+const GC_SAGA_REWARD = [600, 900, 1300, 2200];
+const GC_SAGA_DEF: any[] = [
+  { place: 'Les Ruelles', name: 'Vask', sub: 'Chef des Rats des ruelles', tint: '#ff9a3c', diff: 'easy', lp: 4000, x: 17, y: 30,
+    deck: ['e:custom-wiAz9OjsggvjrDjfJw7z', 'e:custom-6XC6iV438Tz85HJ4NgOW', 'e:custom-U2yWPNIQNuvUycjIzQgc', 'l:marche-ruelles', 'l:puces', 'l:squat', 'l:vestiges', 'l:station-rocade', 'l:dispensaire', 'l:sous-refuge', 'l:plage-garde', 'a:ars-mwigwnv7mel', 'a:ars-mwih4w9sj54', 'c:mx6dfoz2eu'],
+    pre: ['~ Le marché des ruelles. Des étals de fortune, des câbles qui pendent… et une bande qui te barre la route.',
+      'Hé, toi. T’es pas d’ici, ça se voit. Dans les ruelles, on paie un droit de passage.',
+      'Pas de cristaux ? Alors on règle ça à l’ancienne : un duel. Tu gagnes, tu passes. Tu perds, ton deck finit sur mon étal.'],
+    win: 'Ok, ok… t’as de la main. Si tu cherches ce qui remonte des ruines, va voir {2} au marché aux puces. Elle sait tout, elle vend tout.',
+    lose: 'Reviens quand t’auras un vrai deck, le touriste.',
+    post: ['~ {1} s’écarte en grommelant. Plus loin, entre deux immeubles penchés, monte la rumeur du marché aux puces.'] },
+  { place: 'Le Marché aux puces', name: 'La Fouine', sub: 'Receleuse du marché aux puces', tint: '#4fd6c4', diff: 'normal', lp: 5000, x: 47, y: 43,
+    deck: ['l:puces', 'l:sous-marche', 'l:marche-bordure', 'l:entrepots', 'l:depot', 'e:custom-U2yWPNIQNuvUycjIzQgc', 'e:custom-6XC6iV438Tz85HJ4NgOW', 'e:custom-wiAz9OjsggvjrDjfJw7z', 'e:custom-QGMI1Oy8FTASis0wITDX', 'w:souvenir-passe', 'w:division-astrale', 'a:ars-mwigwnv7mel', 'a:ars-mwih4w9sj54', 'c:mx6ka1ghpl', 'c:mx6jppjd79', 'c:mx69viilg0', 'c:mx6908g9qe'],
+    pre: ['~ Des montagnes de ferraille, des pièces détachées… et des cartes. Beaucoup trop de cartes, sur un étal sans enseigne.',
+      '{1} t’envoie ? Ce gamin parle trop.',
+      'Les ruines ? Ouais, j’achète ce que les pilleurs en remontent. Des cartes encore tièdes, qui sentent l’Essence. Ça vaut de l’or… et ça porte malheur.',
+      'Une info, ça se paie. Bats-moi et je te dis où ils les trouvent.'],
+    win: 'Bien joué. Les pilleurs descendent par les vestiges de l’ancienne cité. Mais aucun n’est remonté depuis trois nuits. Il paraît qu’une lumière rôde là-bas.',
+    lose: 'Tout s’achète, sauf le talent. Repasse quand tu veux.',
+    post: ['~ {2} glisse une carte cornée dans ta main : un plan griffonné des vestiges. Halcyon n’y patrouille presque jamais.'] },
+  { place: 'Les Vestiges', name: 'Le Lanternier', sub: 'Voyageur des profondeurs', tint: '#6fb8ff', diff: 'normal', lp: 6000, x: 24, y: 71,
+    deck: ['e:custom-WHVboW8qeMupXnqKMsNz', 'e:custom-WHVboW8qeMupXnqKMsNz', 'e:custom-vNd3fZ2hbVeCxGwwuHCU', 'e:custom-BAsQLlzNsZra76Mxzcnh', 'e:custom-QGMI1Oy8FTASis0wITDX', 'e:custom-U2yWPNIQNuvUycjIzQgc', 'e:custom-tJz4qz5UfwFsAgqgTAPW', 'l:vestiges', 'l:sous-acces', 'l:custom-mwi9zi7t8gi7', 'l:custom-mwibfct9ge35', 'c:mx6dfoz2eu', 'c:mx6djjjf5g', 'c:mx6d03215v'],
+    pre: ['~ Les vestiges de l’ancienne cité. Des immeubles à moitié effondrés, jamais reconstruits. Le silence est total.',
+      '~ Puis une lueur bleue s’allume entre les décombres. Une silhouette immense, une lanterne à la main.',
+      '…',
+      '~ Autour d’elle, les cartes perdues des pilleurs se mettent à flotter. Elle veut se battre.'],
+    win: '… (La lanterne vacille et s’éteint. La créature recule vers un escalier caché dans les ruines.)',
+    lose: '… (La lumière t’aveugle. Quand tu rouvres les yeux, la créature a disparu.)',
+    post: ['~ Tu suis les traces de {3} jusqu’à un escalier dissimulé sous les décombres. Il descend vers la Cité d’en dessous.',
+      '~ L’air qui en remonte est lourd, presque sucré.'] },
+  { place: 'Le Seuil d’en dessous', name: 'Corrūfæ', sub: 'Enfant de la Corruption', tint: '#c05cff', diff: 'hard', lp: 8000, x: 57, y: 82, boss: true,
+    deck: ['e:custom-CPrBAf2zURfSsKHlaDgo', 'e:custom-CPrBAf2zURfSsKHlaDgo', 'e:custom-CPrBAf2zURfSsKHlaDgo', 'e:custom-AY1Krull24Z6UBxQL3b1', 'e:custom-tJz4qz5UfwFsAgqgTAPW', 'e:custom-XjXGXU7KllxlaEZ9XsFp', 'e:custom-QGMI1Oy8FTASis0wITDX', 'e:custom-BAsQLlzNsZra76Mxzcnh', 'e:custom-vNd3fZ2hbVeCxGwwuHCU', 'e:custom-WJesuuBCybWZ6tkYiUaM', 'l:sous-galerie', 'l:custom-mwiaxuj7ice7', 'w:lamentation-morts', 'c:mx6jppjd79', 'c:mx6ka1ghpl', 'c:mx6e3b929x'],
+    pre: ['~ Les marches sont couvertes d’une matière violacée qui pulse doucement, comme un cœur. La Corruption.',
+      '~ Tout au fond, quelque chose se déplie. Ça te regarde.',
+      'Tu… n’es… pas… d’en bas.',
+      'Les cartes… sont… à nous. L’Essence… est… à nous. Descends… et deviens… à nous.'],
+    win: 'Plus… tard… (La créature se disloque en cendres violettes.)',
+    lose: 'Descends…',
+    post: ['~ {4} se disloque en cendres violettes. Pour l’instant, l’escalier est libre.',
+      '~ Mais tout en bas, la Cité d’en dessous respire encore.'] },
+];
+GC_SAGA_DEF.forEach((d, i) => { d.reward = GC_SAGA_REWARD[i]; });
+const GC_SAGA_ACT = ['~ Basse ville de Novelance. Ici, les néons de Halcyon n’arrivent qu’à moitié, et la nuit dure plus longtemps qu’ailleurs.',
+  '~ Depuis trois nuits, quelque chose remonte des ruines. Des lueurs bleues, des cris… et des cartes qui disparaissent.',
+  '~ Ton deck en poche, tu descends dans les bas-fonds. Quatre duels te séparent de la Cité d’en dessous.'];
+const GC_SAGA_END = ['~ Fin de l’Acte I — Les Bas-Fonds.',
+  '~ Les ruelles parlent déjà de toi. Halcyon aussi, peut-être.',
+  '~ Acte II — La Cité d’en dessous : bientôt.'];
+
+// Portrait par défaut : une silhouette encapuchonnée, teintée de la couleur du duel.
+function gcSagaSil(tint: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><radialGradient id="g" cx="50%" cy="40%" r="50%"><stop offset="0" stop-color="${tint}" stop-opacity=".5"/><stop offset="1" stop-color="#05070a" stop-opacity="0"/></radialGradient></defs><rect width="300" height="400" fill="url(#g)"/><path d="M150 72c-48 0-80 40-82 96-1 28 6 50 15 64-32 14-64 42-76 94-4 18-7 44-7 74h300c0-30-3-56-7-74-12-52-44-80-76-94 9-14 16-36 15-64-2-56-34-96-82-96z" fill="#020305"/><path d="M68 168c2-56 34-96 82-96s80 40 82 96" fill="none" stroke="${tint}" stroke-opacity=".55" stroke-width="3"/><ellipse cx="127" cy="176" rx="10" ry="4" fill="${tint}"/><ellipse cx="173" cy="176" rx="10" ry="4" fill="${tint}"/></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function gcSagaList(): any[] {
+  const cfg = gcLoad().saga || {};
+  const f = cfg.f || [];
+  return GC_SAGA_DEF.map((d, i) => {
+    const o = f[i] || {};
+    const pick = (k: string) => (typeof o[k] === 'string' && o[k].trim()) ? o[k].trim() : d[k];
+    const lines = (k: string) => Array.isArray(o[k]) && o[k].length ? o[k] : d[k];
+    const num = (k: string) => typeof o[k] === 'number' && isFinite(o[k]) ? Math.max(2, Math.min(98, o[k])) : d[k];
+    const s: any = { ...d, i, name: pick('name'), sub: pick('sub'), place: pick('place'), win: pick('win'), lose: pick('lose'), pre: lines('pre'), post: lines('post'), x: num('x'), y: num('y'), imgRef: o.img || '', bgRef: o.bg || '' };
+    s.img = gcImgOf(s.imgRef) || gcSagaSil(s.tint);
+    s.bg = gcImgOf(s.bgRef);
+    return s;
+  });
+}
+
+// {1} à {4} : nom des adversaires 1 à 4 (pour que les dialogues suivent les noms modifiés)
+function gcSagaTx(t: string, L: any[]): string {
+  return String(t || '').replace(/\{([1-4])\}/g, (m: string, n: string) => L[+n - 1] ? L[+n - 1].name : m);
+}
+
+function gcSagaWon(): any {
+  const st = gcLoad();
+  return (st.sagaP && st.sagaP.w) || {};
+}
+
+// Carte dessinée des bas-fonds (toujours la même) : quartiers populaires, marché aux puces, ruines de l'ancienne cité, littoral.
+let gcSagaSvgC = '';
+function gcSagaMapSvg(): string {
+  if(gcSagaSvgC) return gcSagaSvgC;
+  let sd = 7331;
+  const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  const coast = (y: number) => 862 - y * 0.13 + Math.sin(y / 58) * 14;
+  let blocks = '', rub = '', stalls = '';
+  for(let y = 96; y < 620; y += 26){
+    for(let x = 4; x < 1000; x += 30){
+      const jx = x + R() * 4, jy = y + R() * 4;
+      if(jx + 28 > coast(jy)) continue;
+      const inR = Math.pow((jx - 230) / 280, 2) + Math.pow((jy - 515) / 180, 2) < 1;
+      const inM = Math.pow((jx - 470) / 100, 2) + Math.pow((jy - 268) / 64, 2) < 1;
+      if(inM){
+        for(let k = 0; k < 3; k++) if(R() < 0.8) stalls += `<rect x="${(jx + R() * 20).toFixed(1)}" y="${(jy + R() * 16).toFixed(1)}" width="${(5 + R() * 4).toFixed(1)}" height="${(5 + R() * 4).toFixed(1)}"/>`;
+        continue;
+      }
+      if(inR){
+        if(R() < 0.42) continue;
+        const cx = jx + 12, cy = jy + 10, r = 5 + R() * 8;
+        const pts: string[] = [];
+        const n = 4 + Math.floor(R() * 3);
+        for(let k = 0; k < n; k++){ const a = k / n * Math.PI * 2 + R() * 0.8; const rr = r * (0.5 + R() * 0.7); pts.push((cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1)); }
+        rub += `<polygon points="${pts.join(' ')}"/>`;
+        continue;
+      }
+      if(R() < 0.07) continue;
+      const w = 17 + R() * 9, h = 14 + R() * 8;
+      if(R() < 0.3) blocks += `<rect x="${jx.toFixed(1)}" y="${jy.toFixed(1)}" width="${(w / 2 - 1).toFixed(1)}" height="${h.toFixed(1)}"/><rect x="${(jx + w / 2 + 1).toFixed(1)}" y="${jy.toFixed(1)}" width="${(w / 2 - 1).toFixed(1)}" height="${h.toFixed(1)}"/>`;
+      else blocks += `<rect x="${jx.toFixed(1)}" y="${jy.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`;
+    }
+  }
+  const cpts: string[] = [];
+  for(let y = -10; y <= 630; y += 16) cpts.push(coast(y).toFixed(1) + ' ' + y);
+  const coastD = 'M' + cpts.join(' L');
+  let waves = '';
+  for(let k = 0; k < 26; k++){
+    const y = 20 + R() * 590, x = coast(y) + 24 + R() * 110;
+    if(x > 990) continue;
+    waves += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q7 -5 14 0 t14 0"/>`;
+  }
+  let veins = '';
+  for(let k = 0; k < 9; k++){
+    let x = 570, y = 508;
+    const a0 = R() * Math.PI * 2;
+    let d = `M${x} ${y}`;
+    for(let s = 0; s < 6; s++){ const a = a0 + (R() - 0.5) * 1.2; x += Math.cos(a) * (14 + R() * 12); y += Math.sin(a) * (10 + R() * 10); d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
+    veins += `<path d="${d}"/>`;
+  }
+  const lab = (x: number, y: number, t: string, sz: number, extra: any) => `<text x="${x}" y="${y}" font-size="${sz}" ${extra}>${t}</text>`;
+  gcSagaSvgC = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" preserveAspectRatio="none">
+    <defs>
+      <radialGradient id="sgCor" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b04dff" stop-opacity=".55"/><stop offset=".6" stop-color="#6a1fb0" stop-opacity=".18"/><stop offset="1" stop-color="#6a1fb0" stop-opacity="0"/></radialGradient>
+      <radialGradient id="sgMk" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb347" stop-opacity=".25"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sgSea" x1="0" x2="1"><stop offset="0" stop-color="#0b1c27"/><stop offset="1" stop-color="#050b11"/></linearGradient>
+      <linearGradient id="sgBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3b4e" stop-opacity=".16"/><stop offset="1" stop-color="#ff3b4e" stop-opacity="0"/></linearGradient>
+      <pattern id="sgGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#6fe7ff" stroke-opacity=".05"/></pattern>
+    </defs>
+    <rect width="1000" height="620" fill="#0a0d12"/>
+    <ellipse cx="230" cy="515" rx="290" ry="185" fill="#140d12"/>
+    <ellipse cx="470" cy="268" rx="120" ry="80" fill="url(#sgMk)"/>
+    <g fill="#161c25" stroke="#252e3a" stroke-width="1">${blocks}</g>
+    <g fill="#21151b" stroke="#4a2c37" stroke-width="1">${rub}</g>
+    <g fill="#5a3f1c" stroke="#a06b2a" stroke-width=".6">${stalls}</g>
+    <g fill="none" stroke="#0a0d12" stroke-linecap="round">
+      <path d="M-10 80 C 250 58, 600 98, 900 52" stroke-width="20"/>
+      <path d="M380 80 C 420 240, 520 380, 600 640" stroke-width="13"/>
+      <path d="M-10 335 C 250 300, 520 330, 820 290" stroke-width="12"/>
+      <path d="M150 80 C 130 260, 120 420, 80 640" stroke-width="11"/>
+      <path d="M600 70 C 640 200, 700 300, 760 460" stroke-width="9"/>
+    </g>
+    <g fill="none" stroke="#2c3747" stroke-dasharray="7 9" stroke-width="1.2">
+      <path d="M-10 80 C 250 58, 600 98, 900 52"/>
+      <path d="M380 80 C 420 240, 520 380, 600 640"/>
+      <path d="M-10 335 C 250 300, 520 330, 820 290"/>
+      <path d="M150 80 C 130 260, 120 420, 80 640"/>
+      <path d="M600 70 C 640 200, 700 300, 760 460"/>
+    </g>
+    <path d="M-10 64 C 250 42, 600 82, 900 36" fill="none" stroke="#ff3b4e" stroke-opacity=".35" stroke-width="2"/>
+    <polygon points="700,-10 520,620 680,620" fill="url(#sgBeam)"/>
+    <path d="${coastD} L1010 630 L1010 -10 Z" fill="url(#sgSea)"/>
+    <path d="${coastD}" fill="none" stroke="#3b3524" stroke-width="12" stroke-opacity=".8"/>
+    <path d="${coastD}" fill="none" stroke="#6fe7ff" stroke-opacity=".25" stroke-width="1.2"/>
+    <g fill="none" stroke="#6fe7ff" stroke-opacity=".16" stroke-width="1.2">${waves}</g>
+    <circle cx="570" cy="508" r="130" fill="url(#sgCor)"/>
+    <g fill="none" stroke="#b04dff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round">${veins}</g>
+    <rect width="1000" height="620" fill="url(#sgGrid)"/>
+    <g fill="#eafcff" fill-opacity=".2" font-family="Share Tech Mono, monospace" letter-spacing="6" text-anchor="middle">
+      ${lab(250, 150, 'QUARTIERS POPULAIRES', 15, '')}
+      ${lab(470, 200, 'MARCHÉ AUX PUCES', 13, '')}
+      ${lab(230, 410, 'ANCIENNE CITÉ', 15, '')}
+      ${lab(230, 428, '— RUINES —', 10, '')}
+      ${lab(420, 28, 'ROCADE · VERS LA VILLE MÉDIANE ▲', 11, 'fill="#ff6a78" fill-opacity=".5"')}
+      ${lab(610, 604, 'CITÉ D’EN DESSOUS ▼', 11, 'fill="#c48cff" fill-opacity=".6"')}
+      ${lab(935, 330, 'LITTORAL', 12, 'transform="rotate(90 935 330)"')}
+    </g>
+    <g transform="translate(935 560)" fill="none" stroke="#6fe7ff" stroke-opacity=".35"><circle r="24"/><path d="M0 -30 L5 0 L0 30 L-5 0 Z" fill="#6fe7ff" fill-opacity=".25"/><text y="-34" fill="#6fe7ff" fill-opacity=".5" stroke="none" font-size="10" text-anchor="middle" font-family="Share Tech Mono, monospace">N</text></g>
+  </svg>`;
+  return gcSagaSvgC;
+}
+
+function gcSagaSegs(P: number[][]): string[] {
+  const out: string[] = [];
+  for(let i = 0; i < P.length - 1; i++){
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    out.push(` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`);
+  }
+  return out;
+}
+
+function gcSagaHtml(): string {
+  const st = gcLoad();
+  const L = gcSagaList();
+  const w = gcSagaWon();
+  const n = L.filter(s => w[s.i]).length;
+  const nx = L.findIndex(s => !w[s.i]);
+  const map = gcImgOf((st.saga && st.saga.map) || '');
+  const P = L.map(s => [s.x * 10, s.y * 6.2]);
+  const segs = gcSagaSegs(P);
+  const reach = nx < 0 ? segs.length : nx;
+  const M = 'M' + P[0][0].toFixed(1) + ' ' + P[0][1].toFixed(1);
+  window.setTimeout(gcSagaPending, 380);
+  const open = (s: any) => s.i === 0 || !!w[s.i - 1];
+  return `<section class="sg">
+    <div class="sg-head">
+      <div><div class="gc-bn-k">MODE HISTOIRE · VERSION TEST</div><h2>Acte I — Les Bas-Fonds</h2><p>Basse ville de Novelance, là où la lumière de Halcyon n’arrive qu’à moitié. Quatre duels t’attendent avant la Cité d’en dessous. Ton deck est celui de l’onglet Duel.</p></div>
+      <div class="sg-hr">
+        <div class="gs-prog"><b>${n}</b>/${L.length}<small>duels gagnés</small></div>
+        <div class="sg-hb"><button type="button" class="gc-btn ghost" onclick="gcSagaScene('act')">▶ Revoir l’intro</button>${isAki() ? '<button type="button" class="gc-btn ghost" onclick="gcSagaEdit()">✎ Modifier l’acte</button>' : ''}</div>
+      </div>
+    </div>
+    <div class="sg-wrap">
+      <div class="sg-map${map ? ' img' : ''}"${map ? ` style="background-image:url('${escAttr(map)}')"` : ''}>
+        ${map ? '' : gcSagaMapSvg()}
+        <svg class="sg-route" viewBox="0 0 1000 620" preserveAspectRatio="none"><path class="all" d="${M + segs.join('')}"/>${reach ? `<path class="done" d="${M + segs.slice(0, reach).join('')}"/>` : ''}</svg>
+        ${L.map(s => `<button type="button" class="sg-node${open(s) ? '' : ' locked'}${w[s.i] ? ' won' : ''}${s.i === nx ? ' next' : ''}${s.boss ? ' boss' : ''}" style="left:${s.x}%;top:${s.y}%;--ac:${s.tint}" ${open(s) ? `onclick="gcSagaScene('pre', ${s.i})"` : 'disabled'} title="${escAttr(open(s) ? s.place + ' · ' + s.name : 'Gagne le duel précédent')}"><i style="background-image:url('${escAttr(s.img)}')"></i><u>${w[s.i] ? '✓' : s.i + 1}</u><span>${esc(s.place)}</span></button>`).join('')}
+        <div class="sg-legend">BASSE VILLE · NOVELANCE</div>
+      </div>
+      <div class="sg-side">${L.map(s => {
+        const o = open(s);
+        const won = w[s.i] || 0;
+        return `<button type="button" class="sg-duel${won ? ' won' : ''}${s.i === nx ? ' next' : ''}" style="--ac:${s.tint}" ${o ? `onclick="gcSagaScene('pre', ${s.i})"` : 'disabled'}>
+          <i style="background-image:url('${escAttr(s.img)}')"></i>
+          <div><em>DUEL ${s.i + 1}${s.boss ? ' · BOSS' : ''} · ${esc(s.place.toUpperCase())}</em><b>${o ? esc(s.name) : '???'}</b><small>${o ? esc(s.sub) : 'Gagne le duel précédent pour avancer.'}</small>
+          <span>${won ? `✓ Gagné ×${won} · rejouer : +${Math.round(s.reward / 4)} ◆` : `+${s.reward} ◆`}<u>${GC_DIFFU[s.diff]}</u></span></div>
+        </button>`;
+      }).join('')}</div>
+    </div>
+  </section>`;
+}
+
+/* ----- scènes de dialogue (prologue, avant / après chaque duel) ----- */
+let gcSgS: any = null;
+let gcSgTT = 0;
+let gcSgFull = '';
+
+function gcSagaScene(kind: string, i: number = -1): void {
+  const L = gcSagaList();
+  const s = i >= 0 ? L[i] : null;
+  if(kind !== 'act' && !s) return;
+  const lines: string[] = kind === 'act' ? GC_SAGA_ACT : kind === 'pre' ? s.pre : s.post.concat(i === L.length - 1 ? GC_SAGA_END : []);
+  if(!lines.length){ if(kind === 'pre') gcSagaFight(i); return; }
+  gcCloseModal();
+  if(kind === 'act'){
+    const st = gcLoad();
+    st.sagaP = st.sagaP || { w: {} };
+    if(!st.sagaP.seen){ st.sagaP.seen = 1; gcSave(); }
+  }
+  gcSgS = { kind, i, lines, p: 0 };
+  let ov = document.getElementById('sgScene');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'sgScene';
+    document.body.appendChild(ov);
+  }
+  ov.className = 'sg-scene';
+  ov.style.setProperty('--ac', s ? s.tint : '#6fe7ff');
+  const map = gcImgOf((gcLoad().saga && gcLoad().saga.map) || '');
+  const bg = s && s.bg ? s.bg : map;
+  ov.innerHTML = `<div class="sg-sc-bg${bg ? ' img' : ''}"${bg ? ` style="background-image:url('${escAttr(bg)}')"` : ''}>${bg ? '' : gcSagaMapSvg()}</div>
+    <div class="sg-sc-glow"></div><div class="sg-sc-vig"></div>
+    ${s ? `<div class="sg-sc-pp" style="background-image:url('${escAttr(s.img)}')"></div>` : ''}
+    <div class="sg-sc-top"><em>${kind === 'act' ? 'ACTE I · PROLOGUE' : 'DUEL ' + (i + 1) + (s.boss ? ' · BOSS' : '') + ' · ' + esc(s.place.toUpperCase())}</em><button type="button" class="sg-sc-x" onclick="gcSagaSkip()">Passer ▸▸</button></div>
+    <div class="sg-sc-box" onclick="gcSagaNext()"><div class="sg-sc-nm" id="sgNm"></div><p id="sgTx"></p><div class="sg-sc-ft" id="sgFt"></div></div>`;
+  gcSagaLine();
+  gaSfx('turn');
+}
+
+function gcSagaLine(): void {
+  const S = gcSgS;
+  const ov = document.getElementById('sgScene');
+  if(!S || !ov) return;
+  const L = gcSagaList();
+  const s = S.i >= 0 ? L[S.i] : null;
+  const raw = String(S.lines[S.p] || '');
+  const narr = !s || raw.charAt(0) === '~';
+  const t = gcSagaTx(narr ? raw.replace(/^~\s*/, '') : raw, L);
+  ov.classList.toggle('narr', narr);
+  const nm = document.getElementById('sgNm');
+  if(nm) nm.innerHTML = narr ? '' : `<b>${esc(s.name)}</b><small>${esc(s.sub)}</small>`;
+  const last = S.p >= S.lines.length - 1;
+  const ft = document.getElementById('sgFt');
+  if(ft){
+    if(!last) ft.innerHTML = `<span>${S.p + 1} / ${S.lines.length}</span><b class="nx">Suivant ▸</b>`;
+    else if(S.kind === 'pre') ft.innerHTML = `<button type="button" class="gc-btn ghost" onclick="event.stopPropagation(); gcSagaClose()">Plus tard</button><button type="button" class="gc-btn" onclick="event.stopPropagation(); gcSagaFight(${S.i})">⚔ Combattre · ${GC_DIFFU[s.diff].toLowerCase()} · ${gcFmt(s.lp)} LP</button>`;
+    else ft.innerHTML = `<button type="button" class="gc-btn" onclick="event.stopPropagation(); gcSagaClose()">Continuer ▸</button>`;
+  }
+  window.clearInterval(gcSgTT);
+  gcSgFull = t;
+  const el = document.getElementById('sgTx');
+  if(!el) return;
+  el.textContent = '';
+  let n = 0;
+  gcSgTT = window.setInterval(() => {
+    const e2 = document.getElementById('sgTx');
+    n += 2;
+    if(!e2 || n >= t.length){ if(e2) e2.textContent = t; window.clearInterval(gcSgTT); gcSgTT = 0; return; }
+    e2.textContent = t.slice(0, n);
+  }, 22);
+}
+
+function gcSagaNext(): void {
+  const S = gcSgS;
+  if(!S) return;
+  if(gcSgTT){
+    window.clearInterval(gcSgTT);
+    gcSgTT = 0;
+    const el = document.getElementById('sgTx');
+    if(el) el.textContent = gcSgFull;
+    return;
+  }
+  if(S.p < S.lines.length - 1){ S.p++; gaSfx('tick'); gcSagaLine(); }
+}
+
+// « Passer » : va directement à la dernière réplique (et donc au bouton Combattre / Continuer)
+function gcSagaSkip(): void {
+  const S = gcSgS;
+  if(!S) return;
+  if(S.p >= S.lines.length - 1){ if(S.kind === 'pre') gcSagaClose(); else gcSagaClose(); return; }
+  S.p = S.lines.length - 1;
+  gcSagaLine();
+  gcSagaNext();
+}
+
+function gcSagaClose(): void {
+  window.clearInterval(gcSgTT);
+  gcSgTT = 0;
+  gcSgS = null;
+  const ov = document.getElementById('sgScene');
+  if(ov) ov.remove();
+}
+
+document.addEventListener('keydown', (e: any) => {
+  if(!gcSgS || !document.getElementById('sgScene')) return;
+  if(e.key === 'Escape'){ e.preventDefault(); gcSagaClose(); }
+  else if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); gcSagaNext(); }
+});
+
+function gcSagaFight(i: number): void {
+  const s = gcSagaList()[i];
+  if(!s) return;
+  gcSagaClose();
+  gcDuelMode = 'saga';
+  gcDuelStart(-1, s);
+}
+
+// Deck de l'adversaire : ses cartes à thème (celles qui existent encore), complétées au besoin, répétées jusqu'à 48.
+function gcSagaDeck(s: any): GcCard[] {
+  const pool = gcPool();
+  const got: GcCard[] = [];
+  s.deck.forEach((id: string) => { const c = pool.find(x => x.id === id); if(c && !gcIsFusion(c)) got.push(c); });
+  const low = pool.filter(c => (c.r === '3' || c.r === '4') && !gcIsFusion(c) && gcCType(c) === 'unit');
+  while(got.filter(c => gcCType(c) === 'unit').length < 10 && low.length) got.push(low[Math.floor(Math.random() * low.length)]);
+  if(!got.length) return gcDeckAi();
+  const out: GcCard[] = [];
+  for(let k = 0; out.length < 48; k++) out.push(got[k % got.length]);
+  return out;
+}
+
+// fin d'un duel de l'acte : réplique de l'adversaire, cristaux, scène d'après-duel à la première victoire
+function gcSagaResult(win: boolean): void {
+  const D = gcD;
+  if(!D || !(D.saga >= 0)) return;
+  const L = gcSagaList();
+  const s = L[D.saga];
+  if(!s) return;
+  const st = gcLoad();
+  st.sagaP = st.sagaP || { w: {} };
+  st.sagaP.w = st.sagaP.w || {};
+  D.storyLine = gcSagaTx(win ? s.win : s.lose, L);
+  if(!win) return;
+  const first = !st.sagaP.w[s.i];
+  const r = first ? s.reward : Math.round(s.reward / 4);
+  st.sagaP.w[s.i] = (st.sagaP.w[s.i] || 0) + 1;
+  st.cur += r;
+  D.reward = r;
+  if(first){
+    st.sagaP.pend = s.i;
+    D.unlocked = L[s.i + 1] ? L[s.i + 1].place : '';
+  }
+  gcUpdateHud();
+}
+
+// de retour sur la carte : prologue à la première visite, scène d'après-duel après une première victoire
+function gcSagaPending(): void {
+  if(gcDuelMode !== 'saga' || gcSgS || document.getElementById('gd3') || document.getElementById('gcModal') || !document.querySelector('#gcPage .sg')) return;
+  const st = gcLoad();
+  const P = st.sagaP || {};
+  if(typeof P.pend === 'number' && P.pend >= 0){
+    const i = P.pend;
+    P.pend = -1;
+    gcSave();
+    gcSagaScene('post', i);
+    return;
+  }
+  if(!P.seen) gcSagaScene('act');
+}
+
+/* ----- réglages de l'acte (Aki) : noms, portraits, fonds, positions, dialogues ----- */
+function gcSagaEdit(): void {
+  if(!isAki()) return;
+  const st = gcLoad();
+  const cfg = st.saga || {};
+  const f = cfg.f || [];
+  const L = gcSagaList();
+  const inp = (id: string, lab: string, v: string) => `<label class="gc-f"><span>${lab}</span><input id="${id}" type="text" value="${escAttr(v || '')}"></label>`;
+  const ta = (id: string, lab: string, v: string[]) => `<label class="gc-f"><span>${lab}</span><textarea id="${id}" rows="${Math.max(3, v.length + 1)}">${esc(v.join('\n'))}</textarea></label>`;
+  gcModal(`<h3>Acte I — Les Bas-Fonds · réglages</h3>
+    <p class="gc-note">Change les noms, les images et les dialogues de chaque duel. Un champ vidé reprend le texte d’origine. Dialogues : une réplique par ligne ; une ligne qui commence par <b>~</b> est une narration, les autres sont dites par l’adversaire. <b>{1}</b>, <b>{2}</b>, <b>{3}</b> et <b>{4}</b> sont remplacés par le nom des adversaires 1 à 4.</p>
+    <div class="gc-f"><span>Image de la carte (facultatif : sinon la carte dessinée des bas-fonds ; place ensuite les duels avec X / Y)</span>${gcUpHtml('sgMap', cfg.map || '', 'Une image large (format paysage) rend mieux.')}</div>
+    ${L.map((s, i) => {
+      const o = f[i] || {};
+      return `<fieldset class="sg-ed" style="--ac:${s.tint}"><legend>Duel ${i + 1}${s.boss ? ' · boss' : ''}</legend>
+        <div class="sg-ed-g">
+          ${inp('sgPl' + i, 'Lieu', s.place)}
+          ${inp('sgNm' + i, 'Nom de l’adversaire', s.name)}
+          ${inp('sgSb' + i, 'Titre (sous le nom)', s.sub)}
+          <label class="gc-f sg-ed-xy"><span>Position sur la carte (X / Y, en %)</span><div><input id="sgX${i}" type="number" min="2" max="98" step="0.5" value="${s.x}"><input id="sgY${i}" type="number" min="2" max="98" step="0.5" value="${s.y}"></div></label>
+        </div>
+        <div class="sg-ed-g">
+          <div class="gc-f"><span>Portrait (sinon une silhouette)</span>${gcUpHtml('sgImg' + i, o.img || '', 'Un portrait vertical rend mieux.')}</div>
+          <div class="gc-f"><span>Fond des dialogues (facultatif)</span>${gcUpHtml('sgBg' + i, o.bg || '', 'Une image du lieu.')}</div>
+        </div>
+        ${ta('sgPre' + i, 'Dialogue avant le duel', s.pre)}
+        ${inp('sgW' + i, 'Réplique quand tu gagnes', s.win)}
+        ${inp('sgL' + i, 'Réplique quand tu perds', s.lose)}
+        ${ta('sgPo' + i, 'Scène après ta première victoire', s.post)}
+      </fieldset>`;
+    }).join('')}
+    <div class="gc-m-act"><button type="button" class="gc-btn ghost" onclick="gcSagaReset()">Tout remettre par défaut</button><button type="button" class="gc-btn" onclick="gcSagaSave()">Enregistrer</button></div>`, 'gc-m-form gc-m-saga');
+}
+
+function gcSagaSave(): void {
+  if(!isAki()) return;
+  const st = gcLoad();
+  const old = st.saga || {};
+  const of = old.f || [];
+  const v = (id: string) => (((document.getElementById(id) as HTMLInputElement | null) || { value: '' }).value || '').trim();
+  const lines = (id: string) => v(id).split('\n').map(x => x.trim()).filter(x => !!x);
+  const map = gcUpCommit('sgMap', 'saga1-map');
+  if(old.map && old.map !== map) gcUpDelete(old.map);
+  const f = GC_SAGA_DEF.map((d, i) => {
+    const o: any = {};
+    const o0 = of[i] || {};
+    const img = gcUpCommit('sgImg' + i, 'saga1-foe' + i);
+    if(o0.img && o0.img !== img) gcUpDelete(o0.img);
+    if(img) o.img = img;
+    const bg = gcUpCommit('sgBg' + i, 'saga1-bg' + i);
+    if(o0.bg && o0.bg !== bg) gcUpDelete(o0.bg);
+    if(bg) o.bg = bg;
+    [['place', 'sgPl'], ['name', 'sgNm'], ['sub', 'sgSb'], ['win', 'sgW'], ['lose', 'sgL']].forEach((kp: any) => { const x = v(kp[1] + i); if(x && x !== d[kp[0]]) o[kp[0]] = x; });
+    [['pre', 'sgPre'], ['post', 'sgPo']].forEach((kp: any) => { const a = lines(kp[1] + i); if(a.length && a.join('\n') !== d[kp[0]].join('\n')) o[kp[0]] = a; });
+    const x = parseFloat(v('sgX' + i));
+    const y = parseFloat(v('sgY' + i));
+    if(isFinite(x) && x !== d.x) o.x = Math.max(2, Math.min(98, x));
+    if(isFinite(y) && y !== d.y) o.y = Math.max(2, Math.min(98, y));
+    return o;
+  });
+  st.saga = { map, f };
+  gcSave();
+  gcCloseModal();
+  gcToast('Acte I enregistré');
+  gcRenderView();
+}
+
+function gcSagaReset(): void {
+  if(!isAki()) return;
+  if(!confirm('Remettre l’Acte I par défaut (noms, images, positions et dialogues) ?')) return;
+  const st = gcLoad();
+  const old = st.saga || {};
+  if(old.map) gcUpDelete(old.map);
+  (old.f || []).forEach((o: any) => { if(o && o.img) gcUpDelete(o.img); if(o && o.bg) gcUpDelete(o.bg); });
+  st.saga = { map: '', f: [] };
+  gcSave();
+  gcCloseModal();
+  gcToast('Acte I remis par défaut');
+  gcRenderView();
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
