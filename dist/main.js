@@ -4939,6 +4939,7 @@ function gcDuelFinish(winner, why) {
   if(gcD.over) return;
   gcD.over = winner;
   gcLog(why);
+  if(gcD.tuto){ gcTutoFinish(winner); return; }
   const st = gcLoad();
   if(gcPv){
     gcPv.done = true;
@@ -5113,6 +5114,7 @@ function gcFightCore(side, from, to, noTrap = false) {
 }
 
 function gcDuelHand(i) {
+  if(!gcTutoOk('hand', i)) return;
   const D = gcD;
   if(!D || D.over || gcDBusy || D.who !== 'p' || D.phase !== 'main' || D.sel >= 0 || D.eqSel >= 0) return;
   const u = D.hand.p[i];
@@ -5156,6 +5158,7 @@ function gcDuelHand(i) {
 
 // Confirmation du changement de position (évite les clics malheureux).
 function gcDuelFlip(ok) {
+  if(!gcTutoOk('flip', ok)) return;
   const D = gcD;
   if(!D) return;
   const i = D.flip;
@@ -5184,6 +5187,7 @@ function gcDuelCancel() {
 }
 
 function gcDuelPos(pos) {
+  if(!gcTutoOk('pos', pos)) return;
   const D = gcD;
   if(!D || D.sel < 0 || D.trib.length < D.need) return;
   gcPlace('p', D.sel, D.trib, pos);
@@ -5194,6 +5198,7 @@ function gcDuelPos(pos) {
 }
 
 function gcDuelSlot(side, i) {
+  if(!gcTutoOk('slot', side, i)) return;
   const D = gcD;
   if(!D || D.over || gcDBusy || D.who !== 'p') return;
   const s = D.field[side][i];
@@ -5246,6 +5251,7 @@ function gcDuelSlot(side, i) {
 }
 
 function gcDuelDirect() {
+  if(!gcTutoOk('direct')) return;
   const D = gcD;
   if(!D || D.atk < 0 || gcCount('e')) return;
   const from = D.atk;
@@ -5254,6 +5260,7 @@ function gcDuelDirect() {
 }
 
 function gcDuelBattle() {
+  if(!gcTutoOk('battle')) return;
   if(!gcD || gcD.turn <= 1 || gcD.who !== 'p') return;
   if((gcD.peace || 0) > gcD.turn){ gcToast('Trêve : aucune attaque possible pour l’instant.'); return; }
   gcD.phase = 'battle';
@@ -5265,13 +5272,14 @@ function gcDuelBattle() {
 }
 
 function gcDuelEnd() {
+  if(!gcTutoOk('end')) return;
   const D = gcD;
   if(!D || D.over || gcDBusy || D.who !== 'p') return;
   D.sel = -1;
   D.atk = -1;
   D.eqSel = -1;
   D.flip = -1;
-  if(gcPv) gcPvPass(); else gcAiTurn();
+  if(gcPv) gcPvPass(); else if(D.tuto && !D.tuto.free) gcTutoFoe(); else gcAiTurn();
 }
 
 function gcResetFlags(side) {
@@ -5510,7 +5518,7 @@ function gaNoise(dur, vol, f0, f1, type, delay) {
 }
 
 // Sons doux pré-mixés (cartes, carillons, sorts, cloches ; packs CC0, dossier assets/sfx), joués à volume modéré.
-const GA_SFX = ['hover', 'click', 'select', 'cancel', 'draw', 'shuffle', 'flip', 'phase', 'turn', 'tick', 'summon', 'summonbig', 'equip', 'attack', 'hit', 'shatter', 'win', 'lose', 'portal', 'gate', 'arrive', 'mater', 'tier3', 'tier4', 'tier5', 'tiero', 'rupture', 'ruptureo', 'quote', 'word', 'splash5', 'splasho', 'arc', 'col', 'best', 'wind'];
+const GA_SFX = ['hover', 'click', 'select', 'cancel', 'draw', 'shuffle', 'flip', 'phase', 'turn', 'tick', 'summon', 'summonbig', 'equip', 'attack', 'hit', 'shatter', 'win', 'lose', 'portal', 'gate', 'arrive', 'mater', 'tier3', 'tier4', 'tier5', 'tiero', 'rupture', 'ruptureo', 'quote', 'word', 'splash5', 'splasho', 'arc', 'col', 'best', 'wind', 'uiclick'];
 const gaBuf = {};
 let gaSfxLoading = false;
 
@@ -6511,7 +6519,7 @@ function gcDuelRender() {
       ${gcQuickHas('p', D.flip) ? gcQuickBtn(D.flip) : ''}
       ${!gcQuickHas('p', D.flip) || (!fs.changed && fs.sT !== D.turn) ? `<button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${escAttr(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>` : ''}
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelFlip(false)">Annuler</button></div></div>` : ''}
-    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${escAttr(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
+    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${escAttr(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : D.tuto ? gcTutoEndBtns(D) : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
   gaCountLp('p', D.lp.p);
   gaCountLp('e', D.lp.e);
   const fx = D.fx || [];
@@ -6573,6 +6581,7 @@ function gcDuelRender() {
     }
   });
   if(D.weave && (D.weave.p || D.weave.e)) window.setTimeout(gcWeaveCheck, 60);
+  if(D.tuto) gcTutoAfter();
   if(!D.over && D.turn !== gaTurnShown){
     gaTurnShown = D.turn;
     gaBanner(D.turn === 1 ? 'DUEL !' : myTurn ? 'TON TOUR' : 'TOUR ADVERSE', D.turn === 1 ? 'duel' : myTurn ? 'me' : 'foe');
@@ -6837,12 +6846,13 @@ function gaApplyVol() {
 function gaSetVol(kind, v) {
   const st = gcLoad();
   const n = Math.max(0, Math.min(100, parseInt(v, 10) || 0));
-  if(kind === 'sfx') st.sfxVol = n; else st.dmusicVol = n;
+  if(kind === 'sfx') st.sfxVol = n; else if(kind === 'ui') st.uiVol = n; else if(kind === 'sm'){ st.smusicVol = n; gcBgSetVol(n); } else st.dmusicVol = n;
   gaApplyVol();
   document.querySelectorAll(`[data-volv="${kind}"]`).forEach(e => { e.textContent = n + ' %'; });
   clearTimeout(gaVolSave);
   gaVolSave = window.setTimeout(() => gcSave(), 600);
   if(kind === 'sfx') gaSfx('tick');
+  if(kind === 'ui') gaUiClick();
 }
 let gaVolSave = 0;
 
@@ -6850,7 +6860,8 @@ function gaVolHtml() {
   const st = gcLoad();
   const sv = gaSfxVol();
   const mv = typeof st.dmusicVol === 'number' ? st.dmusicVol : 60;
-  return `<label><span>Effets</span><input type="range" min="0" max="100" value="${sv}" oninput="gaSetVol('sfx', this.value)"><b data-volv="sfx">${sv} %</b></label>
+  return `<label><span>Clics</span><input type="range" min="0" max="100" value="${gaUiVol()}" oninput="gaSetVol('ui', this.value)"><b data-volv="ui">${gaUiVol()} %</b></label>
+    <label><span>Effets</span><input type="range" min="0" max="100" value="${sv}" oninput="gaSetVol('sfx', this.value)"><b data-volv="sfx">${sv} %</b></label>
     <label><span>Musique</span><input type="range" min="0" max="100" value="${mv}" oninput="gaSetVol('music', this.value)"><b data-volv="music">${mv} %</b></label>
     ${st.dmusic ? '' : '<small>Aucune musique de combat choisie (onglet Duel).</small>'}`;
 }
@@ -8168,6 +8179,7 @@ function gcSpecial(side, hi) {
 }
 
 function gcDuelSpecial(hi) {
+  if(!gcTutoOk('special', hi)) return;
   const D = gcD;
   if(!D || !D.spPick) return;
   const ok = gcSpList('p', D.spPick.f || { v: D.spPick.lv }).indexOf(hi) >= 0;
@@ -9057,6 +9069,7 @@ function gcFilUsable(side, k) {
 
 // Clic sur une de mes zones magie : activer Le Fil du Destin.
 function gcDuelSpellZone(k) {
+  if(!gcTutoOk('szone', k)) return;
   const D = gcD;
   if(!D || gcDBusy || D.who !== 'p' || D.sel >= 0 || D.eqSel >= 0) return;
   if(!gcFilUsable('p', k)){ const e = D.spell.p[k]; if(e && e.cont) gcToast('Pas utilisable pour l’instant (une fois par tour, il faut un monstre en main).'); return; }
@@ -9242,7 +9255,7 @@ let gcAskId = '';
 let gcAskCb = null;
 
 function gcCardById(id) {
-  return id ? gcPool(true).find(x => x.id === id) || null : null;
+  return id ? gcPool(true).find(x => x.id === id) || gcTutoCard(id) : null;
 }
 
 function gcAsk(decider, spec, cb) {
@@ -9289,8 +9302,8 @@ function gcAskAnswer(choice) {
   gcDuelRender();
 }
 
-function gcAskTrap(k) { gcAskAnswer(k); }
-function gcAskYes(v) { gcAskAnswer(!!v); }
+function gcAskTrap(k) { if(!gcTutoOk('ask', k)) return; gcAskAnswer(k); }
+function gcAskYes(v) { if(!gcTutoOk('yes', v)) return; gcAskAnswer(!!v); }
 function gcAskWeave(i, ban) { gcAskAnswer(i < 0 ? null : { i, ban: !!ban }); }
 
 function gaAskHtml(D) {
@@ -10825,6 +10838,7 @@ function gcQuickUse(side, i) {
 }
 
 function gcDuelQuick() {
+  if(!gcTutoOk('quick')) return;
   const D = gcD;
   if(!D || D.flip < 0) return;
   const i = D.flip;
@@ -11033,6 +11047,7 @@ function gcOpenMenu() {
   gcModal(`<h3>Menu</h3>
     <div class="gc-menu-g">
       ${it('gcDaily()', '✦', st.daily === gcToday() ? 'Faveur reçue aujourd’hui' : 'Faveur du jour', '160 à 480 cristaux · 1 600 par semaine')}
+      ${it('gcOpenSound()', '🔊', 'Sons et musique', 'Régler chaque son du jeu')}
       ${it('gcOpenSumMusic()', '♪', 'Musique du gacha', 'Musique de fond des invocations')}
       ${it("gcOpenRates('hist')", '☰', 'Historique d’invocation', gcFmt(st.total) + ' invocations au total')}
       ${it("gcOpenRates('rates')", '%', 'Taux et détails', 'Taux, cartes de chaque rareté')}
@@ -11079,6 +11094,7 @@ function gcDuelHtml() {
   if(gcDuelMode === 'ia') return gcDuelBack('Contre l’IA') + gcDuelIaHtml();
   if(gcDuelMode === 'pvp') return gcDuelBack('Contre amis') + gcDuelPvpHtml();
   if(gcDuelMode === 'story') return gcDuelBack('Mode histoire') + gcStoryHtml();
+  if(gcDuelMode === 'tuto') return gcDuelBack('Académie') + gcTutoHtml();
   const st = gcLoad();
   const live = gcD && !gcD.over;
   const chs = gcStoryChapters();
@@ -11097,11 +11113,13 @@ function gcDuelHtml() {
   return `<section class="gd-modes">
     <div class="gc-bn-k">MODE DUEL</div>
     <h2>Choisis ton duel</h2>
-    ${live ? '<div class="gd-mode-live"><span>Un duel contre l’IA est en cours.</span><button type="button" class="gc-btn" onclick="gaOpen()">Reprendre le duel</button></div>' : ''}
+    ${!gcTutoCount() && !(st.tuto && (st.tuto.no || (st.tuto.done && st.tuto.done[6]))) && !live ? `<div class="gd-mode-live gt-hint"><i style="background-image:url('${escAttr(GC_TUTO_IMG)}')"></i><span><b>Nouveau dans l’arène ?</b> ${esc(GC_TUTO_NAME)} t’apprend les règles en six petites leçons, et chacune rapporte ${GC_TUTO_REWARD} cristaux.</span><button type="button" class="gc-btn" onclick="gcDuelGo('tuto')">Faire le tutoriel</button><button type="button" class="gc-btn ghost" onclick="gcTutoNoHint()" title="Masquer">✕</button></div>` : ''}
+    ${live ? `<div class="gd-mode-live"><span>${gcD.tuto ? 'Une leçon de l’Académie est en cours.' : 'Un duel contre l’IA est en cours.'}</span><button type="button" class="gc-btn" onclick="gaOpen()">Reprendre</button></div>` : ''}
     <div class="gd-mode-grid">
       <button type="button" class="gd-mode ia"${bg(imgIa)} onclick="gcDuelGo('ia')"><em>SOLO</em><b>Duel contre l’IA</b><small>Facile, normal ou difficile · ${st.duel.w} V · ${st.duel.l} D</small></button>
       <button type="button" class="gd-mode pvp"${bg(imgPv)} onclick="gcDuelGo('pvp')"><em class="${on ? 'on' : ''}">${on ? on + ' AMI' + (on > 1 ? 'S' : '') + ' EN LIGNE' : 'EN LIGNE'}</em><b>Duel contre amis</b><small>Défie un ami connecté · ${pv.w} V · ${pv.l} D</small></button>
       <button type="button" class="gd-mode story"${bg(imgSt)} onclick="gcDuelGo('story')"><em>${done} / ${chs.length} CHAPITRES</em><b>Mode histoire</b><small>${next ? 'Prochain adversaire : ' + esc(cl[next.i] ? 'tous vaincus' : next.foe.name) : 'Affronte les figures d’Oxiri'}</small></button>
+      <button type="button" class="gd-mode tuto" style="--img:url('${escAttr(GC_TUTO_IMG)}')" onclick="gcDuelGo('tuto')"><em>${gcTutoCount()} / 6 LEÇONS${gcTutoDoneMap()[6] ? ' · ★' : ''}</em><b>Académie</b><small>Apprends à jouer avec ${esc(GC_TUTO_NAME)} · +${GC_TUTO_REWARD} cristaux par leçon</small></button>
     </div>
     ${gcDuelDeckLine()}
   </section>`;
@@ -11348,6 +11366,589 @@ function gcFitPage() {
   const r = mb ? mb.getBoundingClientRect() : null;
   const lim = r && r.height > 0 && r.top > top ? r.top : window.innerHeight;
   p.style.height = Math.max(420, Math.floor(lim - top - 8)) + 'px';
+}
+
+/* ===== Académie : tutoriel du duel (leçons guidées avec Maître Rose) ===== */
+const GC_TUTO_NAME = 'Maître Rose';
+const GC_TUTO_IMG = 'assets/characters/instructeur.jpg';
+const GC_TUTO_REWARD = 320;
+const GT_BATTLE = '.gd3-btn[onclick^="gcDuelBattle"]';
+const GT_END = '.gd3-btn.end';
+const GT_DIRECT = '.gd3-btn.hot';
+const GT_POSA = `.gd3-choose button[onclick="gcDuelPos('a')"]`;
+const GT_FLIP = '.gd3-choose button[onclick="gcDuelFlip(true)"]';
+let gcTutoTT = 0;
+let gcTutoFull = '';
+let gcTutoNudgeT = 0;
+
+function gcTutoDoneMap() {
+  const st = gcLoad();
+  return (st.tuto && st.tuto.done) || {};
+}
+
+function gcTutoCount() {
+  const d = gcTutoDoneMap();
+  let n = 0;
+  for(let i = 0; i < 6; i++) if(d[i]) n++;
+  return n;
+}
+
+// Cartes prêtées par l'Académie : de vraies cartes du jeu (hors oxiriennes et cartes protégées), avec des stats fixées pour la leçon.
+function gcTutoCards() {
+  const pool = gcPool().filter(c => c.img && c.r !== 'o' && !gcProtOf(c) && !gcIsFusion(c) && !/isolde|aelys|oxiri/.test(gcNorm(c.name))).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const un = pool.filter(c => c.kind === 'perso' || c.kind === 'bete');
+  const li = pool.filter(c => c.kind === 'lieu');
+  const eq = pool.filter(c => c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet');
+  const U = un.length ? un : pool;
+  const L = li.length ? li : U;
+  const E = eq.length ? eq : U;
+  return { u: (i) => U[i % U.length], l: (i) => L[i % L.length], e: (i) => E[i % E.length] };
+}
+
+function gcTutoU(D, c, lv, atk, def, tr, fx = null) {
+  D.fxs[c.id] = fx || { type: 'unit' };
+  return { uid: gcUid++, c, lv, atk, def, eq: false, k: 'unit', tr };
+}
+
+function gcTutoEq(D, c, atk, def, tr) {
+  D.fxs[c.id] = { type: 'equip' };
+  return { uid: gcUid++, c, lv: 0, atk, def, eq: true, k: 'equip', tr };
+}
+
+function gcTutoSp(D, id, name, img, k, f, tr) {
+  const c = { id: 'tuto-' + id, kind: 'lieu', name, sub: 'Carte de l’Académie', img, r: '4', link: '', no: 0 };
+  D.fxs[c.id] = { ...f, type: k };
+  return { uid: gcUid++, c, lv: 0, atk: 0, def: 0, eq: false, k, tr };
+}
+
+function gcTutoF(u, pos) {
+  return { u, pos, sT: 0, attacked: false, changed: false, down: false };
+}
+
+function gcTutoFill(D, K, side, n, from) {
+  for(let i = 0; i < n; i++) D.deck[side].push(gcTutoU(D, K.u(from + i), 3, 1000, 1000, 'fill'));
+}
+
+function gcTH(r) {
+  return gcD ? gcD.hand.p.findIndex((u) => u.tr === r) : -1;
+}
+
+function gcTF(side, r) {
+  return gcD ? gcD.field[side].findIndex((x) => x && x.u.tr === r) : -1;
+}
+
+function gcTS(side, r) {
+  const i = gcTF(side, r);
+  return i < 0 ? '' : `.gd3-z[data-s="${side}"][data-r="m"][data-i="${i}"]`;
+}
+
+function gcTSH(r) {
+  const i = gcTH(r);
+  return i < 0 ? '' : `.gd3-hc[data-i="${i}"]`;
+}
+
+// surbrillance / autorisations pour « invoque telle carte (avec ces sacrifices) en attaque »
+function gcTHlSum(rs, sm) {
+  return (D) => {
+    if(D.sel >= 0 && D.trib.length < D.need) return sm.map(r => gcTS('p', r)).filter(Boolean).join(', ');
+    if(D.sel >= 0) return GT_POSA;
+    return rs.map(r => gcTSH(r)).filter(Boolean)[0] || '';
+  };
+}
+
+function gcTOkSum(rs, sm) {
+  return (a, x, y, D) => {
+    if(a === 'hand') return !!D.hand.p[x] && rs.indexOf(D.hand.p[x].tr) >= 0;
+    if(a === 'pos') return x === 'a';
+    if(a === 'slot') return x === 'p' && D.sel >= 0 && !!D.field.p[y] && sm.indexOf(D.field.p[y].u.tr) >= 0;
+    return false;
+  };
+}
+
+// surbrillance / autorisations pour « passe au combat et attaque (telle cible, ou directement) »
+function gcTHlAtk(att, tgt) {
+  return (D) => {
+    if(D.phase === 'main') return GT_BATTLE;
+    if(D.atk >= 0) return tgt ? gcTS('e', tgt) : GT_DIRECT;
+    return att.filter(r => { const i = gcTF('p', r); return i >= 0 && !D.field.p[i].attacked && D.field.p[i].pos === 'a'; }).map(r => gcTS('p', r)).join(', ');
+  };
+}
+
+function gcTOkAtk(att, tgt) {
+  return (a, x, y, D) => {
+    if(a === 'battle') return true;
+    if(a === 'slot' && x === 'p') return D.phase === 'battle' && !!D.field.p[y] && att.indexOf(D.field.p[y].u.tr) >= 0;
+    const A = D.atk >= 0 ? D.field.p[D.atk] : null;
+    if(!A || att.indexOf(A.u.tr) < 0) return false;
+    if(a === 'slot' && x === 'e') return !!tgt && !!D.field.e[y] && D.field.e[y].u.tr === tgt;
+    if(a === 'direct') return !tgt;
+    return false;
+  };
+}
+
+function gcTutoLessons() {
+  return [
+    {
+      t: 'Les bases', d: 'Points de vie, invocation, pioche et attaque directe.', lp: 3000, turn: 1,
+      win: 'Premier duel, première victoire. Je l’avais dit : tu as l’œil. Bon, je ne l’avais dit à personne, mais je le pensais.',
+      build: (D, K) => {
+        D.hand.p.push(gcTutoU(D, K.u(0), 4, 1800, 1200, 'A'));
+        gcTutoFill(D, K, 'p', 3, 20);
+        D.deck.p.push(gcTutoU(D, K.u(1), 3, 1200, 1000, 'B'));
+        gcTutoFill(D, K, 'e', 6, 30);
+      },
+      steps: [
+        { s: ['Ah, une nouvelle recrue ! Je suis Maître Rose, instructeur de l’Académie d’Oxiri. Oui, la rose fait partie de l’uniforme.', 'Un duel, c’est simple : chaque joueur a des LP, ses points de vie. Tu tombes à 0, tu perds. Moi aussi. Voilà, tu sais déjà l’essentiel.', 'En bas, ta main. Au milieu, le terrain : ta ligne d’unités devant, et derrière, ta ligne MAGIE pour les sorts et les pièges.'], hl: () => '.gd3-lp' },
+        { s: ['Commençons. Clique sur l’unité de ta main (ou fais-la glisser sur le terrain), puis choisis EN ATTAQUE.'], why: 'Chaque tour, tu as droit à UNE invocation normale. Les unités de niveau 4 ou moins arrivent gratuitement ; au-dessus, il faut des sacrifices (leçon 3).', hl: gcTHlSum(['A'], []), ok: gcTOkSum(['A'], []), done: () => gcTF('p', 'A') >= 0, no: 'Invoque ton unité en attaque, rien d’autre pour l’instant.' },
+        { s: ['Parfait. Elle est en ATTAQUE, prête à frapper.', 'Mais attention : celui qui commence la partie ne peut pas attaquer au premier tour. C’est la règle, pas ma faute. Termine ton tour.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { gcLog('Maître Rose regarde ses cartes… et passe son tour.'); fin(); } },
+        { s: ['Je passe mon tour. Si, si, c’est voulu. Pédagogie.'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
+        { s: ['Nouveau tour : tu as pioché une carte. On pioche au début de chaque tour, sauf au tout premier de la partie.', 'Invoque ta nouvelle unité en attaque. Une invocation par tour, n’oublie pas.'], hl: gcTHlSum(['B'], []), ok: gcTOkSum(['B'], []), done: () => gcTF('p', 'B') >= 0, no: 'Invoque la carte que tu viens de piocher, en attaque.' },
+        { s: ['Maintenant, passe en PHASE DE COMBAT avec le bouton « Combat ».'], hl: () => GT_BATTLE, ok: (a) => a === 'battle', done: (D) => D.phase === 'battle', no: 'Le bouton « Combat », à droite.' },
+        { s: ['Mon terrain est vide : clique sur une de tes unités, puis sur « Attaque directe ». Son ATK part droit dans mes LP.', 'Chaque unité attaque une fois par tour. Vas-y avec les deux. Je ne vais pas pleurer… beaucoup.'], why: 'Une attaque directe n’est possible que si l’adversaire n’a plus aucune unité sur le terrain. Sinon, il faut d’abord passer par ses unités.', hl: gcTHlAtk(['A', 'B'], ''), ok: gcTOkAtk(['A', 'B'], ''), done: (D) => !!D.over, no: 'Choisis une de tes unités, puis « Attaque directe ».' },
+      ],
+    },
+    {
+      t: 'Attaque et défense', d: 'Positions, ATK contre ATK, ATK contre DEF.', lp: 1300,
+      win: 'Attaque, défense, et tu as compris quand frapper. Tu apprends plus vite que mon dernier élève. Lui, il attaquait les murs.',
+      build: (D, K) => {
+        D.field.p[1] = gcTutoF(gcTutoU(D, K.u(2), 4, 1000, 2400, 'Y'), 'a');
+        D.hand.p.push(gcTutoU(D, K.u(3), 4, 1900, 900, 'X'));
+        D.field.e[1] = gcTutoF(gcTutoU(D, K.u(4), 4, 1500, 1000, 'A'), 'a');
+        D.field.e[3] = gcTutoF(gcTutoU(D, K.u(5), 3, 800, 1200, 'B'), 'd');
+        gcTutoFill(D, K, 'p', 4, 20);
+        gcTutoFill(D, K, 'e', 6, 30);
+      },
+      steps: [
+        { s: ['Leçon 2 : attaque et défense. Chaque unité a deux chiffres : l’ATK pour frapper, la DEF pour encaisser.', 'En ATTAQUE (carte droite), elle utilise son ATK. En DÉFENSE (carte couchée), elle utilise sa DEF… et ne peut pas attaquer.'] },
+        { s: ['Invoque l’unité de ta main, en attaque.'], hl: gcTHlSum(['X'], []), ok: gcTOkSum(['X'], []), done: () => gcTF('p', 'X') >= 0, no: 'Invoque ton unité en attaque d’abord.' },
+        { s: ['Ton autre unité a 1 000 d’ATK mais 2 400 de DEF. En attaque, c’est un pétard mouillé ; en défense, c’est un mur.', 'Clique dessus et passe-la EN DÉFENSE.'], why: 'Tu peux changer la position d’une unité une fois par tour, pendant ta phase principale, mais pas le tour où elle vient d’arriver.', hl: (D) => D.flip >= 0 ? GT_FLIP : gcTS('p', 'Y'), ok: (a, x, y, D) => (a === 'slot' && x === 'p' && D.field.p[y] && D.field.p[y].u.tr === 'Y') || a === 'flip', done: (D) => { const i = gcTF('p', 'Y'); return i >= 0 && D.field.p[i].pos === 'd'; }, no: 'Clique sur ton unité à 2 400 de DEF pour la mettre en défense.' },
+        { s: ['Passe en phase de combat.'], hl: () => GT_BATTLE, ok: (a) => a === 'battle', done: (D) => D.phase === 'battle', no: 'Le bouton « Combat ».' },
+        { s: ['Mon unité couchée est en défense : 1 200 de DEF. Attaque-la avec ta nouvelle unité (1 900 d’ATK).'], why: 'Si ton ATK dépasse la DEF d’une unité en défense, elle est détruite… mais son joueur ne perd aucun LP. La défense protège les points de vie.', hl: gcTHlAtk(['X'], 'B'), ok: gcTOkAtk(['X'], 'B'), done: () => gcTF('e', 'B') < 0, no: 'Attaque mon unité en défense avec ton unité à 1 900 d’ATK.' },
+        { s: ['Détruite, et zéro dégât pour moi. La défense, c’est une assurance-vie.', 'Ton unité a déjà attaqué ce tour. Termine ton tour… et regarde bien ce qui arrive à celui qui attaque un mur.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { const a = gcTF('e', 'A'); const y = gcTF('p', 'Y'); if(a < 0 || y < 0){ fin(); return; } gcAttack('e', a, y, () => { gcDuelRender(); fin(); }); } },
+        { s: ['J’attaque ton mur avec 1 500 d’ATK. Courage, moi.'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
+        { s: ['Aïe. 1 500 contre 2 400 de DEF : mon unité rebondit et c’est MOI qui prends la différence, 900 dégâts.', 'À toi. Combat, puis attaque mon unité en attaque : ATK contre ATK, la plus faible est détruite et son joueur perd la différence.'], why: 'ATK contre ATK : la plus faible est détruite et son joueur perd l’écart. En cas d’égalité, les deux sont détruites.', hl: gcTHlAtk(['X'], 'A'), ok: gcTOkAtk(['X'], 'A'), done: (D) => !!D.over, no: 'Combat, puis attaque mon unité en attaque avec ta grande unité.' },
+      ],
+    },
+    {
+      t: 'Les sacrifices', d: 'Niveaux, unités de niveau 5 à 8 et sacrifices.', lp: 5300,
+      win: 'Tu as sacrifié sans trembler. C’est un peu inquiétant, mais en duel, c’est parfait.',
+      build: (D, K) => {
+        D.field.p[0] = gcTutoF(gcTutoU(D, K.u(6), 1, 400, 300, 'S1'), 'a');
+        D.field.p[1] = gcTutoF(gcTutoU(D, K.u(7), 2, 600, 500, 'S2'), 'a');
+        D.field.p[3] = gcTutoF(gcTutoU(D, K.u(8), 3, 900, 700, 'S3'), 'a');
+        D.hand.p.push(gcTutoU(D, K.u(9), 6, 2300, 1800, 'M6'));
+        D.hand.p.push(gcTutoU(D, K.u(10), 7, 2700, 2100, 'M7'));
+        D.field.e[2] = gcTutoF(gcTutoU(D, K.u(11), 4, 2000, 1500, 'F'), 'a');
+        gcTutoFill(D, K, 'p', 4, 20);
+        gcTutoFill(D, K, 'e', 6, 30);
+      },
+      steps: [
+        { s: ['Leçon 3 : les sacrifices. Regarde les étoiles sur tes cartes : c’est leur niveau.', 'Niveau 1 à 4 : gratuit. Niveau 5 ou 6 : un sacrifice. Niveau 7 ou 8 : deux sacrifices. Plus c’est puissant, plus ça coûte. Comme les loyers à Oxiri.'] },
+        { s: ['Invoque ton unité de niveau 6, puis choisis UNE de tes petites unités à sacrifier : elle part au cimetière pour lui faire de la place.'], why: 'Sacrifier n’est pas perdre : tu échanges une unité faible contre une bien plus forte. Le badge « SACRIFICE » sur la carte te dit combien il en faut.', hl: gcTHlSum(['M6'], ['S1', 'S2', 'S3']), ok: gcTOkSum(['M6'], ['S1', 'S2', 'S3']), done: () => gcTF('p', 'M6') >= 0, no: 'Invoque ton unité de niveau 6 en sacrifiant une petite unité.' },
+        { s: ['Et voilà 2 300 d’ATK. Combat ! Attaque mon unité (2 000 d’ATK).'], hl: gcTHlAtk(['M6'], 'F'), ok: gcTOkAtk(['M6'], 'F'), done: () => gcTF('e', 'F') < 0, no: 'Combat, puis attaque mon unité avec ton unité de niveau 6.' },
+        { s: ['Ton unité de niveau 7 demande DEUX sacrifices, et tu as déjà invoqué ce tour. Patience : termine ton tour.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => D.who === 'e', no: 'Clique sur « Fin du tour ».', foe: (D, fin) => { gcLog('Maître Rose fouille sa main… sans succès.'); fin(); } },
+        { s: ['Je n’ai rien à jouer. Ne me regarde pas comme ça.'], done: (D) => D.who === 'p', no: 'Patience, c’est mon tour.' },
+        { s: ['Invoque ton unité de niveau 7 en sacrifiant tes DEUX petites unités restantes. Garde la grande, elle a du travail.'], hl: gcTHlSum(['M7'], ['S1', 'S2', 'S3']), ok: gcTOkSum(['M7'], ['S1', 'S2', 'S3']), done: () => gcTF('p', 'M7') >= 0, no: 'Invoque ton unité de niveau 7 avec tes deux petites unités en sacrifice.' },
+        { s: ['2 700 d’ATK ! Mon terrain est vide : combat, et attaque directe avec tes deux grosses unités.'], hl: gcTHlAtk(['M6', 'M7'], ''), ok: gcTOkAtk(['M6', 'M7'], ''), done: (D) => !!D.over, no: 'Combat, puis attaque directe avec tes deux unités.' },
+      ],
+    },
+    {
+      t: 'Les magies', d: 'Magies à effet et magies d’équipement.', lp: 1200,
+      win: 'Une magie au bon moment vaut mieux que dix unités. Je le note dans mon carnet de citations. Celle-là est de moi.',
+      build: (D, K) => {
+        D.field.p[2] = gcTutoF(gcTutoU(D, K.u(12), 4, 1600, 1200, 'U'), 'a');
+        D.hand.p.push(gcTutoSp(D, 'foudre', 'Foudre de l’Aube', K.l(0).img, 'magie', { when: 'play', what: 'destroy', who: 'strong', txt: 'Détruit l’unité adverse la plus forte.' }, 'SP'));
+        D.hand.p.push(gcTutoEq(D, K.e(0), 600, 200, 'EQ'));
+        D.hand.p.push(gcTutoSp(D, 'souffle', 'Souffle ardent', K.l(1).img, 'magie', { when: 'play', what: 'dmg', v: 800, txt: 'Inflige 800 dégâts à l’adversaire.' }, 'DM'));
+        D.field.e[1] = gcTutoF(gcTutoU(D, K.u(13), 6, 2500, 2000, 'F1'), 'a');
+        D.field.e[3] = gcTutoF(gcTutoU(D, K.u(14), 4, 1800, 1500, 'F2'), 'a');
+        gcTutoFill(D, K, 'p', 4, 20);
+        gcTutoFill(D, K, 'e', 6, 30);
+      },
+      steps: [
+        { s: ['Leçon 4 : les magies. Les unités, ce sont les muscles ; les magies, c’est le cerveau.', 'Une magie se joue depuis ta main pendant ta phase principale. Elle ne compte PAS comme ton invocation du tour.'] },
+        { s: ['Mon unité de 2 500 d’ATK te fait peur ? Normal. Joue « Foudre de l’Aube » : elle détruit mon unité la plus forte.'], why: 'Survole une carte pour lire son effet avant de la jouer. Les magies à effet partent au cimetière une fois utilisées.', hl: () => gcTSH('SP'), ok: (a, x, y, D) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'SP', done: () => gcTF('e', 'F1') < 0, no: 'Joue d’abord « Foudre de l’Aube ».' },
+        { s: ['Maintenant, une magie d’ÉQUIPEMENT : clique dessus, puis sur ton unité. Elle gagne son bonus d’ATK et de DEF.'], why: 'L’équipement reste dans ta ligne magie tant que l’unité équipée est en vie. Si elle est détruite, l’équipement part avec elle.', hl: (D) => D.eqSel >= 0 ? gcTS('p', 'U') : gcTSH('EQ'), ok: (a, x, y, D) => (a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'EQ') || (a === 'slot' && x === 'p' && D.eqSel >= 0 && D.field.p[y] && D.field.p[y].u.tr === 'U'), done: (D) => D.spell.p.some((e) => e && e.u.tr === 'EQ'), no: 'Clique sur ton équipement, puis sur ton unité.' },
+        { s: ['1 600 + 600 = 2 200 d’ATK. Je vérifie toujours mes calculs.', 'Il me reste 1 200 LP. Joue « Souffle ardent » : 800 dégâts directs, sans même attaquer.'], hl: () => gcTSH('DM'), ok: (a, x, y, D) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'DM', done: (D) => D.lp.e <= 400, no: 'Joue « Souffle ardent ».' },
+        { s: ['Plus que 400 LP. Combat ! Attaque mon unité restante avec ton unité équipée : 2 200 contre 1 800.'], hl: gcTHlAtk(['U'], 'F2'), ok: gcTOkAtk(['U'], 'F2'), done: (D) => !!D.over, no: 'Combat, puis attaque mon unité avec ton unité équipée.' },
+      ],
+    },
+    {
+      t: 'Les pièges', d: 'Poser un piège et le déclencher au bon moment.', lp: 1500,
+      win: 'Tu m’as eu. Avec mon propre cours. Je ne sais pas si je dois être fier ou vexé. Fier. Un peu vexé.',
+      build: (D, K) => {
+        D.field.p[2] = gcTutoF(gcTutoU(D, K.u(15), 4, 1500, 1200, 'P'), 'a');
+        D.hand.p.push(gcTutoSp(D, 'riposte', 'Riposte de l’Aube', K.l(2).img, 'piege', { when: 'oppattack', what: 'destroy', who: 'attacker', txt: 'Quand une unité adverse attaque : détruis-la.' }, 'TR'));
+        D.field.e[2] = gcTutoF(gcTutoU(D, K.u(16), 6, 2500, 2000, 'F'), 'a');
+        gcTutoFill(D, K, 'p', 4, 20);
+        gcTutoFill(D, K, 'e', 6, 30);
+      },
+      steps: [
+        { s: ['Leçon 5 : les pièges. Mon unité a 2 500 d’ATK, la tienne 1 500. Sur le papier, tu es cuit.', 'Mais un piège se pose FACE CACHÉE dans ta ligne magie et se déclenche pendant le tour de l’adversaire. Surprise garantie.'] },
+        { s: ['Clique sur ton piège pour le poser.'], why: 'L’adversaire ne voit que le dos de la carte. Le piège attend sa condition (ici : « quand une unité adverse attaque ») pour se déclencher.', hl: () => gcTSH('TR'), ok: (a, x, y, D) => a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'TR', done: (D) => D.spell.p.some((e) => e && e.set && e.u.tr === 'TR'), no: 'Pose ton piège d’abord.' },
+        { s: ['N’attaque surtout pas : 1 500 contre 2 500, ce serait du suicide. Termine ton tour et laisse-moi tomber dans le panneau.'], hl: () => GT_END, ok: (a) => a === 'end', done: (D) => !!D.ask, no: 'Ne fais rien d’autre : « Fin du tour ».', foe: (D, fin) => { const f = gcTF('e', 'F'); const p = gcTF('p', 'P'); if(f < 0 || p < 0){ fin(); return; } gcAttack('e', f, p, () => { gcDuelRender(); fin(); }); } },
+        { s: ['Je t’attaque ! C’est le moment : active ton piège.'], hl: () => '.gd3-choose-row button[onclick^="gcAskTrap("]', ok: (a, x) => a === 'ask' && x >= 0, done: () => gcTF('e', 'F') < 0, no: 'Active ton piège !' },
+        { s: ['Argh ! Détruite en plein élan. Retiens la leçon inverse aussi : une carte face cachée chez l’adversaire doit toujours te rendre prudent.'], done: (D) => D.who === 'p', no: 'Patience, mon tour se termine.' },
+        { s: ['Mon terrain est vide. Combat, puis attaque directe : 1 500 dégâts, pile ce qu’il me reste.'], hl: gcTHlAtk(['P'], ''), ok: gcTOkAtk(['P'], ''), done: (D) => !!D.over, no: 'Combat, puis attaque directe.' },
+      ],
+    },
+    {
+      t: 'Invocations spéciales et effets', d: 'Invoquer plusieurs fois par tour et activer un effet.', lp: 4900,
+      win: 'Trois unités, un effet, zéro hésitation. Tu es prêt pour l’examen. Moi, je suis prêt pour une pause.',
+      build: (D, K) => {
+        D.field.p[1] = gcTutoF(gcTutoU(D, K.u(17), 4, 1000, 1000, 'Q', { type: 'unit', when: 'quick', what: 'dmg', v: 800, txt: 'Une fois par partie, quand tu veux : inflige 800 dégâts à l’adversaire.' }), 'a');
+        D.hand.p.push(gcTutoSp(D, 'appel', 'Appel de l’Aube', K.l(3).img, 'magie', { when: 'play', what: 'special', v: 4, sfx: 'any', txt: 'Invoque spécialement une unité de niveau 4 ou moins depuis ta main.' }, 'SPS'));
+        D.hand.p.push(gcTutoU(D, K.u(18), 4, 1700, 1300, 'K'));
+        D.hand.p.push(gcTutoU(D, K.u(19), 3, 1400, 1000, 'N'));
+        gcTutoFill(D, K, 'p', 4, 20);
+        gcTutoFill(D, K, 'e', 6, 30);
+      },
+      steps: [
+        { s: ['Dernière leçon : invocations spéciales et effets. Là, ça devient sérieux. Enfin, un peu.', 'Une invocation SPÉCIALE fait venir une unité grâce à un effet. Elle ne compte pas comme ton invocation normale : tu peux donc invoquer plusieurs fois dans le même tour.'] },
+        { s: ['Joue « Appel de l’Aube » et choisis l’unité à invoquer.'], why: 'Une unité invoquée spécialement arrive en attaque, face visible. D’autres cartes invoquent depuis le deck ou le cimetière : lis bien leurs effets.', hl: (D) => D.spPick ? '.gd3-choose-row.sp button' : gcTSH('SPS'), ok: (a, x, y, D) => (a === 'hand' && D.hand.p[x] && D.hand.p[x].tr === 'SPS') || a === 'special', done: () => gcCount('p') >= 2, no: 'Joue « Appel de l’Aube ».' },
+        { s: ['Et tu as toujours droit à ton invocation normale. Invoque ton autre unité, en attaque.'], hl: gcTHlSum(['K', 'N'], []), ok: gcTOkSum(['K', 'N'], []), done: () => gcCount('p') >= 3, no: 'Invoque ton autre unité en attaque.' },
+        { s: ['Regarde ton unité marquée « ✦ EFFET » : elle a un effet que tu peux activer quand tu veux.', 'Clique dessus, puis sur son effet : 800 dégâts directs dans mes LP.'], why: 'Le badge ✦ EFFET signale les cartes qui ont un effet. Certains se déclenchent seuls (à l’invocation, en attaquant…), d’autres s’activent quand tu veux, comme celui-ci. Survole une carte pour lire son effet.', hl: (D) => D.flip >= 0 ? '.gd3-quick' : gcTS('p', 'Q'), ok: (a, x, y, D) => (a === 'slot' && x === 'p' && D.field.p[y] && D.field.p[y].u.tr === 'Q') || a === 'quick', done: (D) => D.lp.e <= 4100, no: 'Clique sur ton unité marquée « ✦ EFFET », puis sur son effet.' },
+        { s: ['Il me reste 4 100 LP et tu as trois unités. Combat, puis attaque directe avec tout le monde. Fais-toi plaisir.'], hl: gcTHlAtk(['Q', 'K', 'N'], ''), ok: gcTOkAtk(['Q', 'K', 'N'], ''), done: (D) => !!D.over, no: 'Combat, puis attaque directe avec chacune de tes unités.' },
+      ],
+    },
+    {
+      t: 'Examen final', d: 'Un vrai duel contre Maître Rose, avec un deck prêté.', lp: 4000, turn: 1, free: true,
+      win: 'Examen réussi ! Officiellement, tu es duelliste d’Oxiri. Officieusement, tu m’as un peu humilié. On gardera ça entre nous.',
+      lose: 'Raté, mais tu as tenu tête. Retente quand tu veux : même les maîtres ont perdu un jour. Moi, une seule fois. Bon, deux.',
+      build: (D) => {
+        D.diff = 'easy';
+        D.fxs = JSON.parse(JSON.stringify(gcLoad().fx || {}));
+        const ok = gcPool().filter(c => c.r !== 'o' && !gcProtOf(c) && !gcIsFusion(c) && !/isolde|aelys/.test(gcNorm(c.name)));
+        D.deck.p = gcBuildDeck(ok);
+        D.deck.e = gcBuildDeck(ok);
+        for(let i = 0; i < 5; i++){ gcDuelDraw('p', true); gcDuelDraw('e', true); }
+      },
+      steps: [
+        { s: ['L’examen final ! Un vrai duel contre moi : je joue pour de vrai, en mode facile. Enfin… presque facile.', 'Tu as un deck prêté par l’Académie. Sers-toi de tout ce que tu as appris. Je t’observe. Pas de pression.'] },
+      ],
+    },
+  ];
+}
+
+function gcTutoStart(L) {
+  const ls = gcTutoLessons()[L];
+  if(!ls) return;
+  if(gcPv){ gcToast('Termine d’abord ton duel en ligne.'); return; }
+  gcFxFrozen = null;
+  gcDuelMode = 'tuto';
+  const z = () => [null, null, null, null, null];
+  const D = {
+    fxs: {}, turn: ls.turn || 2, who: 'p', coin: '', phase: 'main', diff: 'easy', lp: { p: 8000, e: ls.lp }, lpMax: { p: 8000, e: ls.lp },
+    story: -1, foe: { name: GC_TUTO_NAME, img: GC_TUTO_IMG }, reward: 0, storyLine: '', unlocked: '',
+    deck: { p: [], e: [] }, extra: { p: [], e: [] }, hand: { p: [], e: [] }, field: { p: z(), e: z() }, spell: { p: z(), e: z() },
+    gy: { p: 0, e: 0 }, gyc: { p: [], e: [] }, summoned: false, sel: -1, need: 0, trib: [], eqSel: -1, atk: -1, fx: [],
+    log: ['Académie · ' + (L < 6 ? 'leçon ' + (L + 1) + ' : ' : '') + ls.t], over: '',
+    tuto: { L, i: 0, p: 0, free: !!ls.free, adv: 0 },
+  };
+  gcD = D;
+  ls.build(D, gcTutoCards());
+  if(!ls.free) for(let i = 0; i < 3; i++) D.hand.e.push(gcTutoU(D, gcTutoCards().u(40 + i), 3, 1000, 1000, 'fill'));
+  gcDBusy = false;
+  gaInfo = null;
+  const old = document.getElementById('gd3');
+  if(old) old.remove();
+  gaOpen();
+  gcTutoSay();
+}
+
+function gcTutoCur() {
+  const D = gcD;
+  if(!D || !D.tuto) return null;
+  const ls = gcTutoLessons()[D.tuto.L];
+  return ls ? ls.steps[D.tuto.i] || null : null;
+}
+
+// Tour adverse scénarisé (leçons) : l'instructeur joue exactement ce que la leçon prévoit.
+function gcTutoFoe() {
+  const D = gcD;
+  const st = gcTutoCur();
+  D.who = 'e';
+  D.turn++;
+  D.phase = 'main';
+  D.summoned = false;
+  gcResetFlags('e');
+  gcDBusy = true;
+  gcDuelRender();
+  const fin = () => window.setTimeout(() => { if(gcD === D && !D.over) gcStartPlayerTurn(D); }, 800);
+  window.setTimeout(() => {
+    if(gcD !== D || D.over) return;
+    D.phase = 'battle';
+    if(st && st.foe) st.foe(D, fin); else fin();
+  }, 1100);
+}
+
+function gcTutoFinish(winner) {
+  const D = gcD;
+  const T = D.tuto;
+  const ls = gcTutoLessons()[T.L];
+  const st = gcLoad();
+  st.tuto = st.tuto || { done: {} };
+  st.tuto.done = st.tuto.done || {};
+  if(winner === 'p'){
+    const first = !st.tuto.done[T.L];
+    st.tuto.done[T.L] = (st.tuto.done[T.L] || 0) + 1;
+    if(first){ st.cur += GC_TUTO_REWARD; D.reward = GC_TUTO_REWARD; gcUpdateHud(); }
+    D.storyLine = ls.win;
+  } else D.storyLine = ls.lose || 'Pas grave, on recommence. Même les maîtres ont perdu un jour.';
+  gcSave();
+  gcTutoSay();
+  window.setTimeout(() => gaSfx(winner === 'p' ? 'win' : 'lose'), 300);
+}
+
+function gcTutoEndBtns(D) {
+  const L = D.tuto.L;
+  const nx = D.over === 'p' && L < 6 ? `<button type="button" class="gd3-btn" onclick="gcTutoStart(${L + 1})">${L < 5 ? 'Leçon suivante ▸' : 'Passer l’examen ▸'}</button>` : '';
+  return nx + `<button type="button" class="gd3-btn${nx ? ' ghost' : ''}" onclick="gcTutoStart(${L})">${L < 6 ? 'Rejouer la leçon' : 'Repasser l’examen'}</button>`;
+}
+
+/* ----- boîte de dialogue de l'instructeur (façon PNJ) ----- */
+function gcTutoSay() {
+  const D = gcD;
+  const ar = document.querySelector('#gd3 .gd3-arena');
+  let b = document.getElementById('gtNpc');
+  const st = gcTutoCur();
+  if(!D || !D.tuto || !ar || !st || D.over){
+    if(b) b.remove();
+    window.clearInterval(gcTutoTT);
+    gcTutoTT = 0;
+    gcTutoHl();
+    return;
+  }
+  const T = D.tuto;
+  if(!b){ b = document.createElement('div'); b.id = 'gtNpc'; b.className = 'gt-npc'; ar.appendChild(b); }
+  const ls = gcTutoLessons()[T.L];
+  const last = T.p >= st.s.length - 1;
+  const wait = last && !!st.done;
+  b.className = 'gt-npc' + (wait && st.ok ? ' act' : '');
+  b.innerHTML = `<div class="gt-pp" style="background-image:url('${escAttr(GC_TUTO_IMG)}')"></div>
+    <div class="gt-bd" onclick="gcTutoSkipType()">
+      <div class="gt-nm"><b>${esc(GC_TUTO_NAME)}</b><small>${T.L < 6 ? 'LEÇON ' + (T.L + 1) : '★ EXAMEN'} · ${esc(ls.t.toUpperCase())}</small><span>${st.s.length > 1 ? (T.p + 1) + ' / ' + st.s.length : ''}</span></div>
+      <p class="gt-tx" id="gtTx"></p>
+      ${st.why && last ? `<div class="gt-why" id="gtWhy" hidden>${esc(st.why)}</div>` : ''}
+      <div class="gt-ft">${st.why && last ? '<button type="button" class="gt-wb" onclick="event.stopPropagation(); gcTutoWhy()">Pourquoi ?</button>' : ''}<i class="gt-nudge" id="gtNudge"></i>${wait ? `<em class="gt-go">${st.ok ? 'À toi de jouer ▸' : '…'}</em>` : '<button type="button" class="gt-nx" onclick="event.stopPropagation(); gcTutoNext()">Suivant ▸</button>'}</div>
+    </div>
+    <button type="button" class="gt-x" onclick="gcTutoQuit()" title="Quitter la leçon">✕</button>`;
+  gcTutoType(st.s[T.p]);
+  gcTutoHl();
+}
+
+function gcTutoType(t) {
+  window.clearInterval(gcTutoTT);
+  gcTutoFull = t;
+  let n = 0;
+  const el = document.getElementById('gtTx');
+  if(!el) return;
+  el.textContent = '';
+  gcTutoTT = window.setInterval(() => {
+    const e2 = document.getElementById('gtTx');
+    n += 2;
+    if(!e2 || n >= t.length){ if(e2) e2.textContent = t; window.clearInterval(gcTutoTT); gcTutoTT = 0; return; }
+    e2.textContent = t.slice(0, n);
+  }, 20);
+}
+
+function gcTutoSkipType() {
+  if(!gcTutoTT) return false;
+  window.clearInterval(gcTutoTT);
+  gcTutoTT = 0;
+  const el = document.getElementById('gtTx');
+  if(el) el.textContent = gcTutoFull;
+  return true;
+}
+
+function gcTutoNext() {
+  const D = gcD;
+  const st = gcTutoCur();
+  if(!D || !st) return;
+  if(gcTutoSkipType()) return;
+  const T = D.tuto;
+  gaSfx('tick');
+  if(T.p < st.s.length - 1){ T.p++; gcTutoSay(); gcTutoCheck(); return; }
+  if(!st.done) gcTutoGo(T.i + 1);
+}
+
+function gcTutoGo(i) {
+  const D = gcD;
+  if(!D || !D.tuto) return;
+  const T = D.tuto;
+  if(T.adv){ window.clearTimeout(T.adv); T.adv = 0; }
+  T.i = i;
+  T.p = 0;
+  gcTutoSay();
+  gcTutoCheck();
+}
+
+function gcTutoWhy() {
+  const w = document.getElementById('gtWhy');
+  if(w) w.hidden = !w.hidden;
+}
+
+function gcTutoQuit() {
+  if(!confirm('Quitter la leçon ? Tu pourras la refaire quand tu veux.')) return;
+  gcD = null;
+  gaClose();
+}
+
+// étape suivante dès que l'action demandée est faite (après un court temps pour voir l'animation)
+function gcTutoCheck() {
+  const D = gcD;
+  if(!D || !D.tuto || D.over) return;
+  const T = D.tuto;
+  const st = gcTutoCur();
+  if(!st || !st.done || T.adv || T.p < st.s.length - 1 || !st.done(D)) return;
+  const i = T.i;
+  T.adv = window.setTimeout(() => { T.adv = 0; if(gcD === D && !D.over && T.i === i) gcTutoGo(i + 1); }, st.wait || 800);
+}
+
+function gcTutoHl() {
+  document.querySelectorAll('#gd3 .gt-hl').forEach(e => e.classList.remove('gt-hl'));
+  const D = gcD;
+  const st = gcTutoCur();
+  if(!D || !st || D.over || !st.hl || D.tuto.p < st.s.length - 1) return;
+  const sel = st.hl(D);
+  if(!sel) return;
+  try { document.querySelectorAll(sel).forEach(e => e.classList.add('gt-hl')); } catch(err){ /* sélecteur vide */ }
+}
+
+// appelé après chaque rendu du duel
+function gcTutoAfter() {
+  const D = gcD;
+  if(!D || !D.tuto) return;
+  if(D.over || !document.getElementById('gtNpc')) gcTutoSay(); else gcTutoHl();
+  gcTutoCheck();
+}
+
+function gcTutoNudge(msg) {
+  const n = document.getElementById('gtNudge');
+  const b = document.getElementById('gtNpc');
+  if(n) n.textContent = msg;
+  if(b){ b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+  gaSfx('cancel');
+  window.clearTimeout(gcTutoNudgeT);
+  gcTutoNudgeT = window.setTimeout(() => { const n2 = document.getElementById('gtNudge'); if(n2) n2.textContent = ''; }, 3200);
+}
+
+// garde-fou : pendant une leçon, seules les actions demandées sont possibles
+function gcTutoOk(a, x = null, y = null) {
+  const D = gcD;
+  if(!D || !D.tuto || D.over) return true;
+  if(a === 'flip' && !x) return true;
+  const T = D.tuto;
+  const st = gcTutoCur();
+  if(!st) return true;
+  if(T.p < st.s.length - 1 || !st.done){ gcTutoNudge('Écoute d’abord : clique sur « Suivant ».'); return false; }
+  if(st.ok && st.ok(a, x, y, D)) return true;
+  gcTutoNudge(st.no || 'Pas maintenant : suis mes instructions.');
+  return false;
+}
+
+/* ----- écran de l'Académie (onglet Duel) ----- */
+function gcTutoHtml() {
+  const d = gcTutoDoneMap();
+  const n = gcTutoCount();
+  const Ls = gcTutoLessons();
+  const next = Ls.findIndex((_l, i) => !d[i]);
+  return `<section class="gt-acad">
+    <div class="gt-hero">
+      <div class="gt-hero-pp" style="background-image:url('${escAttr(GC_TUTO_IMG)}')"></div>
+      <div class="gt-hero-tx">
+        <div class="gc-bn-k">ACADÉMIE D’OXIRI</div>
+        <h2>Apprendre à duelliser</h2>
+        <p class="gt-quote"><b>${esc(GC_TUTO_NAME)}</b> « ${n >= 6 ? (d[6] ? 'Tu as tout réussi, examen compris. Je n’ai plus rien à t’apprendre… pour l’instant.' : 'Toutes les leçons sont faites. Il ne reste que l’examen. Tu ne vas pas t’arrêter si près ?') : n ? 'Content de te revoir. On reprend où on s’était arrêtés ?' : 'Six leçons courtes, une par notion. Fais-les dans l’ordre que tu veux, mais la première est un bon début. Promis, je suis drôle.'} »</p>
+        <div class="gt-prog"><i style="--p:${(n / 6).toFixed(3)}"></i></div>
+        <small>${n} / 6 leçons · +${GC_TUTO_REWARD} cristaux pour chaque leçon (et l’examen) réussie la première fois</small>
+        ${next >= 0 ? `<button type="button" class="gc-btn" onclick="gcTutoStart(${next})">${next < 6 ? (n ? 'Continuer · leçon ' + (next + 1) : 'Commencer la leçon 1') : 'Passer l’examen'} ▸</button>` : ''}
+      </div>
+    </div>
+    <div class="gt-list">${Ls.map((l, i) => `<button type="button" class="gt-les${d[i] ? ' done' : ''}${i === 6 ? ' exam' : ''}${i === next ? ' next' : ''}" onclick="gcTutoStart(${i})">
+      <em>${i < 6 ? 'LEÇON ' + (i + 1) : '★ EXAMEN FINAL'}</em><b>${esc(l.t)}</b><small>${esc(l.d)}</small>
+      <span>${d[i] ? '✓ Réussie · rejouer' : '+' + GC_TUTO_REWARD + ' cristaux'}</span>
+    </button>`).join('')}</div>
+  </section>`;
+}
+
+function gcTutoNoHint() {
+  const st = gcLoad();
+  st.tuto = st.tuto || { done: {} };
+  st.tuto.no = 1;
+  gcSave();
+  gcRenderView();
+}
+
+// cartes propres à l'Académie (magies / pièges de leçon) : absentes du pool, on les cherche dans la partie
+function gcTutoCard(id) {
+  const D = gcD;
+  if(!D || !D.tuto || id.indexOf('tuto-') !== 0) return null;
+  const all = [];
+  ['p', 'e'].forEach(sd => { all.push(...D.hand[sd], ...D.deck[sd], ...(D.gyc[sd] || [])); D.spell[sd].forEach((e) => { if(e) all.push(e.u); }); });
+  const u = all.find((x) => x && x.c && x.c.id === id);
+  return u ? u.c : null;
+}
+
+/* ----- Son de clic de l'interface : chaque bouton du gacha, du duel et des fenêtres ----- */
+let gaUiPend = 0;
+
+function gaUiVol() {
+  const v = gcLoad().uiVol;
+  return typeof v === 'number' ? v : 70;
+}
+
+function gaUiClick() {
+  const v = gaUiVol();
+  if(!v) return;
+  const ac = gaAudio();
+  if(!ac) return;
+  if(ac.state === 'suspended') ac.resume();
+  const buf = gaBuf.uiclick;
+  if(!buf){
+    // premier clic : le son se charge, il sera joué dès qu'il est prêt (s'il arrive vite)
+    gaUiPend = performance.now();
+    gaLoadSfx();
+    const t0 = gaUiPend;
+    const wait = (k) => window.setTimeout(() => { if(gaUiPend !== t0) return; if(gaBuf.uiclick){ gaUiPend = 0; gaUiClick(); } else if(k < 6) wait(k + 1); }, 40);
+    wait(0);
+    return;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const g = ac.createGain();
+  g.gain.value = 0.5 * v / 100;
+  src.connect(g);
+  g.connect(ac.destination);
+  src.start();
+}
+
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target;
+  if(t && t.closest && t.closest('#gcPage, #gd3, #gcModal, .gc-sum, #gcFav') && !gaBuf.uiclick) gaLoadSfx();
+}, true);
+
+document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest ? e.target.closest('button, .gc-btn, [role="button"]') : null;
+  if(!t || t.disabled || !t.closest('#gcPage, #gd3, #gcModal, .gc-sum, #gcFav')) return;
+  gaUiClick();
+}, true);
+
+/* ----- Options : réglage de chaque son du jeu ----- */
+function gcOpenSound() {
+  const st = gcLoad();
+  const mv = typeof st.dmusicVol === 'number' ? st.dmusicVol : 60;
+  const row = (k, ic, b, sm, v) => `<label class="gc-snd-r"><i>${ic}</i><span><b>${b}</b><small>${sm}</small></span><input type="range" min="0" max="100" value="${v}" oninput="gaSetVol('${k}', this.value)"><em data-volv="${k}">${v} %</em></label>`;
+  gcModal(`<h3>Sons et musique</h3>
+    <p class="gc-snd-p">Règle chaque son du jeu séparément. À 0 %, il est coupé.</p>
+    <div class="gc-snd">
+      ${row('ui', '◉', 'Clics de l’interface', 'Boutons du gacha, du duel et des menus', gaUiVol())}
+      ${row('sfx', '✦', 'Effets du duel', 'Cartes, invocations, attaques, victoire…', gaSfxVol())}
+      ${row('music', '⚔', 'Musique de combat', st.dmusic ? 'La musique choisie pour l’arène' : 'Aucune musique choisie (onglet Duel)', mv)}
+      ${row('sm', '♪', 'Musique du gacha', st.smusic ? 'La musique de fond des invocations' : 'Aucune musique choisie (Menu › Musique du gacha)', gcBgVol())}
+    </div>
+    <label class="gc-snd-mute"><input type="checkbox"${gaMuted ? ' checked' : ''} onchange="if(this.checked !== gaMuted) gaToggleMute()"><span>Couper tous les effets sonores (clics compris)</span></label>
+    <div class="gc-snd-act"><button type="button" class="gc-btn ghost">Tester le clic</button><button type="button" class="gc-btn ghost" onclick="gaSfx('summon')">Tester un effet</button></div>`, 'gc-m-hub gc-m-snd');
 }
 function renderCompte() {
     if (!isLoggedIn()) {
