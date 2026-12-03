@@ -3028,6 +3028,8 @@ function renderGachaPage() {
 }
 
 function initGachaPage() {
+  // le jeu tient dans la fenêtre : on remonte en haut de la page
+  window.scrollTo(0, 0);
   gcRenderView();
   const page = document.getElementById('gcPage');
   if(page) gcBindTilt(page);
@@ -3084,6 +3086,8 @@ function gcSetTab(t) {
   if(t === 'duel') gcDuelMode = '';
   gcTab = t;
   gcRenderView();
+  const gv = document.getElementById('gcView');
+  if(gv) gv.scrollTop = 0;
   if(t === 'duel' || t === 'deck' || t === 'story') gcCheckStarter();
 }
 
@@ -3091,6 +3095,8 @@ function gcRenderView() {
   const v = document.getElementById('gcView');
   if(!v) return;
   document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === (gcTab === 'story' ? 'duel' : gcTab)));
+  // la bannière remplit tout le cadre ; les autres onglets défilent à l'intérieur
+  v.classList.toggle('fitb', ['notes', 'players', 'edit', 'coll', 'shop', 'hist', 'duel', 'deck', 'story'].indexOf(gcTab) < 0);
   v.innerHTML = gcTab === 'notes' ? gcNotesHtml() : gcTab === 'players' ? gcPlayersHtml() : gcTab === 'edit' ? gcEditHtml() : gcTab === 'coll' ? gcCollHtml() : gcTab === 'shop' ? gcShopHtml() : gcTab === 'hist' ? gcHistHtml() : gcTab === 'duel' ? gcDuelHtml() : gcTab === 'deck' ? gcDeckHtml() : gcTab === 'story' ? gcStoryHtml() : gcPortalsHtml() + gcBannerHtml();
   gcUpdateHud();
 }
@@ -11037,7 +11043,7 @@ function gcDuelGo(m) {
   gaSfx('select');
   gcRenderView();
   const v = document.getElementById('gcView');
-  if(v && m) v.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if(v) v.scrollTop = 0;
 }
 
 function gcDuelBack(t) {
@@ -11143,22 +11149,33 @@ function gcFavShow(n, fw) {
   gcFavTimers.forEach(t => clearTimeout(t));
   gcFavTimers = [];
   const R = (a, b) => a + Math.random() * (b - a);
-  // particules d'Essence qui convergent vers le centre
   let parts = '';
-  for(let i = 0; i < 44; i++){
+  for(let i = 0; i < 48; i++){
     const ang = Math.random() * Math.PI * 2;
     const d = R(38, 75);
-    parts += `<i style="--x:${(Math.cos(ang) * d).toFixed(1)}vmin;--y:${(Math.sin(ang) * d).toFixed(1)}vmin;--s:${R(2, 5).toFixed(1)}px;animation-delay:${R(0.75, 1.9).toFixed(2)}s"></i>`;
+    parts += `<i style="--x:${(Math.cos(ang) * d).toFixed(1)}vmin;--y:${(Math.sin(ang) * d).toFixed(1)}vmin;--s:${R(2, 5).toFixed(1)}px;animation-delay:${R(0.7, 2.3).toFixed(2)}s"></i>`;
   }
-  // éclats du cristal
+  // traits de vitesse aspirés vers le centre
+  let warp = '';
+  for(let i = 0; i < 40; i++) warp += `<i style="--a:${R(0, 360).toFixed(0)}deg;--d:${R(40, 85).toFixed(0)}vmin;--l:${R(6, 18).toFixed(1)}vmin;animation-delay:${R(0.6, 1.5).toFixed(2)}s"></i>`;
+  // arcs d'énergie entre les anneaux et le cristal
+  let bolts = '';
+  for(let i = 0; i < 8; i++){
+    const a0 = R(0, Math.PI * 2);
+    const pts = [];
+    for(let k = 0; k <= 6; k++){
+      const r = 96 - k * 14;
+      const an = a0 + (k && k < 6 ? R(-0.22, 0.22) : 0);
+      pts.push((Math.cos(an) * r).toFixed(1) + ',' + (Math.sin(an) * r).toFixed(1));
+    }
+    bolts += `<polyline points="${pts.join(' ')}" style="animation-delay:${R(1.8, 2.6).toFixed(2)}s"/>`;
+  }
+  // ondes émises à chaque battement du cristal
+  const waves = [1.7, 2.1, 2.4, 2.62, 2.78].map(t => `<i style="animation-delay:${t}s"></i>`).join('');
   let shards = '';
-  for(let i = 0; i < 18; i++){
-    const ang = i * 20 + R(-8, 8);
-    shards += `<i style="--a:${ang.toFixed(0)}deg;--d:${R(26, 58).toFixed(0)}vmin;--r:${R(-260, 260).toFixed(0)}deg;--w:${R(0.6, 1.5).toFixed(2)}"></i>`;
-  }
-  // poussière d'Essence qui retombe après l'éclat
+  for(let i = 0; i < 24; i++) shards += `<i style="--a:${(i * 15 + R(-6, 6)).toFixed(0)}deg;--d:${R(30, 70).toFixed(0)}vmin;--r:${R(-300, 300).toFixed(0)}deg;--w:${R(0.5, 1.6).toFixed(2)}"></i>`;
   let dust = '';
-  for(let i = 0; i < 26; i++) dust += `<i style="left:${R(4, 96).toFixed(1)}%;animation-delay:${R(3.1, 4.6).toFixed(2)}s;animation-duration:${R(3.5, 6).toFixed(1)}s;--s:${R(2, 4).toFixed(1)}px"></i>`;
+  for(let i = 0; i < 30; i++) dust += `<i style="left:${R(2, 98).toFixed(1)}%;animation-delay:${R(3.1, 5).toFixed(2)}s;animation-duration:${R(3.5, 6.5).toFixed(1)}s;--s:${R(2, 5).toFixed(1)}px"></i>`;
   const cry = `<svg class="gcf-xtal" viewBox="0 0 100 140" aria-hidden="true">
       <polygon points="50,4 14,62 50,72" class="f1"/><polygon points="50,4 86,62 50,72" class="f2"/>
       <polygon points="14,62 50,136 50,72" class="f3"/><polygon points="86,62 50,136 50,72" class="f4"/>
@@ -11180,29 +11197,41 @@ function gcFavShow(n, fw) {
   }).join('');
   const jours = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
   const ov = document.createElement('div');
-  ov.className = 'gcf t-' + T[0];
+  // le cristal commence toujours cyan : la vraie couleur (rare, éclatante, astrale) se révèle pendant la charge
+  ov.className = 'gcf t-base';
   ov.id = 'gcFav';
-  ov.innerHTML = `<div class="gcf-grid"></div>
+  ov.innerHTML = `<div class="gcf-cam">
+      <div class="gcf-grid"></div>
+      <div class="gcf-warp">${warp}</div>
+      <div class="gcf-rays"></div>
+      <div class="gcf-hz"><i></i></div>
+      <div class="gcf-dawn"></div>
+      <div class="gcf-stage">
+        ${rings}
+        <svg class="gcf-bolts" viewBox="-100 -100 200 200" aria-hidden="true">${bolts}</svg>
+        <div class="gcf-waves">${waves}</div>
+        <div class="gcf-parts">${parts}</div>
+        <div class="gcf-snap"></div>
+        <div class="gcf-core"><div class="gcf-pulse">${cry}</div></div>
+        <div class="gcf-shock"></div><div class="gcf-shock s2"></div>
+        <div class="gcf-shards">${shards}</div>
+      </div>
+    </div>
     <div class="gcf-hud">
       <div class="gcf-tl"><b>// FAVEUR DE L’AUBE</b><span>CANAL D’ESSENCE · SYNCHRONISATION <u id="gcFavSync">0</u> %</span></div>
       <div class="gcf-br"><span>OXIRI // ${jours[W.d].toUpperCase()}</span><b>JOUR ${W.d + 1} / 7</b></div>
       <i class="gcf-cn c1"></i><i class="gcf-cn c2"></i><i class="gcf-cn c3"></i><i class="gcf-cn c4"></i>
     </div>
-    <div class="gcf-hz"><i></i></div>
-    <div class="gcf-stage">
-      ${rings}
-      <div class="gcf-parts">${parts}</div>
-      <div class="gcf-core">${cry}</div>
-      <div class="gcf-shards">${shards}</div>
-    </div>
-    <div class="gcf-dawn"></div>
+    <div class="gcf-tease"></div>
     <div class="gcf-flash"></div>
     <div class="gcf-dust">${dust}</div>
+    <div class="gcf-stamp"><span>${T[1]}</span></div>
+    <div class="gcf-conf" id="gcFavConf"></div>
     <div class="gcf-res">
       <div class="gcf-res-k"><span>// FAVEUR DE L’AUBE</span><span>${jours[W.d]}</span></div>
       <div class="gcf-res-m">
         <div class="gcf-res-x">${cry}</div>
-        <div class="gcf-res-n"><b>+<span id="gcFavN">0</span></b><span>cristaux d’Essence</span></div>
+        <div class="gcf-res-n"><b id="gcFavB">+<span id="gcFavN">0</span></b><span>cristaux d’Essence</span></div>
       </div>
       <em>${T[1]}</em>
       <div class="gcf-week">${week}</div>
@@ -11213,21 +11242,25 @@ function gcFavShow(n, fw) {
   ov.addEventListener('click', () => { if(!gcFavDone) gcFavReveal(n, true); });
   document.body.appendChild(ov);
   const at = (ms, fn) => { gcFavTimers.push(window.setTimeout(fn, ms)); };
-  // compteur de synchronisation
   const t0 = performance.now();
   const sync = () => {
     const el = document.getElementById('gcFavSync');
     if(!el || gcFavDone) return;
-    const k = Math.min(1, (performance.now() - t0) / 2750);
+    const k = Math.min(1, (performance.now() - t0) / 2850);
     el.textContent = String(Math.round(100 * k * k * (3 - 2 * k)));
     if(k < 1) requestAnimationFrame(sync);
   };
   requestAnimationFrame(sync);
   at(150, () => gaSfx('phase'));
-  at(900, () => gaSfx('summon'));
-  at(2250, () => gaSfx('equip'));
-  at(2950, () => gaSfx('shatter'));
-  at(3350, () => gcFavReveal(n, false));
+  at(700, () => gaSfx('shuffle'));
+  at(1450, () => gaSfx('equip'));
+  [1700, 2100, 2400, 2620, 2780].forEach(t => at(t, () => gaSfx('tick')));
+  at(2000, () => ov.classList.add('shk1'));
+  // révélation de la couleur : le cristal change de teinte s'il s'agit d'une faveur rare ou mieux
+  if(T[0] !== 'base') at(2300, () => { ov.classList.remove('t-base'); ov.classList.add('t-' + T[0], 'teased'); gaSfx('flip'); });
+  at(2900, () => { ov.classList.remove('shk1'); ov.classList.add('shk2'); gaSfx('shatter'); gaSfx(n >= 320 ? 'summonbig' : 'summon'); });
+  at(3350, () => ov.classList.remove('shk2'));
+  at(3750, () => gcFavReveal(n, false));
 }
 
 function gcFavReveal(n, skip) {
@@ -11237,16 +11270,36 @@ function gcFavReveal(n, skip) {
   gcFavTimers = [];
   const ov = document.getElementById('gcFav');
   if(!ov) return;
-  ov.classList.add(skip ? 'skip' : 'done');
-  gaSfx(n >= 320 ? 'summonbig' : 'select');
+  const tier = gcFavTier(n)[0];
+  ov.classList.remove('shk1', 'shk2', 't-base');
+  ov.classList.add('t-' + tier, skip ? 'skip' : 'done');
+  if(skip) gaSfx('select');
   const el = document.getElementById('gcFavN');
   const t0 = performance.now();
   const step = (t) => {
-    const k = Math.min(1, (t - t0) / 900);
+    const k = Math.min(1, (t - t0) / 1000);
     if(el) el.textContent = gcFmt(Math.round(n * (1 - Math.pow(1 - k, 3))));
-    if(k < 1 && document.getElementById('gcFav')) requestAnimationFrame(step);
+    if(k < 1){ if(document.getElementById('gcFav')) requestAnimationFrame(step); return; }
+    gcFavConfetti(n);
   };
   requestAnimationFrame(step);
+}
+
+// Pluie de petits cristaux quand le compteur s'arrête.
+function gcFavConfetti(n) {
+  const box = document.getElementById('gcFavConf');
+  const b = document.getElementById('gcFavB');
+  if(b){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  gaSfx(n >= 320 ? 'win' : 'draw');
+  if(!box) return;
+  let h = '';
+  const cnt = n >= 480 ? 46 : n >= 320 ? 34 : n >= 240 ? 26 : 18;
+  for(let i = 0; i < cnt; i++){
+    const a = Math.random() * Math.PI * 2;
+    const d = 14 + Math.random() * 30;
+    h += `<i style="--x:${(Math.cos(a) * d).toFixed(1)}vmin;--y:${(Math.sin(a) * d - 6).toFixed(1)}vmin;--r:${Math.round(Math.random() * 540 - 270)}deg;--s:${(5 + Math.random() * 9).toFixed(1)}px;animation-delay:${(Math.random() * 0.12).toFixed(2)}s"></i>`;
+  }
+  box.innerHTML = h;
 }
 
 function gcFavClose() {

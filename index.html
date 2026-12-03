@@ -6408,6 +6408,11 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gcf.out{ animation: gcfOut .35s ease-in both; }
 @keyframes gcfIn{ from{ opacity:0; } to{ opacity:1; } }
 @keyframes gcfOut{ to{ opacity:0; } }
+.gcf-cam{ position:absolute; inset:0; }
+.gcf.shk1 .gcf-cam{ animation: gcfShk1 .11s linear infinite; }
+.gcf.shk2 .gcf-cam{ animation: gcfShk2 .07s linear infinite; }
+@keyframes gcfShk1{ 0%{ transform: translate(0, 0); } 25%{ transform: translate(.25vmin, -.2vmin); } 50%{ transform: translate(-.2vmin, .25vmin); } 75%{ transform: translate(.2vmin, .2vmin); } }
+@keyframes gcfShk2{ 0%{ transform: translate(0, 0) scale(1.02); } 25%{ transform: translate(1.2vmin, -.9vmin) scale(1.02); } 50%{ transform: translate(-1vmin, 1.1vmin) scale(1.02); } 75%{ transform: translate(.9vmin, .8vmin) scale(1.02); } }
 /* grille et interface */
 .gcf-grid{ position:absolute; inset:-10%; background: repeating-linear-gradient(90deg, rgba(111,231,255,0.06) 0 1px, transparent 1px 6vmin), repeating-linear-gradient(0deg, rgba(111,231,255,0.06) 0 1px, transparent 1px 6vmin); mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 20%, transparent 75%); animation: gcfGrid 4s linear both; }
 @keyframes gcfGrid{ from{ opacity:0; transform: perspective(60vmin) rotateX(30deg) translateY(4vmin); } 20%{ opacity:1; } to{ opacity:.55; transform: perspective(60vmin) rotateX(30deg) translateY(0); } }
@@ -6424,11 +6429,18 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gcf-cn.c3{ left:3vw; bottom:3vh; border-width:0 0 2px 2px; }
 .gcf-cn.c4{ right:3vw; bottom:3vh; border-width:0 2px 2px 0; }
 @keyframes gcfCn{ from{ opacity:0; transform: scale(2.4); } to{ opacity:.7; transform: scale(1); } }
-/* horizon de l'aube */
+/* traits de vitesse */
+.gcf-warp{ position:absolute; left:50%; top:50%; }
+.gcf-warp i{ position:absolute; left:0; top:-1px; width:var(--l); height:2px; transform-origin:0 50%; background: linear-gradient(90deg, var(--tc2), transparent); opacity:0; animation: gcfWarp .5s cubic-bezier(.7,0,1,1) 3 both; }
+@keyframes gcfWarp{ 0%{ opacity:0; transform: rotate(var(--a)) translateX(var(--d)) scaleX(1); } 30%{ opacity:.9; } 100%{ opacity:0; transform: rotate(var(--a)) translateX(3vmin) scaleX(.2); } }
+/* horizon */
 .gcf-hz{ position:absolute; left:0; right:0; top:50%; height:2px; margin-top:-1px; }
 .gcf-hz i{ position:absolute; inset:0; background: linear-gradient(90deg, transparent, var(--tc) 30%, #fff 50%, var(--tc) 70%, transparent); box-shadow: 0 0 12px var(--tc); transform: scaleX(0); animation: gcfHz .9s cubic-bezier(.6,0,.2,1) .2s both, gcfHz2 .8s ease-out 2.95s both; }
 @keyframes gcfHz{ to{ transform: scaleX(1); } }
-@keyframes gcfHz2{ 0%{ transform: scaleX(1) scaleY(1); filter: brightness(1); } 30%{ transform: scaleX(1) scaleY(8); filter: brightness(3); } 100%{ transform: scaleX(1) scaleY(1.5); filter: brightness(1.3); } }
+@keyframes gcfHz2{ 0%{ transform: scaleX(1) scaleY(1); filter: brightness(1); } 30%{ transform: scaleX(1) scaleY(10); filter: brightness(3); } 100%{ transform: scaleX(1) scaleY(1.5); filter: brightness(1.3); } }
+/* rayons de l'aube */
+.gcf-rays{ position:absolute; left:50%; top:50%; width:170vmax; height:170vmax; margin:-85vmax 0 0 -85vmax; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tc) 32%, transparent) 0deg 3.5deg, transparent 3.5deg 13deg); mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,0.6) 18%, transparent 45%); -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,0.6) 18%, transparent 45%); opacity:0; animation: gcfRaysIn .9s ease-out 2.9s both, gcfSpin 50s linear infinite; mix-blend-mode:screen; }
+@keyframes gcfRaysIn{ from{ opacity:0; scale:.2; } to{ opacity:.6; scale:1; } }
 /* scène centrale */
 .gcf-stage{ position:absolute; left:50%; top:50%; width:0; height:0; }
 .gcf-rings{ position:absolute; left:-30vmin; top:-30vmin; width:60vmin; height:60vmin; overflow:visible; }
@@ -6439,13 +6451,31 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gcf-rings .r2{ animation: gcfRg 3s cubic-bezier(.2,.8,.3,1) .65s both, gcfSpinR 14s linear infinite; }
 .gcf-rings .r3{ animation: gcfRg 3s cubic-bezier(.2,.8,.3,1) .8s both, gcfSpin 9s linear infinite; }
 .gcf-rings .r4{ animation: gcfRg 3s cubic-bezier(.2,.8,.3,1) .95s both, gcfSpinR 30s linear infinite; }
-@keyframes gcfRg{ 0%{ opacity:0; scale:1.6; } 25%{ opacity:.85; scale:1; } 70%{ opacity:.85; scale:.92; } 82%{ opacity:1; scale:.6; } 100%{ opacity:0; scale:2.2; } }
+@keyframes gcfRg{ 0%{ opacity:0; scale:1.6; } 25%{ opacity:.85; scale:1; } 70%{ opacity:.9; scale:.9; } 82%{ opacity:1; scale:.55; } 100%{ opacity:0; scale:2.4; } }
 @keyframes gcfSpin{ to{ rotate:360deg; } }
 @keyframes gcfSpinR{ to{ rotate:-360deg; } }
-.gcf-parts i{ position:absolute; left:0; top:0; width:var(--s); height:var(--s); margin:calc(var(--s) / -2); border-radius:50%; background:#fff; box-shadow: 0 0 6px var(--tc), 0 0 12px var(--tc); opacity:0; animation: gcfPt 1.1s cubic-bezier(.5,0,.9,.6) both; }
+.gcf-bolts{ position:absolute; left:-30vmin; top:-30vmin; width:60vmin; height:60vmin; overflow:visible; filter: drop-shadow(0 0 .6vmin var(--tc)) drop-shadow(0 0 1.6vmin var(--tc)); }
+.gcf-bolts polyline{ fill:none; stroke: var(--tc2); stroke-width:1.3; stroke-linejoin:round; opacity:0; animation: gcfBolt .28s steps(3) 2 both; }
+@keyframes gcfBolt{ 0%{ opacity:0; } 25%{ opacity:1; } 60%{ opacity:.25; } 80%{ opacity:1; } 100%{ opacity:0; } }
+.gcf-waves i{ position:absolute; left:-9vmin; top:-9vmin; width:18vmin; height:18vmin; border-radius:50%; box-shadow: 0 0 0 2px var(--tc), 0 0 2vmin var(--tc), inset 0 0 2vmin color-mix(in srgb, var(--tc) 50%, transparent); opacity:0; animation: gcfWave .75s cubic-bezier(.1,.7,.3,1) both; }
+@keyframes gcfWave{ 0%{ opacity:.95; scale:.5; } 100%{ opacity:0; scale:3.4; } }
+.gcf-parts i{ position:absolute; left:0; top:0; width:var(--s); height:var(--s); margin:calc(var(--s) / -2); border-radius:50%; background:#fff; box-shadow: 0 0 6px var(--tc), 0 0 12px var(--tc); opacity:0; animation: gcfPt 1s cubic-bezier(.5,0,.9,.6) both; }
 @keyframes gcfPt{ 0%{ opacity:0; transform: translate(var(--x), var(--y)) scale(.6); } 25%{ opacity:1; } 100%{ opacity:0; transform: translate(0, 0) scale(1.3); } }
-/* cristal d'Essence */
-.gcf-core{ position:absolute; left:-8vmin; top:-11.2vmin; width:16vmin; height:22.4vmin; animation: gcfCore 3.1s cubic-bezier(.3,.7,.3,1) .9s both; filter: drop-shadow(0 0 1.5vmin var(--tc)) drop-shadow(0 0 5vmin color-mix(in srgb, var(--tc) 50%, transparent)); }
+.gcf-snap{ position:absolute; left:-20vmin; top:-20vmin; width:40vmin; height:40vmin; border-radius:50%; background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--tc) 60%, transparent) 25%, transparent 60%); opacity:0; animation: gcfSnap .5s ease-out 1.42s both; mix-blend-mode:screen; }
+@keyframes gcfSnap{ 0%{ opacity:0; scale:.3; } 25%{ opacity:1; } 100%{ opacity:0; scale:1.3; } }
+/* cristal d'Essence : assemblé facette par facette, puis il bat de plus en plus vite */
+.gcf-core{ position:absolute; left:-8vmin; top:-11.2vmin; width:16vmin; height:22.4vmin; opacity:0; animation: gcfCoreIn .05s linear 1s both, gcfCoreOut .22s ease-out 2.88s forwards; filter: drop-shadow(0 0 1.5vmin var(--tc)) drop-shadow(0 0 5vmin color-mix(in srgb, var(--tc) 50%, transparent)); }
+@keyframes gcfCoreIn{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes gcfCoreOut{ 0%{ opacity:1; scale:1.25; filter: brightness(4) drop-shadow(0 0 6vmin #fff); } 100%{ opacity:0; scale:1.7; filter: brightness(5) drop-shadow(0 0 8vmin #fff); } }
+.gcf-pulse{ width:100%; height:100%; animation: gcfBeat 1.4s linear 1.5s both; }
+@keyframes gcfBeat{
+  0%, 12%{ scale:1; filter: brightness(1); }
+  14%{ scale:1.12; filter: brightness(1.5); } 20%{ scale:1; filter: brightness(1.05); }
+  41%{ scale:1; } 43%{ scale:1.14; filter: brightness(1.7); } 49%{ scale:1.01; filter: brightness(1.1); }
+  62%{ scale:1.01; } 64%{ scale:1.16; filter: brightness(2); } 70%{ scale:1.03; filter: brightness(1.3); }
+  78%{ scale:1.03; } 80%{ scale:1.19; filter: brightness(2.3); } 85%{ scale:1.05; filter: brightness(1.6); }
+  89%{ scale:1.06; } 91%{ scale:1.23; filter: brightness(2.8); } 95%{ scale:1.12; } 100%{ scale:1.28; filter: brightness(3.5); }
+}
 .gcf-xtal{ width:100%; height:100%; display:block; overflow:visible; }
 .gcf-xtal .f1{ fill: var(--tc2); fill-opacity:.95; }
 .gcf-xtal .f2{ fill: var(--tc); fill-opacity:.85; }
@@ -6454,38 +6484,48 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gcf-xtal .edge{ fill:none; stroke:#fff; stroke-width:.8; opacity:.7; }
 .gcf-xtal .rim{ fill:none; stroke:#fff; stroke-width:1.4; }
 .gcf-xtal .crk path{ fill:none; stroke:#fff; stroke-width:1.6; stroke-linecap:round; stroke-dasharray:60; stroke-dashoffset:60; }
-.gcf-core .crk path{ animation: gcfCrk .5s ease-in 2.35s both; }
+.gcf-core .gcf-xtal polygon[class^="f"]{ transform-box: fill-box; transform-origin:center; animation: gcfFc .45s cubic-bezier(.2,.9,.3,1.25) both; }
+.gcf-core .gcf-xtal .f1{ --fx:-60px; --fy:-70px; --fr:-70deg; animation-delay:1s; }
+.gcf-core .gcf-xtal .f2{ --fx:70px; --fy:-60px; --fr:80deg; animation-delay:1.08s; }
+.gcf-core .gcf-xtal .f3{ --fx:-70px; --fy:70px; --fr:60deg; animation-delay:1.16s; }
+.gcf-core .gcf-xtal .f4{ --fx:60px; --fy:80px; --fr:-90deg; animation-delay:1.24s; }
+@keyframes gcfFc{ from{ opacity:0; transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(.4); } to{ opacity:1; transform: none; } }
+.gcf-core .edge, .gcf-core .rim{ animation: gcfIn .2s ease-out 1.4s both; }
+.gcf-core .crk path{ animation: gcfCrk .45s ease-in 2.35s both; }
 @keyframes gcfCrk{ to{ stroke-dashoffset:0; } }
-.gcf-core .gcf-xtal{ animation: gcfTurn 1.8s ease-in-out infinite; }
-@keyframes gcfTurn{ 0%, 100%{ transform: scaleX(1); } 50%{ transform: scaleX(.82); } }
-@keyframes gcfCore{
-  0%{ opacity:0; transform: scale(0) rotate(-30deg); filter: brightness(3) drop-shadow(0 0 1.5vmin var(--tc)); }
-  22%{ opacity:1; transform: scale(1.08) rotate(4deg); filter: brightness(1.6) drop-shadow(0 0 1.5vmin var(--tc)); }
-  32%{ transform: scale(1) rotate(0); filter: brightness(1) drop-shadow(0 0 1.5vmin var(--tc)); }
-  42%{ transform: translateY(-1vmin) scale(1); }
-  50%{ transform: translateY(0) scale(1.02); }
-  /* charge : tremblement */
-  56%{ transform: translate(.4vmin, 0) scale(1.04); filter: brightness(1.3) drop-shadow(0 0 2.5vmin var(--tc)); }
-  58%{ transform: translate(-.4vmin, .2vmin) scale(1.05); }
-  60%{ transform: translate(.4vmin, -.2vmin) scale(1.06); }
-  62%{ transform: translate(-.4vmin, 0) scale(1.07); filter: brightness(1.8) drop-shadow(0 0 3.5vmin var(--tc)); }
-  64%{ transform: translate(.3vmin, .2vmin) scale(1.08); }
-  66%{ opacity:1; transform: scale(1.14); filter: brightness(4) drop-shadow(0 0 6vmin #fff); }
-  67.5%, 100%{ opacity:0; transform: scale(1.4); filter: brightness(4) drop-shadow(0 0 6vmin #fff); }
-}
-/* éclats */
-.gcf-shards i{ position:absolute; left:0; top:0; width:calc(3.2vmin * var(--w)); height:calc(4.6vmin * var(--w)); margin:calc(-2.3vmin * var(--w)) 0 0 calc(-1.6vmin * var(--w)); background: linear-gradient(160deg, #fff, var(--tc2) 40%, var(--tc)); clip-path: polygon(50% 0, 100% 60%, 40% 100%, 0 45%); opacity:0; animation: gcfSh 1.2s cubic-bezier(.1,.75,.3,1) 3s both; filter: drop-shadow(0 0 .8vmin var(--tc)); }
+.gcf-core .gcf-xtal{ animation: gcfTurn 1.6s ease-in-out infinite; }
+@keyframes gcfTurn{ 0%, 100%{ transform: scaleX(1); } 50%{ transform: scaleX(.8); } }
+/* éclat */
+.gcf-shock{ position:absolute; left:-10vmin; top:-10vmin; width:20vmin; height:20vmin; border-radius:50%; border:1.4vmin solid var(--tc2); box-shadow: 0 0 4vmin var(--tc), inset 0 0 4vmin var(--tc); opacity:0; animation: gcfShock .9s cubic-bezier(.1,.7,.3,1) 2.92s both; }
+.gcf-shock.s2{ border-width:.6vmin; animation-delay:3.08s; animation-duration:1.1s; }
+@keyframes gcfShock{ 0%{ opacity:0; scale:.2; } 8%{ opacity:1; } 100%{ opacity:0; scale:10; } }
+.gcf-shards i{ position:absolute; left:0; top:0; width:calc(3.2vmin * var(--w)); height:calc(4.6vmin * var(--w)); margin:calc(-2.3vmin * var(--w)) 0 0 calc(-1.6vmin * var(--w)); background: linear-gradient(160deg, #fff, var(--tc2) 40%, var(--tc)); clip-path: polygon(50% 0, 100% 60%, 40% 100%, 0 45%); opacity:0; animation: gcfSh 1.3s cubic-bezier(.1,.75,.3,1) 2.95s both; filter: drop-shadow(0 0 .8vmin var(--tc)); }
 @keyframes gcfSh{ 0%{ opacity:0; transform: rotate(var(--a)) translateY(0) rotate(0); } 3%{ opacity:1; } 100%{ opacity:0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) rotate(var(--r)) scale(.5); } }
-/* lever de l'aube et éclair */
 .gcf-dawn{ position:absolute; left:-20%; right:-20%; top:50%; height:120vh; margin-top:-60vh; background: radial-gradient(ellipse 50% 22% at 50% 50%, color-mix(in srgb, var(--dw) 75%, #fff) 0%, color-mix(in srgb, var(--tc) 45%, transparent) 30%, transparent 70%); opacity:0; transform: scaleY(.05); animation: gcfDawn 1.6s cubic-bezier(.2,.8,.3,1) 2.95s both; mix-blend-mode:screen; pointer-events:none; }
 @keyframes gcfDawn{ 0%{ opacity:0; transform: scaleY(.05); } 20%{ opacity:1; transform: scaleY(.6); } 100%{ opacity:.42; transform: scaleY(1.4); } }
-.gcf-flash{ position:absolute; inset:0; background:#fff; opacity:0; animation: gcfFl .5s ease-out 2.98s both; pointer-events:none; }
-@keyframes gcfFl{ 0%{ opacity:0; } 15%{ opacity:.85; } 100%{ opacity:0; } }
+.gcf-flash{ position:absolute; inset:0; background:#fff; opacity:0; animation: gcfFl .55s ease-out 2.95s both; pointer-events:none; }
+@keyframes gcfFl{ 0%{ opacity:0; } 12%{ opacity:.9; } 100%{ opacity:0; } }
+/* révélation de la couleur (faveur rare ou mieux) */
+.gcf-tease{ position:absolute; inset:0; pointer-events:none; opacity:0; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--tc) 70%, #fff) 0%, color-mix(in srgb, var(--tc) 35%, transparent) 25%, transparent 60%); mix-blend-mode:screen; }
+.gcf.teased .gcf-tease{ animation: gcfTease .6s ease-out both; }
+@keyframes gcfTease{ 0%{ opacity:0; scale:.4; } 20%{ opacity:1; } 100%{ opacity:0; scale:1.6; } }
+.gcf.t-astral.teased .gcf-core{ animation: gcfCoreIn .05s linear 1s both, gcfHue 1.2s linear infinite, gcfCoreOut .22s ease-out 2.88s forwards; }
+@keyframes gcfHue{ to{ filter: hue-rotate(360deg) drop-shadow(0 0 2vmin var(--tc)); } }
 .gcf-dust i{ position:absolute; top:-2vh; width:var(--s); height:var(--s); background: var(--tc2); box-shadow: 0 0 6px var(--tc); rotate:45deg; opacity:0; animation: gcfDust 5s linear infinite both; }
 @keyframes gcfDust{ 0%{ opacity:0; transform: translateY(0); } 10%{ opacity:.9; } 100%{ opacity:0; transform: translateY(105vh) translateX(4vw); } }
+/* titre qui claque avant le panneau */
+.gcf-stamp{ position:absolute; left:0; right:0; top:50%; transform: translateY(-50%); text-align:center; pointer-events:none; }
+.gcf-stamp span{ display:inline-block; font: 900 clamp(34px, 6.2vw, 92px)/1 'Orbitron', sans-serif; letter-spacing:.12em; text-transform:uppercase; background: linear-gradient(180deg, #fff 15%, var(--tc2) 50%, var(--tc)); -webkit-background-clip:text; background-clip:text; color:transparent; filter: drop-shadow(0 0 2vmin var(--tc)) drop-shadow(0 .4vmin 0 rgba(0,0,0,0.6)); opacity:0; animation: gcfStamp 1.05s cubic-bezier(.2,1.3,.3,1) 3.08s both; }
+@keyframes gcfStamp{ 0%{ opacity:0; transform: scale(2.8); letter-spacing:.6em; } 22%{ opacity:1; transform: scale(1); letter-spacing:.12em; } 68%{ opacity:1; transform: scale(1.05); } 100%{ opacity:0; transform: translateY(-16vh) scale(.6); } }
+/* confettis de cristaux */
+.gcf-conf{ position:absolute; left:50%; top:46%; width:0; height:0; pointer-events:none; z-index:3; }
+.gcf-conf i{ position:absolute; left:0; top:0; width:var(--s); height:calc(var(--s) * 1.5); margin:calc(var(--s) * -.75) 0 0 calc(var(--s) * -.5); background: linear-gradient(160deg, #fff, var(--tc2) 45%, var(--tc)); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 0 4px var(--tc)); animation: gcfConf 1.3s cubic-bezier(.1,.8,.3,1) both; }
+@keyframes gcfConf{ 0%{ opacity:1; transform: translate(0, 0) rotate(0) scale(.3); } 70%{ opacity:1; } 100%{ opacity:0; transform: translate(var(--x), calc(var(--y) + 8vmin)) rotate(var(--r)) scale(1); } }
 /* récompense */
-.gcf-res{ position:absolute; left:50%; top:50%; width:min(500px, 92vw); transform: translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; gap:12px; padding:22px 26px 24px; text-align:center; cursor:default; opacity:0; pointer-events:none; background: linear-gradient(180deg, rgba(8,18,26,0.94), rgba(4,9,14,0.96)); clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 55%, transparent), inset 0 0 40px color-mix(in srgb, var(--tc) 12%, transparent); }
+.gcf-res{ position:absolute; left:50%; top:50%; width:min(500px, 92vw); transform: translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; gap:12px; padding:22px 26px 24px; text-align:center; cursor:default; opacity:0; pointer-events:none; z-index:2; background: linear-gradient(180deg, rgba(8,18,26,0.94), rgba(4,9,14,0.96)); clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 55%, transparent), inset 0 0 40px color-mix(in srgb, var(--tc) 12%, transparent); }
 .gcf-res::before{ content:''; position:absolute; inset:0; pointer-events:none; background: repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px); }
+.gcf-res::after{ content:''; position:absolute; top:0; bottom:0; width:40%; left:-50%; pointer-events:none; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.12), transparent); animation: gcfSheen 2.6s ease-in-out .5s infinite; }
+@keyframes gcfSheen{ 0%{ left:-50%; } 45%, 100%{ left:120%; } }
 .gcf.done .gcf-res, .gcf.skip .gcf-res{ animation: gcfRes .6s cubic-bezier(.2,1.3,.4,1) both; pointer-events:auto; }
 @keyframes gcfRes{ from{ opacity:0; transform: translate(-50%, -50%) scaleY(.05) scaleX(1.1); } 40%{ opacity:1; transform: translate(-50%, -50%) scaleY(1.03) scaleX(1); } to{ opacity:1; transform: translate(-50%, -50%) scale(1); } }
 .gcf-res-k{ align-self:stretch; display:flex; justify-content:space-between; font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:#7fa6b6; padding-bottom:10px; border-bottom:1px solid color-mix(in srgb, var(--tc) 25%, transparent); }
@@ -6495,6 +6535,8 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gcf-res-x .crk{ display:none; }
 .gcf-res-n{ display:flex; flex-direction:column; align-items:flex-start; }
 .gcf-res-n b{ font: 900 60px/1 'Orbitron', sans-serif; letter-spacing:.03em; background: linear-gradient(180deg, #fff 20%, var(--tc2) 55%, var(--tc)); -webkit-background-clip:text; background-clip:text; color:transparent; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--tc) 55%, transparent)); }
+.gcf-res-n b.pop{ animation: gcfPop .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes gcfPop{ 0%{ transform: scale(1); } 40%{ transform: scale(1.22); filter: brightness(1.8) drop-shadow(0 0 20px var(--tc)); } 100%{ transform: scale(1); } }
 .gcf-res-n > span{ font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:#a9c4cf; margin-top:4px; }
 .gcf-res em{ font-style:normal; font: 700 11.5px 'Orbitron', sans-serif; letter-spacing:.32em; text-transform:uppercase; padding:6px 16px; color: var(--tc2); background: color-mix(in srgb, var(--tc) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 55%, transparent); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .gcf.t-astral .gcf-res em{ background: linear-gradient(90deg, rgba(255,122,184,0.22), rgba(255,207,110,0.22), rgba(111,231,255,0.22)); }
@@ -6504,19 +6546,61 @@ button.gk-xs:hover{ transform: translateY(-2px); }
 .gcf-week b{ font: 700 11px 'Orbitron', sans-serif; color:#5f7f8c; }
 .gcf-week i.on{ background: rgba(111,231,255,0.09); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.35); }
 .gcf-week i.on b, .gcf-week i.on small{ color:#bfeefc; }
-.gcf-week i.today{ background: color-mix(in srgb, var(--tc) 22%, transparent); box-shadow: inset 0 0 0 1px var(--tc), 0 0 14px color-mix(in srgb, var(--tc) 40%, transparent); }
+.gcf-week i.today{ background: color-mix(in srgb, var(--tc) 22%, transparent); box-shadow: inset 0 0 0 1px var(--tc), 0 0 14px color-mix(in srgb, var(--tc) 40%, transparent); animation: gcfToday 1.4s ease-in-out infinite; }
+@keyframes gcfToday{ 50%{ box-shadow: inset 0 0 0 1px var(--tc), 0 0 22px color-mix(in srgb, var(--tc) 70%, transparent); } }
 .gcf-week i.today b, .gcf-week i.today small{ color:#fff; }
 .gcf-week i.miss{ opacity:.45; }
 .gcf-res p{ margin:2px 0 0; font-size:12px; color:#8aa6b2; letter-spacing:.05em; }
 .gcf-res p b{ color:#fff; }
 .gcf-res .gc-btn{ margin-top:4px; min-width:190px; }
 .gcf-skip{ position:absolute; left:50%; bottom:6vh; transform: translateX(-50%); font-size:10.5px; letter-spacing:.32em; text-transform:uppercase; color: rgba(160,210,225,0.4); animation: gcfIn .4s 1s both; }
-/* passer / fin : on garde le fond et l'aube, on montre la récompense */
 .gcf.done .gcf-skip, .gcf.skip .gcf-skip{ display:none; }
-.gcf.skip .gcf-stage, .gcf.skip .gcf-flash{ display:none; }
+.gcf.skip .gcf-stage, .gcf.skip .gcf-flash, .gcf.skip .gcf-warp, .gcf.skip .gcf-stamp, .gcf.skip .gcf-tease{ display:none; }
 .gcf.skip .gcf-dawn{ animation:none; opacity:.4; transform: scaleY(1.4); }
+.gcf.skip .gcf-rays{ animation: gcfSpin 50s linear infinite; opacity:.6; }
 .gcf.skip .gcf-hz i{ animation:none; transform: scaleX(1) scaleY(1.5); }
-@media (prefers-reduced-motion: reduce){ .gcf-stage, .gcf-flash, .gcf-dust{ display:none; } }
+@media (prefers-reduced-motion: reduce){ .gcf-stage, .gcf-flash, .gcf-dust, .gcf-warp, .gcf.shk1 .gcf-cam, .gcf.shk2 .gcf-cam{ display:none; animation:none; } }
+/* ===== le gacha tient dans la fenêtre (pas de défilement de la page) ===== */
+@media (min-width: 900px) and (min-height: 560px){
+  html:has(#gcPage), body:has(#gcPage){ overflow:hidden; }
+  .gc-page{ height: calc(100vh - 140px); height: calc(100dvh - 140px); min-height:0; display:flex; flex-direction:column; padding:14px 24px 16px; }
+  .gc-page > .gc-bar, .gc-page > .gc-tabs{ flex:none; }
+  .gc-page > .gc-bar{ padding-bottom:12px; }
+  .gc-page > .gc-tabs{ margin:10px 0 12px; }
+  #gcView{ flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:6px; scrollbar-width:thin; scrollbar-color: rgba(111,231,255,0.35) transparent; }
+  #gcView::-webkit-scrollbar{ width:6px; }
+  #gcView::-webkit-scrollbar-thumb{ background: rgba(111,231,255,0.35); }
+  #gcView.fitb{ display:flex; flex-direction:column; overflow:hidden; padding-right:0; }
+  #gcView.fitb > *{ flex:none; }
+  #gcView.fitb > .gc-banner{ flex:1 1 auto; height:auto; min-height:0; }
+  /* colonnes de vedettes : elles passent sur une 2e colonne au lieu de déborder sur le titre */
+  #gcView.fitb .bx-side{ bottom:84px; flex-wrap:wrap; align-content:flex-start; column-gap:10px; }
+  #gcView.fitb .fb-feat{ bottom:142px; flex-wrap:wrap; align-content:flex-start; column-gap:10px; }
+}
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 820px){
+  #gcView.fitb .bx-th{ width:46px; height:46px; }
+  .gc-page > .gc-bar{ padding-bottom:8px; }
+  .gc-page .gc-brand h1{ font-size:28px; }
+  .gc-page > .gc-tabs{ margin:6px 0 8px; }
+}
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 820px){
+  #gcView.fitb .bx-panel{ top:14px; gap:8px; }
+  #gcView.fitb .bx-title{ padding:10px 16px; }
+  #gcView.fitb .bx-title h2{ font-size: clamp(24px, 2.4vw, 34px); }
+  #gcView.fitb .bx-title span{ margin:8px -16px -10px; padding:4px 16px; font-size:11px; }
+  #gcView.fitb .bx-feat{ padding:8px; gap:10px; }
+  #gcView.fitb .bx-face{ width:54px; height:54px; }
+  #gcView.fitb .bx-who b{ font-size:21px; }
+  #gcView.fitb .bx-chip{ display:none; }
+  #gcView.fitb .bx-pity{ padding:8px 12px; gap:5px; }
+  #gcView.fitb .bx-pity p b{ font-size:17px; }
+  #gcView.fitb .bx-foot{ bottom:14px; }
+  #gcView.fitb .bx-go{ padding:10px 18px 9px; min-width:160px; }
+  #gcView.fitb .bx-go span{ font-size:20px; }
+}
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 690px){
+  #gcView.fitb .bx-feat{ display:none; }
+}
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -7800,6 +7884,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=247"></script>
+<script src="dist/main.js?v=250"></script>
 </body>
 </html>
