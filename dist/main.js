@@ -3153,7 +3153,7 @@ function gcUpdateHud() {
 
 function gcSetTab(t) {
   // l'éditeur de deck repart du deck enregistré quand on arrive sur l'onglet
-  if(t === 'deck' && gcTab !== 'deck'){ const st = gcLoad(); gcDeckDraft = st.deck && st.deck.length ? st.deck.slice() : []; }
+  if(t === 'deck' && gcTab !== 'deck') gcDeckBegin();
   // cliquer sur « Duel » ramène au choix du mode
   if(t === 'duel') gcDuelMode = '';
   gcTab = t;
@@ -6380,6 +6380,8 @@ function gcResetAll() {
   st.duel = { w: 0, l: 0 };
   st.starter = false;
   st.deck = [];
+  st.decks = [];
+  st.deckSel = '';
   st.epoch = (st.epoch || 0) + 1;
   gcD = null;
   gcSave();
@@ -6756,11 +6758,6 @@ function gcSnd(_name) { /* silencieux */ }
 
 /* ----- Éditeur de deck : 40 à 50 cartes, 3 exemplaires au plus par carte (et pas plus que dans la collection),
    autant d’unités et de cartes de soutien que voulu. Sans deck enregistré, le duel compose un deck automatiquement. ----- */
-let gcDeckDraft = null;
-let gcDeckFilt = 'all';
-let gcDeckArch = 'all';
-let gcDeckSortA = false;
-
 function gcDeckCheck(ids) {
   const st = gcLoad();
   const pool = gcPool();
@@ -6808,149 +6805,6 @@ function gcDuelExtra() {
 // Extra deck de l'IA : une carte Fracture de chaque, 15 au plus.
 function gcAiExtra() {
   return gcPool().filter(c => gcIsFusion(c)).slice(0, 15).map(gcUnit);
-}
-
-function gcOpenDeck() {
-  const st = gcLoad();
-  const saved = st.deck;
-  gcDeckDraft = saved && saved.length ? saved.slice() : [];
-  gcTab = 'deck';
-  gcRenderView();
-}
-
-function gcDeckAuto() {
-  const mine = gcDeckOwned();
-  const fus = mine.filter(c => gcIsFusion(c)).slice(0, 15);
-  const u = gcShuffle(mine.filter(c => !gcIsSupport(c) && !gcIsFusion(c))).sort((a, b) => gcStats(b).atk - gcStats(a).atk);
-  const e = gcShuffle(mine.filter(c => gcIsSupport(c))).sort((a, b) => gcStats(b).atk - gcStats(a).atk);
-  // les plus fortes, mais avec assez de cartes faciles à invoquer
-  const low = u.filter(c => gcStats(c).lv <= 4).slice(0, 12);
-  const ne = Math.min(12, e.length);
-  const rest = u.filter(c => low.indexOf(c) < 0).slice(0, 45 - low.length - ne);
-  gcDeckDraft = low.concat(rest).concat(e.slice(0, ne)).slice(0, 50).concat(fus).map(c => c.id);
-  if(gcDeckDraft.length - fus.length < 40) gcToast('Ta collection ne permet que ' + gcDeckDraft.length + ' cartes : il en faut 40 pour un deck enregistré.');
-  gaSfx('shuffle');
-  gcRenderView();
-}
-
-function gcDeckClear() {
-  gcDeckDraft = [];
-  gaSfx('cancel');
-  gcRenderView();
-}
-
-function gcDeckAdd(id) {
-  if(!gcDeckDraft) return;
-  const st = gcLoad();
-  const c = gcFind(id);
-  if(!c) return;
-  const n = gcDeckDraft.filter(x => x === id).length;
-  const exN = gcDeckDraft.filter(x => { const y = gcFind(x); return !!y && gcIsFusion(y); }).length;
-  if(gcIsFusion(c)){ if(exN >= 15){ gcToast('L’extra deck est plein (15 cartes Fracture).'); return; } }
-  else if(gcDeckDraft.length - exN >= 50){ gcToast('Le deck est plein (50 cartes).'); return; }
-  if(n >= Math.min(3, st.coll[id] || 0)){ gcToast(n >= 3 ? '3 exemplaires au maximum.' : 'Tu n’as pas d’autre exemplaire.'); return; }
-  gcDeckDraft.push(id);
-  gaSfx('draw');
-  gcRenderView();
-}
-
-function gcDeckRemove(id) {
-  if(!gcDeckDraft) return;
-  const k = gcDeckDraft.lastIndexOf(id);
-  if(k >= 0) gcDeckDraft.splice(k, 1);
-  gaSfx('tick');
-  gcRenderView();
-}
-
-function gcDeckSave() {
-  if(!gcDeckDraft) return;
-  const err = gcDeckCheck(gcDeckDraft);
-  if(err){ gcToast(err); return; }
-  const st = gcLoad();
-  st.deck = gcDeckDraft.slice();
-  gcSave();
-  gaPlay('confirm', 0.55, 1, 0);
-  gcToast('Deck enregistré (' + gcDeckDraft.length + ' cartes)');
-}
-
-function gcDeckReset() {
-  const st = gcLoad();
-  st.deck = [];
-  gcSave();
-  gcDeckDraft = [];
-  gcToast('Deck automatique rétabli');
-  gcRenderView();
-}
-
-function gcDeckFilter(f) {
-  gcDeckFilt = f;
-  gcRenderView();
-}
-
-function gcDeckArchF(v) {
-  gcDeckArch = v;
-  gcRenderView();
-}
-
-function gcDeckHtml() {
-  const st = gcLoad();
-  if(!gcDeckDraft) gcDeckDraft = (st.deck || []).slice();
-  const draft = gcDeckDraft;
-  const pool = gcPool();
-  const owned = pool.filter(c => st.coll[c.id]);
-  const inDeck = {};
-  draft.forEach(id => { inDeck[id] = (inDeck[id] || 0) + 1; });
-  let units = 0;
-  let eqs = 0;
-  let exs = 0;
-  draft.forEach(id => { const c = gcFind(id); if(c){ if(gcIsFusion(c)) exs++; else if(gcIsSupport(c)) eqs++; else units++; } });
-  const mainN = draft.length - exs;
-  const err = gcDeckCheck(draft);
-  const archs = gcArchList();
-  if(gcDeckArch !== 'all' && gcDeckArch !== 'none' && archs.indexOf(gcDeckArch) < 0) gcDeckArch = 'all';
-  const archOk = (c) => gcDeckArch === 'all' || (gcDeckArch === 'none' ? !gcArchOf(c.id) : gcArchOf(c.id) === gcDeckArch);
-  // tri par archétype : les cartes sans archétype à la fin
-  const byA = (a, b) => gcDeckSortA ? (gcArchOf(a.id) ? 0 : 1) - (gcArchOf(b.id) ? 0 : 1) || gcArchOf(a.id).localeCompare(gcArchOf(b.id)) : 0;
-  const list = owned.filter(c => archOk(c) && (gcDeckFilt === 'all' || (gcDeckFilt === 'fus' ? gcIsFusion(c) : gcDeckFilt === 'eq' ? gcIsSupport(c) : !gcIsSupport(c) && !gcIsFusion(c))))
-    .sort((a, b) => byA(a, b) || Number(gcIsSupport(a)) - Number(gcIsSupport(b)) || gcStats(a).lv - gcStats(b).lv || 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r));
-  const rowsAll = Object.keys(inDeck).map(id => gcFind(id)).filter(c => c)
-    .sort((a, b) => byA(a, b) || Number(gcIsSupport(a)) - Number(gcIsSupport(b)) || gcStats(a).lv - gcStats(b).lv || a.name.localeCompare(b.name));
-  // nombre de cartes de chaque archétype dans le deck
-  const aCnt = {};
-  draft.forEach(id => { const a = gcArchOf(id); if(a) aCnt[a] = (aCnt[a] || 0) + 1; });
-  const rows = rowsAll.filter(c => !gcIsFusion(c));
-  const exRows = rowsAll.filter(c => gcIsFusion(c));
-  const saved = st.deck || [];
-  return `<section class="gk">
-    <div class="gk-head">
-      <button type="button" class="gc-btn ghost" onclick="gcSetTab('duel')">← Duel</button>
-      <h2>Éditeur de deck</h2>
-      <div class="gk-count"><b class="${mainN >= 40 && mainN <= 50 ? 'ok' : 'bad'}">${mainN}</b> cartes (40 à 50) · <b>${units}</b> unités · <b>${eqs}</b> soutien · <b class="${exs <= 15 ? 'ex' : 'bad'}">${exs}</b> extra (15 max)</div>
-      <div class="gk-act"><button type="button" class="gc-btn ghost" onclick="gcDeckAuto()">Remplir auto</button><button type="button" class="gc-btn ghost" onclick="gcDeckClear()">Vider</button>${saved.length ? '<button type="button" class="gc-btn ghost" onclick="gcDeckReset()">Deck automatique</button>' : ''}<button type="button" class="gc-btn" onclick="gcDeckSave()">Enregistrer</button></div>
-    </div>
-    <p class="gk-state ${err ? 'bad' : 'ok'}">${err ? esc(err) : saved.length && saved.join() === draft.join() ? '✓ Deck enregistré : il sera utilisé en duel.' : '✓ Deck valide — pense à l’enregistrer.'}${!saved.length ? ' Pour l’instant, le duel compose ton deck automatiquement.' : ''}</p>
-    ${gcExtraZoneHtml(exRows, inDeck, exs)}
-    <div class="gk-body">
-      <div class="gk-coll">
-        <div class="gc-filt">${[['all', 'Tout'], ['unit', 'Unités'], ['eq', 'Soutien'], ['fus', 'Fracture']].map(f => `<button type="button" class="${gcDeckFilt === f[0] ? 'on' : ''}" onclick="gcDeckFilter('${f[0]}')">${f[1]}</button>`).join('')}<span class="gk-tip">Clique une carte pour l'ajouter</span></div>
-        ${archs.length ? `<div class="gc-filt a"><span>ARCHÉTYPE</span>${[['all', 'Tous']].concat(archs.map(a => [a, a])).concat([['none', 'Sans archétype']]).map(k => `<button type="button" class="${gcDeckArch === k[0] ? 'on' : ''}" data-v="${escAttr(k[0])}" onclick="gcDeckArchF(this.dataset.v)">${esc(k[1])}${k[0] !== 'all' && k[0] !== 'none' ? ` <small>${owned.filter(c => gcArchOf(c.id) === k[0]).length}</small>` : ''}</button>`).join('')}<button type="button" class="gk-sorta${gcDeckSortA ? ' on' : ''}" onclick="gcDeckSortA = !gcDeckSortA; gcRenderView()" title="Regroupe les cartes par archétype (collection et deck)">⇅ Trier par archétype</button></div>` : ''}
-        <div class="gc-grid gk-grid">${list.map((c, i) => {
-          const max = Math.min(3, st.coll[c.id] || 0);
-          const n = inDeck[c.id] || 0;
-          return `<div class="gk-cell${n >= max ? ' full' : ''}" onmouseenter="gcDeckPeek('${escAttr(c.id)}')">${gcCardHtml(c, { i: Math.min(i, 20), click: `gcDeckAdd('${escAttr(c.id)}')` })}<em class="gk-n">${n}/${max}</em></div>`;
-        }).join('') || '<p class="gc-empty">Ta collection est vide.</p>'}</div>
-      </div>
-      <aside class="gk-deck">
-        <div class="gk-peek" id="gkPeek"><p class="gk-peek-empty">Survole une carte pour lire son effet.</p></div>
-        <div class="gk-deck-h">MON DECK <span>clique pour retirer</span></div>
-        ${Object.keys(aCnt).length ? `<div class="gk-acnt">${Object.keys(aCnt).sort((a, b) => aCnt[b] - aCnt[a]).map(a => `<span>${esc(a)} <b>${aCnt[a]}</b></span>`).join('')}</div>` : ''}
-        ${rows.map(c => {
-          const sv = gcStats(c);
-          return `<button type="button" class="gk-row r-${c.r}${sv.eq ? ' eq' : ''}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')"><i${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}></i><span><b>${esc(c.name)}</b><small>${gcDeckSortA && gcArchOf(c.id) ? `<u class="gk-ra">${esc(gcArchOf(c.id))}</u> · ` : ''}${gcCType(c) === 'magie' ? 'MAGIE' : gcCType(c) === 'piege' ? 'PIÈGE' : sv.eq ? `ÉQUIP. · +${sv.atk} / +${sv.def}` : `NIV ${sv.lv} · ${sv.atk} / ${sv.def}`}${gcFxOf(c.id) && gcFxOf(c.id).what ? ' · ✦' : ''}</small></span><em>×${inDeck[c.id]}</em></button>`;
-        }).join('') || '<p class="gc-empty">Deck vide : ajoute des cartes depuis ta collection.</p>'}
-      </aside>
-    </div>
-  </section>`;
 }
 
 /* ----- Volume en jeu : effets sonores et musique de combat, réglables depuis l'arène (et l'onglet Duel). ----- */
@@ -7129,6 +6983,7 @@ function gcCustomDelete(id) {
   delete st.coll[id];
   delete st.stats[id];
   if(st.deck) st.deck = st.deck.filter(x => x !== id);
+  if(st.decks) st.decks.forEach((d) => { d.ids = d.ids.filter((x) => x !== id); });
   gcSave();
   gcNoteDiff(id, nb, 'Carte supprimée');
   gcCloseModal();
@@ -7588,6 +7443,7 @@ function gcCardRemove(id) {
   st.hidden[id] = true;
   delete st.coll[id];
   if(st.deck) st.deck = st.deck.filter(x => x !== id);
+  if(st.decks) st.decks.forEach((d) => { d.ids = d.ids.filter((x) => x !== id); });
   gcSave();
   gcNoteDiff(id, nb, 'Carte retirée du gacha');
   gcCloseModal();
@@ -11228,7 +11084,7 @@ function gcDuelBack(t) {
 
 function gcDuelDeckLine() {
   const st = gcLoad();
-  return `<div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>` + gcVsLine() + gcFieldLine();
+  return `<div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? '« ' + esc((gcDeckOf(gcDeckActive()) || { name: 'Mon deck' }).name) + ' » · ' + st.deck.length + ' cartes' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>` + gcVsLine() + gcFieldLine();
 }
 
 function gcDuelPvpHtml() {
@@ -13369,6 +13225,449 @@ function gaFieldApply() {
   };
   set('gaFldP', gcFieldOf(gcMe()));
   set('gaFldE', gcPv ? gcFieldOf(gcPv.opp) : '');
+}
+
+/* ----- Éditeur de deck (3 colonnes) : fiche de la carte à gauche, deck et extra deck au centre, liste des cartes à droite
+   (recherche par texte, filtre par type, archétype, tri). Plusieurs decks nommés (st.decks) ; celui choisi pour les duels
+   est recopié dans st.deck, que le reste du jeu utilise. 40 à 50 cartes, 3 exemplaires au plus, extra deck : 15 Fracture. ----- */
+let gcDeckDraft = null;
+let gcDeckEdit = '';
+let gcDeckName = '';
+let gcDeckFilt = 'all';
+let gcDeckArch = 'all';
+let gcDeckSortA = false;
+let gk2Q = '';
+let gk2Sort = 'type';
+let gk2PeekId = '';
+let gk2Cnt = 0;
+const GC_DECK_MAX = 12;
+
+function gk2Map() {
+  const m = {};
+  gcPool().forEach(c => { m[c.id] = c; });
+  return m;
+}
+
+// type d'une carte pour l'éditeur : unit, magie, piege, equip ou fus (Fracture)
+function gk2Type(c) {
+  return gcIsFusion(c) ? 'fus' : gcCType(c);
+}
+
+// liste des decks du joueur (création à partir de l'ancien deck unique si besoin)
+function gcDecks() {
+  const st = gcLoad();
+  if(!Array.isArray(st.decks)){
+    st.decks = [];
+    if(st.deck && st.deck.length){ st.decks.push({ id: 'd1', name: 'Mon deck', ids: st.deck.slice() }); st.deckSel = 'd1'; }
+  }
+  return st.decks;
+}
+
+function gcDeckOf(id) {
+  return gcDecks().find((d) => d.id === id) || null;
+}
+
+// deck utilisé en duel (son id), '' = deck automatique
+function gcDeckActive() {
+  const st = gcLoad();
+  const d = st.deckSel ? gcDeckOf(st.deckSel) : null;
+  return d ? d.id : '';
+}
+
+// ouvre l'éditeur sur le deck de duel (ou le premier deck, ou un brouillon vide)
+function gcDeckBegin() {
+  const L = gcDecks();
+  const d = gcDeckOf(gcDeckActive()) || L[0] || null;
+  gcDeckEdit = d ? d.id : '';
+  gcDeckName = d ? d.name : 'Nouveau deck';
+  gcDeckDraft = d ? d.ids.slice() : [];
+}
+
+function gcOpenDeck() {
+  gcDeckBegin();
+  gcTab = 'deck';
+  gcRenderView();
+}
+
+function gk2Dirty() {
+  const d = gcDeckOf(gcDeckEdit);
+  if(!d) return !!(gcDeckDraft && gcDeckDraft.length);
+  return d.name !== gcDeckName || d.ids.join() !== (gcDeckDraft || []).join();
+}
+
+function gk2Leave() {
+  return !gk2Dirty() || confirm('Les modifications de « ' + gcDeckName + ' » ne sont pas enregistrées. Continuer quand même ?');
+}
+
+function gk2Sel(id) {
+  if(id === '+'){ gcDeckNew(); return; }
+  if(id === gcDeckEdit) return;
+  if(!gk2Leave()){ gcRenderView(); return; }
+  const d = gcDeckOf(id);
+  if(!d) return;
+  gcDeckEdit = d.id;
+  gcDeckName = d.name;
+  gcDeckDraft = d.ids.slice();
+  gk2PeekId = '';
+  gaSfx('select');
+  gcRenderView();
+}
+
+function gcDeckNew() {
+  if(!gk2Leave()){ gcRenderView(); return; }
+  const L = gcDecks();
+  if(L.length >= GC_DECK_MAX){ gcToast(GC_DECK_MAX + ' decks au maximum.'); gcRenderView(); return; }
+  let n = L.length + 1;
+  while(L.some((d) => d.name === 'Deck ' + n)) n++;
+  const d = { id: 'd' + Date.now().toString(36), name: 'Deck ' + n, ids: [] };
+  L.push(d);
+  gcSave();
+  gcDeckEdit = d.id;
+  gcDeckName = d.name;
+  gcDeckDraft = [];
+  gk2PeekId = '';
+  gcRenderView();
+  window.setTimeout(() => { const i = document.getElementById('gk2Name'); if(i){ i.focus(); i.select(); } }, 50);
+}
+
+function gcDeckDup() {
+  const L = gcDecks();
+  if(L.length >= GC_DECK_MAX){ gcToast(GC_DECK_MAX + ' decks au maximum.'); return; }
+  const d = { id: 'd' + Date.now().toString(36), name: (gcDeckName + ' (copie)').slice(0, 30), ids: (gcDeckDraft || []).slice() };
+  L.push(d);
+  gcSave();
+  gcDeckEdit = d.id;
+  gcDeckName = d.name;
+  gcToast('Deck dupliqué');
+  gcRenderView();
+}
+
+function gcDeckDel() {
+  const st = gcLoad();
+  const d = gcDeckOf(gcDeckEdit);
+  if(!d){ gcDeckDraft = []; gcRenderView(); return; }
+  if(!confirm('Supprimer le deck « ' + d.name + ' » ?')) return;
+  st.decks = gcDecks().filter((x) => x.id !== d.id);
+  if(st.deckSel === d.id){ st.deckSel = ''; st.deck = []; }
+  gcSave();
+  gcToast('Deck supprimé' + (st.deck.length ? '' : ' · le duel compose ton deck automatiquement'));
+  gcDeckBegin();
+  gcRenderView();
+}
+
+function gk2Rename(v) {
+  gcDeckName = v.replace(/\s+/g, ' ').slice(0, 30);
+  gk2Paint();
+}
+
+function gcDeckSave() {
+  if(!gcDeckDraft) return;
+  const st = gcLoad();
+  const name = gcDeckName.trim() || 'Deck sans nom';
+  let d = gcDeckOf(gcDeckEdit);
+  if(!d){
+    if(gcDecks().length >= GC_DECK_MAX){ gcToast(GC_DECK_MAX + ' decks au maximum.'); return; }
+    d = { id: 'd' + Date.now().toString(36), name, ids: [] };
+    gcDecks().push(d);
+    gcDeckEdit = d.id;
+  }
+  d.name = name;
+  d.ids = gcDeckDraft.slice();
+  gcDeckName = name;
+  const err = gcDeckCheck(d.ids);
+  // le premier deck valide devient le deck de duel ; le deck de duel est toujours recopié dans st.deck
+  if(!err && !gcDeckActive()) st.deckSel = d.id;
+  if(st.deckSel === d.id) st.deck = d.ids.slice();
+  gcSave();
+  gaPlay('confirm', 0.55, 1, 0);
+  gcToast(err ? 'Deck enregistré, mais incomplet : ' + err : 'Deck « ' + name + ' » enregistré' + (st.deckSel === d.id ? ' · utilisé en duel' : ''));
+  gcRenderView();
+}
+
+function gcDeckUse() {
+  const st = gcLoad();
+  if(gk2Dirty()) gcDeckSave();
+  const d = gcDeckOf(gcDeckEdit);
+  if(!d) return;
+  const err = gcDeckCheck(d.ids);
+  if(err){ gcToast('Ce deck n’est pas encore valable : ' + err); return; }
+  st.deckSel = d.id;
+  st.deck = d.ids.slice();
+  gcSave();
+  gaSfx('select');
+  gcToast('« ' + d.name + ' » est ton deck de duel');
+  gcRenderView();
+}
+
+function gcDeckReset() {
+  const st = gcLoad();
+  st.deckSel = '';
+  st.deck = [];
+  gcSave();
+  gcToast('Deck automatique rétabli pour les duels');
+  gcRenderView();
+}
+
+function gcDeckAuto() {
+  const mine = gcDeckOwned();
+  const fus = mine.filter(c => gcIsFusion(c)).slice(0, 15);
+  const u = gcShuffle(mine.filter(c => !gcIsSupport(c) && !gcIsFusion(c))).sort((a, b) => gcStats(b).atk - gcStats(a).atk);
+  const e = gcShuffle(mine.filter(c => gcIsSupport(c))).sort((a, b) => gcStats(b).atk - gcStats(a).atk);
+  // les plus fortes, mais avec assez de cartes faciles à invoquer
+  const low = u.filter(c => gcStats(c).lv <= 4).slice(0, 12);
+  const ne = Math.min(12, e.length);
+  const rest = u.filter(c => low.indexOf(c) < 0).slice(0, 45 - low.length - ne);
+  gcDeckDraft = low.concat(rest).concat(e.slice(0, ne)).slice(0, 50).concat(fus).map(c => c.id);
+  if(gcDeckDraft.length - fus.length < 40) gcToast('Ta collection ne permet que ' + gcDeckDraft.length + ' cartes : il en faut 40 pour un deck valable.');
+  gaSfx('shuffle');
+  gk2Paint();
+}
+
+function gcDeckClear() {
+  if(gcDeckDraft && gcDeckDraft.length && !confirm('Retirer toutes les cartes de ce deck ?')) return;
+  gcDeckDraft = [];
+  gaSfx('cancel');
+  gk2Paint();
+}
+
+function gcDeckAdd(id) {
+  if(!gcDeckDraft) return;
+  const st = gcLoad();
+  const map = gk2Map();
+  const c = map[id];
+  if(!c) return;
+  const n = gcDeckDraft.filter(x => x === id).length;
+  const exN = gcDeckDraft.filter(x => !!map[x] && gcIsFusion(map[x])).length;
+  if(gcIsFusion(c)){ if(exN >= 15){ gcToast('L’extra deck est plein (15 cartes Fracture).'); return; } }
+  else if(gcDeckDraft.length - exN >= 50){ gcToast('Le deck est plein (50 cartes).'); return; }
+  if(n >= Math.min(3, st.coll[id] || 0)){ gcToast(n >= 3 ? '3 exemplaires au maximum.' : 'Tu n’as pas d’autre exemplaire.'); return; }
+  gcDeckDraft.push(id);
+  gk2PeekId = id;
+  gaSfx('draw');
+  gk2Paint();
+}
+
+function gcDeckRemove(id) {
+  if(!gcDeckDraft) return;
+  const k = gcDeckDraft.lastIndexOf(id);
+  if(k < 0) return;
+  gcDeckDraft.splice(k, 1);
+  gk2PeekId = id;
+  gaSfx('tick');
+  gk2Paint();
+}
+
+function gcDeckFilter(f) {
+  gcDeckFilt = f;
+  gk2Paint();
+}
+
+function gcDeckArchF(v) {
+  gcDeckArch = v;
+  gk2Paint();
+}
+
+function gk2Search(v) {
+  gk2Q = v;
+  gk2PaintList();
+}
+
+function gk2SortBy(v) {
+  gk2Sort = v;
+  gk2PaintList();
+}
+
+const GK2_TYPES = [['all', 'Tout'], ['unit', 'Unités'], ['magie', 'Magies'], ['piege', 'Pièges'], ['equip', 'Équipements'], ['fus', 'Fracture']];
+const GK2_TL = { unit: 'UNITÉ', magie: 'MAGIE', piege: 'PIÈGE', equip: 'ÉQUIP.', fus: 'FRACTURE' };
+
+function gk2RarB(c) {
+  return c.r === 'o' ? 'OX' : c.r + '★';
+}
+
+// vignette de carte (deck ou liste)
+function gk2Th(c, click, top, bottom, cls) {
+  const t = gk2Type(c);
+  return `<button type="button" class="gk2-t t-${t} r-${c.r}${cls}" onclick="${click}" oncontextmenu="return gk2Ctx(event, '${escAttr(c.id)}')" onmouseenter="gk2Peek('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</i><em class="gk2-rb">${gk2RarB(c)}</em>${top}${bottom}</button>`;
+}
+
+// clic droit sur une carte : la retire du deck (comme le clic dans le deck)
+function gk2Ctx(ev, id) {
+  ev.preventDefault();
+  gcDeckRemove(id);
+  return false;
+}
+
+function gk2Order(a, b) {
+  const O = { unit: 0, fus: 0, magie: 1, equip: 2, piege: 3 };
+  const sa = gcStats(a);
+  const sb = gcStats(b);
+  return (O[gk2Type(a)] - O[gk2Type(b)]) || (sb.lv - sa.lv) || (sb.atk - sa.atk) || a.name.localeCompare(b.name);
+}
+
+function gk2MainHtml(map) {
+  const draft = gcDeckDraft || [];
+  const cs = draft.map(id => map[id]).filter(c => c && !gcIsFusion(c)).sort(gk2Order);
+  const ex = draft.map(id => map[id]).filter(c => c && gcIsFusion(c)).sort(gk2Order);
+  const st = gcLoad();
+  const cnt = (id) => draft.filter(x => x === id).length;
+  const th = (c) => gk2Th(c, `gcDeckRemove('${escAttr(c.id)}')`, cnt(c.id) > Math.min(3, st.coll[c.id] || 0) ? '<b class="gk2-warn">!</b>' : '', '', '');
+  const exSlots = ex.map(th);
+  for(let k = exSlots.length; k < 15; k++) exSlots.push('<i class="gk2-t empty"></i>');
+  const nU = cs.filter(c => gk2Type(c) === 'unit').length;
+  const nM = cs.filter(c => gk2Type(c) === 'magie').length;
+  const nP = cs.filter(c => gk2Type(c) === 'piege').length;
+  const nE = cs.filter(c => gk2Type(c) === 'equip').length;
+  return `<div class="gk2-zone main"><div class="gk2-zh"><b>DECK</b><em class="${cs.length >= 40 && cs.length <= 50 ? 'ok' : 'bad'}">${cs.length}</em><small>40 à 50 · ${nU} unités · ${nM} magies · ${nP} pièges · ${nE} équip.</small></div>
+      <div class="gk2-grid">${cs.map(th).join('') || '<p class="gk2-empty">Deck vide : clique les cartes de la liste à droite pour les ajouter.</p>'}</div></div>
+    <div class="gk2-zone ex"><div class="gk2-zh"><b>EXTRA DECK</b><em class="${ex.length <= 15 ? '' : 'bad'}">${ex.length}</em><small>15 au plus · cartes Fracture</small></div>
+      <div class="gk2-grid">${exSlots.join('')}</div></div>`;
+}
+
+function gk2ListHtml(map) {
+  const st = gcLoad();
+  const draft = gcDeckDraft || [];
+  const inD = {};
+  draft.forEach(id => { inD[id] = (inD[id] || 0) + 1; });
+  const q = gcNorm(gk2Q.trim());
+  const words = q ? q.split(/\s+/) : [];
+  let L = Object.keys(map).map(id => map[id]).filter(c => (st.coll[c.id] || 0) > 0);
+  if(gcDeckFilt !== 'all') L = L.filter(c => gk2Type(c) === gcDeckFilt);
+  if(gcDeckArch !== 'all') L = L.filter(c => gcDeckArch === 'none' ? !gcArchOf(c.id) : gcArchOf(c.id) === gcDeckArch);
+  if(words.length){
+    L = L.filter(c => {
+      const f = gcFxOf(c.id);
+      const hay = gcNorm([c.name, c.sub || '', f && f.what ? gcFxText(f) : '', gcArchOf(c.id) || '', GC_KINDS[c.kind] || '', GK2_TL[gk2Type(c)] || ''].join(' '));
+      return words.every(w => hay.indexOf(w) >= 0);
+    });
+  }
+  const R = { o: 4, '5': 3, '4': 2, '3': 1 };
+  const S = {
+    type: gk2Order,
+    rar: (a, b) => (R[b.r] - R[a.r]) || gk2Order(a, b),
+    atk: (a, b) => (gcStats(b).atk - gcStats(a).atk) || gk2Order(a, b),
+    lv: (a, b) => (gcStats(b).lv - gcStats(a).lv) || gk2Order(a, b),
+    name: (a, b) => a.name.localeCompare(b.name),
+    arch: (a, b) => ((gcArchOf(a.id) ? 0 : 1) - (gcArchOf(b.id) ? 0 : 1)) || (gcArchOf(a.id) || '').localeCompare(gcArchOf(b.id) || '') || gk2Order(a, b),
+  };
+  L.sort(S[gk2Sort] || gk2Order);
+  gk2Cnt = L.length;
+  if(!L.length) return `<p class="gk2-empty">${words.length || gcDeckFilt !== 'all' || gcDeckArch !== 'all' ? 'Aucune carte ne correspond.' : 'Ta collection est vide.'}</p>`;
+  let lastA = '-';
+  return L.map(c => {
+    const max = Math.min(3, st.coll[c.id] || 0);
+    const k = inD[c.id] || 0;
+    let head = '';
+    if(gk2Sort === 'arch'){ const a = gcArchOf(c.id) || ''; if(a !== lastA){ lastA = a; head = `<div class="gk2-ah">${esc(a || 'Sans archétype')}</div>`; } }
+    return head + gk2Th(c, `gcDeckAdd('${escAttr(c.id)}')`, k ? `<b class="gk2-in">${k}</b>` : '', `<u class="gk2-own">×${st.coll[c.id]}</u>`, k >= max ? ' full' : '');
+  }).join('');
+}
+
+function gk2StateHtml() {
+  const draft = gcDeckDraft || [];
+  const err = gcDeckCheck(draft);
+  const act = gcDeckActive();
+  const dirty = gk2Dirty();
+  const isAct = !!act && act === gcDeckEdit;
+  let s = err ? `<span class="bad">${esc(err)}</span>` : '<span class="ok">✓ Deck valable</span>';
+  if(dirty) s += ' · <span class="dirty">modifications non enregistrées</span>';
+  s += isAct ? ' · <span class="act">★ deck utilisé en duel</span>' : act ? '' : ' · <span>aucun deck choisi : le duel compose ton deck automatiquement</span>';
+  return s;
+}
+
+// fiche de la carte survolée (gauche) + boutons +1 / −1
+function gk2Peek(id) {
+  gk2PeekId = id;
+  gcDeckPeek(id);
+  gk2PeekAct();
+}
+
+function gk2PeekAct() {
+  const el = document.getElementById('gk2Act');
+  if(!el) return;
+  const id = gk2PeekId;
+  const st = gcLoad();
+  if(!id || !st.coll[id]){ el.innerHTML = ''; return; }
+  const n = (gcDeckDraft || []).filter(x => x === id).length;
+  const max = Math.min(3, st.coll[id] || 0);
+  el.innerHTML = `<div class="gk2-act-n">Dans ce deck <b>${n} / ${max}</b><small>${st.coll[id]} dans ta collection</small></div>
+    <div class="gk2-act-b"><button type="button" class="gc-btn"${n >= max ? ' disabled' : ''} onclick="gcDeckAdd('${escAttr(id)}')">+1</button><button type="button" class="gc-btn ghost"${n ? '' : ' disabled'} onclick="gcDeckRemove('${escAttr(id)}')">−1</button></div>`;
+}
+
+function gk2CntTxt() {
+  return gk2Cnt + ' carte' + (gk2Cnt > 1 ? 's' : '');
+}
+
+function gk2PaintList() {
+  const l = document.getElementById('gk2List');
+  if(l) l.innerHTML = gk2ListHtml(gk2Map());
+  const n = document.getElementById('gk2N');
+  if(n) n.textContent = gk2CntTxt();
+}
+
+// redessine le deck, la liste et l'état sans reconstruire la page (garde la recherche et le défilement)
+function gk2Paint() {
+  if(!document.getElementById('gk2')){ gcRenderView(); return; }
+  const map = gk2Map();
+  const m = document.getElementById('gk2Main');
+  if(m) m.innerHTML = gk2MainHtml(map);
+  const l = document.getElementById('gk2List');
+  if(l) l.innerHTML = gk2ListHtml(map);
+  const n = document.getElementById('gk2N');
+  if(n) n.textContent = gk2CntTxt();
+  const s = document.getElementById('gk2State');
+  if(s) s.innerHTML = gk2StateHtml();
+  document.querySelectorAll('.gk2-types button').forEach(b => b.classList.toggle('on', b.dataset.v === gcDeckFilt));
+  const sel = document.getElementById('gk2Arch');
+  if(sel) sel.value = gcDeckArch;
+  if(gk2PeekId) gk2PeekAct();
+}
+
+function gcDeckHtml() {
+  if(!gcDeckDraft) gcDeckBegin();
+  const st = gcLoad();
+  const L = gcDecks();
+  const map = gk2Map();
+  const act = gcDeckActive();
+  const archs = gcArchList();
+  if(gcDeckArch !== 'all' && gcDeckArch !== 'none' && archs.indexOf(gcDeckArch) < 0) gcDeckArch = 'all';
+  const known = !!gcDeckOf(gcDeckEdit);
+  const opts = L.map((d) => `<option value="${escAttr(d.id)}"${d.id === gcDeckEdit ? ' selected' : ''}>${d.id === act ? '★ ' : ''}${esc(d.name)} (${d.ids.length})</option>`).join('')
+    + (known ? '' : `<option value="" selected>${esc(gcDeckName)} (brouillon)</option>`)
+    + (L.length < GC_DECK_MAX ? '<option value="+">+ Nouveau deck…</option>' : '');
+  if(!gk2PeekId && gcDeckDraft && gcDeckDraft.length) gk2PeekId = gcDeckDraft[0];
+  const listH = gk2ListHtml(map);
+  window.setTimeout(() => { if(gk2PeekId && document.getElementById('gkPeek')) gk2Peek(gk2PeekId); }, 0);
+  return `<section class="gk2" id="gk2">
+    <div class="gk2-top">
+      <button type="button" class="gc-btn ghost" onclick="if(gk2Leave()) gcSetTab('duel')">← Duel</button>
+      <label class="gk2-pick"><span>MES DECKS</span><select onchange="gk2Sel(this.value)">${opts}</select></label>
+      <label class="gk2-name"><span>✎</span><input id="gk2Name" type="text" maxlength="30" value="${escAttr(gcDeckName)}" oninput="gk2Rename(this.value)" placeholder="Nom du deck"></label>
+      <div class="gk2-btns">
+        <button type="button" class="gc-btn ghost" onclick="gcDeckAuto()" title="Remplir automatiquement avec ta collection">Auto</button>
+        <button type="button" class="gc-btn ghost" onclick="gcDeckClear()" title="Vider le deck">Vider</button>
+        <button type="button" class="gc-btn ghost" onclick="gcDeckDup()" title="Dupliquer ce deck">Dupliquer</button>
+        ${known ? '<button type="button" class="gc-btn ghost" onclick="gcDeckDel()" title="Supprimer ce deck">Supprimer</button>' : ''}
+        ${known && act === gcDeckEdit ? (act ? '<button type="button" class="gc-btn ghost" onclick="gcDeckReset()" title="Ne plus utiliser de deck choisi : le duel compose un deck automatiquement">Deck auto en duel</button>' : '') : '<button type="button" class="gc-btn ghost" onclick="gcDeckUse()" title="Utiliser ce deck pour les duels">★ Utiliser en duel</button>'}
+        <button type="button" class="gc-btn" onclick="gcDeckSave()">Enregistrer</button>
+      </div>
+    </div>
+    <p class="gk2-state" id="gk2State">${gk2StateHtml()}</p>
+    <div class="gk2-body">
+      <aside class="gk2-left"><div class="gk-peek" id="gkPeek"><p class="gk-peek-empty">Survole une carte pour lire sa fiche.</p></div><div class="gk2-act" id="gk2Act"></div></aside>
+      <div class="gk2-mid" id="gk2Main">${gk2MainHtml(map)}</div>
+      <aside class="gk2-right">
+        <div class="gk2-lh"><b>LISTE DES CARTES</b><small id="gk2N">${gk2CntTxt()}</small></div>
+        <input type="search" class="gk2-q" placeholder="Chercher par texte (nom, effet, archétype…)" value="${escAttr(gk2Q)}" oninput="gk2Search(this.value)">
+        <div class="gc-filt gk2-types">${GK2_TYPES.map(f => `<button type="button" data-v="${f[0]}" class="${gcDeckFilt === f[0] ? 'on' : ''}" onclick="gcDeckFilter('${f[0]}')">${f[1]}</button>`).join('')}</div>
+        <div class="gk2-sel">
+          <label><span>Archétype</span><select id="gk2Arch" onchange="gcDeckArchF(this.value)"><option value="all">Tous</option>${archs.map(a => `<option value="${escAttr(a)}"${gcDeckArch === a ? ' selected' : ''}>${esc(a)}</option>`).join('')}<option value="none"${gcDeckArch === 'none' ? ' selected' : ''}>Sans archétype</option></select></label>
+          <label><span>Trier par</span><select onchange="gk2SortBy(this.value)">${[['type', 'Type'], ['arch', 'Archétype'], ['rar', 'Rareté'], ['lv', 'Niveau'], ['atk', 'ATK'], ['name', 'Nom']].map(o => `<option value="${o[0]}"${gk2Sort === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+        </div>
+        <div class="gk2-list" id="gk2List">${listH}</div>
+        <small class="gk2-tip">Clic : ajouter · clic droit ou clic dans le deck : retirer</small>
+      </aside>
+    </div>
+  </section>`;
 }
 function renderCompte() {
     if (!isLoggedIn()) {
