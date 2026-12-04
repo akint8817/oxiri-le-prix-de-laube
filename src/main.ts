@@ -13112,13 +13112,10 @@ function gcVsPlay(L: any, R: any, done: any, boss: boolean = false): void {
     <em class="gvs-skip">Clic pour passer</em>`;
   ov.addEventListener('click', () => gcVsEnd(true));
   document.body.appendChild(ov);
-  gaSfx('gate');
-  const at = (ms: number, f: any) => gcVsT.push(window.setTimeout(f, ms));
-  at(1000, () => gaSfx('wind'));
-  at(1950, () => gaSfx('arc'));
-  at(3250, () => { gaSfx('shatter'); gaSfx('summonbig'); });
-  at(3500, () => gaSfx('arrive'));
-  at(5400, () => gcVsEnd(true));
+  // pas d'effets sonores : la musique de combat démarre dès le début de l'animation (elle continue dans l'arène)
+  gcBgStop(false);
+  gaMusicStart();
+  gcVsT.push(window.setTimeout(() => gcVsEnd(true), 5400));
 }
 
 // fin (ou « passer ») : flash blanc, l'arène s'ouvre dessous, puis le voile s'efface
@@ -13132,9 +13129,14 @@ function gcVsEnd(run: boolean): void {
   if(!run){ ov.remove(); return; }
   if(ov.classList.contains('out')) return;
   ov.classList.add('out');
-  gaSfx('portal');
   window.setTimeout(() => {
     if(cb) cb();
+    else if(!document.getElementById('gd3')){
+      // simple aperçu : on coupe la musique de combat et on rend celle du site
+      gaMusicStop();
+      if(gaSiteWasPlaying && musicAudio) musicAudio.play().catch(() => { /* lecture bloquée */ });
+      gaSiteWasPlaying = false;
+    }
     ov.classList.add('gone');
     window.setTimeout(() => ov.remove(), 450);
   }, 230);
