@@ -7037,6 +7037,14 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gfl-half.p[style]{ -webkit-mask: linear-gradient(0deg, #000 40%, rgba(0,0,0,.25)); mask: linear-gradient(0deg, #000 40%, rgba(0,0,0,.25)); }
 .gfl-half em{ font: 12px 'Share Tech Mono', monospace; font-style:normal; letter-spacing:.14em; color: rgba(225,240,248,0.75); padding:4px 10px; background: rgba(0,0,0,0.45); }
 .gfl-mid{ position:absolute; left:4%; right:4%; top:50%; height:2px; background: linear-gradient(90deg, transparent, #ff3b5c, #6fe7ff, #ff3b5c, transparent); box-shadow: 0 0 10px rgba(111,231,255,0.6); }
+
+/* ----- LP : décompte en temps réel ----- */
+.gd3-lp b{ font-variant-numeric: tabular-nums; transition: color .2s, text-shadow .2s; }
+.gd3-lp.tick b{ color:#ff8fa3; text-shadow: 0 0 16px rgba(255,59,92,0.9); }
+.gd3-lp.heal b{ color:#9dffc4; text-shadow: 0 0 16px rgba(80,255,160,0.8); }
+.gd3-lp.tick{ animation: gdLpShake .12s linear infinite; }
+@keyframes gdLpShake{ 0%,100%{ translate:0 0; } 25%{ translate:-1.5px 1px; } 75%{ translate:1.5px -1px; } }
+.gd3-lp > div:last-child i{ transition:none; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8320,6 +8328,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=272"></script>
+<script src="dist/main.js?v=275"></script>
 </body>
 </html>

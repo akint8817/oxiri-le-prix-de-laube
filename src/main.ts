@@ -5497,11 +5497,13 @@ function gcDuelStart(sto: number = -1, sg: any = null): void {
   const open = () => {
     if(gcD !== D) return;
     gaOpen();
-    window.setTimeout(() => {
+    const go = () => {
       if(!gcD || gcD !== D) return;
+      if(document.getElementById('gvs') || !document.getElementById('gd3')){ window.setTimeout(go, 250); return; }
       gcDBusy = false;
       if(first === 'e') gcAiTurn(true); else gcDuelRender();
-    }, 2900);
+    };
+    window.setTimeout(go, 4700);
   };
   // contre un boss d'histoire : animation « VS » avant d'entrer dans l'arène
   if(sg && sg.boss) gcVsPlay(gcVsSide(gcMe(), 'ACTE I · ' + sg.place.toUpperCase()), { name: sg.name, sub: 'BOSS · ' + sg.sub, img: sg.img, tint: sg.tint }, open, true);
@@ -6964,6 +6966,7 @@ function gaOpen(): void {
   document.body.style.overflow = 'hidden';
   gaTurnShown = 0;
   gaLp = { p: gcD ? gcD.lp.p : 8000, e: gcD ? gcD.lp.e : 8000 };
+  gaLpA = { p: null, e: null };
   gaSeen = {};
   gaFieldApply();
   gaMusicStart();
@@ -7011,19 +7014,60 @@ function gaBanner(txt: string, cls: string): void {
   window.setTimeout(() => b.remove(), 1700);
 }
 
+// Décompte des LP en temps réel : le chiffre et la jauge descendent (ou montent) progressivement.
+// L'animation survit aux redessins de l'interface : on repeint à chaque image l'élément présent dans la page.
+let gaLpA: any = { p: null, e: null };
+let gaLpRaf = 0;
+
+function gaLpNow(side: string): number {
+  const a = gaLpA[side];
+  if(!a) return gaLp[side];
+  const k = Math.min(1, (performance.now() - a.t0) / a.d);
+  return a.from + (a.to - a.from) * k;
+}
+
+function gaLpPaint(side: string): void {
+  const box = document.querySelector<HTMLElement>(`.gd3-lp[data-s="${side}"]`);
+  if(!box) return;
+  const v = Math.round(gaLpNow(side));
+  const b = box.querySelector(':scope > div:last-child > b');
+  if(b && b.textContent !== String(v)) b.textContent = String(v);
+  const mx = gcD && gcD.lpMax ? gcD.lpMax[side] || 8000 : 8000;
+  const bar = box.querySelector<HTMLElement>(':scope > div:last-child i');
+  if(bar) bar.style.setProperty('--p', Math.max(0, Math.min(1, v / mx)).toFixed(3));
+  const a = gaLpA[side];
+  box.classList.toggle('tick', !!a && a.to < a.from);
+  box.classList.toggle('heal', !!a && a.to > a.from);
+}
+
+function gaLpCls(side: string): string {
+  const a = gaLpA[side];
+  return !a ? '' : a.to < a.from ? ' tick' : ' heal';
+}
+
+function gaLpLoop(): void {
+  gaLpRaf = 0;
+  let on = false;
+  ['p', 'e'].forEach(sd => {
+    const a = gaLpA[sd];
+    if(a && performance.now() - a.t0 >= a.d) gaLpA[sd] = null;
+    gaLpPaint(sd);
+    if(gaLpA[sd]) on = true;
+  });
+  if(on) gaLpRaf = requestAnimationFrame(gaLpLoop);
+}
+
 function gaCountLp(side: string, to: number): void {
-  const el = document.querySelector<HTMLElement>(`.gd3-lp[data-s="${side}"] b`);
-  const from = gaLp[side];
+  const a = gaLpA[side];
+  if(a && a.to === to) return;
+  if(!a && gaLp[side] === to){ gaLpPaint(side); return; }
+  const from = Math.round(gaLpNow(side));
   gaLp[side] = to;
-  if(!el || from === to){ if(el) el.textContent = String(to); return; }
-  const t0 = performance.now();
-  function step(): void {
-    const k = Math.min(1, (performance.now() - t0) / 700);
-    if(el) el.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
-    if(k < 1) requestAnimationFrame(step);
-  }
-  el.textContent = String(from);
-  requestAnimationFrame(step);
+  if(from === to){ gaLpA[side] = null; gaLpPaint(side); return; }
+  // environ 1 s pour 1 000 LP, entre 0,6 s et 2,2 s
+  const d = Math.max(600, Math.min(2200, 450 + Math.abs(to - from) * 0.55));
+  gaLpA[side] = { from, to, t0: performance.now(), d };
+  if(!gaLpRaf) gaLpRaf = requestAnimationFrame(gaLpLoop);
 }
 
 function gcDuelRender(): void {
@@ -7103,8 +7147,8 @@ function gcDuelRender(): void {
   const ui = document.getElementById('gaUi');
   if(ui) ui.innerHTML = `
     <div class="gd3-ehand">${ehand}</div>
-    <div class="gd3-lp e" data-s="e">${gcAvBox('e', gcPv ? getAvatarOf(gcPv.opp) || '' : (D.foe && D.foe.img) || '', gcPv ? gcPvN('e').charAt(0) : 'IA')}<div><small>${D.foe ? esc(D.foe.name.toUpperCase()) : 'ADVERSAIRE · IA D\u2019OXIRI'}</small><span>LP</span><b>${gaLp.e}</b><i style="--p:${(D.lp.e / D.lpMax.e).toFixed(3)}"></i></div></div>
-    <div class="gd3-lp p" data-s="p">${gcAvBox('', av || '', (gcMe() || 'a').charAt(0).toUpperCase())}<div><small>${esc((gcMe() || 'aki').toUpperCase())}</small><span>LP</span><b>${gaLp.p}</b><i style="--p:${(D.lp.p / D.lpMax.p).toFixed(3)}"></i></div></div>
+    <div class="gd3-lp e${gaLpCls('e')}" data-s="e">${gcAvBox('e', gcPv ? getAvatarOf(gcPv.opp) || '' : (D.foe && D.foe.img) || '', gcPv ? gcPvN('e').charAt(0) : 'IA')}<div><small>${D.foe ? esc(D.foe.name.toUpperCase()) : 'ADVERSAIRE · IA D\u2019OXIRI'}</small><span>LP</span><b>${Math.round(gaLpNow('e'))}</b><i style="--p:${Math.max(0, Math.min(1, gaLpNow('e') / D.lpMax.e)).toFixed(3)}"></i></div></div>
+    <div class="gd3-lp p${gaLpCls('p')}" data-s="p">${gcAvBox('', av || '', (gcMe() || 'a').charAt(0).toUpperCase())}<div><small>${esc((gcMe() || 'aki').toUpperCase())}</small><span>LP</span><b>${Math.round(gaLpNow('p'))}</b><i style="--p:${Math.max(0, Math.min(1, gaLpNow('p') / D.lpMax.p)).toFixed(3)}"></i></div></div>
     <aside class="gd3-info" id="gaInfo">${gaInfoHtml()}</aside>
     <div class="gd3-side">
       ${(D.peace || 0) > D.turn ? `<div class="gd3-peace">TRÊVE · encore ${Math.ceil((D.peace - D.turn) / 2)} tour${Math.ceil((D.peace - D.turn) / 2) > 1 ? 's' : ''} sans attaque</div>` : ''}
