@@ -6791,62 +6791,120 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .sg-ed-xy div{ display:flex; gap:8px; }
 .sg-ed-xy input{ width:100px; }
 
-/* ----- Animation « VS » (duel en ligne, boss d'histoire) ----- */
-.gvs{ --l:#6fe7ff; --r:#ff3b6b; position:fixed; inset:0; z-index:9600; overflow:hidden; background:#000; cursor:pointer; user-select:none; animation: gvsShake .42s 1.42s linear both; }
-.gvs-flash{ position:absolute; inset:0; z-index:9; background:#fff; pointer-events:none; animation: gvsFlash .55s ease-out both; }
-.gvs.out .gvs-flash{ animation: gvsFlashOut .45s ease-in both; }
-.gvs.out{ animation: gvsOut .45s ease-in .05s both; }
-@keyframes gvsFlash{ 0%{ opacity:1; } 35%{ opacity:1; background:#fff; } 70%{ opacity:1; background:#000; } 100%{ opacity:0; background:#000; } }
-@keyframes gvsFlashOut{ from{ opacity:0; } to{ opacity:1; } }
-@keyframes gvsOut{ to{ opacity:0; } }
-@keyframes gvsShake{ 0%,100%{ transform:none; } 15%{ transform:translate(-14px, 8px); } 30%{ transform:translate(12px, -10px); } 45%{ transform:translate(-9px, -6px); } 60%{ transform:translate(7px, 6px); } 80%{ transform:translate(-3px, 2px); } }
-.gvs-side{ position:absolute; inset:0; overflow:hidden; }
-.gvs-side.l{ clip-path: polygon(0 0, 61% 0, 39% 100%, 0 100%); animation: gvsInL .5s cubic-bezier(.2,.9,.25,1) .45s both; }
-.gvs-side.r{ clip-path: polygon(61% 0, 100% 0, 100% 100%, 39% 100%); animation: gvsInR .5s cubic-bezier(.2,.9,.25,1) .55s both; }
-@keyframes gvsInL{ from{ transform:translateX(-100%); } }
-@keyframes gvsInR{ from{ transform:translateX(100%); } }
-.gvs-bg{ position:absolute; inset:0; }
-.gvs-side.l .gvs-bg{ background: radial-gradient(ellipse at 28% 55%, color-mix(in srgb, var(--l) 55%, transparent), transparent 62%), linear-gradient(160deg, #06202c, #020509 70%); }
-.gvs-side.r .gvs-bg{ background: radial-gradient(ellipse at 72% 45%, color-mix(in srgb, var(--r) 55%, transparent), transparent 62%), linear-gradient(200deg, #2a0614, #050207 70%); }
-.gvs-lines{ position:absolute; inset:-10%; opacity:.5; background: repeating-linear-gradient(0deg, transparent 0 13px, rgba(255,255,255,0.10) 13px 14px, transparent 14px 37px, rgba(255,255,255,0.05) 37px 39px); }
-.gvs-side.l .gvs-lines{ -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 140px, transparent 140px 260px); mask-image: repeating-linear-gradient(90deg, #000 0 140px, transparent 140px 260px); animation: gvsRunR .5s linear infinite; }
-.gvs-side.r .gvs-lines{ -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 140px, transparent 140px 260px); mask-image: repeating-linear-gradient(90deg, #000 0 140px, transparent 140px 260px); animation: gvsRunL .5s linear infinite; }
-@keyframes gvsRunR{ from{ -webkit-mask-position:0 0; mask-position:0 0; } to{ -webkit-mask-position:260px 0; mask-position:260px 0; } }
-@keyframes gvsRunL{ from{ -webkit-mask-position:0 0; mask-position:0 0; } to{ -webkit-mask-position:-260px 0; mask-position:-260px 0; } }
-.gvs-pp{ position:absolute; bottom:-6%; height:108%; aspect-ratio:3/4; background:center 15%/cover no-repeat; }
-.gvs-side.l .gvs-pp{ left:0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 68%, transparent), linear-gradient(180deg, #000 72%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 14%, #000 68%, transparent), linear-gradient(180deg, #000 72%, transparent); mask-composite: intersect; filter: drop-shadow(0 0 24px var(--l)); animation: gvsPpL .7s cubic-bezier(.2,.9,.25,1) .6s both, gvsDriftL 3s linear 1.3s both; }
-.gvs-side.r .gvs-pp{ right:0; -webkit-mask-image: linear-gradient(270deg, transparent, #000 14%, #000 68%, transparent), linear-gradient(180deg, #000 72%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(270deg, transparent, #000 14%, #000 68%, transparent), linear-gradient(180deg, #000 72%, transparent); mask-composite: intersect; animation: gvsPpR .7s cubic-bezier(.2,.9,.25,1) .7s both, gvsReveal .5s ease-out 1.5s both, gvsDriftR 3s linear 1.3s both; }
-.gvs-pp.none{ display:grid; place-items:center; background: rgba(255,255,255,0.04); }
-.gvs-pp.none b{ font:900 30vh 'Orbitron', sans-serif; color:rgba(255,255,255,0.15); }
-@keyframes gvsPpL{ from{ transform:translateX(-40%); opacity:0; } }
-@keyframes gvsPpR{ from{ transform:translateX(40%); opacity:0; } }
-@keyframes gvsDriftL{ to{ translate: 2.5% 0; } }
-@keyframes gvsDriftR{ to{ translate: -2.5% 0; } }
-@keyframes gvsReveal{ from{ filter: brightness(0) drop-shadow(0 0 2px var(--r)); } to{ filter: brightness(1) drop-shadow(0 0 24px var(--r)); } }
-.gvs-side.r .gvs-pp{ filter: brightness(0) drop-shadow(0 0 2px var(--r)); }
-.gvs-bolt{ position:absolute; inset:0; z-index:3; width:100%; height:100%; pointer-events:none; overflow:visible; opacity:0; animation: gvsBolt 2s steps(1) 1.38s forwards; }
-.gvs-bolt polyline{ fill:none; stroke:#fff; stroke-width:.9; stroke-linejoin:miter; vector-effect:non-scaling-stroke; stroke-width:5px; filter: drop-shadow(0 0 6px var(--l)) drop-shadow(0 0 18px var(--l)); }
-.gvs-bolt .b2{ stroke:var(--r); stroke-width:2px; filter: drop-shadow(0 0 10px var(--r)); transform: translate(.6px, 0); }
-@keyframes gvsBolt{ 0%{ opacity:1; } 8%{ opacity:.2; } 14%{ opacity:1; } 22%{ opacity:.5; } 30%{ opacity:1; } 100%{ opacity:1; } }
-.gvs-vs{ position:absolute; inset:0; z-index:5; pointer-events:none; }
-.gvs-vs b{ position:absolute; top:50%; font:900 clamp(120px, 26vh, 260px)/1 'Orbitron', sans-serif; color:#fff; -webkit-text-stroke: 4px #05070a; paint-order: stroke fill; letter-spacing:0; }
-.gvs-vs .v{ left:50%; transform:translate(-100%, -58%) skewX(-8deg); text-shadow: 0 0 22px var(--l), 0 0 60px var(--l), 6px 6px 0 color-mix(in srgb, var(--l) 70%, #000); animation: gvsV .34s cubic-bezier(.5,0,.75,0) 1.05s both; }
-.gvs-vs .s{ left:50%; transform:translate(-4%, -40%) skewX(-8deg); text-shadow: 0 0 22px var(--r), 0 0 60px var(--r), 6px 6px 0 color-mix(in srgb, var(--r) 70%, #000); animation: gvsS .34s cubic-bezier(.5,0,.75,0) 1.12s both; }
-@keyframes gvsV{ from{ transform:translate(-100%, -58%) translate(-70vw, -45vh) scale(3) rotate(-25deg) skewX(-8deg); opacity:0; filter: blur(8px); } 60%{ opacity:1; } }
-@keyframes gvsS{ from{ transform:translate(-4%, -40%) translate(70vw, 45vh) scale(3) rotate(25deg) skewX(-8deg); opacity:0; filter: blur(8px); } 60%{ opacity:1; } }
-.gvs-nm{ position:absolute; z-index:6; display:flex; flex-direction:column; gap:4px; padding:10px 26px 12px; background: rgba(2,4,7,0.82); }
+/* ----- Animation « VS » (duel en ligne, boss d'histoire), en deux temps comme un écran de rencontre :
+   flash, rideau noir ; 1) écran coupé, le joueur à gauche, l'adversaire en ombre à droite, un petit « VS » qui s'écarte ;
+   flash ; 2) révélation : fond étoilé, adversaire en couleur, éclair vertical qui crépite, grand « VS », noms.
+   Seuls transform et opacity sont animés (fluide). ----- */
+.gvs{ --l:#6fe7ff; --r:#ff3b6b; --B:3.25s; position:fixed; inset:0; z-index:9600; overflow:hidden; cursor:pointer; user-select:none; contain:strict; }
+.gvs *{ box-sizing:border-box; }
+.gvs-stage{ position:absolute; inset:0; animation: gvsShake .5s linear var(--B) both; will-change:transform; }
+@keyframes gvsShake{ 0%,100%{ transform:none; } 12%{ transform:translate3d(-12px, 6px, 0); } 26%{ transform:translate3d(10px, -8px, 0); } 42%{ transform:translate3d(-7px, -4px, 0); } 60%{ transform:translate3d(5px, 4px, 0); } 80%{ transform:translate3d(-2px, 1px, 0); } }
+/* rideau noir qui se referme en cercle depuis le centre, après le premier flash */
+.gvs-wipe{ position:absolute; inset:0; background:#000; clip-path: circle(0% at 50% 50%); animation: gvsWipe .42s cubic-bezier(.55,0,.9,.4) .5s both; }
+@keyframes gvsWipe{ to{ clip-path: circle(75% at 50% 50%); } }
+/* les deux moitiés */
+.gvs-pan{ position:absolute; top:0; bottom:0; width:50%; overflow:hidden; background:#04050a; }
+.gvs-pan.l{ left:0; animation: gvsPanL .42s cubic-bezier(.16,.84,.3,1) .95s both; }
+.gvs-pan.r{ left:50%; animation: gvsPanR .42s cubic-bezier(.16,.84,.3,1) 1.25s both; }
+@keyframes gvsPanL{ from{ transform:translate3d(-100%, 0, 0); } }
+@keyframes gvsPanR{ from{ transform:translate3d(100%, 0, 0); } }
+/* fond du 1er temps : traits verticaux colorés qui défilent */
+.gvs-st{ position:absolute; top:0; bottom:0; left:-100%; width:300%; will-change:transform; }
+.gvs-pan.l .gvs-st.a{ background: repeating-linear-gradient(90deg, transparent 0 34px, color-mix(in srgb, var(--l) 40%, transparent) 34px 38px, transparent 38px 90px, color-mix(in srgb, var(--l) 18%, transparent) 90px 104px, transparent 104px 150px), linear-gradient(90deg, #031018, #0a2430 60%, #031018); animation: gvsRun 1.4s linear infinite; }
+.gvs-pan.r .gvs-st.a{ background: repeating-linear-gradient(90deg, transparent 0 34px, color-mix(in srgb, var(--r) 30%, transparent) 34px 38px, transparent 38px 90px, color-mix(in srgb, var(--r) 14%, transparent) 90px 104px, transparent 104px 150px), linear-gradient(90deg, #12030a, #26061a 60%, #12030a); animation: gvsRun 1.4s linear infinite reverse; }
+@keyframes gvsRun{ to{ transform:translate3d(-150px, 0, 0); } }
+/* fond du 2e temps : ciel étoilé (gauche) / halo de l'adversaire (droite), révélé sous le flash */
+.gvs-st.b{ opacity:0; animation: gvsOn .01s linear var(--B) forwards, gvsDrift 9s linear var(--B) infinite; }
+.gvs-pan.l .gvs-st.b{ background:
+  radial-gradient(1.6px 1.6px at 22px 34px, #fff, transparent), radial-gradient(1.2px 1.2px at 96px 12px, #cdefff, transparent), radial-gradient(2px 2px at 140px 88px, #fff, transparent), radial-gradient(1px 1px at 60px 120px, #9fe9ff, transparent), radial-gradient(1.4px 1.4px at 180px 150px, #fff, transparent),
+  radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--l) 45%, transparent), transparent 60%), linear-gradient(180deg, #04122a, #071d3f 55%, #020814);
+  background-size: 200px 170px, 200px 170px, 200px 170px, 200px 170px, 200px 170px, 100% 100%, 100% 100%; }
+.gvs-pan.r .gvs-st.b{ background:
+  radial-gradient(1.4px 1.4px at 40px 50px, #fff, transparent), radial-gradient(1px 1px at 150px 20px, #ffd0e0, transparent), radial-gradient(1.8px 1.8px at 110px 130px, #fff, transparent),
+  radial-gradient(ellipse at 65% 45%, color-mix(in srgb, var(--r) 55%, transparent), transparent 62%), linear-gradient(180deg, #2a0618, #3a0a26 55%, #12030b);
+  background-size: 190px 160px, 190px 160px, 190px 160px, 100% 100%, 100% 100%; animation: gvsOn .01s linear var(--B) forwards, gvsDrift 9s linear var(--B) infinite reverse; }
+@keyframes gvsOn{ to{ opacity:1; } }
+@keyframes gvsDrift{ to{ transform:translate3d(-33.3%, 0, 0); } }
+/* portraits */
+.gvs-im{ position:absolute; inset:0; }
+.gvs-im i{ position:absolute; top:-4%; bottom:-4%; width:88%; background:center 18%/cover no-repeat; will-change:transform; }
+.gvs-im.me i{ left:2%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 78%, transparent), linear-gradient(180deg, #000 74%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 78%, transparent), linear-gradient(180deg, #000 74%, transparent); mask-composite: intersect; animation: gvsInL .55s cubic-bezier(.16,.84,.3,1) 1.05s both, gvsSlowL 6s linear 1.6s both; }
+.gvs-im.ghost i, .gvs-im.full i{ right:2%; -webkit-mask-image: linear-gradient(270deg, transparent, #000 10%, #000 78%, transparent), linear-gradient(180deg, #000 74%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(270deg, transparent, #000 10%, #000 78%, transparent), linear-gradient(180deg, #000 74%, transparent); mask-composite: intersect; }
+.gvs-im.ghost{ opacity:.3; mix-blend-mode: luminosity; animation: gvsGhost .6s ease-out 1.4s both; }
+.gvs-im.ghost i{ animation: gvsSlowR 6s linear 1.4s both; }
+@keyframes gvsGhost{ from{ opacity:0; } to{ opacity:.3; } }
+.gvs-im.full{ opacity:0; animation: gvsOn .01s linear var(--B) forwards; }
+.gvs-im.full i{ animation: gvsZoom 3s cubic-bezier(.2,.7,.3,1) var(--B) both; }
+.gvs-im.ghost{ animation: gvsGhost .6s ease-out 1.4s both, gvsOff .01s linear var(--B) forwards; }
+@keyframes gvsOff{ to{ opacity:0; } }
+@keyframes gvsInL{ from{ transform:translate3d(-35%, 0, 0); opacity:0; } }
+@keyframes gvsSlowL{ to{ transform:translate3d(3%, 0, 0); } }
+@keyframes gvsSlowR{ from{ transform:translate3d(4%, 0, 0); } to{ transform:translate3d(-2%, 0, 0); } }
+@keyframes gvsZoom{ from{ transform:scale(1.12) translate3d(-2%, 0, 0); } to{ transform:scale(1.02); } }
+.gvs-im.none{ display:grid; place-items:center; }
+.gvs-im.none b{ font:900 34vh 'Orbitron', sans-serif; color:rgba(255,255,255,0.12); }
+/* séparation lumineuse du 1er temps */
+.gvs-seam{ position:absolute; top:0; bottom:0; left:50%; width:6px; margin-left:-3px; background: linear-gradient(180deg, transparent, var(--r) 20%, #fff 50%, var(--r) 80%, transparent); box-shadow: 0 0 18px var(--r), 0 0 40px var(--r); opacity:0; animation: gvsSeam 2s ease-out 1.3s both; }
+@keyframes gvsSeam{ 0%{ opacity:0; transform:scaleY(0); } 15%{ opacity:1; transform:none; } 95%{ opacity:1; } 100%{ opacity:0; } }
+/* éclats d'énergie */
+.gvs-burst{ position:absolute; left:50%; top:50%; border-radius:50%; pointer-events:none; opacity:0; }
+.gvs-burst.a{ width:34vh; height:34vh; margin:-17vh 0 0 -17vh; background: radial-gradient(circle, #fff 0, color-mix(in srgb, var(--l) 80%, #fff) 18%, color-mix(in srgb, var(--l) 35%, transparent) 42%, transparent 68%); animation: gvsBurst .7s ease-out 1.9s both; }
+.gvs-burst.b{ width:90vh; height:90vh; margin:-45vh 0 0 -45vh; background: radial-gradient(circle, #fff 0, #fff 10%, color-mix(in srgb, var(--l) 70%, #fff) 22%, color-mix(in srgb, var(--l) 30%, transparent) 45%, transparent 70%); animation: gvsBurst 1s ease-out var(--B) both; }
+@keyframes gvsBurst{ 0%{ opacity:0; transform:scale(.2); } 18%{ opacity:1; } 100%{ opacity:0; transform:scale(1.4); } }
+/* petit « VS » du 1er temps : apparaît dans l'éclat puis les lettres s'écartent doucement */
+.gvs-vsa, .gvs-vsb{ position:absolute; inset:0; pointer-events:none; }
+.gvs-vsa b, .gvs-vsb b{ position:absolute; left:50%; top:50%; font-family:'Orbitron', sans-serif; font-weight:900; line-height:1; color:#fff; will-change:transform; }
+.gvs-vsa b{ font-size:13vh; -webkit-text-stroke: 3px #04122a; paint-order: stroke fill; text-shadow: 0 0 14px var(--l), 0 0 34px var(--l); opacity:0; }
+.gvs-vsa .v{ animation: gvsVa 1.35s cubic-bezier(.2,.7,.3,1) 1.9s both; }
+.gvs-vsa .s{ animation: gvsSa 1.35s cubic-bezier(.2,.7,.3,1) 1.9s both; }
+@keyframes gvsVa{ 0%{ opacity:0; transform:translate3d(-60%, -50%, 0) scale(.3); } 14%{ opacity:1; transform:translate3d(-80%, -50%, 0) scale(1); } 96%{ opacity:1; } 100%{ opacity:1; transform:translate3d(calc(-100% - 7vw), -62%, 0) scale(1); } }
+@keyframes gvsSa{ 0%{ opacity:0; transform:translate3d(-40%, -50%, 0) scale(.3); } 14%{ opacity:1; transform:translate3d(-20%, -45%, 0) scale(1); } 96%{ opacity:1; } 100%{ opacity:1; transform:translate3d(7vw, -30%, 0) scale(1); } }
+.gvs-vsa{ animation: gvsOff .01s linear var(--B) forwards; }
+/* éclair vertical du 2e temps : trois tracés qui s'alternent */
+.gvs-bolt{ position:absolute; top:0; bottom:0; left:50%; width:24vw; height:100%; margin-left:-12vw; overflow:visible; opacity:0; animation: gvsOn .01s linear var(--B) forwards; }
+.gvs-bolt polyline{ fill:none; vector-effect:non-scaling-stroke; stroke-linejoin:miter; stroke-linecap:round; }
+.gvs-bolt .h{ stroke: color-mix(in srgb, var(--l) 35%, transparent); stroke-width:30px; }
+.gvs-bolt .c{ stroke: var(--l); stroke-width:12px; }
+.gvs-bolt .w{ stroke:#fff; stroke-width:5px; }
+.gvs-bolt g{ opacity:0; animation: gvsK .27s steps(1) var(--B) infinite; }
+.gvs-bolt .k2{ animation-delay: calc(var(--B) + .09s); }
+.gvs-bolt .k3{ animation-delay: calc(var(--B) + .18s); }
+@keyframes gvsK{ 0%{ opacity:1; } 33.3%{ opacity:0; } }
+/* grand « VS » du 2e temps */
+.gvs-vsb b{ font-size:clamp(130px, 27vh, 280px); -webkit-text-stroke: 5px #04122a; paint-order: stroke fill; opacity:0; }
+.gvs-vsb .v{ text-shadow: 0 0 20px var(--l), 0 0 56px var(--l), 7px 7px 0 #04122a; animation: gvsVb .5s cubic-bezier(.16,.84,.3,1) var(--B) both, gvsJit .18s steps(2) calc(var(--B) + .5s) infinite; }
+.gvs-vsb .s{ text-shadow: 0 0 20px var(--l), 0 0 56px var(--l), 7px 7px 0 #04122a; animation: gvsSb .5s cubic-bezier(.16,.84,.3,1) var(--B) both, gvsJit .18s steps(2) calc(var(--B) + .59s) infinite; }
+@keyframes gvsVb{ from{ opacity:0; transform:translate3d(-100%, -55%, 0) scale(1.8); } to{ opacity:1; transform:translate3d(-96%, -55%, 0) scale(1); } }
+@keyframes gvsSb{ from{ opacity:0; transform:translate3d(-8%, -42%, 0) scale(1.8); } to{ opacity:1; transform:translate3d(-6%, -42%, 0) scale(1); } }
+@keyframes gvsJit{ 0%{ translate: 0 0; } 50%{ translate: 1.5px -1px; } }
+.gvs-vsb .v, .gvs-vsb .s{ translate:0 0; }
+.gvs-vsb .v{ transform:translate3d(-96%, -55%, 0); }
+.gvs-vsb .s{ transform:translate3d(-6%, -42%, 0); }
+/* noms : barres colorées, en haut à gauche et en bas à droite */
+.gvs-nm{ position:absolute; display:flex; flex-direction:column; gap:3px; opacity:0; will-change:transform; }
 .gvs-nm small{ font:12px 'Share Tech Mono', monospace; letter-spacing:.28em; text-transform:uppercase; }
-.gvs-nm b{ font:900 clamp(26px, 4.4vh, 44px)/1 'Orbitron', sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#fff; }
-.gvs-nm.l{ top:7vh; left:0; padding-left:5vw; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); box-shadow: inset 0 -3px 0 var(--l); animation: gvsNmL .45s cubic-bezier(.2,.9,.25,1) 1.7s both; }
+.gvs-nm b{ font:900 clamp(24px, 4.6vh, 46px)/1.05 'Orbitron', sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#fff; text-shadow: 0 2px 0 #000, 0 0 16px rgba(0,0,0,0.8); }
+.gvs-nm i{ display:block; height:7px; margin-top:6px; }
+.gvs-nm.l{ top:6vh; left:4vw; animation: gvsNmL .5s cubic-bezier(.16,.84,.3,1) calc(var(--B) + .2s) both; }
 .gvs-nm.l small{ color:var(--l); }
-.gvs-nm.r{ bottom:8vh; right:0; padding-right:5vw; align-items:flex-end; clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%); box-shadow: inset 0 3px 0 var(--r); animation: gvsNmR .45s cubic-bezier(.2,.9,.25,1) 1.82s both; }
-.gvs-nm.r small{ color:var(--r); }
-@keyframes gvsNmL{ from{ transform:translateX(-110%); } }
-@keyframes gvsNmR{ from{ transform:translateX(110%); } }
-.gvs.boss .gvs-nm.r b{ font-size: clamp(32px, 5.6vh, 58px); text-shadow: 0 0 18px var(--r); }
-.gvs-skip{ position:absolute; z-index:7; right:18px; top:14px; font:11px 'Share Tech Mono', monospace; font-style:normal; letter-spacing:.2em; color:rgba(255,255,255,0.45); animation: gvsFade .4s 1s both; }
-@keyframes gvsFade{ from{ opacity:0; } }
-@media (prefers-reduced-motion: reduce){ .gvs{ animation:none; } }
+.gvs-nm.l i{ width:calc(38vw); margin-left:-4vw; background: linear-gradient(90deg, var(--l), color-mix(in srgb, var(--l) 30%, transparent)); box-shadow: 0 0 14px var(--l); }
+.gvs-nm.r{ bottom:7vh; right:4vw; align-items:flex-end; text-align:right; animation: gvsNmR .5s cubic-bezier(.16,.84,.3,1) calc(var(--B) + .3s) both; }
+.gvs-nm.r small{ color: color-mix(in srgb, var(--r) 70%, #fff); }
+.gvs-nm.r i{ width:calc(38vw); margin-right:-4vw; background: linear-gradient(270deg, var(--r), color-mix(in srgb, var(--r) 30%, transparent)); box-shadow: 0 0 14px var(--r); }
+@keyframes gvsNmL{ from{ opacity:0; transform:translate3d(-30vw, 0, 0); } to{ opacity:1; transform:none; } }
+@keyframes gvsNmR{ from{ opacity:0; transform:translate3d(30vw, 0, 0); } to{ opacity:1; transform:none; } }
+.gvs.boss .gvs-nm.r b{ font-size:clamp(30px, 6vh, 60px); }
+/* flashs : au début, au passage au 2e temps, à la sortie */
+.gvs-fl{ position:absolute; inset:0; background:#fff; pointer-events:none; opacity:0; }
+.gvs-fl.f1{ animation: gvsF1 .6s ease-out both; }
+@keyframes gvsF1{ 0%, 40%{ opacity:1; } 100%{ opacity:0; } }
+.gvs-fl.f2{ animation: gvsF2 .55s ease-out calc(var(--B) - .12s) both; }
+@keyframes gvsF2{ 0%{ opacity:0; } 20%, 35%{ opacity:1; } 100%{ opacity:0; } }
+.gvs.out .gvs-fl.f3{ animation: gvsF3 .23s ease-in forwards; }
+@keyframes gvsF3{ to{ opacity:1; } }
+.gvs.gone{ transition: opacity .42s ease-out; opacity:0; }
+.gvs-skip{ position:absolute; right:18px; top:14px; font:11px 'Share Tech Mono', monospace; font-style:normal; letter-spacing:.2em; color:rgba(255,255,255,0.45); opacity:0; animation: gvsOn .3s 1s forwards; }
+@media (prefers-reduced-motion: reduce){ .gvs-stage{ animation:none; } .gvs-vsb b{ animation-iteration-count:1 !important; } }
 .gvs-line{ display:grid; grid-template-columns: 54px 1fr auto; gap:14px; align-items:center; }
 .gvs-line > i{ width:54px; height:70px; background:#05070a center 15%/cover no-repeat; box-shadow: inset 0 0 0 1px rgba(111,231,255,0.4); }
 .gvs-line b, .gvs-line small{ display:block; }
@@ -8185,6 +8243,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=265"></script>
+<script src="dist/main.js?v=267"></script>
 </body>
 </html>

@@ -12558,35 +12558,60 @@ function gcVsPlay(L, R, done, boss = false) {
   ov.id = 'gvs';
   ov.className = 'gvs' + (boss ? ' boss' : '');
   ov.style.setProperty('--r', R.tint || (boss ? '#c05cff' : '#ff3b6b'));
-  const side = (k, s) => `<div class="gvs-side ${k}"><div class="gvs-bg"></div><div class="gvs-lines"></div>${s.img ? `<div class="gvs-pp" style="background-image:url('${escAttr(s.img)}')"></div>` : `<div class="gvs-pp none"><b>${esc((s.name || '?').charAt(0).toUpperCase())}</b></div>`}</div>`;
-  ov.innerHTML = `${side('l', L)}${side('r', R)}
-    <svg class="gvs-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="61,-4 52,22 59,25 47,52 55,55 43,80 50,83 39,104"/><polyline class="b2" points="61,-4 52,22 59,25 47,52 55,55 43,80 50,83 39,104"/></svg>
-    <div class="gvs-vs"><b class="v">V</b><b class="s">S</b></div>
-    <div class="gvs-nm l"><small>${esc(L.sub || '')}</small><b>${esc(L.name || '')}</b></div>
-    <div class="gvs-nm r"><small>${esc(R.sub || '')}</small><b>${esc(R.name || '')}</b></div>
-    <div class="gvs-flash"></div>
+  const pic = (s, cls) => s.img ? `<div class="gvs-im ${cls}"><i style="background-image:url('${escAttr(s.img)}')"></i></div>` : `<div class="gvs-im ${cls} none"><b>${esc((s.name || '?').charAt(0).toUpperCase())}</b></div>`;
+  // trois tracés d'éclair qui s'alternent (crépitement), chacun en trois épaisseurs (halo, couleur, cœur blanc)
+  const zig = (seed) => {
+    let a = seed * 9301 + 49297;
+    const r = () => { a = (a * 9301 + 49297) % 233280; return a / 233280; };
+    const pts = [];
+    for(let y = -4, k = 0; y <= 104; y += 5 + r() * 7, k++) pts.push((50 + (k % 2 ? 1 : -1) * (3 + r() * 8)).toFixed(1) + ',' + y.toFixed(1));
+    pts.push('50,106');
+    const p = pts.join(' ');
+    return `<g class="k${seed}"><polyline class="h" points="${p}"/><polyline class="c" points="${p}"/><polyline class="w" points="${p}"/></g>`;
+  };
+  ov.innerHTML = `<div class="gvs-stage">
+      <div class="gvs-wipe"></div>
+      <div class="gvs-pan l"><div class="gvs-st a"></div><div class="gvs-st b"></div>${pic(L, 'me')}</div>
+      <div class="gvs-pan r"><div class="gvs-st a"></div><div class="gvs-st b"></div>${pic(R, 'ghost')}${pic(R, 'full')}</div>
+      <div class="gvs-seam"></div>
+      <div class="gvs-burst a"></div>
+      <div class="gvs-vsa"><b class="v">V</b><b class="s">S</b></div>
+      <svg class="gvs-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${zig(1)}${zig(2)}${zig(3)}</svg>
+      <div class="gvs-burst b"></div>
+      <div class="gvs-vsb"><b class="v">V</b><b class="s">S</b></div>
+      <div class="gvs-nm l"><small>${esc(L.sub || '')}</small><b>${esc(L.name || '')}</b><i></i></div>
+      <div class="gvs-nm r"><small>${esc(R.sub || '')}</small><b>${esc(R.name || '')}</b><i></i></div>
+    </div>
+    <div class="gvs-fl f1"></div><div class="gvs-fl f2"></div><div class="gvs-fl f3"></div>
     <em class="gvs-skip">Clic pour passer</em>`;
   ov.addEventListener('click', () => gcVsEnd(true));
   document.body.appendChild(ov);
   gaSfx('gate');
   const at = (ms, f) => gcVsT.push(window.setTimeout(f, ms));
-  at(1380, () => { gaSfx('shatter'); gaSfx('summonbig'); });
-  at(1700, () => gaSfx('arrive'));
-  at(3300, () => { const o = document.getElementById('gvs'); if(o) o.classList.add('out'); gaSfx('portal'); });
-  at(3750, () => gcVsEnd(true));
+  at(1000, () => gaSfx('wind'));
+  at(1950, () => gaSfx('arc'));
+  at(3250, () => { gaSfx('shatter'); gaSfx('summonbig'); });
+  at(3500, () => gaSfx('arrive'));
+  at(5400, () => gcVsEnd(true));
 }
 
+// fin (ou « passer ») : flash blanc, l'arène s'ouvre dessous, puis le voile s'efface
 function gcVsEnd(run) {
   gcVsT.forEach(t => window.clearTimeout(t));
   gcVsT = [];
   const ov = document.getElementById('gvs');
   const cb = gcVsCb;
   gcVsCb = null;
-  if(ov){
-    if(run && !ov.classList.contains('out')){ ov.classList.add('out'); window.setTimeout(() => ov.remove(), 380); }
-    else ov.remove();
-  }
-  if(run && cb) cb();
+  if(!ov){ if(run && cb) cb(); return; }
+  if(!run){ ov.remove(); return; }
+  if(ov.classList.contains('out')) return;
+  ov.classList.add('out');
+  gaSfx('portal');
+  window.setTimeout(() => {
+    if(cb) cb();
+    ov.classList.add('gone');
+    window.setTimeout(() => ov.remove(), 450);
+  }, 230);
 }
 
 // Duel en ligne : une seule fois par partie (l'hôte avant d'ouvrir l'arène, l'invité à la réception du plateau).
