@@ -7169,6 +7169,8 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .tc-text::-webkit-scrollbar{ width:4px; }
 .tc-text::-webkit-scrollbar-thumb{ background: rgba(111,231,255,0.55); border-radius:2px; }
 .tc-text::-webkit-scrollbar-track{ background: transparent; }
+/* nom de carte : la police rétrécit selon la longueur du nom */
+.tc-head b{ font-size: max(4cqw, min(9cqw, calc(145cqw / var(--nl, 10)))); }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8452,6 +8454,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=284"></script>
+<script src="dist/main.js?v=285"></script>
 </body>
 </html>

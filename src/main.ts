@@ -3571,7 +3571,7 @@ function gcCardHtml(c: GcCard, opts: GcOpts): string {
   const spk = ct === 'magie' ? (ff && ff.type === 'magiec' ? 'MAGIE CONTINUE' : ff && ff.type === 'terrain' ? 'MAGIE DE TERRAIN' : 'MAGIE') : ct === 'piege' ? 'PIÈGE' : '';
   return `<div class="gc-card tc r-${c.r}${sv.eq ? ' eq' : ''}${spk ? ' sp-' + ct : ''}${fxt && !spk ? ' has-fx' : ''}${ff && ff.type === 'fusion' ? ' fus' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
     <div class="gc-cin">
-      <div class="tc-head"><b>${esc(c.name)}</b><span class="tc-gem"></span></div>
+      <div class="tc-head"><b style="--nl:${Math.max(8, String(c.name || '').length)}">${esc(c.name)}</b><span class="tc-gem"></span></div>
       <div class="tc-lvrow">${spk ? `<span class="tc-spell ${ct}">CARTE ${spk}</span>` : sv.eq ? '<span class="tc-spell">MAGIE · ÉQUIPEMENT</span>' : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
       <div class="tc-art">${art}${gcArchOf(c.id) ? `<em class="tc-arch">${esc(gcArchOf(c.id))}</em>` : ''}</div>
       <div class="tc-type">${gcIcon(c.kind)}<span>${spk ? 'CARTE ' + spk : ff && ff.type === 'fusion' ? 'FRACTURE · FUSION' : esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
