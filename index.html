@@ -7142,6 +7142,17 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gk2-left, .gk2-mid, .gk2-right{ contain: strict; }
 .gk2-c{ contain: size layout style; aspect-ratio: 5 / 7; }
 @media (max-width: 900px){ .gk2-body{ grid-template-rows:auto; } .gk2-left, .gk2-mid, .gk2-right{ contain:none; } }
+/* malus, conditions d'invocation, stats « ? » */
+.gc-mal{ margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.12); }
+.gc-mal .gc-cf-fx-h{ margin-top: 8px; }
+.gc-mal-l{ display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 14px; margin: 6px 0 12px; }
+.gc-mal-l .gc-chk{ margin: 0; font-size: 13px; }
+.gc-q{ padding: 8px 10px; border: 1px solid rgba(160,190,255,.25); border-radius: 8px; background: rgba(120,150,255,.06); }
+.gc-q-row{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gc-q-row input{ width: 90px; }
+.gc-q-row select{ flex: 1; min-width: 200px; }
+.gc-q-row em{ font-style: normal; opacity: .75; }
+.gc-q small{ display: block; margin-top: 6px; opacity: .7; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8425,6 +8436,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=281"></script>
+<script src="dist/main.js?v=282"></script>
 </body>
 </html>

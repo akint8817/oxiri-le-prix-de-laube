@@ -2579,7 +2579,7 @@ function renderCustomPage(id) {
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop', 'saga'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop', 'saga', 'rule'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
 const GC_GIFTS = [];
 let gcGiftBusy = false;
@@ -3036,12 +3036,14 @@ function gcCardHtml(c, opts) {
   const sv = gcStats(c);
   const ct = gcCType(c);
   const ff = gcFxOf(c.id);
-  const fxt = ff && ff.what ? gcFxText(ff) : '';
+  const rtx = ct === 'unit' ? gcRuleTxt(c.id) : '';
+  const fx0 = ff && ff.what ? gcFxText(ff) : '';
+  const fxt = rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
   const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : '';
   const tl = fxt.length + (fml ? fml.length + 30 : 0);
   const art = c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`;
   const rar = c.r === 'o' ? '<em class="tc-ox">OXIRIEN</em>' : `<em class="tc-st">${'★'.repeat(Number(c.r))}</em>`;
-  const spk = ct === 'magie' ? (ff && ff.type === 'magiec' ? 'MAGIE CONTINUE' : 'MAGIE') : ct === 'piege' ? 'PIÈGE' : '';
+  const spk = ct === 'magie' ? (ff && ff.type === 'magiec' ? 'MAGIE CONTINUE' : ff && ff.type === 'terrain' ? 'MAGIE DE TERRAIN' : 'MAGIE') : ct === 'piege' ? 'PIÈGE' : '';
   return `<div class="gc-card tc r-${c.r}${sv.eq ? ' eq' : ''}${spk ? ' sp-' + ct : ''}${fxt && !spk ? ' has-fx' : ''}${ff && ff.type === 'fusion' ? ' fus' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
     <div class="gc-cin">
       <div class="tc-head"><b>${esc(c.name)}</b><span class="tc-gem"></span></div>
@@ -3049,7 +3051,7 @@ function gcCardHtml(c, opts) {
       <div class="tc-art">${art}${gcArchOf(c.id) ? `<em class="tc-arch">${esc(gcArchOf(c.id))}</em>` : ''}</div>
       <div class="tc-type">${gcIcon(c.kind)}<span>${spk ? 'CARTE ' + spk : ff && ff.type === 'fusion' ? 'FRACTURE · FUSION' : esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
       <div class="tc-text${fxt || fml ? ' fx' + (tl > 190 ? ' l5' : tl > 140 ? ' l4' : tl > 95 ? ' l3' : tl > 60 ? ' l2' : '') : ''}">${fml ? `<span class="tc-fmat">⟁ ${esc(fml)}</span>` : ''}${fxt ? (spk ? '' : '✦ ') + esc(fxt) : fml ? '' : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
-      <div class="tc-foot"><span>${no}</span><b>${spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${sv.atk} <small>ATK</small> · ${sv.def} <small>DEF</small>`}</b></div>
+      <div class="tc-foot"><span>${no}</span><b>${spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${gcQ(c.id, 'a') ? '?' : sv.atk} <small>ATK</small> · ${gcQ(c.id, 'd') ? '?' : sv.def} <small>DEF</small>`}</b></div>
       <div class="gc-holo"></div>
       ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
       ${opts.isNew ? '<em class="gc-new">NOUVEAU</em>' : ''}
@@ -3428,6 +3430,7 @@ function gcOpenCard(id) {
       ${c.r === 'o' && gcNorm(c.name).indexOf('aelys') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Aelys</span><p>${esc(GC_AELYS_TXT)}</p></div>` : ''}
       ${c.r === 'o' && gcNorm(c.name).indexOf('isolde') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Isolde</span><p>${esc(GC_ISOLDE_TXT)}</p></div>` : ''}
       ${gcIsFusion(c) ? gcFusMatsHtml(c.id) : ''}
+      ${gcRuleTxt(id) ? `<div class="gc-dfx"><span>◆ Malus · invocation · stats</span><p>${esc(gcRuleTxt(id))}</p></div>` : ''}
       ${gcFxOf(id) && gcFxOf(id).what ? `<div class="gc-dfx"><span>✦ Effet</span><p>${esc(gcFxText(gcFxOf(id)))}</p></div>` : ''}
       ${gcCType(c) === 'magie' || gcCType(c) === 'piege' ? `<div class="gc-dl"><span>Type de carte</span><b>${gcCType(c) === 'magie' ? 'Magie' : 'Piège'}</b></div>` : gcIsEquip(c) ? '<div class="gc-dl"><span>Type de carte</span><b>Magie d\u2019équipement</b></div>' : `<div class="gc-dl"><span>Niveau · sacrifices</span><b>${gcStats(c).lv} · ${gcTrib(gcStats(c).lv) || 'aucun'}</b></div>`}
       <div class="gc-dstats"><label${gcIsEquip(c) ? ' style="display:none"' : ''}><span>Niveau</span><input id="gcStLv" type="number" min="1" max="10" value="${gcStats(c).lv}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}ATK</span><input id="gcStAtk" type="number" min="0" max="9999" step="50" value="${gcStats(c).atk}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}DEF</span><input id="gcStDef" type="number" min="0" max="9999" step="50" value="${gcStats(c).def}"></label></div>
@@ -4901,7 +4904,7 @@ function gcShuffle(a) {
 
 function gcUnit(c) {
   const s = gcStats(c);
-  return { uid: gcUid++, c, lv: s.lv, atk: s.atk, def: s.def, eq: !!s.eq, k: gcCType(c) };
+  return { uid: gcUid++, c, lv: s.lv, atk: gcQ(c.id, 'a') ? 0 : s.atk, def: gcQ(c.id, 'd') ? 0 : s.def, eq: !!s.eq, k: gcCType(c) };
 }
 
 function gcDeckOwned() {
@@ -5052,7 +5055,8 @@ function gcBonus(side, s) {
   let d = 0;
   gcD.spell[side].forEach((e) => { if(e && !e.set && e.host === s.u.uid){ a += e.u.atk; d += e.u.def; } });
   const ar = gcArchAura(side, s);
-  return [a + (s.ba || 0) + gcAura(side, s) + ar[0], d + (s.bd || 0) + ar[1]];
+  const rb = gcRuleBonus(side, s);
+  return [a + (s.ba || 0) + gcAura(side, s) + ar[0] + rb[0], d + (s.bd || 0) + ar[1] + rb[1]];
 }
 
 function gcAtk(side, s) {
@@ -5134,7 +5138,7 @@ function gcEquip(side, hi, mi) {
   const u = gcD.hand[side][hi];
   const host = gcD.field[side][mi];
   const k = gcFreeS(side);
-  if(!u || !host || k < 0) return;
+  if(!u || !host || k < 0 || gcHasMal(side, host, 'noeq')) return;
   gcD.hand[side].splice(hi, 1);
   const tr = gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppspell', 'oppst'], { spell: true });
   if(!gcD || gcD.over) return;
@@ -5164,6 +5168,7 @@ function gcFightCore(side, from, to, noTrap = false) {
   const A = gcD.field[side][from];
   if(!A) return;
   if(A.xa === gcD.turn && !A.xaUsed){ A.xaUsed = true; A.attacked = false; } else A.attacked = true;
+  gcEvAdd(side, 'atk', A.u.c.id);
   const tr = noTrap ? {} : gcTrapCheck(os, to < 0 ? ['oppattack', 'oppdirect'] : ['oppattack'], { attacker: { side, i: from } });
   if(gcD.over) return;
   if(tr.negated){ gcLog('L’attaque de ' + A.u.c.name + ' est annulée.'); return; }
@@ -5216,13 +5221,14 @@ function gcDuelHand(i) {
     return;
   }
   if(u.eq){
-    if(!gcCount('p')){ gcToast('Il te faut une unité sur ton terrain à équiper.'); return; }
+    if(!D.field.p.some((s) => s && !gcHasMal('p', s, 'noeq'))){ gcToast(gcCount('p') ? 'Aucune de tes unités ne peut être équipée.' : 'Il te faut une unité sur ton terrain à équiper.'); return; }
     if(gcFreeS('p') < 0){ gcToast('Tes zones magie sont pleines.'); return; }
     D.eqSel = i;
     gaSfx('select');
     gcDuelRender();
     return;
   }
+  if(gcScHand(i)) return;
   if(!gcInvSkip && gcInvadeCan('p', i)){
     const ids = [];
     D.field.e.forEach((x, k) => { if(x) ids.push(k); });
@@ -5233,7 +5239,7 @@ function gcDuelHand(i) {
   }
   if(D.summoned){ gcToast('Une seule invocation par tour.'); return; }
   const t = gcNeed('p', u);
-  if(gcCount('p') + gcFoeAvail('p', u) < t){ gcToast(gcIsDivineU(u) ? `Monstre oxirien : il faut ${t} sacrifice${t > 1 ? 's' : ''}${gcFoeTribOk('p', u) ? ' (dont 1 monstre adverse possible)' : ''} — tu n’as que ${gcCount('p') + gcFoeAvail('p', u)} carte${gcCount('p') + gcFoeAvail('p', u) > 1 ? 's' : ''} à sacrifier.` : `Niveau ${u.lv} : il faut ${t} carte${t > 1 ? 's' : ''} sur ton terrain à sacrifier.`); return; }
+  if(gcTribN('p') + gcFoeAvail('p', u) < t){ gcToast(gcIsDivineU(u) ? `Monstre oxirien : il faut ${t} sacrifice${t > 1 ? 's' : ''}${gcFoeTribOk('p', u) ? ' (dont 1 monstre adverse possible)' : ''} — tu n’as que ${gcTribN('p') + gcFoeAvail('p', u)} carte${gcTribN('p') + gcFoeAvail('p', u) > 1 ? 's' : ''} à sacrifier.` : `Niveau ${u.lv} : il faut ${t} carte${t > 1 ? 's' : ''} sur ton terrain à sacrifier.`); return; }
   if(t === 0 && gcFree('p') < 0){ gcToast('Ton terrain est plein.'); return; }
   D.sel = i;
   D.need = t;
@@ -5250,7 +5256,7 @@ function gcDuelFlip(ok) {
   const i = D.flip;
   D.flip = -1;
   const s = i >= 0 ? D.field.p[i] : null;
-  if(ok && s && D.who === 'p' && !D.over && D.phase === 'main' && !s.changed && s.sT !== D.turn){
+  if(ok && s && D.who === 'p' && !D.over && D.phase === 'main' && !s.changed && s.sT !== D.turn && !gcHasMal('p', s, 'nopos')){
     s.pos = s.pos === 'a' ? 'd' : 'a';
     s.changed = true;
     if(s.pos === 'a' && s.down){ s.down = false; gcD.fx.push({ k: 'flip', side: 'p', i }); gcFxUnit('p', i, 'summon'); }
@@ -5276,6 +5282,7 @@ function gcDuelPos(pos) {
   if(!gcTutoOk('pos', pos)) return;
   const D = gcD;
   if(!D || D.sel < 0 || D.trib.length < D.need) return;
+  if(pos === 'd' && gcUMal(D.hand.p[D.sel], 'noset')){ gcToast(D.hand.p[D.sel].c.name + ' ne peut pas être posée face cachée.'); return; }
   gcPlace('p', D.sel, D.trib, pos);
   D.sel = -1;
   D.trib = [];
@@ -5290,12 +5297,13 @@ function gcDuelSlot(side, i) {
   const s = D.field[side][i];
   if(side === 'p' && D.eqSel >= 0){
     if(!s) return;
+    if(gcHasMal('p', s, 'noeq')){ gcToast(s.u.c.name + ' ne peut pas être équipée.'); return; }
     gcEquip('p', D.eqSel, i);
     D.eqSel = -1;
     gcDuelRender();
     return;
   }
-  if(side === 'e' && D.sel >= 0 && s && gcFoeTribOk('p', D.hand.p[D.sel]) && !gcImmune('e', i, 'p')){
+  if(side === 'e' && D.sel >= 0 && s && gcFoeTribOk('p', D.hand.p[D.sel]) && !gcImmune('e', i, 'p') && !gcHasMal('e', s, 'notrib')){
     const key = -i - 1;
     const kk = D.trib.indexOf(key);
     if(kk >= 0) D.trib.splice(kk, 1);
@@ -5306,6 +5314,7 @@ function gcDuelSlot(side, i) {
   }
   if(side === 'p' && D.sel >= 0 && D.trib.length < D.need){
     if(!s) return;
+    if(D.trib.indexOf(i) < 0 && gcHasMal('p', s, 'notrib')){ gcToast(s.u.c.name + ' ne peut pas être sacrifiée.'); return; }
     const k = D.trib.indexOf(i);
     if(k >= 0) D.trib.splice(k, 1); else D.trib.push(i);
     gaSfx('tick');
@@ -5316,6 +5325,7 @@ function gcDuelSlot(side, i) {
     if(!gcQuickHas('p', i)){
       if(s.sT === D.turn){ gcToast('Une carte ne change pas de position le tour où elle est invoquée.'); return; }
       if(s.changed){ gcToast('Position déjà changée ce tour-ci.'); return; }
+      if(gcHasMal('p', s, 'nopos')){ gcToast(s.u.c.name + ' ne peut pas changer de position.'); return; }
     }
     D.flip = i;
     gaSfx('select');
@@ -5324,6 +5334,8 @@ function gcDuelSlot(side, i) {
   }
   if(side === 'p' && D.phase === 'battle' && s){
     if(s.pos !== 'a' || s.attacked) return;
+    const mw = gcMalAtk('p', s, false);
+    if(mw){ gcToast(mw); return; }
     D.atk = D.atk === i ? -1 : i;
     gaSfx('select');
     gcDuelRender();
@@ -5340,6 +5352,8 @@ function gcDuelDirect() {
   if(!gcTutoOk('direct')) return;
   const D = gcD;
   if(!D || D.atk < 0 || gcCount('e')) return;
+  const mw = gcMalAtk('p', D.field.p[D.atk], true);
+  if(mw){ gcToast(mw); return; }
   const from = D.atk;
   D.atk = -1;
   gcAttack('p', from, -1, () => gcDuelRender());
@@ -5412,11 +5426,12 @@ function gcAiMain() {
   const D = gcD;
   if(D.diff === 'easy' && Math.random() < 0.35) return;
   gcAiInvade();
+  gcAiSc();
   gcAiQuick();
   if(D.over) return;
   const pMax = gcPMax();
-  const own = D.field.e.map((s, i) => s ? { s, i } : null).filter((x) => x).sort((a, b) => gcAtk('e', a.s) - gcAtk('e', b.s));
-  const cands = D.hand.e.map((u, i) => ({ u, i })).filter((x) => x.u.k === 'unit' || (!x.u.k && !x.u.eq)).sort((a, b) => b.u.atk - a.u.atk);
+  const own = D.field.e.map((s, i) => s && !gcHasMal('e', s, 'notrib') ? { s, i } : null).filter((x) => x).sort((a, b) => gcAtk('e', a.s) - gcAtk('e', b.s));
+  const cands = D.hand.e.map((u, i) => ({ u, i })).filter((x) => (x.u.k === 'unit' || (!x.u.k && !x.u.eq)) && !gcUMal(x.u, 'nonorm')).sort((a, b) => b.u.atk - a.u.atk);
   for(const c of cands){
     const t = gcNeed('e', c.u);
     const fa = gcFoeAvail('e', c.u);
@@ -5426,17 +5441,17 @@ function gcAiMain() {
     const trib = own.slice(0, useFoe ? t - 1 : t);
     const lost = trib.reduce((m, x) => Math.max(m, gcAtk('e', x.s)), 0);
     if(t > 0 && !gcIsDivineU(c.u) && c.u.atk <= lost + 300) continue;
-    const pos = c.u.atk >= pMax || c.u.atk >= c.u.def ? 'a' : 'd';
+    const pos = c.u.atk >= pMax || c.u.atk >= c.u.def || gcUMal(c.u, 'noset') ? 'a' : 'd';
     const ti = trib.map((x) => x.i);
     if(useFoe){
-      const fi = D.field.p.map((s, i) => s && !gcImmune('p', i, 'e') ? i : -1).filter((i) => i >= 0).sort((a, b) => gcAtk('p', D.field.p[b]) - gcAtk('p', D.field.p[a]))[0];
+      const fi = D.field.p.map((s, i) => s && !gcImmune('p', i, 'e') && !gcHasMal('p', s, 'notrib') ? i : -1).filter((i) => i >= 0).sort((a, b) => gcAtk('p', D.field.p[b]) - gcAtk('p', D.field.p[a]))[0];
       if(fi !== undefined) ti.push(-fi - 1);
     }
     gcPlace('e', c.i, ti, pos);
     break;
   }
   D.field.e.forEach((s) => {
-    if(!s || s.sT === D.turn) return;
+    if(!s || s.sT === D.turn || gcHasMal('e', s, 'nopos')) return;
     const a = gcAtk('e', s);
     if(s.pos === 'd' && a > pMax){ const i = D.field.e.indexOf(s); s.pos = 'a'; s.changed = true; if(s.down){ s.down = false; D.fx.push({ k: 'flip', side: 'e', i }); gcFxUnit('e', i, 'summon'); } gcLog(s.u.c.name + ' passe en attaque.'); }
     else if(s.pos === 'a' && a < pMax && gcDef('e', s) > a){ s.pos = 'd'; s.changed = true; gcLog(s.u.c.name + ' passe en défense.'); }
@@ -5451,7 +5466,7 @@ function gcAiEquip() {
   if(hi < 0 || gcFreeS('e') < 0) return false;
   let best = -1;
   let bv = -1;
-  D.field.e.forEach((s, i) => { if(s && gcAtk('e', s) > bv){ best = i; bv = gcAtk('e', s); } });
+  D.field.e.forEach((s, i) => { if(s && !gcHasMal('e', s, 'noeq') && gcAtk('e', s) > bv){ best = i; bv = gcAtk('e', s); } });
   if(best < 0) return false;
   gcEquip('e', hi, best);
   return true;
@@ -5466,8 +5481,9 @@ function gcAiBattle(D) {
   for(let i = 0; i < 5 && from < 0; i++){
     const s = D.field.e[i];
     if(!s || s.pos !== 'a' || s.attacked) continue;
+    if(gcMalAtk('e', s, false)) continue;
     if(D.diff === 'easy' && Math.random() < 0.3){ s.attacked = true; continue; }
-    if(!gcCount('p')){ from = i; to = -1; break; }
+    if(!gcCount('p')){ if(gcMalAtk('e', s, true)) continue; from = i; to = -1; break; }
     let best = -1;
     let bestV = -1;
     const a = gcAtk('e', s);
@@ -6235,7 +6251,7 @@ function gaSpellHtml(e, side, k) {
     const can = side === 'p' && gcFilUsable('p', k);
     return `<div class="gd3-card spell cont magie r-${c.r}${can ? ' can' : ''}" onmouseenter="gaHover('s', '${side}', ${k})">
       <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
-      <div class="gd3-sp-k magie">MAGIE CONTINUE</div>
+      <div class="gd3-sp-k magie">${gcFxOf(c.id) && gcFxOf(c.id).type === 'terrain' ? 'MAGIE DE TERRAIN' : 'MAGIE CONTINUE'}</div>
       <div class="gd3-name">${esc(c.name)}</div>
       ${can ? '<div class="gd3-ad sp"><small>Clique pour activer</small></div>' : ''}
     </div>`;
@@ -6277,13 +6293,14 @@ function gaInfoHtml() {
       <b>${esc(c.name)}</b>
       ${u.eq ? `<div class="gd3-info-ad eq"><span>ATK <b>+${u.atk}</b></span><span>DEF <b>+${u.def}</b></span></div><p>Équipe une de tes unités : elle gagne ces bonus tant qu'elle reste sur le terrain.</p>`
         : `<div class="gd3-info-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}<span>NIV ${u.lv}</span></div>
-      <div class="gd3-info-ad"><span>ATK <b>${u.atk + bo[0]}</b>${bo[0] ? `<em>+${bo[0]}</em>` : ''}</span><span>DEF <b>${u.def + bo[1]}</b>${bo[1] ? `<em>+${bo[1]}</em>` : ''}</span></div>
+      <div class="gd3-info-ad"><span>ATK <b>${!gaInfo.pos && gcQ(c.id, 'a') ? '?' : u.atk + bo[0]}</b>${bo[0] ? `<em>+${bo[0]}</em>` : ''}</span><span>DEF <b>${!gaInfo.pos && gcQ(c.id, 'd') ? '?' : u.def + bo[1]}</b>${bo[1] ? `<em>+${bo[1]}</em>` : ''}</span></div>
       <p>${gcIsDivineU(u) ? `Invocation : <b>${gcD ? gcNeed('p', u) : 3} sacrifice${(gcD ? gcNeed('p', u) : 3) > 1 ? 's' : ''}</b> (monstre divin)` : t ? `Invocation : <b>${t} sacrifice${t > 1 ? 's' : ''}</b>` : 'Invocation sans sacrifice'}${gaInfo.pos ? ` · en ${gaInfo.pos === 'a' ? 'attaque' : 'défense'}${gaInfo.down ? ', face cachée' : ''}` : ''}</p>`}
       ${gcIsIsolde(u) ? `<p class="gd3-info-fx div">✦ ${esc(GC_ISOLDE_TXT)}</p>` : ''}
       ${gcIsAelys(u) ? `<p class="gd3-info-fx div">✦ ${esc(GC_AELYS_TXT)}</p>` : ''}
       ${gcIsDivineU(u) ? '<p class="gd3-info-fx div">◆ Divin Oxirien : 3 sacrifices (moins avec les magies de soutien), jamais face cachée ni invoqué spécialement.</p>' : ''}
       ${gcProt(u) ? `<p class="gd3-info-fx div">◆ ${esc(GC_PROT_TXT[gcProt(u)])}</p>` : ''}
       ${u.tok ? '<p class="gd3-info-fx div">◆ Jeton : cette carte a pris la place d’un monstre sacrifié (ATK et DEF réduites). Si elle quitte le terrain, elle part au cimetière de son propriétaire.</p>' : ''}
+      ${!u.eq && !u.tok && gcRuleTxt(c.id) ? `<p class="gd3-info-fx div">◆ ${esc(gcRuleTxt(c.id))}</p>` : ''}
       ${!u.eq && !u.tok && gcFxOf(c.id) && gcFxOf(c.id).what ? `<p class="gd3-info-fx">✦ ${esc(gcFxText(gcFxOf(c.id)))}</p>` : ''}
       ${c.sub ? `<small>${esc(c.sub)}</small>` : ''}
     </div>`;
@@ -6566,13 +6583,13 @@ function gcDuelRender() {
       const pos = gaZonePos(side, i, 'm');
       let cls = '';
       if(s && myTurn){
-        if(side === 'p' && D.eqSel >= 0) cls = ' equip';
+        if(side === 'p' && D.eqSel >= 0) cls = gcHasMal('p', s, 'noeq') ? '' : ' equip';
         else if(side === 'p' && D.sel >= 0 && D.trib.length < D.need) cls = D.trib.indexOf(i) >= 0 ? ' picked' : ' pick';
-        else if(side === 'p' && D.phase === 'battle' && s.pos === 'a' && !s.attacked) cls = D.atk === i ? ' sel' : ' can';
+        else if(side === 'p' && D.phase === 'battle' && !gcAtkWhy('p', i, false)) cls = D.atk === i ? ' sel' : ' can';
         else if(side === 'e' && D.atk >= 0) cls = ' tgt';
         else if(side === 'e' && D.sel >= 0 && gcFoeTribOk('p', D.hand.p[D.sel]) && !gcImmune('e', i, 'p')) cls = D.trib.indexOf(-i - 1) >= 0 ? ' picked' : D.trib.length < D.need ? ' pick' : '';
         else if(side === 'p' && D.phase === 'main' && D.sel < 0 && !D.pick && gcQuickHas('p', i) && !gcQuickWhy('p', i)) cls = ' fxok';
-        else if(side === 'p' && D.phase === 'main' && D.sel < 0 && s.sT !== D.turn && !s.changed) cls = ' turnable';
+        else if(side === 'p' && D.phase === 'main' && D.sel < 0 && s.sT !== D.turn && !s.changed && !gcHasMal('p', s, 'nopos')) cls = ' turnable';
       }
       return `<div class="gd3-z ${side}" data-s="${side}" data-r="m" data-i="${i}" style="left:${pos[0]}px;top:${pos[1]}px" onclick="gcDuelSlot('${side}', ${i})"><i class="gd3-z-fr"></i>${s ? gaCardHtml(s, side, i, cls) : ''}${cls === ' fxok' ? '<em class="gd3-fxtag">✦ EFFET</em>' : ''}</div>`;
     }).join('');
@@ -6596,8 +6613,8 @@ function gcDuelRender() {
     if(myTurn && D.phase === 'main' && D.sel < 0 && D.eqSel < 0){
       if(u.k === 'magie') ok = gcFxCanPlay('p', gcFxOf(c.id));
       else if(u.k === 'piege') ok = gcFreeS('p') >= 0 && !!gcFxOf(c.id);
-      else if(u.eq) ok = gcCount('p') > 0 && gcFreeS('p') >= 0;
-      else { const t = gcNeed('p', u); ok = !D.summoned && gcCount('p') + gcFoeAvail('p', u) >= t && (t > 0 || gcFree('p') >= 0); }
+      else if(u.eq) ok = D.field.p.some((s) => s && !gcHasMal('p', s, 'noeq')) && gcFreeS('p') >= 0;
+      else { const t = gcNeed('p', u); ok = gcScWhy('p', u) === '' || !gcUMal(u, 'nonorm') && !D.summoned && gcTribN('p') + gcFoeAvail('p', u) >= t && (t > 0 || gcFree('p') >= 0); }
     }
     const k = i - (n - 1) / 2;
     const fresh = !gaSeen[u.uid];
@@ -6611,7 +6628,7 @@ function gcDuelRender() {
       ${!u.eq && !sp && t ? `<em class="gd3-trib">${t} SACRIFICE${t > 1 ? 'S' : ''}</em>` : ''}
       ${!sp && gcFxOf(c.id) && gcFxOf(c.id).what ? '<em class="gd3-fxb">✦ EFFET</em>' : ''}
       ${gcIsDivineU(u) ? '<em class="gd3-divb">◆ DIVIN</em>' : ''}
-      ${sp ? `<div class="gd3-ad sp"><small>${esc((gcFxText(gcFxOf(c.id)) || 'Sans effet').slice(0, 60))}</small></div>` : `<div class="gd3-ad${u.eq ? ' eq' : ''}"><b>${u.eq ? '+' : ''}${u.atk}</b><em>/</em><b>${u.eq ? '+' : ''}${u.def}</b></div>`}
+      ${sp ? `<div class="gd3-ad sp"><small>${esc((gcFxText(gcFxOf(c.id)) || 'Sans effet').slice(0, 60))}</small></div>` : `<div class="gd3-ad${u.eq ? ' eq' : ''}"><b>${u.eq ? '+' : ''}${!u.eq && gcQ(c.id, 'a') ? '?' : u.atk}</b><em>/</em><b>${u.eq ? '+' : ''}${!u.eq && gcQ(c.id, 'd') ? '?' : u.def}</b></div>`}
     </div>`;
   }).join('');
   const ne = D.hand.e.length;
@@ -6645,11 +6662,11 @@ function gcDuelRender() {
     ${D.spPick && myTurn ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invocation spéciale · unité ${gcLvTxt(D.spPick.f || { v: D.spPick.lv })}</b><div class="gd3-choose-row sp">${gcSpList('p', D.spPick.f || { v: D.spPick.lv }).map(hi => { const su = D.hand.p[hi]; return `<button type="button" onclick="gcDuelSpecial(${hi})"><i class="gd3-mini a"${su.c.img ? ` style="background-image:url('${gcCssU(su.c.img)}')"` : ''}></i><span>${esc(su.c.name)}</span><em>NIV ${su.lv} · ATK ${su.atk}</em></button>`; }).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcDuelSpecial(-1)">Ne rien invoquer</button></div></div>` : ''}
     ${choosing && selU ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invoquer ${esc(selU.c.name)}</b><div class="gd3-choose-row">
       <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${gcCssU(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
-      <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${gcCssU(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
+      ${gcUMal(selU, 'noset') ? '' : `<button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${gcCssU(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>`}
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button></div></div>` : ''}
     ${fs ? `<div class="gd3-choose" onclick="if(event.target === this) gcDuelFlip(false)"><div class="gd3-choose-in"><b>${gcQuickHas('p', D.flip) ? esc(fs.u.c.name) : `Changer la position de ${esc(fs.u.c.name)} ?`}</b><div class="gd3-choose-row">
       ${gcQuickHas('p', D.flip) ? gcQuickBtn(D.flip) : ''}
-      ${!gcQuickHas('p', D.flip) || (!fs.changed && fs.sT !== D.turn) ? `<button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${gcCssU(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>` : ''}
+      ${(!gcQuickHas('p', D.flip) || (!fs.changed && fs.sT !== D.turn)) && !gcHasMal('p', fs, 'nopos') ? `<button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${gcCssU(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>` : ''}
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelFlip(false)">Annuler</button></div></div>` : ''}
     ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${gcCssU(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : D.tuto ? gcTutoEndBtns(D) : D.saga >= 0 ? `<button type="button" class="gd3-btn" onclick="gcSagaFight(${D.saga})">Rejouer</button>` : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
   gaCountLp('p', D.lp.p);
@@ -6876,13 +6893,14 @@ function gcCustomForm(id) {
   const co = base && st.cardOv ? st.cardOv[id] : null;
   const c = cu || (base ? { ...base, img: co && typeof co.img === 'string' ? co.img : base.img, nopull: !!base.nopull } : null);
   const cf = c ? gcFxOf(c.id) : null;
-  const k = cf && cf.type === 'magie' && gcIsFusWhat(cf.what) ? 'magiefus' : cf && cf.what === 'isolde' ? 'magiec' : cf && ['magie', 'magiec', 'piege'].indexOf(cf.type) >= 0 ? cf.type : c ? c.kind : 'perso';
+  const k = cf && cf.type === 'magie' && gcIsFusWhat(cf.what) ? 'magiefus' : cf && cf.what === 'isolde' ? 'magiec' : cf && ['magie', 'magiec', 'terrain', 'piege'].indexOf(cf.type) >= 0 ? cf.type : c ? c.kind : 'perso';
   const r = c ? c.r : '4';
   const sv = c ? gcStats(c) : { lv: 4, atk: 1500, def: 1200 };
   const fx0 = cf || {};
   gcFxEmb = true;
   gcFxDraft = { id: c ? c.id : '', type: gcCfFxType(k), when: fx0.when || '', what: fx0.what || '', who: fx0.who || 'strong', v: fx0.v || '', txt: fx0.txt || '', card: fx0.card || (cf ? gcFxTarget(cf) : '') || '', mats: (fx0.mats || ['', '']).slice(), arch: fx0.arch || '', af: fx0.af || '', st: fx0.st || '', ax: (fx0.ax || []).slice(), lvmin: fx0.lvmin || '', sfx: fx0.sfx || '', tz: fx0.tz || '' };
-  const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['fusion', 'Fracture (fusion · extra deck)'], ['magie', 'Magie normale'], ['magiefus', 'Magie de fusion'], ['magiec', 'Magie continue'], ['piege', 'Piège']];
+  gcDraftExt(gcFxDraft, cf);
+  const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['fusion', 'Fracture (fusion · extra deck)'], ['magie', 'Magie normale'], ['magiefus', 'Magie de fusion'], ['magiec', 'Magie continue'], ['terrain', 'Magie de terrain'], ['piege', 'Piège']];
   gcModal(`<h3>${c ? 'Modifier la carte' : 'Créer une carte'}</h3>
     <div class="gc-cform">
       <label class="gc-f"><span>Nom</span><input id="gcCfName" type="text" value="${escAttr(c ? c.name : '')}" placeholder="Nom de la carte"></label>
@@ -6892,7 +6910,7 @@ function gcCustomForm(id) {
         <label class="gc-f"><span>Rareté</span><select id="gcCfR">${[['3', '★★★'], ['4', '★★★★'], ['5', '★★★★★'], ['o', 'Oxirien']].map(o => `<option value="${o[0]}"${o[0] === r ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
       </div>
       <div class="gc-f"><span>Image de la carte</span>${gcUpHtml('gcCfImg', c ? c.img : '', 'JPG, PNG, WebP… L\u2019image est redimensionnée et compressée automatiquement.')}</div>
-      <div class="gc-dstats"><label id="gcCfLvW"><span>Niveau</span><input id="gcCfLv" type="number" min="1" max="10" value="${sv.lv || 4}"></label><label><span id="gcCfAtkL">ATK</span><input id="gcCfAtk" type="number" min="0" max="9999" step="50" value="${sv.atk}"></label><label><span id="gcCfDefL">DEF</span><input id="gcCfDef" type="number" min="0" max="9999" step="50" value="${sv.def}"></label></div>
+      <div class="gc-dstats"><label id="gcCfLvW"><span>Niveau</span><input id="gcCfLv" type="number" min="1" max="10" value="${sv.lv || 4}"></label><label><span id="gcCfAtkL">ATK</span><input id="gcCfAtk" type="text" inputmode="numeric" maxlength="4" value="${c && gcQ(c.id, 'a') ? '?' : sv.atk}" oninput="gcCfQ(this, 'a')"></label><label><span id="gcCfDefL">DEF</span><input id="gcCfDef" type="text" inputmode="numeric" maxlength="4" value="${c && gcQ(c.id, 'd') ? '?' : sv.def}" oninput="gcCfQ(this, 'd')"></label></div>
       <div class="gc-cf-fx"><div class="gc-cf-fx-h"><b>Effet de la carte</b><small>Optionnel pour les unités · les magies et pièges ont besoin d’un effet pour servir en duel. Les cibles sont choisies automatiquement.</small></div><div id="gcCfFx"></div></div>
       <label class="gc-f"><span>Archétype (facultatif — une étiquette pour regrouper des cartes, ex. « Lames d’Helix »)</span><input id="gcCfArch" type="text" maxlength="40" list="gcArchDl" value="${escAttr(c ? gcArchOf(c.id) : '')}" placeholder="Aucun"><datalist id="gcArchDl">${gcArchList().map(a => `<option value="${escAttr(a)}"></option>`).join('')}</datalist></label>
       <label class="gc-f"><span>Citation (affichée avant la révélation si la carte est Oxirienne)</span><input id="gcCfQ" type="text" value="${escAttr(c ? c.q || '' : '')}"></label>
@@ -6912,7 +6930,7 @@ function gcCfSel() {
 function gcCfFxType(k) {
   if(k === 'fusion') return 'fusion';
   if(k === 'magiefus') return 'magie';
-  return k === 'magie' || k === 'magiec' || k === 'piege' ? k : k === 'arme' || k === 'artefact' || k === 'objet' ? 'equip' : 'unit';
+  return k === 'magie' || k === 'magiec' || k === 'terrain' || k === 'piege' ? k : k === 'arme' || k === 'artefact' || k === 'objet' ? 'equip' : 'unit';
 }
 
 function gcCfKind(keep = false) {
@@ -6928,7 +6946,7 @@ function gcCfKind(keep = false) {
     gcFxForm();
   }
   const eq = k === 'arme' || k === 'artefact' || k === 'objet';
-  const sp = k === 'magie' || k === 'magiec' || k === 'piege' || k === 'magiefus';
+  const sp = k === 'magie' || k === 'magiec' || k === 'terrain' || k === 'piege' || k === 'magiefus';
   const st0 = document.querySelector('.gc-cform .gc-dstats');
   if(st0) st0.style.display = sp ? 'none' : '';
   const w = document.getElementById('gcCfLvW');
@@ -7520,7 +7538,7 @@ function gcPvSer(D, flip) {
     tb: { p: ((D.tb || {})[P]) || null, e: ((D.tb || {})[E]) || null }, rit: { p: ((D.rit || {})[P]) || 0, e: ((D.rit || {})[E]) || 0 }, opt: { p: ((D.opt || {})[P]) || {}, e: ((D.opt || {})[E]) || {} },
     tbc: { p: ((D.tbc || {})[P]) || null, e: ((D.tbc || {})[E]) || null }, ftr: { p: ((D.ftr || {})[P]) || null, e: ((D.ftr || {})[E]) || null },
     aelysG: D.aelysG ? { side: gcPvSw(D.aelysG.side, flip), uid: D.aelysG.uid, t: D.aelysG.t } : null, aelysUsed: { p: !!((D.aelysUsed || {})[P]), e: !!((D.aelysUsed || {})[E]) },
-    decree: D.decree ? { side: gcPvSw(D.decree.side, flip), t: D.decree.t } : null, decUsed: { p: !!((D.decUsed || {})[P]), e: !!((D.decUsed || {})[E]) }, weave: { p: ((D.weave || {})[P]) || 0, e: ((D.weave || {})[E]) || 0 },
+    decree: D.decree ? { side: gcPvSw(D.decree.side, flip), t: D.decree.t } : null, decUsed: { p: !!((D.decUsed || {})[P]), e: !!((D.decUsed || {})[E]) }, weave: { p: ((D.weave || {})[P]) || 0, e: ((D.weave || {})[E]) || 0 }, ev: { p: ((D.ev || {})[P]) || null, e: ((D.ev || {})[E]) || null }, scu: { p: ((D.scu || {})[P]) || {}, e: ((D.scu || {})[E]) || {} },
     ask: D.ask ? { ...D.ask, decider: gcPvSw(D.ask.decider, flip) } : null, ans: D.ans || null, who: gcPvSw(D.who, flip), phase: D.phase, over: gcPvSw(D.over || '', flip), summoned: !!D.summoned,
     lp: { p: D.lp[P], e: D.lp[E] }, lpMax: { p: D.lpMax[P], e: D.lpMax[E] }, gy: { p: D.gy[P], e: D.gy[E] },
     gyc: { p: (D.gyc[P] || []).map(gcPvSerU), e: (D.gyc[E] || []).map(gcPvSerU) },
@@ -7559,7 +7577,7 @@ function gcPvDe(o, flip) {
     tb: { p: ((o.tb || {})[P]) || null, e: ((o.tb || {})[E]) || null }, rit: { p: ((o.rit || {})[P]) || 0, e: ((o.rit || {})[E]) || 0 }, opt: { p: ((o.opt || {})[P]) || {}, e: ((o.opt || {})[E]) || {} },
     tbc: { p: ((o.tbc || {})[P]) || null, e: ((o.tbc || {})[E]) || null }, ftr: { p: ((o.ftr || {})[P]) || null, e: ((o.ftr || {})[E]) || null },
     aelysG: o.aelysG ? { side: gcPvSw(o.aelysG.side, flip), uid: o.aelysG.uid, t: o.aelysG.t } : null, aelysUsed: { p: !!((o.aelysUsed || {})[P]), e: !!((o.aelysUsed || {})[E]) },
-    decree: o.decree ? { side: gcPvSw(o.decree.side, flip), t: o.decree.t } : null, decUsed: { p: !!((o.decUsed || {})[P]), e: !!((o.decUsed || {})[E]) }, weave: { p: ((o.weave || {})[P]) || 0, e: ((o.weave || {})[E]) || 0 },
+    decree: o.decree ? { side: gcPvSw(o.decree.side, flip), t: o.decree.t } : null, decUsed: { p: !!((o.decUsed || {})[P]), e: !!((o.decUsed || {})[E]) }, weave: { p: ((o.weave || {})[P]) || 0, e: ((o.weave || {})[E]) || 0 }, ev: { p: ((o.ev || {})[P]) || null, e: ((o.ev || {})[E]) || null }, scu: { p: ((o.scu || {})[P]) || {}, e: ((o.scu || {})[E]) || {} },
     ask: o.ask ? { ...o.ask, decider: gcPvSw(o.ask.decider, flip) } : null, ans: null,
   };
 }
@@ -7930,7 +7948,7 @@ function gaDragDown(e) {
     if(!z || z.dataset.s !== 'p' || z.dataset.r !== 'm' || D.phase !== 'battle') return;
     i = parseInt(z.dataset.i || '-1', 10);
     const s = D.field.p[i];
-    if(!s || s.pos !== 'a' || s.attacked) return;
+    if(!s || gcAtkWhy('p', i, false)) return;
     kind = 'atk';
     img = s.u.c.img || '';
   }
@@ -8125,11 +8143,12 @@ function gaEfx(f, n) {
    Un effet = quand (déclencheur) + quoi (action) + sur qui (cible) + valeur, plus un texte libre facultatif.
    Les cibles sont choisies automatiquement (la plus forte, la plus faible, au hasard…) et les pièges se déclenchent tout
    seuls : rien n'attend la réponse de l'autre joueur, ce qui marche aussi contre l'IA et en duel en ligne. ----- */
-const GC_CTYPES = [['auto', 'Automatique (unité, ou équipement pour les armes, artefacts et objets)'], ['unit', 'Unité'], ['fusion', 'Fracture (fusion · extra deck)'], ['equip', 'Magie d’équipement'], ['magie', 'Magie normale (effet immédiat)'], ['magiec', 'Magie continue (reste sur le terrain)'], ['piege', 'Piège (posé face cachée)']];
+const GC_CTYPES = [['auto', 'Automatique (unité, ou équipement pour les armes, artefacts et objets)'], ['unit', 'Unité'], ['fusion', 'Fracture (fusion · extra deck)'], ['equip', 'Magie d’équipement'], ['magie', 'Magie normale (effet immédiat)'], ['magiec', 'Magie continue (reste sur le terrain)'], ['terrain', 'Magie de terrain (reste sur le terrain, une seule par joueur)'], ['piege', 'Piège (posé face cachée)']];
 const GC_FX_WHEN = {
   unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain'], ['quick', 'Quand tu veux, une fois par partie pour chaque exemplaire (clique sur elle pendant ta phase principale)'], ['quickt', 'Quand tu veux, une fois par tour (clique sur elle pendant ta phase principale)'], ['hand', 'Depuis ta main (invocation spéciale)']],
   magie: [['play', 'Quand tu la joues']],
   magiec: [['cont', 'En continu : bonus ou malus tant qu’elle est sur le terrain'], ['turn', 'Au début de chacun de tes tours'], ['oppspell', 'Contre, 1 fois par tour : quand l’adversaire active une magie'], ['opptrap', 'Contre, 1 fois par tour : quand l’adversaire active un piège'], ['oppst', 'Contre, 1 fois par tour : quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Contre, 1 fois par tour : quand un monstre adverse active son effet']],
+  terrain: [['cont', 'Tant qu’elle est sur le terrain (magie de terrain)']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie'], ['opptrap', 'Quand l’adversaire active un piège'], ['oppst', 'Quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Quand un monstre adverse active son effet']],
 };
 const GC_FX_DO = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une carte adverse (unité, et / ou magie / piège)'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler / contrer (selon le « Quand ») : annule l’attaque, la magie, le piège, l’invocation ou l’effet de monstre adverse, et détruit la carte'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité normale depuis ta main'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice'], ['peek', 'Regarder les cartes du dessus de ton deck (5 au plus)'], ['absorb', 'Convertir les dégâts de combat subis en PV'], ['steal', 'Prendre le contrôle d’une unité adverse pendant un tour (elle ne peut pas attaquer)'], ['jeton', 'Sacrifier une unité adverse : cette carte prend sa place chez l’adversaire, en jeton (X % des stats du monstre sacrifié)'], ['invade', 'Monstre : s’invoquer depuis la main sur le terrain adverse en sacrifiant un monstre adverse (même protégé)'], ['asearch', 'Archétype : chercher des cartes de l’archétype dans le deck'], ['abuff', 'Archétype : bonus par carte de l’archétype sur ton terrain'], ['adebuff', 'Archétype : malus aux unités adverses par carte de l’archétype sur ton terrain'], ['sdestroy', 'Détruire une ou plusieurs magies / pièges adverses (nombre à choisir)'], ['sdestroyall', 'Détruire toutes les magies / pièges adverses'], ['fusion', 'Fusion : fusionner les deux monstres demandés (main ou terrain) pour invoquer une carte Fracture de l’extra deck'], ['fusiongy', 'Fusion : l’un des deux monstres peut venir du cimetière ou directement du deck'], ['fusiondeck', 'Fusion : les deux monstres peuvent venir directement du deck']];
@@ -8203,7 +8222,7 @@ function gcFxOf(id) {
 
 function gcCType(c) {
   const f = gcFxOf(c.id);
-  if(f && f.type === 'magiec') return 'magie';
+  if(f && (f.type === 'magiec' || f.type === 'terrain')) return 'magie';
   if(f && f.type === 'fusion') return 'unit';
   if(f && f.type && f.type !== 'auto') return f.type;
   return c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet' ? 'equip' : 'unit';
@@ -8232,6 +8251,7 @@ function gcFxText(f) {
   const stl = f.st === 'both' ? 'ATK et DEF' : 'ATK';
   const mine = who === 'choose' ? 'l’unité de ton choix gagne' : who === 'self' ? 'cette unité gagne' : who === 'mine' ? (f.when === 'cont' && f.type !== 'magiec' ? 'tes autres unités gagnent' : 'toutes tes unités gagnent') : 'ta meilleure unité gagne';
   const D = {
+    field: f.what === 'field' ? gcFieldTxt(f) : '',
     dmg: `inflige ${v || 500} dégâts à l’adversaire`,
     heal: `tu regagnes ${v || 500} LP`,
     draw: `pioche ${v || 1} carte${(v || 1) > 1 ? 's' : ''}`,
@@ -8307,6 +8327,7 @@ function gcBounce(sd, i) {
 function gcFxCanPlay(side, f) {
   const D = gcD;
   if(!f || !f.what) return false;
+  if(f.type === 'terrain') return gcFreeS(side) >= 0 || gcFieldOwn(side) >= 0;
   if(f.type === 'magiec') return gcFreeS(side) >= 0;
   const os = side === 'p' ? 'e' : 'p';
   if(f.what === 'destroy' && f.tz === 'st') return D.spell[os].some((e) => e);
@@ -8341,6 +8362,7 @@ function gcFxRun(side, c, f, ctx) {
   const v = Math.max(0, Number(f.v) || 0);
   const who = f.who || 'strong';
   ctx = { ...ctx, src: side };
+  if(!ctx.resume) gcEvAdd(side, ctx.type === 'piege' ? 'trap' : ctx.type === 'magie' ? 'spell' : 'fx', c.id);
   if(who === 'choose' && GC_FX_CHOOSE.indexOf(f.what) >= 0 && gcFxChooseAsk(side, c, f, ctx)) return res;
   if(!ctx.resume) D.fx.push({ k: 'efx', side, name: c.name, cid: c.id, img: c.img && String(c.img).indexOf('data:') === 0 ? '' : c.img, txt: gcFxText(f), t: ctx.type || 'unit' });
   if(!ctx.resume) gcLog('✦ ' + c.name + ' — ' + gcFxText(f));
@@ -8464,6 +8486,7 @@ function gcFxUnit(side, i, when) {
   if(!s || s.down) return {};
   const f = gcFxOf(s.u.c.id);
   if(!f || f.when !== when || gcCType(s.u.c) !== 'unit') return {};
+  if(when !== 'cont' && s.sT === gcD.turn && gcHasMal(side, s, 'nsfx')){ gcLog('L’effet de ' + s.u.c.name + ' ne peut pas s’activer le tour de son invocation.'); return {}; }
   if(gcRoyaume(side)){ gcLog('L’effet de ' + s.u.c.name + ' est étouffé par le Royaume de l’éternité.'); return {}; }
   if(gcEffectCountered(side, i, s.u.c.name, true) || !gcD || gcD.over || gcD.field[side][i] !== s) return {};
   return gcFxRun(side, s.u.c, f, { self: { side, i }, type: 'unit' });
@@ -8542,6 +8565,7 @@ function gcTurnStart(side) {
     const f = gcFxOf(e.u.c.id);
     if(f && f.type === 'magiec' && f.when === 'turn' && f.what) gcFxRun(side, e.u.c, f, { type: 'magie' });
   });
+  gcRuleTurn(side);
 }
 
 // Bonus d'ATK/DEF venant des effets continus des autres unités face visible.
@@ -8568,6 +8592,8 @@ function gcPlayMagie(side, hi) {
     if(side === 'p') gcToast(f && f.what ? 'Pas de cible possible pour cette magie maintenant.' : 'Cette magie n’a pas encore d’effet (onglet Modification).');
     return false;
   }
+  if(f.type === 'terrain'){ gcFieldPlay(side, hi); return true; }
+  gcEvAdd(side, 'spell', u.c.id);
   if(f.what === 'isolde' || f.type === 'magiec'){
     const k = gcFreeS(side);
     D.hand[side].splice(hi, 1);
@@ -8639,6 +8665,7 @@ function gcAiSpells() {
       if(u.k !== 'magie') return false;
       const f = gcFxOf(u.c.id);
       if(!gcFxCanPlay('e', f)) return false;
+      if(f.type === 'terrain') return gcFieldOwn('e') < 0;
       if(f.what === 'nuke' || f.what === 'peace') return gcCount('p') > gcCount('e');
       if(f.what === 'tribut' || f.what === 'ritual') return gcHasDivineInHand('e') && gcCount('e') >= 2 && !D.summoned;
       if(f.what === 'aelys') return !D.summoned;
@@ -8732,6 +8759,7 @@ function gcOpenFx(id) {
   if(!c) return;
   const cur = gcFxOf(id) || {};
   gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '', mats: (cur.mats || ['', '']).slice(), arch: cur.arch || '', af: cur.af || '', st: cur.st || '', ax: (cur.ax || []).slice(), lvmin: cur.lvmin || '', sfx: cur.sfx || '', tz: cur.tz || '' };
+  gcDraftExt(gcFxDraft, cur);
   gcFxForm();
 }
 
@@ -8745,6 +8773,7 @@ function gcFxForm() {
   if(!c && !gcFxEmb) return;
   const autoT = c && (c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet') ? 'equip' : 'unit';
   const t = d.type === 'auto' ? autoT : d.type;
+  if(t === 'terrain'){ d.when = 'cont'; d.what = 'field'; } else if(d.what === 'field') d.what = '';
   const whens = GC_FX_WHEN[t === 'fusion' ? 'unit' : t] || [];
   if(t === 'fusion' && !d.mats) d.mats = ['', ''];
   if(whens.length && !whens.some((w) => w[0] === d.when)) d.when = whens[0][0];
@@ -8757,7 +8786,7 @@ function gcFxForm() {
     ${gcFxEmb ? '' : `<label class="gc-f"><span>Type de carte</span><select onchange="gcFxDraft.type = this.value; gcFxForm()">${opt(GC_CTYPES, d.type)}</select></label>`}
     ${t === 'equip' ? '<p class="gc-note">Une magie d’équipement donne ses bonus d’ATK et de DEF (réglables dans la fiche de la carte) à l’unité équipée.</p>' : `
     <label class="gc-f"><span>Quand</span><select onchange="gcFxDraft.when = this.value; if(GC_COUNTER_W.indexOf(this.value) >= 0 && !gcFxDraft.what) gcFxDraft.what = 'negate'; gcFxForm()">${opt(whens, d.when)}</select></label>
-    ${showFx ? `<label class="gc-f"><span>Quoi</span><select onchange="gcFxDraft.what = this.value; gcFxDraft.v = ''; if((gcFxDraft.when === 'oppattack' || gcFxDraft.when === 'oppdirect') && ['destroy', 'bounce', 'debuff', 'steal', 'jeton'].indexOf(this.value) >= 0) gcFxDraft.who = 'attacker'; if(gcFxDraft.when === 'oppsummon' && this.value === 'jeton') gcFxDraft.who = 'summoned'; if(this.value === 'invade') gcFxDraft.when = 'hand'; if(this.value === 'abuff') gcFxDraft.who = 'arch'; if(this.value === 'adebuff') gcFxDraft.who = 'all'; gcFxForm()"><option value="">—</option>${opt(GC_FX_DO, d.what)}</select></label>
+    ${showFx ? `${t === 'terrain' ? gcFieldUi(d) : `<label class="gc-f"><span>Quoi</span><select onchange="gcFxDraft.what = this.value; gcFxDraft.v = ''; if((gcFxDraft.when === 'oppattack' || gcFxDraft.when === 'oppdirect') && ['destroy', 'bounce', 'debuff', 'steal', 'jeton'].indexOf(this.value) >= 0) gcFxDraft.who = 'attacker'; if(gcFxDraft.when === 'oppsummon' && this.value === 'jeton') gcFxDraft.who = 'summoned'; if(this.value === 'invade') gcFxDraft.when = 'hand'; if(this.value === 'abuff') gcFxDraft.who = 'arch'; if(this.value === 'adebuff') gcFxDraft.who = 'all'; gcFxForm()"><option value="">—</option>${opt(GC_FX_DO, d.what)}</select></label>`}
     ${['destroy', 'bounce', 'debuff', 'buff', 'steal', 'jeton'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Sur qui</span><select onchange="gcFxDraft.who = this.value; gcFxForm()">${opt(GC_FX_WHO.filter((o) => d.what === 'buff' ? ['self', 'mine', 'strong', 'choose'].indexOf(o[0]) >= 0 : ['self', 'mine'].indexOf(o[0]) < 0 && (d.what === 'debuff' || o[0] !== 'all')), d.who)}</select></label>` : ''}
     ${GC_COUNTER_W.indexOf(d.when) >= 0 && d.what && d.what !== 'negate' ? '<p class="gc-note fr">⚠ Ce « Quoi » ne contre pas la carte activée : elle s’applique quand même. Pour annuler la magie / le piège / l’effet adverse et le détruire (cette carte part aussi au cimetière), choisis « Annuler / contrer ».</p>' : ''}
     ${['asearch', 'abuff', 'adebuff'].indexOf(d.what) >= 0 ? gcFxArchUi(d) : ''}
@@ -8768,7 +8797,7 @@ function gcFxForm() {
     ${d.what === 'destroy' ? gcFxDesUi(d) : ''}
     ${['dmg', 'heal', 'draw', 'buff', 'debuff', 'peace', 'peek', 'sdestroy'].indexOf(d.what) >= 0 ? `<label class="gc-f"><span>Valeur ${d.what === 'draw' || d.what === 'peek' || d.what === 'sdestroy' ? '(nombre de cartes, 5 au plus)' : d.what === 'peace' ? '(nombre de tours, 5 au plus)' : d.what === 'special' || d.what === 'altar' ? '(niveau maximum)' : '(points)'}</span><input type="number" min="1" step="${d.what === 'draw' || d.what === 'peace' || d.what === 'special' || d.what === 'peek' || d.what === 'sdestroy' ? 1 : 100}" ${d.what === 'peek' || d.what === 'draw' || d.what === 'sdestroy' ? 'max="5" ' : ''}value="${escAttr(String(d.v || ''))}" placeholder="${d.what === 'peek' ? 3 : d.what === 'sdestroy' ? 1 : d.what === 'draw' ? 1 : d.what === 'peace' ? 2 : d.what === 'special' ? 4 : d.what === 'buff' || d.what === 'debuff' ? 300 : 500}" oninput="gcFxDraft.v = this.value; document.getElementById('gcFxPrev').textContent = gcFxText({ ...gcFxDraft, txt: '' })"></label>` : ''}
     <label class="gc-f"><span>Texte de la carte (facultatif — sinon le texte automatique ci-dessous)</span><textarea rows="2" oninput="gcFxDraft.txt = this.value" placeholder="${escAttr(preview)}">${esc(d.txt || '')}</textarea></label>
-    <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}`;
+    <div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : ''}`}${t === 'unit' || t === 'fusion' ? gcRuleUi(d) : ''}`;
   if(gcFxEmb){
     const el = document.getElementById('gcCfFx');
     if(el) el.innerHTML = body;
@@ -8789,6 +8818,7 @@ function gcSaveFx(clear) {
   if(!st.fx) st.fx = {};
   if(clear || (d.type === 'auto' && !d.what)) delete st.fx[d.id];
   else st.fx[d.id] = { type: d.type, when: d.when, what: d.what, who: d.who, v: Number(d.v) || 0, txt: (d.txt || '').trim(), card: ['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0 ? (d.card || '') : '', cardName: !d.card && gcFxOf(d.id) ? (gcFxOf(d.id).cardName || '') : '', ...(d.type === 'fusion' ? { mats: (d.mats || []).slice(0, 2) } : {}), ...gcFxArchF(d) };
+  if(!clear){ const c0 = gcPool(true).find(x => x.id === d.id); gcRuleCommit(d.id, d, d.type === 'auto' ? (c0 && (c0.kind === 'arme' || c0.kind === 'artefact' || c0.kind === 'objet') ? 'equip' : 'unit') : d.type); }
   gcFxDraft = null;
   gcSave();
   gcNoteDiff(d.id, nb, clear ? 'Effet retiré' : 'Effet modifié');
@@ -8962,6 +8992,7 @@ function gcDuelPick(i) {
   if(i < 0 && P.noCancel) return;
   D.pick = null;
   // « Annuler » sur l'invocation chez l'adversaire : invocation normale à la place
+  if(i < 0 && (P.mode === 'scond' || P.mode === 'sctrib')){ gcScPickDone(P, [], true); gcDuelRender(); return; }
   if(i < 0 && P.mode === 'invade'){ gcInvSkip = true; gcDuelHand(P.hi); gcInvSkip = false; return; }
   if(i >= 0 && P.ids.indexOf(i) >= 0){
     if(P.mode === 'fil') gcCharResolve('p', 'fil', [i], P);
@@ -9087,6 +9118,7 @@ function gcCharResolve(side, mode, sel, P) {
   D.opt = D.opt || { p: {}, e: {} };
   D.opt[side] = D.opt[side] || {};
   if(mode === 'aelysI'){ gcAelysDestroy(side, sel); return; }
+  if(mode === 'scond' || mode === 'sctrib'){ gcScPickDone(P, sel, false); return; }
   if(mode === 'invade'){ gcInvade(side, P.hi, sel[0]); return; }
   if(mode === 'asearch'){ gcASearchTake(side, sel); return; }
   if(mode === 'cdes'){ gcCDesTake(side, sel); return; }
@@ -9208,13 +9240,13 @@ function gcCfApplyType(id, sel) {
   const st = gcLoad();
   if(!st.fx) st.fx = {};
   const cur = st.fx[id] || GC_BUILTIN_FX[id] || null;
-  if(sel === 'magie' || sel === 'magiec' || sel === 'piege'){
-    const W = { magie: 'play', magiec: 'cont', piege: 'oppattack' };
+  if(sel === 'magie' || sel === 'magiec' || sel === 'terrain' || sel === 'piege'){
+    const W = { magie: 'play', magiec: 'cont', terrain: 'cont', piege: 'oppattack' };
     const ok = cur && (cur.type === sel || (sel === 'magiec' && cur.what === 'isolde'));
     st.fx[id] = ok ? { ...cur } : { type: sel, when: W[sel], what: '', who: 'strong', v: 0, txt: cur && cur.txt ? cur.txt : '' };
     return 'sort';
   }
-  if(cur && ['magie', 'magiec', 'piege'].indexOf(cur.type) >= 0) delete st.fx[id];
+  if(cur && ['magie', 'magiec', 'terrain', 'piege'].indexOf(cur.type) >= 0) delete st.fx[id];
   return sel;
 }
 
@@ -9231,6 +9263,7 @@ function gcCfFxCommit(id, sel) {
   const st = gcLoad();
   if(!st.fx) st.fx = {};
   const t = gcCfFxType(sel);
+  gcRuleCommit(id, d, t);
   const prev = st.fx[id] || GC_BUILTIN_FX[id] || null;
   const needCard = ['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0;
   const has = t !== 'equip' && !!d.when && !!d.what;
@@ -9360,7 +9393,7 @@ function gcAttack(side, from, to, done) {
   const D = gcD;
   const os = side === 'p' ? 'e' : 'p';
   const A = D.field[side][from];
-  if(!A){ done(); return; }
+  if(!A || gcMalAtk(side, A, to < 0)){ done(); return; }
   const go = () => {
     if(!gcD || gcD.over || gcD.field[side][from] !== A){ done(); return; }
     if(to >= 0 && !gcD.field[os][to]){ A.attacked = true; done(); return; }
@@ -9485,7 +9518,7 @@ function gcSummonHint(side, cid) {
   if(hi < 0) return;
   const u = D.hand.p[hi];
   const need = gcNeed('p', u);
-  const have = gcCount('p') + gcFoeAvail('p', u);
+  const have = gcTribN('p') + gcFoeAvail('p', u);
   if(D.summoned){ gcToast(u.c.name + ' : tu as déjà fait ton invocation normale ce tour.'); return; }
   if(have < need){
     gcToast(u.c.name + ' demande encore ' + need + ' sacrifice' + (need > 1 ? 's' : '') + (gcFoeTribOk('p', u) ? ' (dont 1 monstre adverse possible)' : '') + ' : il t’en manque ' + (need - have) + '.');
@@ -9610,10 +9643,10 @@ function gcDeckPeek(id) {
   const f = gcFxOf(c.id);
   const fx = f && f.what ? gcFxText(f) : '';
   const fake = { c, k: ct, eq: ct === 'equip', lv: sv.lv, atk: sv.atk, def: sv.def };
-  const type = ct === 'magie' ? (f && f.type === 'magiec' ? 'Magie continue' : 'Magie') : ct === 'piege' ? 'Piège' : ct === 'equip' ? 'Magie d’équipement' : (GC_KINDS[c.kind] || 'Unité');
+  const type = ct === 'magie' ? (f && f.type === 'magiec' ? 'Magie continue' : f && f.type === 'terrain' ? 'Magie de terrain' : 'Magie') : ct === 'piege' ? 'Piège' : ct === 'equip' ? 'Magie d’équipement' : (GC_KINDS[c.kind] || 'Unité');
   const stats = ct === 'equip' ? `+${sv.atk} ATK · +${sv.def} DEF` : ct === 'unit' ? `Niveau ${sv.lv} · ${sv.atk} ATK · ${sv.def} DEF · ${gcIsFusion(c) ? 'invocation par Fusion (extra deck)' : gcIsDivineU(fake) ? '3 sacrifices (divin)' : gcTrib(sv.lv) ? gcTrib(sv.lv) + ' sacrifice' + (gcTrib(sv.lv) > 1 ? 's' : '') : 'sans sacrifice'}` : '';
   const extra = gcIsFusion(c) ? gcFusText(c.id) : gcIsIsolde(fake) ? GC_ISOLDE_TXT : gcIsAelys(fake) ? GC_AELYS_TXT : '';
-  el.innerHTML = `<div class="gk-peek-in"><div class="gk-peek-card">${gcCardHtml(c, {})}</div><div class="gk-peek-txt"><small>${esc(type.toUpperCase())} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}</small><b>${esc(c.name)}</b>${stats ? `<em>${esc(stats)}</em>` : ''}${fx ? `<p class="fx">✦ ${esc(fx)}</p>` : ''}${extra ? `<p class="fx div">✦ ${esc(extra)}</p>` : ''}${gcIsDivineU(fake) ? '<p class="div">◆ Divin : jamais face cachée ni invoqué spécialement.</p>' : ''}${gcProt(fake) ? `<p class="div">◆ ${esc(GC_PROT_TXT[gcProt(fake)])}</p>` : ''}${!fx && !extra && c.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>`;
+  el.innerHTML = `<div class="gk-peek-in"><div class="gk-peek-card">${gcCardHtml(c, {})}</div><div class="gk-peek-txt"><small>${esc(type.toUpperCase())} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}</small><b>${esc(c.name)}</b>${stats ? `<em>${esc(stats)}</em>` : ''}${ct === 'unit' && gcRuleTxt(c.id) ? `<p class="div">◆ ${esc(gcRuleTxt(c.id))}</p>` : ''}${fx ? `<p class="fx">✦ ${esc(fx)}</p>` : ''}${extra ? `<p class="fx div">✦ ${esc(extra)}</p>` : ''}${gcIsDivineU(fake) ? '<p class="div">◆ Divin : jamais face cachée ni invoqué spécialement.</p>' : ''}${gcProt(fake) ? `<p class="div">◆ ${esc(GC_PROT_TXT[gcProt(fake)])}</p>` : ''}${!fx && !extra && c.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>`;
 }
 
 /* ----- Notes de patch : chaque modification de carte (effet, type, stats, rareté, nom, retrait…) est notée
@@ -9626,7 +9659,7 @@ function gcCardSnap(id) {
   const ct = gcCType(c);
   const f = gcFxOf(id);
   const sv = gcStats(c);
-  const type = ct === 'magie' ? (f && f.type === 'magiec' ? 'Magie continue' : 'Magie') : ct === 'piege' ? 'Piège' : ct === 'equip' ? 'Magie d’équipement' : 'Unité (' + (GC_KINDS[c.kind] || '') + ')';
+  const type = ct === 'magie' ? (f && f.type === 'magiec' ? 'Magie continue' : f && f.type === 'terrain' ? 'Magie de terrain' : 'Magie') : ct === 'piege' ? 'Piège' : ct === 'equip' ? 'Magie d’équipement' : 'Unité (' + (GC_KINDS[c.kind] || '') + ')';
   return { name: c.name, type, r: c.r, lv: ct === 'unit' ? sv.lv : 0, atk: ct === 'unit' || ct === 'equip' ? sv.atk : 0, def: ct === 'unit' || ct === 'equip' ? sv.def : 0, fx: f && f.what ? gcFxText(f) : '', hid: !!(st.hidden && st.hidden[id]) };
 }
 
@@ -10607,6 +10640,7 @@ function gcArchMgrDel() {
 /* ----- Effets d'archétype : chercher des cartes de l'archétype, bonus / malus selon le nombre de cartes de l'archétype
    face visible sur le terrain. L'archétype visé est celui choisi dans l'effet, sinon celui de la carte. ----- */
 function gcFxArchF(d) {
+  if(d && d.what === 'field') return gcFieldF(d);
   if(d && d.what === 'destroy') return d.tz === 'st' || d.tz === 'any' ? { tz: d.tz } : {};
   if(d && (d.what === 'special' || d.what === 'altar')){
     const o = {};
@@ -10810,6 +10844,7 @@ function gcQuickWhy(side, i) {
   const s = D.field[side][i];
   const f = gcFxOf(s.u.c.id);
   if(D.who !== side || D.phase !== 'main') return 'Seulement pendant ta phase principale.';
+  if(s.sT === D.turn && gcHasMal(side, s, 'nsfx')) return 'Pas d’effet le tour de son invocation.';
   const o = (D.opt && D.opt[side]) || {};
   if(f.when === 'quick' && o['q:' + s.u.uid]) return 'Déjà utilisé dans cette partie.';
   if(f.when === 'quickt' && o['qt:' + s.u.uid] === D.turn) return 'Déjà utilisé ce tour.';
@@ -13599,7 +13634,7 @@ function gk2ListHtml(map) {
   if(words.length){
     L = L.filter(c => {
       const f = gcFxOf(c.id);
-      const hay = gcNorm([c.name, c.sub || '', f && f.what ? gcFxText(f) : '', gcArchOf(c.id) || '', GC_KINDS[c.kind] || '', GK2_TL[gk2Type(c)] || ''].join(' '));
+      const hay = gcNorm([c.name, c.sub || '', f && f.what ? gcFxText(f) : '', gcRuleTxt(c.id), gcArchOf(c.id) || '', GC_KINDS[c.kind] || '', GK2_TL[gk2Type(c)] || ''].join(' '));
       return words.every(w => hay.indexOf(w) >= 0);
     });
   }
@@ -13731,6 +13766,519 @@ function gcDeckHtml() {
       </aside>
     </div>
   </section>`;
+}
+
+/* ----- Malus, conditions d'invocation spéciale, stats « ? » et magies de terrain. Réglés dans l'éditeur d'effet de la carte,
+   rangés dans la config partagée (st.rule) et appliqués en duel contre l'IA comme en ligne. ----- */
+const GC_MALUS = [
+  ['nsatk', 'Ne peut pas attaquer le tour où elle est invoquée'],
+  ['noatk', 'Ne peut pas attaquer'],
+  ['nodir', 'Ne peut pas attaquer directement'],
+  ['nsfx', 'Ne peut pas activer son effet le tour où elle est invoquée'],
+  ['noeq', 'Ne peut pas être équipée (aucune carte d’équipement)'],
+  ['nopos', 'Ne peut pas changer de position'],
+  ['notrib', 'Ne peut pas être sacrifiée pour une invocation'],
+  ['noset', 'Ne peut pas être posée face cachée en défense'],
+  ['nonorm', 'Ne peut pas être invoquée normalement (seulement spécialement)'],
+];
+const GC_MAL_TXT = { nsatk: 'ne peut pas attaquer le tour où elle est invoquée', noatk: 'ne peut pas attaquer', nodir: 'ne peut pas attaquer directement', nsfx: 'ne peut pas activer son effet le tour où elle est invoquée', noeq: 'ne peut pas être équipée', nopos: 'ne peut pas changer de position', notrib: 'ne peut pas être sacrifiée pour une invocation', noset: 'ne peut pas être posée face cachée' };
+const GC_MAL_PL = { nsatk: 'ne peuvent pas attaquer le tour où elles sont invoquées', noatk: 'ne peuvent pas attaquer', nodir: 'ne peuvent pas attaquer directement', nsfx: 'ne peuvent pas activer leur effet le tour où elles sont invoquées', noeq: 'ne peuvent pas être équipées', nopos: 'ne peuvent pas changer de position', notrib: 'ne peuvent pas être sacrifiées pour une invocation' };
+const GC_FIELD_MAL = ['nsatk', 'noatk', 'nodir', 'nsfx', 'noeq', 'nopos', 'notrib'];
+const GC_SC = [
+  ['', 'Aucune'],
+  ['spell', 'Tu as activé une magie (précise ou non) ce tour'],
+  ['trap', 'Tu as activé un piège (précis ou non) ce tour'],
+  ['atk', 'Un de tes monstres (précis ou non) a attaqué ce tour'],
+  ['fx', 'Un de tes monstres (précis ou non) a activé son effet ce tour'],
+  ['field', 'Tu contrôles une carte précise face visible'],
+  ['trib', 'En sacrifiant un monstre (précis ou non) de ton terrain'],
+  ['gy', 'Au moins N monstres dans ton cimetière'],
+  ['lp', 'Tes LP sont de N ou moins'],
+];
+const GC_QK = [
+  ['gy', 'monstre dans ton cimetière'],
+  ['gyall', 'carte dans ton cimetière'],
+  ['oppgy', 'monstre dans le cimetière adverse'],
+  ['hand', 'carte dans ta main'],
+  ['mine', 'autre unité sur ton terrain'],
+  ['opp', 'unité sur le terrain adverse'],
+  ['arch', 'carte de son archétype face visible sur ton terrain'],
+  ['st', 'magie ou piège sur ton terrain'],
+  ['lplost', 'tranche de 1 000 LP que tu as perdus'],
+];
+let gcScSkip = false;
+
+function gcRuleOf(id) {
+  const st = gcLoad();
+  return (st.rule && id && st.rule[id]) || null;
+}
+
+function gcRuleMal(id) {
+  const r = gcRuleOf(id);
+  return r && Array.isArray(r.m) ? r.m : [];
+}
+
+// Stat « ? » : { k: ce qu'on compte, v: points par élément, b: base }
+function gcQ(id, w) {
+  const r = gcRuleOf(id);
+  const q = r && (w === 'a' ? r.qa : r.qd);
+  return q && q.k ? q : null;
+}
+
+function gcQCount(side, s, k) {
+  const D = gcD;
+  const os = side === 'p' ? 'e' : 'p';
+  const isU = (x) => x && (x.k || 'unit') === 'unit' && !x.eq;
+  if(k === 'gy') return (D.gyc[side] || []).filter(isU).length;
+  if(k === 'gyall') return (D.gyc[side] || []).length;
+  if(k === 'oppgy') return (D.gyc[os] || []).filter(isU).length;
+  if(k === 'hand') return D.hand[side].length;
+  if(k === 'mine') return D.field[side].filter((x) => x && x !== s).length;
+  if(k === 'opp') return D.field[os].filter((x) => x).length;
+  if(k === 'st') return D.spell[side].filter((x) => x).length;
+  if(k === 'lplost') return Math.max(0, Math.floor((((D.lpMax && D.lpMax[side]) || 8000) - D.lp[side]) / 1000));
+  if(k === 'arch'){
+    const a = gcArchOf(s.u.c.id);
+    if(!a) return 0;
+    return D.field[side].filter((x) => x && !x.down && gcArchOf(x.u.c.id) === a).length + D.spell[side].filter((e) => e && !e.set && gcArchOf(e.u.c.id) === a).length;
+  }
+  return 0;
+}
+
+function gcQVal(side, s, w) {
+  if(!gcD || !s || !s.u || s.u.tok) return 0;
+  const q = gcQ(s.u.c.id, w);
+  if(!q) return 0;
+  return Math.max(0, (Number(q.b) || 0) + (Number(q.v) || 0) * gcQCount(side, s, q.k));
+}
+
+function gcQTxt(q) {
+  const v = Number(q.v) || 0;
+  const b = Number(q.b) || 0;
+  return (b ? b + ' + ' : '') + v + ' par ' + gcFxLabel(GC_QK, q.k);
+}
+
+// Les magies de terrain actives des deux côtés.
+function gcFieldsOn() {
+  const D = gcD;
+  const out = [];
+  if(!D) return out;
+  ['p', 'e'].forEach(sd => D.spell[sd].forEach((e) => {
+    if(!e || !e.cont || e.set) return;
+    const f = gcFxOf(e.u.c.id);
+    if(f && f.type === 'terrain') out.push({ side: sd, e, f });
+  }));
+  return out;
+}
+
+// Cette magie de terrain touche-t-elle cette unité ?
+function gcFieldHits(F, side, s) {
+  if(!s || !s.u || s.u.eq || (s.u.k || 'unit') !== 'unit') return false;
+  const f = F.f;
+  const w = f.fs || 'mine';
+  if(w === 'mine' && F.side !== side) return false;
+  if(w === 'opp' && F.side === side) return false;
+  if(F.side !== side && !s.down && gcProt(s.u) === 'immune') return false;
+  if(f.ff === 'arch'){ const a = f.farch || gcArchOf(F.e.u.c.id); return !!a && gcArchOf(s.u.c.id) === a; }
+  if(f.ff === 'kind') return s.u.c.kind === (f.fkind || 'perso');
+  return true;
+}
+
+// Bonus d'ATK / DEF : magies de terrain + stats « ? ».
+function gcRuleBonus(side, s) {
+  let a = gcQVal(side, s, 'a');
+  let d = gcQVal(side, s, 'd');
+  gcFieldsOn().forEach(F => { if(gcFieldHits(F, side, s)){ a += Number(F.f.fa) || 0; d += Number(F.f.fd) || 0; } });
+  return [a, d];
+}
+
+// Malus d'une unité sur le terrain : ceux de la carte et ceux imposés par une magie de terrain.
+function gcHasMal(side, s, k) {
+  if(!s || !s.u || !s.u.c) return false;
+  if(!s.u.tok && gcRuleMal(s.u.c.id).indexOf(k) >= 0) return true;
+  return gcFieldsOn().some(F => Array.isArray(F.f.fm) && F.f.fm.indexOf(k) >= 0 && gcFieldHits(F, side, s));
+}
+
+// Malus d'une carte de la main.
+function gcUMal(u, k) {
+  return !!u && !!u.c && !u.tok && gcRuleMal(u.c.id).indexOf(k) >= 0;
+}
+
+// Raison pour laquelle une unité ne peut pas attaquer à cause d'un malus ('' = rien ne l'en empêche).
+function gcMalAtk(side, s, direct) {
+  const D = gcD;
+  if(!s) return '';
+  if(gcHasMal(side, s, 'noatk')) return s.u.c.name + ' ne peut pas attaquer.';
+  if(s.sT === D.turn && gcHasMal(side, s, 'nsatk')) return s.u.c.name + ' ne peut pas attaquer le tour où elle est invoquée.';
+  if(direct && gcHasMal(side, s, 'nodir')) return s.u.c.name + ' ne peut pas attaquer directement.';
+  return '';
+}
+
+function gcAtkWhy(side, i, direct) {
+  const s = gcD && gcD.field[side][i];
+  if(!s || s.pos !== 'a' || s.attacked) return 'x';
+  return gcMalAtk(side, s, direct);
+}
+
+// Unités qui peuvent servir de sacrifice.
+function gcTribN(side) {
+  return gcD.field[side].filter((s) => s && !gcHasMal(side, s, 'notrib')).length;
+}
+
+/* --- événements du tour (pour les conditions d'invocation) --- */
+function gcEvAdd(side, k, id) {
+  const D = gcD;
+  if(!D || (side !== 'p' && side !== 'e')) return;
+  if(!D.ev) D.ev = {};
+  let E = D.ev[side];
+  if(!E || E.t !== D.turn) E = D.ev[side] = { t: D.turn, spell: [], trap: [], atk: [], fx: [] };
+  if(E[k]) E[k].push(id);
+}
+
+function gcEvHas(side, k, id) {
+  const D = gcD;
+  const E = D && D.ev && D.ev[side];
+  if(!E || E.t !== D.turn || !E[k]) return false;
+  return id ? E[k].indexOf(id) >= 0 : E[k].length > 0;
+}
+
+function gcScOf(id) {
+  const r = gcRuleOf(id);
+  return r && r.sc && r.sc.k ? r.sc : null;
+}
+
+function gcScTribIds(side, sc) {
+  const out = [];
+  gcD.field[side].forEach((s, i) => { if(s && (!sc.card || s.u.c.id === sc.card) && !gcHasMal(side, s, 'notrib')) out.push(i); });
+  return out;
+}
+
+function gcFieldHas(side, id) {
+  const D = gcD;
+  return D.field[side].some((s) => s && !s.down && (!id || s.u.c.id === id)) || D.spell[side].some((e) => e && !e.set && (!id || e.u.c.id === id));
+}
+
+function gcScTxt(sc) {
+  const nm = sc.card ? '« ' + gcFxCardName(sc.card) + ' »' : '';
+  const n = Math.max(1, Number(sc.n) || (sc.k === 'lp' ? 4000 : 1));
+  if(sc.k === 'spell') return 'si tu as activé ' + (nm || 'une magie') + ' ce tour';
+  if(sc.k === 'trap') return 'si tu as activé ' + (nm || 'un piège') + ' ce tour';
+  if(sc.k === 'atk') return 'si ' + (nm || 'un de tes monstres') + ' a attaqué ce tour';
+  if(sc.k === 'fx') return 'si ' + (nm || 'un de tes monstres') + ' a activé son effet ce tour';
+  if(sc.k === 'field') return 'si tu contrôles ' + (nm || 'une carte') + ' face visible';
+  if(sc.k === 'trib') return 'en sacrifiant ' + (nm || 'un monstre') + ' de ton terrain';
+  if(sc.k === 'gy') return 'si tu as au moins ' + n + ' monstre' + (n > 1 ? 's' : '') + ' dans ton cimetière';
+  if(sc.k === 'lp') return 'si tes LP sont de ' + n + ' ou moins';
+  return '';
+}
+
+// '' = condition d'invocation spéciale remplie ; 'none' = pas de condition ; sinon la raison.
+function gcScWhy(side, u) {
+  const D = gcD;
+  if(!D || !u || u.eq || (u.k || 'unit') !== 'unit' || u.tok || gcIsFusion(u.c) || gcIsDivineU(u)) return 'none';
+  const sc = gcScOf(u.c.id);
+  if(!sc) return 'none';
+  if(D.scu && D.scu[side] && D.scu[side][u.c.id] === D.turn) return 'une seule invocation de cette façon par tour.';
+  if(sc.k === 'trib') return gcScTribIds(side, sc).length ? '' : 'il faut ' + gcScTxt(sc).replace('en sacrifiant', 'sacrifier') + '.';
+  if(gcFree(side) < 0) return 'ton terrain est plein.';
+  const ok = sc.k === 'spell' || sc.k === 'trap' || sc.k === 'atk' || sc.k === 'fx' ? gcEvHas(side, sc.k, sc.card || '')
+    : sc.k === 'field' ? gcFieldHas(side, sc.card || '')
+    : sc.k === 'gy' ? (D.gyc[side] || []).filter((x) => (x.k || 'unit') === 'unit' && !x.eq).length >= Math.max(1, Number(sc.n) || 1)
+    : sc.k === 'lp' ? D.lp[side] <= Math.max(1, Number(sc.n) || 4000) : false;
+  return ok ? '' : 'condition : ' + gcScTxt(sc) + '.';
+}
+
+// Invocation spéciale par la condition de la carte (sacrifice éventuel, puis effet « à son invocation »).
+function gcScDo(side, hi, ti) {
+  const D = gcD;
+  const u = D.hand[side][hi];
+  if(!u || gcScWhy(side, u) !== '') return;
+  const sc = gcScOf(u.c.id);
+  if(sc.k === 'trib'){
+    const L = gcScTribIds(side, sc);
+    const i = ti >= 0 && L.indexOf(ti) >= 0 ? ti : L.sort((a, b) => gcAtk(side, D.field[side][a]) - gcAtk(side, D.field[side][b]))[0];
+    if(i === undefined) return;
+    const nm = D.field[side][i].down ? 'une carte face cachée' : D.field[side][i].u.c.name;
+    gcRemove(side, i, true);
+    gcLog((gcPv ? gcPvN(side) + ' sacrifie ' : side === 'p' ? 'Tu sacrifies ' : 'L’adversaire sacrifie ') + nm + '.');
+  }
+  if(!D.scu) D.scu = { p: {}, e: {} };
+  if(!D.scu[side]) D.scu[side] = {};
+  D.scu[side][u.c.id] = D.turn;
+  const h2 = D.hand[side].indexOf(u);
+  if(h2 < 0) return;
+  gcSpecial(side, h2);
+  if(side === 'p') gcQuestEv('summon', 1);
+  if(D.over) return;
+  const slot = D.field[side].findIndex((x) => x && x.u === u);
+  if(slot >= 0) gcFxUnit(side, slot, 'summon');
+}
+
+// Clic sur une unité de la main : invocation spéciale si sa condition est remplie. Vrai si le clic est traité ici.
+function gcScHand(i) {
+  const D = gcD;
+  const u = D.hand.p[i];
+  if(gcScSkip || !u || u.eq || (u.k || 'unit') !== 'unit') return false;
+  const why = gcScWhy('p', u);
+  const nonorm = gcUMal(u, 'nonorm');
+  if(why === ''){
+    const sc = gcScOf(u.c.id);
+    const tl = sc.k === 'trib' ? gcScTribIds('p', sc) : [];
+    if(sc.k === 'trib' && tl.length > 1){
+      D.pick = { mode: 'sctrib', src: 'field', ids: tl, multi: { min: 1, max: 1 }, sel: [], hi: i, nonorm, title: u.c.name + ' : choisis le monstre à sacrifier pour son invocation spéciale' + (nonorm ? '' : ' (« Annuler » pour une invocation normale)') };
+      gaSfx('select');
+      gcDuelRender();
+      return true;
+    }
+    if(nonorm){ gcScDo('p', i, -1); gcDuelRender(); return true; }
+    D.pick = { mode: 'scond', src: 'hand', ids: [i], multi: { min: 1, max: 1 }, sel: [i], hi: i, title: u.c.name + ' : condition remplie (' + gcScTxt(sc) + '). Valide pour l’invoquer spécialement — sans sacrifice, ça ne compte pas comme ton invocation du tour. « Annuler » pour une invocation normale' };
+    gaSfx('select');
+    gcDuelRender();
+    return true;
+  }
+  if(nonorm){
+    gcToast(u.c.name + ' ne peut pas être invoquée normalement' + (why === 'none' ? ' : seulement par un effet.' : ' — ' + why));
+    return true;
+  }
+  return false;
+}
+
+function gcScPickDone(P, sel, cancel) {
+  if(cancel){
+    if(!P.nonorm){ gcScSkip = true; gcDuelHand(P.hi); gcScSkip = false; }
+    return;
+  }
+  gcScDo('p', P.hi, P.mode === 'sctrib' ? sel[0] : -1);
+}
+
+// L'IA utilise les conditions d'invocation spéciale remplies.
+function gcAiSc() {
+  const D = gcD;
+  for(let n = 0; n < 3; n++){
+    if(D.over) return;
+    const hi = D.hand.e.findIndex((u) => {
+      if(gcScWhy('e', u) !== '') return false;
+      const sc = gcScOf(u.c.id);
+      if(sc.k !== 'trib') return true;
+      const L = gcScTribIds('e', sc);
+      const w = L.reduce((m, i) => Math.min(m, gcAtk('e', D.field.e[i])), 99999);
+      return u.atk > w || gcQ(u.c.id, 'a');
+    });
+    if(hi < 0) return;
+    gcScDo('e', hi, -1);
+  }
+}
+
+// Début de tour : coût d'entretien des cartes et LP des magies de terrain.
+function gcRuleTurn(side) {
+  const D = gcD;
+  if(!D || D.over) return;
+  let cost = 0;
+  D.field[side].forEach((s) => {
+    if(!s || s.down || s.u.tok) return;
+    const r = gcRuleOf(s.u.c.id);
+    const n = r ? Math.max(0, Number(r.up) || 0) : 0;
+    if(n){ cost += n; gcLog(s.u.c.name + ' : coût d’entretien de ' + n + ' LP.'); }
+  });
+  D.spell[side].forEach((e) => {
+    if(!e || !e.cont || e.set) return;
+    const f = gcFxOf(e.u.c.id);
+    const n = f && f.type === 'terrain' ? Number(f.fl) || 0 : 0;
+    if(n > 0){ D.lp[side] = Math.min(99999, D.lp[side] + n); D.fx.push({ k: 'lp', side, txt: '+' + n }); gcLog(e.u.c.name + ' : +' + n + ' LP.'); }
+    else if(n < 0){ cost += -n; gcLog(e.u.c.name + ' : ' + n + ' LP.'); }
+  });
+  if(cost <= 0) return;
+  D.lp[side] = Math.max(0, D.lp[side] - cost);
+  D.fx.push({ k: 'lp', side, txt: '-' + cost });
+  if(D.lp[side] <= 0) gcDuelFinish(side === 'p' ? 'e' : 'p', gcPv ? 'Les points de vie de ' + gcPvN(side) + ' tombent à 0.' : side === 'p' ? 'Tes points de vie tombent à 0.' : 'Les points de vie adverses tombent à 0.');
+}
+
+/* --- magie de terrain --- */
+function gcFieldOwn(side) {
+  return gcD.spell[side].findIndex((e) => { if(!e || !e.cont || e.set) return false; const f = gcFxOf(e.u.c.id); return !!f && f.type === 'terrain'; });
+}
+
+function gcFieldPlay(side, hi) {
+  const D = gcD;
+  const u = D.hand[side][hi];
+  const f = gcFxOf(u.c.id);
+  const os = side === 'p' ? 'e' : 'p';
+  const old = gcFieldOwn(side);
+  if(old >= 0){
+    const e = D.spell[side][old];
+    D.spell[side][old] = null;
+    D.gy[side]++;
+    D.gyc[side].push(e.u);
+    D.fx.push({ k: 'die', side, row: 's', i: old, img: '' });
+    gcLog(e.u.c.name + ' est remplacée et part au cimetière.');
+  }
+  D.hand[side].splice(hi, 1);
+  gcEvAdd(side, 'spell', u.c.id);
+  gcLog((gcPv ? gcPvN(side) + ' active ' : side === 'p' ? 'Tu actives ' : 'L’adversaire active ') + 'la magie de terrain ' + u.c.name + '.');
+  const tr = gcTrapCheck(os, ['oppspell', 'oppst'], { spell: true });
+  if(D.over) return;
+  const k = gcFreeS(side);
+  if(tr.negated || k < 0){
+    D.gy[side]++;
+    D.gyc[side].push(u);
+    gcLog('La magie ' + u.c.name + (tr.negated ? ' est annulée et détruite.' : ' n’a pas de place et part au cimetière.'));
+    return;
+  }
+  D.spell[side][k] = { u, host: 0, cont: true };
+  D.fx.push({ k: 'efx', side, name: u.c.name, img: u.c.img && String(u.c.img).indexOf('data:') === 0 ? '' : u.c.img, txt: gcFxText(f), t: 'magie' });
+}
+
+function gcFieldTxt(f) {
+  const fs = f.fs || 'mine';
+  let who = fs === 'opp' ? 'les unités adverses' : fs === 'both' ? 'toutes les unités' : 'tes unités';
+  if(f.ff === 'arch') who += f.farch ? ' de l’archétype « ' + f.farch + ' »' : ' de son archétype';
+  else if(f.ff === 'kind') who += ' de type ' + (GC_KINDS[f.fkind || 'perso'] || '').toLowerCase();
+  const parts = [];
+  const a = Number(f.fa) || 0;
+  const d = Number(f.fd) || 0;
+  const st = [];
+  if(a && a === d) st.push((a > 0 ? 'gagnent ' : 'perdent ') + Math.abs(a) + ' ATK et DEF');
+  else {
+    if(a) st.push((a > 0 ? 'gagnent ' : 'perdent ') + Math.abs(a) + ' ATK');
+    if(d) st.push((d > 0 ? 'gagnent ' : 'perdent ') + Math.abs(d) + ' DEF');
+  }
+  const ml = (Array.isArray(f.fm) ? f.fm : []).map((k) => GC_MAL_PL[k]).filter((x) => x);
+  const all = st.concat(ml);
+  if(all.length) parts.push(who + ' ' + all.join(', ').replace(/, ([^,]*)$/, ' et $1'));
+  const l = Number(f.fl) || 0;
+  if(l) parts.push('au début de chacun de tes tours, tu ' + (l > 0 ? 'gagnes ' : 'perds ') + Math.abs(l) + ' LP');
+  return parts.length ? parts.join(' ; ') : 'aucun effet réglé pour l’instant';
+}
+
+function gcFieldF(d) {
+  const o = { fs: d.fs || 'mine', ff: d.ff || '', fa: Math.round(Number(d.fa) || 0), fd: Math.round(Number(d.fd) || 0), fl: Math.round(Number(d.fl) || 0), fm: (d.fm || []).filter((k) => GC_FIELD_MAL.indexOf(k) >= 0) };
+  if(o.ff === 'arch') o.farch = d.farch || '';
+  if(o.ff === 'kind') o.fkind = d.fkind || 'perso';
+  return o;
+}
+
+function gcFxPrevUp() {
+  const pv = document.getElementById('gcFxPrev');
+  if(pv && gcFxDraft) pv.textContent = gcFxText({ ...gcFxDraft, txt: '' }) || '—';
+}
+
+function gcFieldUi(d) {
+  const sel = (L, v, key, re) => `<select onchange="gcFxDraft.${key} = this.value; ${re ? 'gcFxForm()' : 'gcFxPrevUp()'}">${L.map((o) => `<option value="${escAttr(o[0])}"${o[0] === v ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const num = (key, ph, step) => `<input type="number" step="${step}" value="${escAttr(String(d[key] || ''))}" placeholder="${ph}" oninput="gcFxDraft.${key} = this.value; gcFxPrevUp()">`;
+  if(!d.fm) d.fm = [];
+  const own = d.id ? gcArchOf(d.id) : '';
+  let h = '<p class="gc-note">Magie de terrain : elle reste dans une zone magie tant qu’elle n’est pas détruite (une seule par joueur : en activer une autre remplace l’ancienne). Son effet s’applique en continu aux cartes concernées, puis s’arrête quand elle quitte le terrain.</p>';
+  h += `<label class="gc-f"><span>Cartes concernées</span>${sel([['mine', 'Tes unités'], ['opp', 'Les unités adverses'], ['both', 'Toutes les unités (les deux camps)']], d.fs || 'mine', 'fs', false)}</label>`;
+  h += `<label class="gc-f"><span>Lesquelles</span>${sel([['', 'Toutes'], ['arch', 'Celles d’un archétype'], ['kind', 'Celles d’un type (personnage, bestiaire, lieu)']], d.ff || '', 'ff', true)}</label>`;
+  if(d.ff === 'arch') h += `<label class="gc-f"><span>Archétype</span>${sel([['', 'Le même que cette carte' + (own ? ' (' + own + ')' : '')]].concat(gcArchList().map(a => [a, a])), d.farch || '', 'farch', false)}</label>`;
+  if(d.ff === 'kind') h += `<label class="gc-f"><span>Type</span>${sel([['perso', GC_KINDS.perso], ['bete', GC_KINDS.bete], ['lieu', GC_KINDS.lieu]], d.fkind || 'perso', 'fkind', false)}</label>`;
+  h += `<div class="gc-cf2"><label class="gc-f"><span>ATK en plus (négatif = en moins)</span>${num('fa', '0', 50)}</label><label class="gc-f"><span>DEF en plus (négatif = en moins)</span>${num('fd', '0', 50)}</label></div>`;
+  h += `<div class="gc-f"><span>Malus imposés aux cartes concernées</span><div class="gc-mal-l">${GC_MALUS.filter((o) => GC_FIELD_MAL.indexOf(o[0]) >= 0).map((o) => `<label class="gc-chk"><input type="checkbox"${d.fm.indexOf(o[0]) >= 0 ? ' checked' : ''} onchange="gcFieldMalTog('${o[0]}', this.checked)"> ${esc(o[1])}</label>`).join('')}</div></div>`;
+  h += `<label class="gc-f"><span>LP au début de chacun de tes tours (négatif = tu en perds, vide = rien)</span>${num('fl', '0', 100)}</label>`;
+  return h;
+}
+
+function gcFieldMalTog(k, on) {
+  if(!gcFxDraft) return;
+  const m = (gcFxDraft.fm || []).filter((x) => x !== k);
+  if(on) m.push(k);
+  gcFxDraft.fm = m;
+  gcFxPrevUp();
+}
+
+/* --- éditeur : malus, condition d'invocation, stats « ? » --- */
+function gcDraftExt(d, cur) {
+  const c = cur || {};
+  ['fs', 'ff', 'farch', 'fkind', 'fa', 'fd', 'fl'].forEach(k => { d[k] = c[k] || ''; });
+  d.fm = Array.isArray(c.fm) ? c.fm.slice() : [];
+  const r = d.id ? gcRuleOf(d.id) : null;
+  d.rule = { m: r && Array.isArray(r.m) ? r.m.slice() : [], up: r && r.up ? String(r.up) : '', sc: r && r.sc ? { k: r.sc.k || '', card: r.sc.card || '', n: r.sc.n ? String(r.sc.n) : '' } : { k: '', card: '', n: '' }, qa: r && r.qa ? { ...r.qa } : null, qd: r && r.qd ? { ...r.qd } : null };
+}
+
+function gcRuleTxtOf(r) {
+  if(!r) return '';
+  const out = [];
+  const m = Array.isArray(r.m) ? r.m : [];
+  const sc = r.sc && r.sc.k ? r.sc : null;
+  if(r.qa && r.qa.k) out.push('ATK ? = ' + gcQTxt(r.qa));
+  if(r.qd && r.qd.k) out.push('DEF ? = ' + gcQTxt(r.qd));
+  if(m.indexOf('nonorm') >= 0) out.push(sc ? 'Ne peut pas être invoquée normalement' : 'Ne peut pas être invoquée normalement (seulement par un effet)');
+  if(sc) out.push('Invocation spéciale depuis ta main (une fois par tour) ' + gcScTxt(sc));
+  const rest = m.filter((k) => k !== 'nonorm').map((k) => GC_MAL_TXT[k]).filter((x) => x);
+  if(rest.length) out.push('Cette carte ' + rest.join(', ').replace(/, ([^,]*)$/, ' et $1'));
+  if(Number(r.up) > 0) out.push('Au début de chacun de tes tours, tu perds ' + Number(r.up) + ' LP tant qu’elle est face visible sur ton terrain');
+  return out.length ? out.join('. ') + '.' : '';
+}
+
+function gcRuleTxt(id) {
+  return gcRuleTxtOf(gcRuleOf(id));
+}
+
+function gcRulePrev() {
+  const el = document.getElementById('gcRulePrev');
+  if(el && gcFxDraft && gcFxDraft.rule) el.textContent = gcRuleTxtOf(gcFxDraft.rule) || '—';
+}
+
+function gcRuleTog(k, on) {
+  if(!gcFxDraft || !gcFxDraft.rule) return;
+  const m = gcFxDraft.rule.m.filter((x) => x !== k);
+  if(on) m.push(k);
+  gcFxDraft.rule.m = m;
+  gcRulePrev();
+}
+
+// Saisie « ? » dans l'ATK ou la DEF du formulaire de carte.
+function gcCfQ(el, w) {
+  if(!gcFxDraft || !gcFxDraft.rule) return;
+  const q = el.value.trim() === '?';
+  const key = w === 'a' ? 'qa' : 'qd';
+  if(q && !gcFxDraft.rule[key]){ gcFxDraft.rule[key] = { k: 'gy', v: 300, b: 0 }; gcFxForm(); }
+  else if(!q && gcFxDraft.rule[key]){ gcFxDraft.rule[key] = null; gcFxForm(); }
+}
+
+function gcQUi(d, w) {
+  const key = w === 'a' ? 'qa' : 'qd';
+  const q = d.rule[key];
+  if(!q) return '';
+  return `<div class="gc-f gc-q"><span>${w === 'a' ? 'ATK' : 'DEF'} « ? » : calculée en duel</span><div class="gc-q-row"><input type="number" min="0" step="50" value="${escAttr(String(q.b || ''))}" placeholder="0" title="Base" oninput="gcFxDraft.rule.${key}.b = this.value; gcRulePrev()"><em>+</em><input type="number" min="0" step="50" value="${escAttr(String(q.v || ''))}" placeholder="300" title="Points par élément" oninput="gcFxDraft.rule.${key}.v = this.value; gcRulePrev()"><em>par</em><select onchange="gcFxDraft.rule.${key}.k = this.value; gcRulePrev()">${GC_QK.map((o) => `<option value="${o[0]}"${o[0] === q.k ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div><small>Écris un nombre à la place du « ? » pour revenir à une stat fixe. Les bonus (équipements, magies, terrain) s’ajoutent par-dessus.</small></div>`;
+}
+
+function gcRuleUi(d) {
+  if(!d.rule) gcDraftExt(d, gcFxOf(d.id));
+  const r = d.rule;
+  const fus = d.type === 'fusion';
+  const L = GC_MALUS.filter((o) => !(fus && (o[0] === 'nonorm' || o[0] === 'noset')));
+  const sc = r.sc;
+  const needCard = ['spell', 'trap', 'atk', 'fx', 'field', 'trib'].indexOf(sc.k) >= 0;
+  const needN = sc.k === 'gy' || sc.k === 'lp';
+  const pool = needCard ? gcPool(true).filter(x => x.id !== d.id && (sc.k === 'spell' ? gcCType(x) === 'magie' : sc.k === 'trap' ? gcCType(x) === 'piege' : sc.k === 'field' ? true : gcCType(x) === 'unit')).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const anyL = sc.k === 'spell' ? 'N’importe quelle magie' : sc.k === 'trap' ? 'N’importe quel piège' : sc.k === 'field' ? 'N’importe quelle carte' : 'N’importe quel monstre';
+  return `<div class="gc-mal">
+    ${gcQUi(d, 'a')}${gcQUi(d, 'd')}
+    <div class="gc-cf-fx-h"><b>Malus</b><small>Restrictions de la carte en duel, contre l’IA comme en ligne. Pour une stat variable, écris « ? » dans son ATK ou sa DEF.</small></div>
+    <div class="gc-mal-l">${L.map((o) => `<label class="gc-chk"><input type="checkbox"${r.m.indexOf(o[0]) >= 0 ? ' checked' : ''} onchange="gcRuleTog('${o[0]}', this.checked)"> ${esc(o[1])}</label>`).join('')}</div>
+    <label class="gc-f"><span>Coût d’entretien : LP perdus au début de chacun de tes tours tant qu’elle est sur le terrain (vide = aucun)</span><input type="number" min="0" step="100" value="${escAttr(r.up || '')}" placeholder="0" oninput="gcFxDraft.rule.up = this.value; gcRulePrev()"></label>
+    ${fus ? '' : `<div class="gc-cf-fx-h"><b>Condition d’invocation spéciale</b><small>Quand elle est remplie, la carte peut être invoquée spécialement depuis la main : sans sacrifice, une fois par tour, en plus de l’invocation normale. Coche « Ne peut pas être invoquée normalement » pour qu’elle ne s’invoque que comme ça.</small></div>
+    <label class="gc-f"><span>Condition</span><select onchange="gcFxDraft.rule.sc.k = this.value; gcFxDraft.rule.sc.card = ''; gcFxDraft.rule.sc.n = ''; gcFxForm()">${GC_SC.map((o) => `<option value="${o[0]}"${o[0] === sc.k ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>
+    ${needCard ? `<label class="gc-f"><span>Carte</span><select onchange="gcFxDraft.rule.sc.card = this.value; gcRulePrev()"><option value="">${esc(sc.k === 'field' ? '— choisis une carte —' : anyL)}</option>${pool.map(x => `<option value="${escAttr(x.id)}"${x.id === sc.card ? ' selected' : ''}>${esc(x.name)} (${esc(GC_KINDS[x.kind] || '')})</option>`).join('')}</select></label>` : ''}
+    ${needN ? `<label class="gc-f"><span>${sc.k === 'gy' ? 'Nombre de monstres' : 'LP maximum'}</span><input type="number" min="1" step="${sc.k === 'gy' ? 1 : 500}" value="${escAttr(sc.n || '')}" placeholder="${sc.k === 'gy' ? 3 : 4000}" oninput="gcFxDraft.rule.sc.n = this.value; gcRulePrev()"></label>` : ''}`}
+    <div class="gc-fx-prev"><span>Texte des malus et conditions</span><b id="gcRulePrev">${esc(gcRuleTxtOf(r) || '—')}</b></div>
+  </div>`;
+}
+
+function gcRuleCommit(id, d, t) {
+  if(!id || !d || !d.rule) return;
+  const st = gcLoad();
+  const r = d.rule;
+  const m = (r.m || []).filter((k) => GC_MALUS.some((o) => o[0] === k));
+  const up = Math.max(0, Math.floor(Number(r.up) || 0));
+  const sc = r.sc && r.sc.k && t !== 'fusion' ? { k: r.sc.k, card: r.sc.card || '', n: Math.max(0, Number(r.sc.n) || 0) } : null;
+  const qf = (q) => q && q.k ? { k: q.k, v: Math.max(0, Number(q.v) || 0), b: Math.max(0, Number(q.b) || 0) } : null;
+  const qa = qf(r.qa);
+  const qd = qf(r.qd);
+  if(!st.rule) st.rule = {};
+  if((t !== 'unit' && t !== 'fusion') || (!m.length && !up && !sc && !qa && !qd)) delete st.rule[id];
+  else st.rule[id] = { m, up, ...(sc ? { sc } : {}), ...(qa ? { qa } : {}), ...(qd ? { qd } : {}) };
 }
 function renderCompte() {
     if (!isLoggedIn()) {
