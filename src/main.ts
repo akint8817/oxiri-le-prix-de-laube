@@ -3499,6 +3499,7 @@ function gcRoll(st: GcState, pool: GcCard[]): GcPull {
   const refund = dup ? GC_REFUND[r] : 0;
   st.cur += refund;
   st.total += 1;
+  gcQuestEv('pull', 1);
   st.hist.unshift(c.id + '|' + r + '|' + Date.now());
   if(st.hist.length > 150) st.hist.length = 150;
   return { c, r, dup, refund };
@@ -3598,6 +3599,8 @@ function renderGachaPage(): string {
           <button type="button" class="gc-hb${st.daily === gcToday() ? ' done' : ''}" id="gcHbDaily" onclick="gcDaily()" title="Faveur du jour : 160 à 480 cristaux (1 600 par semaine), une fois par jour">${GC_ICO.star}<span>Faveur</span><em class="gc-bdg" id="gcBdgDaily"${st.daily === gcToday() ? ' hidden' : ''}>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenNotif()" title="Notifications">${GC_ICO.bell}<span>Notifications</span><em class="gc-bdg" id="gcNotesDot"${gcNotesUnread() ? '' : ' hidden'}>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenGifts()" title="Boîte à cadeaux">${GC_ICO.gift}<span>Cadeaux</span><em class="gc-bdg" id="gcBdgGift" hidden>!</em></button>
+          <button type="button" class="gc-hb" onclick="gcOpenQuests()" title="Défis du jour">${GC_ICO.quest}<span>Défis</span><em class="gc-bdg" id="gcBdgQuest" hidden>!</em></button>
+          <button type="button" class="gc-hb" onclick="gcOpenTrades()" title="Échanges de cartes">${GC_ICO.trade}<span>Échanges</span><em class="gc-bdg" id="gcBdgTrade" hidden>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenFriends()" title="Amis">${GC_ICO.friends}<span>Amis</span><em class="gc-bdg g" id="gcBdgFr" hidden>0</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenMenu()" title="Menu">${GC_ICO.menu}<span>Menu</span></button>
         </div>
@@ -3630,6 +3633,8 @@ function initGachaPage(): void {
 
 // Une synchro Firestore relance render() : on ne reconstruit pas la page (animation en cours), on met juste à jour l'état s'il arrive.
 function gcSoftRefresh(): void {
+  // réponses aux échanges proposés et nouvelles propositions
+  window.setTimeout(() => { gcTrSync(); gcHubBadges(); }, 0);
   const cd = (cityPagesCache as any)['gacha-cfg'];
   if(gcState && gcStateUser === gcMe() && cd && cd.cfgj && cd.cfgj !== gcCfgRaw){
     // un autre joueur a modifié les cartes : on reprend ses réglages et on redessine si rien n'est en cours
@@ -5544,6 +5549,11 @@ function gcDuelFinish(winner: string, why: string): void {
   } else if(winner === 'p') st.duel.w++; else st.duel.l++;
   gcStoryResult(winner === 'p');
   gcSagaResult(winner === 'p');
+  gcQuestEv('play', 1);
+  if(winner === 'p') gcQuestEv('win', 1);
+  if(gcPv) gcQuestEv('pvp', 1);
+  else if(winner === 'p' && (gcD.story >= 0 || gcD.saga >= 0)) gcQuestEv('story', 1);
+  else if(winner === 'p' && gcD.diff === 'hard') gcQuestEv('hard', 1);
   gcSave();
   window.setTimeout(() => gaSfx(winner === 'p' ? 'win' : 'lose'), 300);
 }
@@ -5581,6 +5591,7 @@ function gcDef(side: string, s: any): number {
 function gcDmg(side: string, n: number): void {
   if(n <= 0) return;
   if(gcD.lp[side] - n <= 0 && gcAelysIII(side, 'lp')) return;
+  if(side === 'e') gcQuestEv('dmg', Math.min(n, gcD.lp[side]));
   gcD.lp[side] = Math.max(0, gcD.lp[side] - n);
   gcD.fx.push({ k: 'lp', side, txt: '-' + n });
   if(gcD.lp[side] <= 0) gcDuelFinish(side === 'p' ? 'e' : 'p', gcPv ? 'Les points de vie de ' + gcPvN(side) + ' tombent à 0.' : side === 'p' ? 'Tes points de vie tombent à 0.' : 'Les points de vie adverses tombent à 0.');
@@ -5611,6 +5622,7 @@ function gcKill(side: string, i: number, force: boolean = false): void {
   if(s && !force && gcIsAelys(s.u) && !s.down && gcAelysIII(side, 'destroy')) return;
   const f = s && !s.down && gcCType(s.u.c) === 'unit' ? gcFxOf(s.u.c.id) : null;
   gcRemove(side, i, true);
+  if(s && side === 'e') gcQuestEv('destroy', 1);
   if(s) gcWeaveMark(side);
   if(s) gcAelysOnDestroy(side);
   if(s && f && f.when === 'destroyed'){
@@ -5629,6 +5641,7 @@ function gcPlace(side: string, hi: number, trib: number[], pos: string): void {
   gcD.field[side][slot] = { u, pos, sT: gcD.turn, attacked: false, changed: false, down };
   if(divine){ if(gcD.tb) gcD.tb[side] = null; if(gcD.rit) gcD.rit[side] = 0; if(gcD.tbc) gcD.tbc[side] = null; if(gcD.ftr) gcD.ftr[side] = null; }
   gcD.summoned = true;
+  if(side === 'p'){ gcQuestEv('summon', 1); if(trib.length) gcQuestEv('tribute', 1); }
   gcD.fx.push({ k: 'in', side, i: slot });
   const tr = trib.length ? ' en sacrifiant ' + trib.length + ' carte' + (trib.length > 1 ? 's' : '') : '';
   // une carte posée en défense l'est face cachée : l'adversaire ne voit que son dos
@@ -5716,7 +5729,7 @@ function gcDuelHand(i: number): void {
   if(!D || D.over || gcDBusy || D.who !== 'p' || D.phase !== 'main' || D.sel >= 0 || D.eqSel >= 0) return;
   const u = D.hand.p[i];
   if(u.k === 'magie'){
-    if(gcPlayMagie('p', i)) gaSfx('equip');
+    if(gcPlayMagie('p', i)){ gaSfx('equip'); gcQuestEv('spell', 1); }
     gcDuelRender();
     return;
   }
@@ -6928,6 +6941,7 @@ function gaOpen(): void {
       <div class="gd3-redflash"></div>
       <div class="gd3-table" style="--mw:${GA_MW}px;--mh:${GA_MH}px">
         <div class="gd3-mat">
+          <div class="gd3-fimg e" id="gaFldE" aria-hidden="true"></div><div class="gd3-fimg p" id="gaFldP" aria-hidden="true"></div>
           <div class="gd3-flow" aria-hidden="true"><i></i><i></i></div>
           <div class="gd3-sigil" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
           <div class="gd3-line" aria-hidden="true"></div>
@@ -6951,6 +6965,7 @@ function gaOpen(): void {
   gaTurnShown = 0;
   gaLp = { p: gcD ? gcD.lp.p : 8000, e: gcD ? gcD.lp.e : 8000 };
   gaSeen = {};
+  gaFieldApply();
   gaMusicStart();
   gaApplyVol();
   gaAmbStart();
@@ -8248,6 +8263,9 @@ function gcPvApply(d: any): void {
       const st = gcLoad();
       st.pvp = st.pvp || { w: 0, l: 0 };
       if(nd.over === 'p') st.pvp.w++; else st.pvp.l++;
+      gcQuestEv('play', 1);
+      if(nd.over === 'p') gcQuestEv('win', 1);
+      gcQuestEv('pvp', 1);
       gcSave();
       window.setTimeout(() => gaSfx(nd.over === 'p' ? 'win' : 'lose'), 300);
     }
@@ -9947,6 +9965,7 @@ function gcTrapFire(owner: string, k: number, ctx: any): any {
   const D = gcD;
   const e = D.spell[owner][k];
   if(!e || !e.set) return {};
+  if(owner === 'p') gcQuestEv('trap', 1);
   const f = gcFxOf(e.u.c.id);
   D.spell[owner][k] = null;
   D.gy[owner]++;
@@ -11546,6 +11565,8 @@ const GC_ICO: Record<string, string> = {
   gift: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="12"/><path d="M3.5 13h17M12 9v12"/><path d="M12 9c-3 0-5.2-1.3-4.7-3.2C7.8 4 11 4.6 12 9c1-4.4 4.2-5 4.7-3.2C17.2 7.7 15 9 12 9z"/></svg>',
   friends: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.8 20c0-3.6 2.8-6.2 6.2-6.2s6.2 2.6 6.2 6.2"/><circle cx="17.2" cy="9" r="2.6"/><path d="M16.4 14.1c2.9.2 4.9 2.5 4.9 5.4"/></svg>',
   menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>',
+  quest: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>',
+  trade: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="8" height="11" rx="1"/><rect x="13.5" y="8" width="8" height="11" rx="1"/><path d="M8 19.5h6.5l-2-2M16 4.5H9.5l2 2"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 6.4 6.9.5-5.3 4.4 1.7 6.7L12 16.8l-5.9 3.7 1.7-6.7-5.3-4.4 6.9-.5z"/><path d="M12 7.5v1.5M12 13v.5" opacity=".6"/></svg>'
 };
 
@@ -11567,6 +11588,10 @@ function gcHubBadges(): void {
   set('gcBdgGift', gp > 0, String(gp));
   const on = GC_PLAYERS.filter(u => u !== gcMe() && gcPvOnline(u)).length;
   set('gcBdgFr', on > 0, String(on));
+  const qr = gcQuestReady();
+  set('gcBdgQuest', qr > 0, String(qr));
+  const ti = gcTrIncoming().length;
+  set('gcBdgTrade', ti > 0, String(ti));
 }
 
 function gcOpenNotif(): void {
@@ -11655,6 +11680,9 @@ function gcOpenMenu(): void {
   gcModal(`<h3>Menu</h3>
     <div class="gc-menu-g">
       ${it('gcOpenProfile()', '◈', 'Édition de profil', 'Photo, citation et cartes mises en avant')}
+      ${it('gcOpenQuests()', '◎', 'Défis du jour', 'Trois défis par jour, des cristaux à gagner')}
+      ${it('gcOpenTrades()', '⇄', 'Échanges de cartes', 'Échanger des cartes avec un ami')}
+      ${it('gcOpenField()', '▦', 'Image de terrain', 'Fond de ta moitié du plateau en duel')}
       ${it('gcDaily()', '✦', st.daily === gcToday() ? 'Faveur reçue aujourd’hui' : 'Faveur du jour', '160 à 480 cristaux · 1 600 par semaine')}
       ${it('gcOpenSound()', '🔊', 'Sons et musique', 'Régler chaque son du jeu')}
       ${it('gcOpenSumMusic()', '♪', 'Musique du gacha', 'Musique de fond des invocations')}
@@ -11682,7 +11710,7 @@ function gcDuelBack(t: string): string {
 
 function gcDuelDeckLine(): string {
   const st = gcLoad();
-  return `<div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>` + gcVsLine();
+  return `<div class="gd-opt"><span>Mon deck</span><div class="gd-deckline"><b>${st.deck && st.deck.length && !gcDeckCheck(st.deck) ? st.deck.length + ' cartes choisies' : 'Deck automatique'}</b><small>${st.deck && st.deck.length && gcDeckCheck(st.deck) ? 'Ton deck enregistré n\u2019est plus valable : ' + esc(gcDeckCheck(st.deck)) : 'Choisis toi-même les cartes que tu emmènes en duel.'}</small><button type="button" class="gc-btn" onclick="gcOpenDeck()">Éditeur de deck</button></div></div>` + gcVsLine() + gcFieldLine();
 }
 
 function gcDuelPvpHtml(): string {
@@ -13319,6 +13347,510 @@ function gcProfSave(): void {
   gcSave();
   gcCloseModal();
   gcToast('Profil enregistré');
+}
+
+/* ----- Défis du jour : trois défis tirés chaque jour (les mêmes pour tous), des cristaux à la clé, un bonus si les trois sont faits.
+   Progression dans la sauvegarde du joueur (st.quest). Un seul changement de défi par jour. ----- */
+const GC_QUESTS: any[] = [
+  { id: 'pull', ev: 'pull', n: 10, cr: 320, t: 'Effectuer {n} invocations', ic: '✦' },
+  { id: 'win', ev: 'win', n: 2, cr: 400, t: 'Gagner {n} duels', ic: '⚔' },
+  { id: 'play', ev: 'play', n: 3, cr: 320, t: 'Terminer {n} duels (victoire ou défaite)', ic: '◈' },
+  { id: 'summon', ev: 'summon', n: 8, cr: 320, t: 'Invoquer {n} unités en duel', ic: '▲' },
+  { id: 'trib', ev: 'tribute', n: 2, cr: 320, t: 'Réussir {n} invocations par sacrifice', ic: '✚' },
+  { id: 'spell', ev: 'spell', n: 4, cr: 320, t: 'Activer {n} magies', ic: '✧' },
+  { id: 'trap', ev: 'trap', n: 2, cr: 320, t: 'Déclencher {n} pièges', ic: '⌬' },
+  { id: 'kill', ev: 'destroy', n: 6, cr: 320, t: 'Détruire {n} unités adverses', ic: '✕' },
+  { id: 'dmg', ev: 'dmg', n: 6000, cr: 320, t: 'Infliger {n} points de dégâts à l’adversaire', ic: '✹' },
+  { id: 'pvp', ev: 'pvp', n: 1, cr: 480, t: 'Jouer un duel contre un ami', ic: '⇄', so: 1 },
+  { id: 'hard', ev: 'hard', n: 1, cr: 560, t: 'Gagner un duel contre l’IA en difficile', ic: '☠' },
+  { id: 'story', ev: 'story', n: 1, cr: 400, t: 'Gagner un duel du mode histoire', ic: '❖' },
+  { id: 'trade', ev: 'trade', n: 1, cr: 320, t: 'Conclure un échange de cartes avec un ami', ic: '⇋', so: 1 }
+];
+const GC_Q_N = 3;
+const GC_Q_BONUS = 480;
+
+function gcQDef(id: string): any {
+  return GC_QUESTS.find(q => q.id === id) || null;
+}
+
+function gcQText(d: any): string {
+  return d.t.replace('{n}', gcFmt(d.n));
+}
+
+// tirage du jour : le même pour tous les joueurs (graine = la date), au plus un défi « à deux » (ami en ligne, échange)
+function gcQDraw(day: string): string[] {
+  let a = 0;
+  for(let i = 0; i < day.length; i++) a = (a * 31 + day.charCodeAt(i)) % 233280;
+  const r = () => { a = (a * 9301 + 49297) % 233280; return a / 233280; };
+  const L = GC_QUESTS.slice();
+  const out: string[] = [];
+  let so = 0;
+  while(out.length < GC_Q_N && L.length){
+    const k = Math.floor(r() * L.length);
+    const q = L.splice(k, 1)[0];
+    if(q.so && so) continue;
+    if(q.so) so++;
+    out.push(q.id);
+  }
+  return out;
+}
+
+function gcQState(): any {
+  const st: any = gcLoad();
+  const day = gcToday();
+  if(!st.quest || st.quest.d !== day) st.quest = { d: day, ids: gcQDraw(day), p: {}, got: {}, b: 0, rr: 0 };
+  return st.quest;
+}
+
+// à appeler depuis le jeu (invocation, duel…) : fait avancer les défis du jour concernés
+function gcQuestEv(ev: string, n: number): void {
+  if(!gcAllowed() || !(n > 0)) return;
+  if(gcD && gcD.tuto) return;
+  const q = gcQState();
+  let ch = false;
+  q.ids.forEach((id: string) => {
+    const d = gcQDef(id);
+    if(!d || d.ev !== ev || q.got[id]) return;
+    const cur = q.p[id] || 0;
+    if(cur >= d.n) return;
+    q.p[id] = Math.min(d.n, cur + n);
+    ch = true;
+    if(q.p[id] >= d.n && !gcBusy) window.setTimeout(() => gcToast('Défi accompli : ' + gcQText(d) + ' · récupère ta récompense dans « Défis »'), 400);
+  });
+  if(ch){ gcSave(); window.setTimeout(gcHubBadges, 0); }
+}
+
+function gcQuestReady(): number {
+  if(!gcAllowed()) return 0;
+  const q = gcQState();
+  return q.ids.filter((id: string) => { const d = gcQDef(id); return d && !q.got[id] && (q.p[id] || 0) >= d.n; }).length;
+}
+
+function gcQLeft(): string {
+  const now = new Date();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const m = Math.max(1, Math.round((end.getTime() - now.getTime()) / 60000));
+  return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min';
+}
+
+function gcOpenQuests(): void {
+  const q = gcQState();
+  const all = q.ids.every((id: string) => q.got[id]);
+  const rows = q.ids.map((id: string) => {
+    const d = gcQDef(id);
+    if(!d) return '';
+    const p = Math.min(d.n, q.p[id] || 0);
+    const ok = p >= d.n;
+    const got = !!q.got[id];
+    const act = got ? '<span class="gq-ok">✓ Reçu</span>'
+      : ok ? `<button type="button" class="gc-btn" onclick="gcQuestClaim('${id}')">Récupérer</button>`
+      : `${q.rr ? '' : `<button type="button" class="gc-btn ghost gq-rr" onclick="gcQuestReroll('${id}')" title="Changer ce défi (une fois par jour)">↻</button>`}`;
+    return `<div class="gq-it${ok ? ' ok' : ''}${got ? ' got' : ''}"><i class="gq-ic">${d.ic}</i><div class="gq-b"><b>${esc(gcQText(d))}</b><div class="gq-bar"><i style="--p:${(p / d.n).toFixed(3)}"></i></div><small>${gcFmt(p)} / ${gcFmt(d.n)}</small></div><em class="gq-cr">${gcCrystal()} ${gcFmt(d.cr)}</em>${act}</div>`;
+  }).join('');
+  const nGot = q.ids.filter((id: string) => q.got[id]).length;
+  gcModal(`<h3>Défis du jour</h3>
+    <p class="gc-note">Trois défis par jour, les mêmes pour tout le monde. Nouveaux défis dans <b>${gcQLeft()}</b>.${q.rr ? '' : ' Tu peux changer un défi (↻) une fois par jour.'}</p>
+    <div class="gq-list">${rows}</div>
+    <div class="gq-bonus${q.b ? ' got' : all ? ' ok' : ''}"><i class="gq-ic">❂</i><div class="gq-b"><b>Coffre du jour</b><small>${q.b ? 'Reçu : reviens demain pour de nouveaux défis.' : 'Termine les trois défis : ' + nGot + ' / ' + GC_Q_N}</small></div><em class="gq-cr">${gcCrystal()} ${gcFmt(GC_Q_BONUS)}</em>${q.b ? '<span class="gq-ok">✓ Reçu</span>' : ''}</div>`, 'gc-m-hub gc-m-quest');
+}
+
+function gcQuestClaim(id: string): void {
+  if(!gcAllowed()) return;
+  if(!gcFromDb){ gcToast('Connexion à la base en cours… réessaie dans un instant.'); return; }
+  const st: any = gcLoad();
+  const q = gcQState();
+  const d = gcQDef(id);
+  if(!d || q.got[id] || (q.p[id] || 0) < d.n) return;
+  q.got[id] = 1;
+  st.cur += d.cr;
+  let msg = '+' + gcFmt(d.cr) + ' cristaux';
+  if(!q.b && q.ids.every((x: string) => q.got[x])){ q.b = 1; st.cur += GC_Q_BONUS; msg += ' · coffre du jour : +' + gcFmt(GC_Q_BONUS); }
+  gcSave();
+  gaSfx('select');
+  gcToast('Défi récupéré : ' + msg);
+  gcUpdateHud();
+  gcOpenQuests();
+}
+
+function gcQuestReroll(id: string): void {
+  const q = gcQState();
+  if(q.rr || q.got[id] || q.ids.indexOf(id) < 0) return;
+  const d0 = gcQDef(id);
+  if(d0 && (q.p[id] || 0) >= d0.n) return;
+  const so = q.ids.some((x: string) => x !== id && gcQDef(x) && gcQDef(x).so);
+  const L = GC_QUESTS.filter(x => q.ids.indexOf(x.id) < 0 && !(x.so && so));
+  if(!L.length) return;
+  const nq = L[Math.floor(Math.random() * L.length)];
+  q.ids[q.ids.indexOf(id)] = nq.id;
+  delete q.p[id];
+  q.rr = 1;
+  gcSave();
+  gcOpenQuests();
+}
+
+/* ----- Échanges de cartes entre joueurs : un document partagé par échange (cityPages/gctrade-<id>).
+   Les cartes proposées sont mises de côté dès l'envoi ; l'ami accepte (les cartes changent de main) ou refuse
+   (elles reviennent). Chaque joueur ne modifie que sa propre sauvegarde ; st.trades retient ce qui a déjà été appliqué. ----- */
+const GC_TR_PRE = 'gctrade-';
+const GC_TR_MAX = 5;
+let gcTrTab = 'in';
+let gcTrTo = '';
+let gcTrGive: Record<string, number> = {};
+let gcTrWant: Record<string, number> = {};
+
+function gcTrAll(): any[] {
+  const me = gcMe();
+  const out: any[] = [];
+  Object.keys(cityPagesCache).forEach(k => {
+    if(k.indexOf(GC_TR_PRE) !== 0) return;
+    const t = gcParse(((cityPagesCache as any)[k] || {}).tj);
+    if(t && t.id && (t.from === me || t.to === me)) out.push(t);
+  });
+  return out.sort((a, b) => (b.t || 0) - (a.t || 0));
+}
+
+function gcTrWrite(t: any): void {
+  const j = JSON.stringify(t);
+  (cityPagesCache as any)[GC_TR_PRE + t.id] = { ...((cityPagesCache as any)[GC_TR_PRE + t.id] || {}), tj: j };
+  writeCityPatch(GC_TR_PRE + t.id, { tj: j }).catch(err => { console.error('Échange : envoi impossible', err); gcToast('Échange non enregistré : vérifie ta connexion.'); });
+}
+
+function gcTrCards(m: Record<string, number>): string[] {
+  const out: string[] = [];
+  Object.keys(m || {}).forEach(id => { for(let i = 0; i < (m[id] || 0); i++) out.push(id); });
+  return out;
+}
+
+function gcTrN(m: Record<string, number>): number {
+  return Object.keys(m || {}).reduce((a, k) => a + (m[k] || 0), 0);
+}
+
+function gcTrAdd(coll: Record<string, number>, m: Record<string, number>, sign: number): void {
+  Object.keys(m || {}).forEach(id => {
+    const v = (coll[id] || 0) + sign * (m[id] || 0);
+    if(v > 0) coll[id] = v; else delete coll[id];
+  });
+}
+
+// liste de cartes d'un échange (petites vignettes)
+function gcTrStrip(m: Record<string, number>): string {
+  const ids = Object.keys(m || {});
+  if(!ids.length) return '<em class="gtr-none">rien</em>';
+  return ids.map(id => {
+    const c = gcCardById(id);
+    const img = c ? c.img : '';
+    return `<button type="button" class="gtr-mini r-${c ? c.r : '3'}" onclick="gcOpenCard('${escAttr(id)}')" title="${escAttr(c ? c.name : id)}"><i${img ? ` style="background-image:url('${gcCssU(img)}')"` : ''}>${img ? '' : esc(gcInitials(c ? c.name : '?'))}</i><small>${esc(c ? c.name : 'Carte inconnue')}</small>${m[id] > 1 ? `<u>×${m[id]}</u>` : ''}</button>`;
+  }).join('');
+}
+
+// applique les échanges que j'ai proposés et qui ont reçu une réponse (ou que j'ai annulés)
+function gcTrSync(): void {
+  if(!gcAllowed() || !gcFromDb || !gcState || gcStateUser !== gcMe()) return;
+  const st: any = gcState;
+  const done = st.trades || {};
+  let ch = false;
+  gcTrAll().forEach(t => {
+    if(t.from !== gcMe() || done[t.id] !== 'esc') return;
+    if(t.st === 'acc'){
+      gcTrAdd(st.coll, t.want, 1);
+      done[t.id] = 'done';
+      ch = true;
+      gcToast(gcName(t.to) + ' a accepté ton échange : les cartes sont dans ta collection.');
+      gcQuestEv('trade', 1);
+    } else if(t.st === 'ref' || t.st === 'can'){
+      gcTrAdd(st.coll, t.give, 1);
+      done[t.id] = 'done';
+      ch = true;
+      if(t.st === 'ref') gcToast(gcName(t.to) + ' a refusé ton échange : tes cartes sont revenues.');
+    }
+  });
+  if(ch){
+    st.trades = done;
+    gcSave();
+    gcUpdateHud();
+    if(gcTab === 'coll' && !document.getElementById('gd3')) gcRenderView();
+    if(document.querySelector('.gc-m-trade')) gcOpenTrades();
+  }
+}
+
+function gcTrIncoming(): any[] {
+  return gcTrAll().filter(t => t.to === gcMe() && t.st === 'open');
+}
+
+function gcOpenTrades(tab: string = ''): void {
+  if(tab) gcTrTab = tab;
+  gcTrSync();
+  const all = gcTrAll();
+  const inc = all.filter(t => t.to === gcMe() && t.st === 'open');
+  const out = all.filter(t => t.from === gcMe() && t.st === 'open');
+  const old = all.filter(t => t.st !== 'open').slice(0, 12);
+  const T = [['in', 'Reçus' + (inc.length ? ' (' + inc.length + ')' : '')], ['out', 'Envoyés' + (out.length ? ' (' + out.length + ')' : '')], ['new', '+ Nouvel échange'], ['hist', 'Historique']];
+  const st = gcLoad();
+  let body = '';
+  const when = (t: any) => esc(gcGiftDate(t.t));
+  if(gcTrTab === 'in'){
+    body = inc.length ? inc.map(t => {
+      const miss = Object.keys(t.want || {}).filter(id => (st.coll[id] || 0) < t.want[id]);
+      return `<div class="gtr-it"><div class="gtr-h"><b>${esc(gcName(t.from))}</b> te propose un échange <small>${when(t)}</small></div>${t.msg ? `<q>${esc(t.msg)}</q>` : ''}
+        <div class="gtr-sides"><div><span>TU REÇOIS</span><div class="gtr-strip">${gcTrStrip(t.give)}</div></div><i class="gtr-arr">⇄</i><div><span>TU DONNES</span><div class="gtr-strip">${gcTrStrip(t.want)}</div></div></div>
+        ${miss.length ? `<p class="gtr-warn">Tu n’as plus assez d’exemplaires de : ${miss.map(id => esc((gcCardById(id) || { name: id }).name)).join(', ')}.</p>` : ''}
+        <div class="gc-m-act"><button type="button" class="gc-btn ghost" onclick="gcTrAnswer('${escAttr(t.id)}', false)">Refuser</button><button type="button" class="gc-btn"${miss.length ? ' disabled' : ''} onclick="gcTrAnswer('${escAttr(t.id)}', true)">Accepter l’échange</button></div></div>`;
+    }).join('') : '<p class="gc-empty">Aucune proposition en attente.</p>';
+  } else if(gcTrTab === 'out'){
+    body = out.length ? out.map(t => `<div class="gtr-it"><div class="gtr-h">Proposé à <b>${esc(gcName(t.to))}</b> <small>${when(t)} · en attente de réponse</small></div>${t.msg ? `<q>${esc(t.msg)}</q>` : ''}
+        <div class="gtr-sides"><div><span>TU DONNES</span><div class="gtr-strip">${gcTrStrip(t.give)}</div></div><i class="gtr-arr">⇄</i><div><span>TU REÇOIS</span><div class="gtr-strip">${gcTrStrip(t.want)}</div></div></div>
+        <div class="gc-m-act"><button type="button" class="gc-btn ghost" onclick="gcTrCancel('${escAttr(t.id)}')">Annuler (tes cartes reviennent)</button></div></div>`).join('') : '<p class="gc-empty">Aucun échange en attente.</p>';
+  } else if(gcTrTab === 'hist'){
+    const L: any = { acc: ['✓ Accepté', 'ok'], ref: ['✕ Refusé', 'no'], can: ['Annulé', 'no'] };
+    body = old.length ? old.map(t => {
+      const mine = t.from === gcMe();
+      const s = L[t.st] || ['—', ''];
+      return `<div class="gtr-it small"><div class="gtr-h">${mine ? 'Avec' : 'De'} <b>${esc(gcName(mine ? t.to : t.from))}</b> <small>${when(t)}</small><em class="gtr-st ${s[1]}">${s[0]}</em></div>
+        <div class="gtr-sides"><div><span>${mine ? 'DONNÉ' : 'REÇU'}</span><div class="gtr-strip">${gcTrStrip(t.give)}</div></div><i class="gtr-arr">⇄</i><div><span>${mine ? 'REÇU' : 'DONNÉ'}</span><div class="gtr-strip">${gcTrStrip(t.want)}</div></div></div></div>`;
+    }).join('') : '<p class="gc-empty">Aucun échange terminé.</p>';
+  } else body = gcTrNewHtml();
+  gcModal(`<h3>Échanges de cartes</h3>
+    <div class="gc-filt gc-rv gtr-tabs">${T.map(x => `<button type="button" class="${gcTrTab === x[0] ? 'on' : ''}" onclick="gcOpenTrades('${x[0]}')">${x[1]}</button>`).join('')}</div>
+    <div class="gtr-body">${body}</div>`, 'gc-m-hub gc-m-trade');
+}
+
+/* nouvel échange : choix de l'ami, puis de mes cartes (je donne) et des siennes (je demande) */
+function gcTrNewHtml(): string {
+  const fr = GC_PLAYERS.filter(u => u !== gcMe());
+  if(!gcTrTo || fr.indexOf(gcTrTo) < 0) gcTrTo = fr[0] || '';
+  const mine = gcLoad().coll || {};
+  const os: any = gcDocState(gcTrTo);
+  const theirs = (os && os.coll) || {};
+  return `<div class="gtr-new">
+    <div class="gc-f"><span>Avec qui ?</span><div class="gc-filt gtr-who">${fr.map(u => `<button type="button" class="${u === gcTrTo ? 'on' : ''}" onclick="gcTrWho('${escAttr(u)}')">${esc(gcName(u))}</button>`).join('')}</div></div>
+    <div class="gtr-cols">
+      <div class="gtr-col"><div class="gtr-col-h"><span>JE DONNE</span><em id="gtrNg">${gcTrN(gcTrGive)} / ${GC_TR_MAX}</em></div><div class="gtr-sel" id="gtrSg">${gcTrSelHtml('g')}</div>
+        <input type="text" class="gc-prof-search" placeholder="Chercher dans ma collection…" oninput="gcTrFilter('g', this.value)">
+        <div class="gtr-pick" id="gtrPg">${gcTrPickHtml('g', mine)}</div></div>
+      <div class="gtr-col"><div class="gtr-col-h"><span>JE DEMANDE À ${esc(gcName(gcTrTo).toUpperCase())}</span><em id="gtrNw">${gcTrN(gcTrWant)} / ${GC_TR_MAX}</em></div><div class="gtr-sel" id="gtrSw">${gcTrSelHtml('w')}</div>
+        <input type="text" class="gc-prof-search" placeholder="Chercher dans sa collection…" oninput="gcTrFilter('w', this.value)">
+        <div class="gtr-pick" id="gtrPw">${os ? gcTrPickHtml('w', theirs) : '<p class="gc-empty">Collection introuvable.</p>'}</div></div>
+    </div>
+    <label class="gc-f"><span>Petit mot (facultatif)</span><input id="gtrMsg" type="text" maxlength="100" placeholder="Je te l’échange contre…"></label>
+    <div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcTrSend()">Proposer l’échange</button></div>
+  </div>`;
+}
+
+function gcTrPickHtml(side: string, coll: Record<string, number>): string {
+  const R: any = { o: 4, '5': 3, '4': 2, '3': 1 };
+  const L = gcPool(true).filter(c => (coll[c.id] || 0) > 0);
+  L.sort((a, b) => ((R[b.r] || 0) - (R[a.r] || 0)) || a.name.localeCompare(b.name));
+  if(!L.length) return '<p class="gc-empty">Aucune carte.</p>';
+  return L.map(c => `<button type="button" class="gvs-pk-c r-${c.r}" data-id="${escAttr(c.id)}" data-max="${coll[c.id]}" data-n="${escAttr(gcNorm(c.name))}" onclick="gcTrPick('${side}', this)" title="${escAttr(c.name)}"><i${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : esc(gcInitials(c.name))}</i><u>×${coll[c.id]}</u><small>${esc(c.name)}</small></button>`).join('');
+}
+
+function gcTrSelHtml(side: string): string {
+  const m = side === 'g' ? gcTrGive : gcTrWant;
+  const ids = Object.keys(m);
+  if(!ids.length) return `<em class="gtr-none">${side === 'g' ? 'Clique sur tes cartes pour les ajouter' : 'Clique sur ses cartes pour les demander'}</em>`;
+  return ids.map(id => {
+    const c = gcCardById(id);
+    return `<button type="button" class="gtr-mini r-${c ? c.r : '3'}" onclick="gcTrUnpick('${side}', '${escAttr(id)}')" title="Retirer"><i${c && c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}></i><small>${esc(c ? c.name : id)}</small>${m[id] > 1 ? `<u>×${m[id]}</u>` : ''}<b>×</b></button>`;
+  }).join('');
+}
+
+function gcTrRefresh(side: string): void {
+  const m = side === 'g' ? gcTrGive : gcTrWant;
+  const s = document.getElementById(side === 'g' ? 'gtrSg' : 'gtrSw');
+  if(s) s.innerHTML = gcTrSelHtml(side);
+  const n = document.getElementById(side === 'g' ? 'gtrNg' : 'gtrNw');
+  if(n) n.textContent = gcTrN(m) + ' / ' + GC_TR_MAX;
+  document.querySelectorAll<HTMLElement>('#' + (side === 'g' ? 'gtrPg' : 'gtrPw') + ' .gvs-pk-c').forEach(el => {
+    const k = m[el.dataset.id || ''] || 0;
+    el.classList.toggle('on', k > 0);
+    const u = el.querySelector('u');
+    if(u) u.textContent = '×' + (parseInt(el.dataset.max || '0', 10) - k);
+  });
+}
+
+function gcTrWho(u: string): void {
+  if(u === gcTrTo) return;
+  gcTrTo = u;
+  gcTrWant = {};
+  gcOpenTrades('new');
+}
+
+function gcTrPick(side: string, el: HTMLElement): void {
+  const m = side === 'g' ? gcTrGive : gcTrWant;
+  const id = el.dataset.id || '';
+  const max = parseInt(el.dataset.max || '0', 10);
+  if((m[id] || 0) >= max){ gcToast(side === 'g' ? 'Tu n’as pas plus d’exemplaires.' : 'Ton ami n’a pas plus d’exemplaires.'); return; }
+  if(gcTrN(m) >= GC_TR_MAX){ gcToast(GC_TR_MAX + ' cartes au plus de chaque côté.'); return; }
+  m[id] = (m[id] || 0) + 1;
+  gaSfx('select');
+  gcTrRefresh(side);
+}
+
+function gcTrUnpick(side: string, id: string): void {
+  const m = side === 'g' ? gcTrGive : gcTrWant;
+  if(!m[id]) return;
+  m[id]--;
+  if(!m[id]) delete m[id];
+  gcTrRefresh(side);
+}
+
+function gcTrFilter(side: string, q: string): void {
+  const n = gcNorm(q || '');
+  document.querySelectorAll<HTMLElement>('#' + (side === 'g' ? 'gtrPg' : 'gtrPw') + ' .gvs-pk-c').forEach(el => { el.hidden = !!n && (el.dataset.n || '').indexOf(n) < 0; });
+}
+
+function gcTrSend(): void {
+  if(!gcAllowed() || !gcTrTo) return;
+  if(!gcFromDb){ gcToast('Connexion à la base en cours… réessaie dans un instant.'); return; }
+  if(!gcTrN(gcTrGive) && !gcTrN(gcTrWant)){ gcToast('Choisis au moins une carte.'); return; }
+  const st: any = gcLoad();
+  const lack = Object.keys(gcTrGive).filter(id => (st.coll[id] || 0) < gcTrGive[id]);
+  if(lack.length){ gcToast('Tu n’as plus assez d’exemplaires de certaines cartes.'); return; }
+  const msg = (((document.getElementById('gtrMsg') as HTMLInputElement | null) || { value: '' }).value || '').trim().slice(0, 100);
+  const t: any = { id: gcMe() + '-' + Date.now().toString(36), from: gcMe(), to: gcTrTo, give: { ...gcTrGive }, want: { ...gcTrWant }, msg, st: 'open', t: Date.now() };
+  // les cartes données sont mises de côté jusqu'à la réponse
+  gcTrAdd(st.coll, t.give, -1);
+  st.trades = { ...(st.trades || {}), [t.id]: 'esc' };
+  gcSave();
+  gcTrWrite(t);
+  gcTrGive = {};
+  gcTrWant = {};
+  gaSfx('select');
+  gcToast('Échange proposé à ' + gcName(t.to) + ' : tes cartes sont mises de côté en attendant sa réponse.');
+  gcUpdateHud();
+  gcOpenTrades('out');
+}
+
+function gcTrAnswer(id: string, yes: boolean): void {
+  if(!gcAllowed()) return;
+  if(!gcFromDb){ gcToast('Connexion à la base en cours… réessaie dans un instant.'); return; }
+  const t = gcTrAll().find(x => x.id === id);
+  if(!t || t.to !== gcMe() || t.st !== 'open'){ gcToast('Cet échange n’est plus disponible.'); gcOpenTrades(); return; }
+  const st: any = gcLoad();
+  if(yes){
+    const lack = Object.keys(t.want || {}).filter(c => (st.coll[c] || 0) < t.want[c]);
+    if(lack.length){ gcToast('Tu n’as plus assez d’exemplaires pour cet échange.'); return; }
+    if(!confirm('Accepter l’échange avec ' + gcName(t.from) + ' ?')) return;
+    gcTrAdd(st.coll, t.want, -1);
+    gcTrAdd(st.coll, t.give, 1);
+    st.trades = { ...(st.trades || {}), [t.id]: 'done' };
+    gcSave();
+    gcTrWrite({ ...t, st: 'acc', at: Date.now() });
+    gcQuestEv('trade', 1);
+    gaSfx('select');
+    gcToast('Échange conclu avec ' + gcName(t.from) + ' !');
+  } else {
+    gcTrWrite({ ...t, st: 'ref', at: Date.now() });
+    gcToast('Échange refusé.');
+  }
+  gcUpdateHud();
+  if(gcTab === 'coll') gcRenderView();
+  gcOpenTrades(yes ? 'hist' : 'in');
+}
+
+function gcTrCancel(id: string): void {
+  const t = gcTrAll().find(x => x.id === id);
+  if(!t || t.from !== gcMe() || t.st !== 'open') return;
+  gcTrWrite({ ...t, st: 'can', at: Date.now() });
+  gcTrSync();
+  gcToast('Échange annulé : tes cartes sont revenues.');
+  gcOpenTrades('out');
+}
+
+/* ----- Image de terrain : chaque joueur choisit une image de fond pour sa moitié du plateau ;
+   en duel en ligne on voit aussi celle de l'adversaire sur la sienne (cityPages/gcfield-<joueur>). ----- */
+const GC_FIELD_PRE = 'gcfield-';
+
+function gcFieldOf(u: string): string {
+  const d = (cityPagesCache as any)[GC_FIELD_PRE + u];
+  return d && typeof d.img === 'string' ? d.img : '';
+}
+
+// image redimensionnée (1280 px de large au plus) et compressée pour tenir dans un document
+function gcFieldShrink(src: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onerror = () => reject(new Error('image illisible'));
+    img.onload = () => {
+      const k = Math.min(1, 1280 / img.width, 900 / img.height);
+      const w = Math.max(1, Math.round(img.width * k));
+      const h = Math.max(1, Math.round(img.height * k));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      if(!ctx){ reject(new Error('canvas indisponible')); return; }
+      ctx.fillStyle = '#05080c'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      let q = 0.82;
+      let out = cv.toDataURL('image/jpeg', q);
+      while(out.length > 700000 && q > 0.4){ q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+      resolve(out);
+    };
+    img.src = src;
+  });
+}
+
+function gcFieldLine(): string {
+  const img = gcFieldOf(gcMe());
+  return `<div class="gd-opt"><span>Mon terrain</span><div class="gd-deckline gfl-line"><i class="gfl-th"${img ? ` style="background-image:url('${gcCssU(img)}')"` : ''}>${img ? '' : '—'}</i><div><b>${img ? 'Image de terrain' : 'Terrain par défaut'}</b><small>Image de fond de ta moitié du plateau. En duel en ligne, ton adversaire la voit aussi.</small></div><button type="button" class="gc-btn" onclick="gcOpenField()">Changer</button></div></div>`;
+}
+
+function gcFieldPrevHtml(): string {
+  const me = gcFieldOf(gcMe());
+  return `<div class="gfl-prev"><div class="gfl-mat"><div class="gfl-half e"><em>ADVERSAIRE</em></div><div class="gfl-half p"${me ? ` style="background-image:url('${gcCssU(me)}')"` : ''}><em>${me ? 'TON TERRAIN' : 'TON TERRAIN · AUCUNE IMAGE'}</em></div><i class="gfl-mid"></i></div></div>`;
+}
+
+function gcOpenField(): void {
+  gcModal(`<h3>Image de terrain</h3>
+    <p class="gc-note">Elle s’affiche en fond de ta moitié du plateau pendant tes duels. En duel en ligne, chacun voit l’image de l’autre sur sa moitié.</p>
+    <div id="gflPrev">${gcFieldPrevHtml()}</div>
+    <div class="gc-m-act"><label class="gc-btn">📁 Choisir une image<input type="file" accept="image/*" hidden onchange="gcFieldPick(this)"></label>${gcFieldOf(gcMe()) ? '<button type="button" class="gc-btn ghost" onclick="gcFieldDel()">Retirer</button>' : ''}</div>`, 'gc-m-form gc-m-field');
+}
+
+function gcFieldSet(img: string): void {
+  const id = GC_FIELD_PRE + gcMe();
+  const data = { img, updated: Date.now() };
+  (cityPagesCache as any)[id] = { ...((cityPagesCache as any)[id] || {}), ...data };
+  writeCityPatch(id, data).catch(err => { console.error('Terrain : enregistrement impossible', err); gcToast('Image de terrain non enregistrée : vérifie ta connexion.'); });
+}
+
+function gcFieldPick(input: HTMLInputElement): void {
+  const f = input.files && input.files[0];
+  if(!f) return;
+  if(!gcAllowed()) return;
+  if(f.size > 15 * 1024 * 1024){ gcToast('Image trop lourde (15 Mo maximum).'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    gcFieldShrink(String(reader.result)).then(img => {
+      gcFieldSet(img);
+      gcToast('Image de terrain enregistrée');
+      gcOpenField();
+      if(gcTab === 'duel') gcRenderView();
+      gaFieldApply();
+    }).catch(() => gcToast('Image illisible.'));
+  };
+  reader.readAsDataURL(f);
+}
+
+function gcFieldDel(): void {
+  if(!gcFieldOf(gcMe())) return;
+  if(!confirm('Retirer ton image de terrain ?')) return;
+  gcFieldSet('');
+  gcOpenField();
+  if(gcTab === 'duel') gcRenderView();
+  gaFieldApply();
+}
+
+// dans l'arène : ma moitié (bas) et celle de l'adversaire en ligne (haut)
+function gaFieldApply(): void {
+  const set = (id: string, img: string) => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.style.backgroundImage = img ? `url('${img.replace(/'/g, '%27')}')` : '';
+    el.classList.toggle('on', !!img);
+  };
+  set('gaFldP', gcFieldOf(gcMe()));
+  set('gaFldE', gcPv ? gcFieldOf(gcPv.opp) : '');
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
