@@ -7153,6 +7153,22 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gc-q-row select{ flex: 1; min-width: 200px; }
 .gc-q-row em{ font-style: normal; opacity: .75; }
 .gc-q small{ display: block; margin-top: 6px; opacity: .7; }
+/* cartes plus grandes dans la fiche et la collection, texte d'effet qui défile */
+.gc-m-card .gc-modal-in{ width:min(1000px, 100%); }
+.gc-detail{ grid-template-columns: minmax(0, 400px) 1fr; }
+.gc-detail > .gc-card.tc{ max-width:400px; width:100%; position: sticky; top: 0; }
+.gc-grid{ grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+@media (max-width: 760px){
+  .gc-detail{ grid-template-columns:1fr; }
+  .gc-detail > .gc-card.tc{ max-width:340px; margin:0 auto; position: static; }
+  .gc-grid{ grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+.tc-text{ overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color: rgba(111,231,255,0.55) transparent; }
+.tc-text.fx{ -webkit-mask-image:none; mask-image:none; }
+.tc-text.fx.l4, .tc-text.fx.l5{ font-size:3.2cqw; line-height:1.18; }
+.tc-text::-webkit-scrollbar{ width:4px; }
+.tc-text::-webkit-scrollbar-thumb{ background: rgba(111,231,255,0.55); border-radius:2px; }
+.tc-text::-webkit-scrollbar-track{ background: transparent; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8436,6 +8452,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=283"></script>
+<script src="dist/main.js?v=284"></script>
 </body>
 </html>
