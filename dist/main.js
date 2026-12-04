@@ -13292,7 +13292,7 @@ function gcOpenDeck() {
 function gk2Dirty() {
   const d = gcDeckOf(gcDeckEdit);
   if(!d) return !!(gcDeckDraft && gcDeckDraft.length);
-  return d.name !== gcDeckName || d.ids.join() !== (gcDeckDraft || []).join();
+  return d.name !== gcDeckName || d.ids.slice().sort().join() !== (gcDeckDraft || []).slice().sort().join();
 }
 
 function gk2Leave() {
@@ -13444,7 +13444,7 @@ function gcDeckAdd(id) {
   gcDeckDraft.push(id);
   gk2PeekId = id;
   gaSfx('draw');
-  gk2Paint();
+  gk2Inc(id, 1);
 }
 
 function gcDeckRemove(id) {
@@ -13454,7 +13454,7 @@ function gcDeckRemove(id) {
   gcDeckDraft.splice(k, 1);
   gk2PeekId = id;
   gaSfx('tick');
-  gk2Paint();
+  gk2Inc(id, -1);
 }
 
 function gcDeckFilter(f) {
@@ -13467,9 +13467,11 @@ function gcDeckArchF(v) {
   gk2Paint();
 }
 
+let gk2QT = 0;
 function gk2Search(v) {
   gk2Q = v;
-  gk2PaintList();
+  window.clearTimeout(gk2QT);
+  gk2QT = window.setTimeout(gk2PaintList, 140);
 }
 
 function gk2SortBy(v) {
@@ -13486,7 +13488,7 @@ function gk2RarB(c) {
 
 // carte du deck ou de la liste : la même carte TCG que dans la collection (cadre, nom, type, effet, ATK / DEF), en plus petit
 function gk2Th(c, click, top, bottom, cls) {
-  return `<div class="gk2-c${cls}" oncontextmenu="return gk2Ctx(event, '${escAttr(c.id)}')" onmouseenter="gk2Peek('${escAttr(c.id)}')" title="${escAttr(c.name)}">${gcCardHtml(c, { click })}${top}${bottom}</div>`;
+  return `<div class="gk2-c${cls}" data-id="${escAttr(c.id)}" oncontextmenu="return gk2Ctx(event, '${escAttr(c.id)}')" onmouseenter="gk2Peek('${escAttr(c.id)}')" title="${escAttr(c.name)}">${gcCardHtml(c, { click })}${top}${bottom}</div>`;
 }
 
 // clic droit sur une carte : la retire du deck (comme le clic dans le deck)
@@ -13503,23 +13505,85 @@ function gk2Order(a, b) {
   return (O[gk2Type(a)] - O[gk2Type(b)]) || (sb.lv - sa.lv) || (sb.atk - sa.atk) || a.name.localeCompare(b.name);
 }
 
+function gk2DeckTh(c, warn) {
+  return gk2Th(c, `gcDeckRemove('${escAttr(c.id)}')`, warn ? '<b class="gk2-warn">!</b>' : '', '', '');
+}
+
+function gk2HeadM(cs) {
+  const nU = cs.filter(c => gk2Type(c) === 'unit').length;
+  const nM = cs.filter(c => gk2Type(c) === 'magie').length;
+  const nP = cs.filter(c => gk2Type(c) === 'piege').length;
+  const nE = cs.filter(c => gk2Type(c) === 'equip').length;
+  return `<b>DECK</b><em class="${cs.length >= 40 && cs.length <= 50 ? 'ok' : 'bad'}">${cs.length}</em><small>40 à 50 · ${nU} unités · ${nM} magies · ${nP} pièges · ${nE} équip.</small>`;
+}
+
+function gk2HeadX(ex) {
+  return `<b>EXTRA DECK</b><em class="${ex.length <= 15 ? '' : 'bad'}">${ex.length}</em><small>15 au plus · cartes Fracture</small>`;
+}
+
 function gk2MainHtml(map) {
   const draft = gcDeckDraft || [];
   const cs = draft.map(id => map[id]).filter(c => c && !gcIsFusion(c)).sort(gk2Order);
   const ex = draft.map(id => map[id]).filter(c => c && gcIsFusion(c)).sort(gk2Order);
   const st = gcLoad();
-  const cnt = (id) => draft.filter(x => x === id).length;
-  const th = (c) => gk2Th(c, `gcDeckRemove('${escAttr(c.id)}')`, cnt(c.id) > Math.min(3, st.coll[c.id] || 0) ? '<b class="gk2-warn">!</b>' : '', '', '');
+  const cnt = {};
+  draft.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
+  const th = (c) => gk2DeckTh(c, cnt[c.id] > Math.min(3, st.coll[c.id] || 0));
   const exSlots = ex.map(th);
   for(let k = exSlots.length; k < 15; k++) exSlots.push('<i class="gk2-c empty"></i>');
-  const nU = cs.filter(c => gk2Type(c) === 'unit').length;
-  const nM = cs.filter(c => gk2Type(c) === 'magie').length;
-  const nP = cs.filter(c => gk2Type(c) === 'piege').length;
-  const nE = cs.filter(c => gk2Type(c) === 'equip').length;
-  return `<div class="gk2-zone main"><div class="gk2-zh"><b>DECK</b><em class="${cs.length >= 40 && cs.length <= 50 ? 'ok' : 'bad'}">${cs.length}</em><small>40 à 50 · ${nU} unités · ${nM} magies · ${nP} pièges · ${nE} équip.</small></div>
-      <div class="gk2-grid">${cs.map(th).join('') || '<p class="gk2-empty">Deck vide : clique les cartes de la liste à droite pour les ajouter.</p>'}</div></div>
-    <div class="gk2-zone ex"><div class="gk2-zh"><b>EXTRA DECK</b><em class="${ex.length <= 15 ? '' : 'bad'}">${ex.length}</em><small>15 au plus · cartes Fracture</small></div>
-      <div class="gk2-grid">${exSlots.join('')}</div></div>`;
+  return `<div class="gk2-zone main"><div class="gk2-zh" id="gk2Hm">${gk2HeadM(cs)}</div>
+      <div class="gk2-grid" id="gk2Gm">${cs.map(th).join('') || '<p class="gk2-empty">Deck vide : clique les cartes de la liste à droite pour les ajouter.</p>'}</div></div>
+    <div class="gk2-zone ex"><div class="gk2-zh" id="gk2Hx">${gk2HeadX(ex)}</div>
+      <div class="gk2-grid" id="gk2Gx">${exSlots.join('')}</div></div>`;
+}
+
+// ajout / retrait d'un exemplaire : on ne touche qu'à cette carte (deck, pastille dans la liste, compteurs)
+function gk2Inc(id, delta) {
+  const gm = document.getElementById('gk2Gm');
+  const gx = document.getElementById('gk2Gx');
+  const map = gk2Map();
+  const c = map[id];
+  if(!gm || !gx || !c){ gk2Paint(); return; }
+  const fus = gcIsFusion(c);
+  const grid = fus ? gx : gm;
+  const draft = gcDeckDraft || [];
+  const zone = draft.map(x => map[x]).filter(x => x && gcIsFusion(x) === fus).sort(gk2Order);
+  const sel = `:scope > .gk2-c[data-id="${CSS.escape(id)}"]`;
+  if(delta < 0){
+    const nodes = grid.querySelectorAll(sel);
+    const n = nodes[nodes.length - 1];
+    if(n) n.remove();
+    if(fus) grid.insertAdjacentHTML('beforeend', '<i class="gk2-c empty"></i>');
+    else if(!zone.length){ gk2Paint(); return; }
+  } else {
+    const k = zone.map(x => x.id).lastIndexOf(id);
+    const cards = grid.querySelectorAll(':scope > .gk2-c:not(.empty)');
+    const tmp = document.createElement('div');
+    tmp.innerHTML = gk2DeckTh(c, false);
+    const node = tmp.firstElementChild;
+    if(!node){ gk2Paint(); return; }
+    const ph = grid.querySelector('.gk2-empty');
+    if(ph) ph.remove();
+    grid.insertBefore(node, cards[k] || grid.querySelector(':scope > .gk2-c.empty') || null);
+    if(fus){ const e = grid.querySelector(':scope > .gk2-c.empty'); if(e) e.remove(); }
+  }
+  const hm = document.getElementById('gk2Hm');
+  if(hm) hm.innerHTML = gk2HeadM(draft.map(x => map[x]).filter(x => x && !gcIsFusion(x)));
+  const hx = document.getElementById('gk2Hx');
+  if(hx) hx.innerHTML = gk2HeadX(draft.map(x => map[x]).filter(x => x && gcIsFusion(x)));
+  // pastille et carte grisée dans la liste
+  const st = gcLoad();
+  const li = document.querySelector(`#gk2List .gk2-c[data-id="${CSS.escape(id)}"]`);
+  if(li){
+    const n = draft.filter(x => x === id).length;
+    let b = li.querySelector('.gk2-in');
+    if(n && !b){ li.insertAdjacentHTML('beforeend', '<b class="gk2-in"></b>'); b = li.querySelector('.gk2-in'); }
+    if(b){ if(n) b.textContent = String(n); else b.remove(); }
+    li.classList.toggle('full', n >= Math.min(3, st.coll[id] || 0));
+  }
+  const s2 = document.getElementById('gk2State');
+  if(s2) s2.innerHTML = gk2StateHtml();
+  gk2PeekAct();
 }
 
 function gk2ListHtml(map) {

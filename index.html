@@ -7134,6 +7134,14 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gk2-list{ grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 @media (max-width: 1200px){ .gk2-zone.main .gk2-grid, .gk2-zone.ex .gk2-grid{ grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 @media (max-width: 900px){ .gk2-zone.main .gk2-grid, .gk2-zone.ex .gk2-grid{ grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* éditeur de deck : les cartes hors de l'écran ne sont pas dessinées (liste plus légère) */
+.gk2-list .gk2-c{ content-visibility:auto; contain-intrinsic-size: auto 150px; }
+.gk2-list .gk2-in{ top:4px; left:4px; }
+/* éditeur de deck : chaque colonne et chaque carte sont isolées pour que l'ajout d'une carte ne recalcule pas toute la page */
+.gk2-body{ grid-template-rows: minmax(0, 1fr); }
+.gk2-left, .gk2-mid, .gk2-right{ contain: strict; }
+.gk2-c{ contain: size layout style; aspect-ratio: 5 / 7; }
+@media (max-width: 900px){ .gk2-body{ grid-template-rows:auto; } .gk2-left, .gk2-mid, .gk2-right{ contain:none; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8417,6 +8425,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=278"></script>
+<script src="dist/main.js?v=281"></script>
 </body>
 </html>
