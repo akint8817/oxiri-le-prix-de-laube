@@ -2802,8 +2802,8 @@ function gcPortalsHtml() {
   const fp = gcLoad().fportal || {};
   const fh = gcFrStars()[0] || gcFeat(GC_FR_ID)[0];
   const fim = gcImgOf(fp.face || '') || gcImgOf(fp.img || '') || (fh ? fh.img : '');
-  const frB = fr ? `<button type="button" class="fr${sid === GC_FR_ID ? ' on' : ''}" data-id="${GC_FR_ID}" onclick="gcSetBanner('${GC_FR_ID}')">${fim ? `<i style="background-image:url('${escAttr(fim)}')"></i>` : '<i class="ph">⟁</i>'}<b>${esc(fp.title || GC_FR_DEF.title)}</b><small>PORTAIL FUSION · NOUVEAU</small></button>` : '';
-  return `<div class="bx-sel"><span>PORTAILS</span><div>${frB}${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
+  const frB = fr ? `<button type="button" class="fr${sid === GC_FR_ID ? ' on' : ''}" data-id="${GC_FR_ID}" onclick="gcSetBanner('${GC_FR_ID}')">${fim ? `<i style="background-image:url('${gcCssU(fim)}')"></i>` : '<i class="ph">⟁</i>'}<b>${esc(fp.title || GC_FR_DEF.title)}</b><small>PORTAIL FUSION · NOUVEAU</small></button>` : '';
+  return `<div class="bx-sel"><span>PORTAILS</span><div>${frB}${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
 }
 
 function gcDefaultStar() {
@@ -3038,7 +3038,7 @@ function gcCardHtml(c, opts) {
   const fxt = ff && ff.what ? gcFxText(ff) : '';
   const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : '';
   const tl = fxt.length + (fml ? fml.length + 30 : 0);
-  const art = c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`;
+  const art = c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`;
   const rar = c.r === 'o' ? '<em class="tc-ox">OXIRIEN</em>' : `<em class="tc-st">${'★'.repeat(Number(c.r))}</em>`;
   const spk = ct === 'magie' ? (ff && ff.type === 'magiec' ? 'MAGIE CONTINUE' : 'MAGIE') : ct === 'piege' ? 'PIÈGE' : '';
   return `<div class="gc-card tc r-${c.r}${sv.eq ? ' eq' : ''}${spk ? ' sp-' + ct : ''}${fxt && !spk ? ' has-fx' : ''}${ff && ff.type === 'fusion' ? ' fus' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
@@ -3190,17 +3190,17 @@ function gcBannerHtml() {
   const open = star ? ` onclick="gcOpenCard('${escAttr(star.id)}')"` : '';
   const left = 80 - st.pO;
   return `<section class="gc-banner bx${gcBnEnter ? ' bx-in' : ''}" id="gcBanner">
-    <div class="bx-bg"${img ? ` style="background-image:url('${escAttr(img)}')"` : ''}></div>
+    <div class="bx-bg"${img ? ` style="background-image:url('${gcCssU(img)}')"` : ''}></div>
     <div class="bx-slab" aria-hidden="true"></div>
     <div class="bx-stripe" aria-hidden="true"></div>
     <div class="bx-ghost" aria-hidden="true">${esc(nm)}</div>
-    ${img ? `<div class="bx-art" style="background-image:url('${escAttr(img)}')"${open} title="Voir la carte"></div>` : ''}
+    ${img ? `<div class="bx-art" style="background-image:url('${gcCssU(img)}')"${open} title="Voir la carte"></div>` : ''}
     <div class="bx-top"><span>// PORTAIL D'INVOCATION</span><b>BANNIÈRE LIMITÉE</b></div>
-    ${feat5.length ? `<aside class="bx-side"><span>VEDETTES</span>${feat5.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>` : ''}
+    ${feat5.length ? `<aside class="bx-side"><span>VEDETTES</span>${feat5.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>` : ''}
     <div class="bx-panel">
       <div class="bx-title"><h2>${esc(gcBannerTitle(star))}</h2><span>Carte vedette · taux augmenté</span></div>
       <div class="bx-feat"${open}>
-        <div class="bx-face"${img ? ` style="background-image:url('${escAttr(img)}')"` : ''}></div>
+        <div class="bx-face"${img ? ` style="background-image:url('${gcCssU(img)}')"` : ''}></div>
         <div class="bx-who">
           <small>CARTE VEDETTE</small>
           <b>${esc(nm)}</b>
@@ -3915,7 +3915,7 @@ function gcReveal(ov, ui, res, before, top) {
     ui.innerHTML = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-arc n${n}" style="--cw:${cw.toFixed(1)}px;--ch:${ch.toFixed(1)}px;--R:${R}px"><div class="gc-arc-in">${res.map((q, i) => {
       const c = q.c;
       const isNew = !before[c.id] && res.findIndex(x => x.c.id === c.id) === i;
-      const art = c.img ? `<div class="gc-col-art" style="background-image:url('${escAttr(c.img)}')"></div>` : `<div class="gc-col-art ph"><span>${esc(gcInitials(c.name))}</span></div>`;
+      const art = c.img ? `<div class="gc-col-art" style="background-image:url('${gcCssU(c.img)}')"></div>` : `<div class="gc-col-art ph"><span>${esc(gcInitials(c.name))}</span></div>`;
       const stars = q.r === 'o' ? '<span class="gc-ox">OXIRIEN</span>' : `<span class="gc-col-st">${'★'.repeat(Number(q.r))}</span>`;
       return `<div class="gc-col r-${q.r}${i === bestI && q.r !== '3' ? ' best' : ''}" style="--a:${(-(i - c0) * step).toFixed(2)}deg;--o:${Math.abs(i - c0).toFixed(1)}" onclick="gcOpenCard('${escAttr(c.id)}')"><i class="gc-col-beam"></i><div class="gc-col-in">${art}<i class="gc-col-sheen"></i><div class="gc-col-info"><small>${esc(GC_KINDS[c.kind] || '')}</small><b>${esc(c.name)}</b>${stars}${isNew ? '<em class="gc-col-tag new">NOUVEAU</em>' : q.dup && q.refund ? `<em class="gc-col-tag">+${q.refund} ◆</em>` : ''}</div></div></div>`;
     }).join('')}</div></div>${act}`;
@@ -3935,7 +3935,7 @@ function gcReveal(ov, ui, res, before, top) {
       const ws = Math.min(0.07, 1.3 / Math.max(1, words.length));
       const full = Math.round(1000 * (0.9 + words.length * ws)) + 300;
       ui.innerHTML = `<div class="gc-quote" data-end="${Date.now() + full}" style="--ws:${ws.toFixed(3)}s" onclick="gcQuoteTap(this)">
-        ${qc.img ? `<div class="gc-q-bg" style="background-image:url('${escAttr(qc.img)}')"></div>` : ''}
+        ${qc.img ? `<div class="gc-q-bg" style="background-image:url('${gcCssU(qc.img)}')"></div>` : ''}
         <div class="gc-q-in">
           <span class="gc-q-mark">«</span>
           <p class="gc-q-txt">${words.map((w, i) => `<span style="--w:${i}">${esc(w)}</span>`).join(' ')}</p>
@@ -3960,7 +3960,7 @@ function gcReveal(ov, ui, res, before, top) {
     let li = 0;
     const letters = c.name.split(' ').map(w => `<span class="w">${Array.from(w).map(ch => `<span style="--l:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ');
     ui.innerHTML = `<div class="gc-sp2 r-${p.r}" onclick="this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
-      <div class="gc-sp2-art">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`}${ox ? '<b class="gl"></b>' : ''}</div>
+      <div class="gc-sp2-art">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`}${ox ? '<b class="gl"></b>' : ''}</div>
       <div class="gc-sp2-shade"></div>
       <div class="gc-sp2-slash" aria-hidden="true"><i></i><i></i></div>
       <div class="gc-sp2-mark" aria-hidden="true">${ox ? 'OXIRIEN' : 'V'}</div>
@@ -6088,7 +6088,7 @@ function gaSummonFx(side, i) {
     const fig = gaFxAt('gd3-fig' + (side === 'e' ? ' e' : ''), p[0], p[1], 2600);
     if(fig){
       fig.style.setProperty('--rc', col);
-      fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${escAttr(c.img)}')"></i><b>${esc(c.name)}</b></div>`;
+      fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(c.img)}')"></i><b>${esc(c.name)}</b></div>`;
     }
   }
   if(big) gaCutIn(c, col);
@@ -6113,7 +6113,7 @@ function gaOxSummon(s, side, i) {
     const letters = c.name.split(' ').map((w) => `<span class="w">${Array.from(w).map(ch => `<span style="--l:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ');
     const q = gcQuoteOf(c);
     const qs = q.length > 120 ? q.slice(0, 117) + '…' : q;
-    const art = c.img ? `<i class="c" style="background-image:url('${escAttr(c.img)}')"></i><i class="r" style="background-image:url('${escAttr(c.img)}')"></i><i style="background-image:url('${escAttr(c.img)}')"></i>` : '';
+    const art = c.img ? `<i class="c" style="background-image:url('${gcCssU(c.img)}')"></i><i class="r" style="background-image:url('${gcCssU(c.img)}')"></i><i style="background-image:url('${gcCssU(c.img)}')"></i>` : '';
     const e = document.createElement('div');
     e.className = 'gd3-ox' + (side === 'e' ? ' foe' : '');
     e.innerHTML = `<div class="gd3-ox-dim"></div><div class="gd3-ox-scan"></div>
@@ -6141,7 +6141,7 @@ function gaOxSummon(s, side, i) {
       const fig = gaFxAt('gd3-fig' + (side === 'e' ? ' e' : ''), p[0], p[1], 2600);
       if(fig){
         fig.style.setProperty('--rc', '#ff2850');
-        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${escAttr(c.img)}')"></i><b>${esc(c.name)}</b></div>`;
+        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(c.img)}')"></i><b>${esc(c.name)}</b></div>`;
       }
     }
   }, 2900);
@@ -6154,7 +6154,7 @@ function gaCutIn(c, col) {
   const e = document.createElement('div');
   e.className = 'gd3-cut' + (c.r === 'o' ? ' ox' : '');
   e.style.setProperty('--rc', col);
-  e.innerHTML = `<div class="gd3-cut-band"></div>${c.img ? `<div class="gd3-cut-art" style="background-image:url('${escAttr(c.img)}')"></div>` : ''}<div class="gd3-cut-txt"><em>${c.r === 'o' ? 'INVOCATION OXIRIENNE' : 'INVOCATION ★★★★★'}</em><b>${esc(c.name)}</b></div>`;
+  e.innerHTML = `<div class="gd3-cut-band"></div>${c.img ? `<div class="gd3-cut-art" style="background-image:url('${gcCssU(c.img)}')"></div>` : ''}<div class="gd3-cut-txt"><em>${c.r === 'o' ? 'INVOCATION OXIRIENNE' : 'INVOCATION ★★★★★'}</em><b>${esc(c.name)}</b></div>`;
   l.appendChild(e);
   window.setTimeout(() => e.remove(), 1900);
 }
@@ -6189,7 +6189,7 @@ function gaCardHtml(s, side, i, cls) {
     // face cachée : l'adversaire ne voit que le dos ; le propriétaire devine sa carte en transparence
     const mine = side === 'p';
     return `<div class="gd3-card down pos-d${mine ? ' r-' + c.r : ''}${cls}" onmouseenter="gaHover('f', '${side}', ${i})">
-      ${mine && c.img ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${escAttr(c.img)}')"></div>` : ''}
+      ${mine && c.img ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${gcCssU(c.img)}')"></div>` : ''}
       <div class="gd3-back">${gcCrest()}</div>
       ${mine ? `<div class="gd3-down-tag">FACE CACHÉE · DEF ${u.def + gcBonus(side, s)[1]}</div>` : ''}
     </div>`;
@@ -6198,7 +6198,7 @@ function gaCardHtml(s, side, i, cls) {
   const atk = u.atk + bo[0];
   const def = u.def + bo[1];
   return `<div class="gd3-card r-${c.r} pos-${s.pos}${cls}" onmouseenter="gaHover('f', '${side}', ${i})">
-    <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+    <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
     <div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>
     ${u.tok ? '<div class="gd3-sp-k tok">JETON</div>' : ''}
     <div class="gd3-name">${esc(c.name)}</div>
@@ -6211,7 +6211,7 @@ function gaSpellHtml(e, side, k) {
   if(e.set){
     const mine = side === 'p';
     return `<div class="gd3-card down trap" onmouseenter="gaHover('s', '${side}', ${k})">
-      ${mine && c.img ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${escAttr(c.img)}')"></div>` : ''}
+      ${mine && c.img ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${gcCssU(c.img)}')"></div>` : ''}
       <div class="gd3-back">${gcCrest()}</div>
       ${mine ? `<div class="gd3-down-tag">PIÈGE · ${esc(c.name)}</div>` : ''}
     </div>`;
@@ -6219,14 +6219,14 @@ function gaSpellHtml(e, side, k) {
   if(e.cont){
     const can = side === 'p' && gcFilUsable('p', k);
     return `<div class="gd3-card spell cont magie r-${c.r}${can ? ' can' : ''}" onmouseenter="gaHover('s', '${side}', ${k})">
-      <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+      <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
       <div class="gd3-sp-k magie">MAGIE CONTINUE</div>
       <div class="gd3-name">${esc(c.name)}</div>
       ${can ? '<div class="gd3-ad sp"><small>Clique pour activer</small></div>' : ''}
     </div>`;
   }
   return `<div class="gd3-card spell r-${c.r}" onmouseenter="gaHover('s', '${side}', ${k})">
-    <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+    <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
     <div class="gd3-sp-k">MAGIE · ÉQUIP.</div>
     <div class="gd3-name">${esc(c.name)}</div>
     <div class="gd3-ad eq"><b>+${e.u.atk}</b><em>/</em><b>+${e.u.def}</b></div>
@@ -6247,7 +6247,7 @@ function gaInfoHtml() {
   if(gaInfo.hidden) return `<div class="gd3-info-card gd3-info-back">${gcCrest()}</div><div class="gd3-info-body"><div class="gd3-info-k">CARTE ADVERSE · FACE CACHÉE</div><b>Carte inconnue</b><p>${gaInfo.trapSet ? 'Une carte posée dans sa zone magie : sans doute un piège.' : 'Posée en défense. Elle sera révélée si tu l\'attaques.'}</p></div>`;
   if(gaInfo.u.k === 'magie' || gaInfo.u.k === 'piege'){
     const cc = gaInfo.u.c;
-    return `<div class="gd3-info-card ${gaInfo.u.k}"><div class="gd3-info-art"${cc.img ? ` style="background-image:url('${escAttr(cc.img)}')"` : ''}>${cc.img ? '' : `<span>${esc(gcInitials(cc.name))}</span>`}</div></div>
+    return `<div class="gd3-info-card ${gaInfo.u.k}"><div class="gd3-info-art"${cc.img ? ` style="background-image:url('${gcCssU(cc.img)}')"` : ''}>${cc.img ? '' : `<span>${esc(gcInitials(cc.name))}</span>`}</div></div>
     <div class="gd3-info-body"><div class="gd3-info-k">${gaInfo.u.k === 'magie' ? 'CARTE MAGIE' : 'CARTE PIÈGE'}${gaInfo.trapSet ? ' · POSÉE' : ''}</div><b>${esc(cc.name)}</b><p class="gd3-info-fx">${esc(gcFxText(gcFxOf(cc.id)) || 'Cette carte n’a pas encore d’effet (onglet Modification).')}</p>${cc.sub ? `<small>${esc(cc.sub)}</small>` : ''}</div>`;
   }
   const u = gaInfo.u;
@@ -6255,7 +6255,7 @@ function gaInfoHtml() {
   const t = gcTrib(u.lv);
   const bo = gaInfo.bo || [0, 0];
   return `<div class="gd3-info-card r-${c.r}${u.eq ? ' spell' : ''}">
-      <div class="gd3-info-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+      <div class="gd3-info-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
     </div>
     <div class="gd3-info-body">
       <div class="gd3-info-k">${u.tok ? 'JETON · ' : ''}${u.eq ? 'MAGIE D’ÉQUIPEMENT · ' : ''}${esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}${gaInfo.side === 'e' ? ' · ADVERSE' : ''}</div>
@@ -6544,7 +6544,7 @@ function gcDuelRender() {
     const t = gcNeed('p', u);
     const sp = u.k === 'magie' || u.k === 'piege';
     return `<div class="gd3-hc r-${c.r}${u.eq ? ' spell' : ''}${sp ? ' ' + u.k : ''}${ok ? ' ok' : ''}${D.sel === i || D.eqSel === i ? ' sel' : ''}${fresh ? ' fresh' : ''}" style="--k:${k.toFixed(2)};--z:${i}" data-i="${i}" onclick="gcDuelHand(${i})" onmouseenter="gaHover('h', 'p', ${i})">
-      <div class="gd3-art"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+      <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
       ${sp ? `<div class="gd3-sp-k ${u.k}">${u.k === 'magie' ? 'MAGIE' : 'PIÈGE'}</div>` : u.eq ? '<div class="gd3-sp-k">MAGIE · ÉQUIPEMENT</div>' : `<div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>`}
       <div class="gd3-name">${esc(c.name)}</div>
       ${!u.eq && !sp && t ? `<em class="gd3-trib">${t} SACRIFICE${t > 1 ? 'S' : ''}</em>` : ''}
@@ -6581,16 +6581,16 @@ function gcDuelRender() {
     <div class="gd3-top"><button type="button" class="gd3-quit" onclick="${D.over ? 'gaClose()' : 'gcDuelQuit()'}">${D.over ? '← Quitter l’arène' : '✕ Abandonner'}</button><button type="button" class="gd3-quit" id="gaMute" onclick="gaToggleMute()" title="Couper les effets">${gaMuted ? '🔇' : '🔊'}</button><button type="button" class="gd3-quit" onclick="gaToggleVolPanel()" title="Volume">🎚 Volume</button>${gcLoad().dmusic || gcLoad().dfile ? `<button type="button" class="gd3-quit${gcLoad().dmusicOff ? ' off' : ''}" id="gaMusicBtn" onclick="gaToggleMusic()" title="Musique de combat">♪</button>` : ''}<span class="gd3-diff">${gcPv ? 'EN LIGNE' : ({ easy: 'FACILE', normal: 'NORMAL', hard: 'DIFFICILE' })[D.diff] || 'NORMAL'}</span></div>
     ${D.ask ? gaAskHtml(D) : ''}
     ${D.pick && myTurn ? gaPickHtml(D) : ''}
-    ${D.spPick && myTurn ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invocation spéciale · unité ${gcLvTxt(D.spPick.f || { v: D.spPick.lv })}</b><div class="gd3-choose-row sp">${gcSpList('p', D.spPick.f || { v: D.spPick.lv }).map(hi => { const su = D.hand.p[hi]; return `<button type="button" onclick="gcDuelSpecial(${hi})"><i class="gd3-mini a"${su.c.img ? ` style="background-image:url('${escAttr(su.c.img)}')"` : ''}></i><span>${esc(su.c.name)}</span><em>NIV ${su.lv} · ATK ${su.atk}</em></button>`; }).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcDuelSpecial(-1)">Ne rien invoquer</button></div></div>` : ''}
+    ${D.spPick && myTurn ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invocation spéciale · unité ${gcLvTxt(D.spPick.f || { v: D.spPick.lv })}</b><div class="gd3-choose-row sp">${gcSpList('p', D.spPick.f || { v: D.spPick.lv }).map(hi => { const su = D.hand.p[hi]; return `<button type="button" onclick="gcDuelSpecial(${hi})"><i class="gd3-mini a"${su.c.img ? ` style="background-image:url('${gcCssU(su.c.img)}')"` : ''}></i><span>${esc(su.c.name)}</span><em>NIV ${su.lv} · ATK ${su.atk}</em></button>`; }).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcDuelSpecial(-1)">Ne rien invoquer</button></div></div>` : ''}
     ${choosing && selU ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invoquer ${esc(selU.c.name)}</b><div class="gd3-choose-row">
-      <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
-      <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${escAttr(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
+      <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${gcCssU(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
+      <button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${gcCssU(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button></div></div>` : ''}
     ${fs ? `<div class="gd3-choose" onclick="if(event.target === this) gcDuelFlip(false)"><div class="gd3-choose-in"><b>${gcQuickHas('p', D.flip) ? esc(fs.u.c.name) : `Changer la position de ${esc(fs.u.c.name)} ?`}</b><div class="gd3-choose-row">
       ${gcQuickHas('p', D.flip) ? gcQuickBtn(D.flip) : ''}
-      ${!gcQuickHas('p', D.flip) || (!fs.changed && fs.sT !== D.turn) ? `<button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${escAttr(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>` : ''}
+      ${!gcQuickHas('p', D.flip) || (!fs.changed && fs.sT !== D.turn) ? `<button type="button" onclick="gcDuelFlip(true)"><i class="gd3-mini ${fs.pos === 'a' ? 'd' : 'a'}"${fs.u.c.img ? ` style="background-image:url('${gcCssU(fs.u.c.img)}')"` : ''}></i><span>${fs.pos === 'a' ? 'PASSER EN DÉFENSE' : 'PASSER EN ATTAQUE'}</span><em>${fs.pos === 'a' ? 'DEF ' + gcDef('p', fs) : 'ATK ' + gcAtk('p', fs)}</em></button>` : ''}
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelFlip(false)">Annuler</button></div></div>` : ''}
-    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${escAttr(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : D.tuto ? gcTutoEndBtns(D) : D.saga >= 0 ? `<button type="button" class="gd3-btn" onclick="gcSagaFight(${D.saga})">Rejouer</button>` : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
+    ${D.over ? `<div class="gd3-end ${D.over === 'p' ? 'win' : 'lose'}"><b>${D.over === 'p' ? 'VICTOIRE' : 'DÉFAITE'}</b>${D.foe && D.storyLine ? `<p class="gd3-end-line"><i style="background-image:url('${gcCssU(D.foe.img)}')"></i>« ${esc(D.storyLine)} »</p>` : ''}${D.reward ? `<p class="gd3-reward">+${gcFmt(D.reward)} cristaux d\u2019Essence${D.unlocked ? ' · chapitre suivant débloqué : ' + esc(D.unlocked) : ''}</p>` : ''}<div>${gcPv ? '' : D.tuto ? gcTutoEndBtns(D) : D.saga >= 0 ? `<button type="button" class="gd3-btn" onclick="gcSagaFight(${D.saga})">Rejouer</button>` : `<button type="button" class="gd3-btn" onclick="gcDuelStart(${D.story})">Rejouer</button>`}<button type="button" class="gd3-btn ghost" onclick="gaClose()">Quitter l’arène</button></div></div>` : ''}`;
   gaCountLp('p', D.lp.p);
   gaCountLp('e', D.lp.e);
   const fx = D.fx || [];
@@ -6638,7 +6638,7 @@ function gcDuelRender() {
       const sh = gaFxAt('gd3-shatter', p[0], p[1], 1700);
       if(sh){
         const shapes = ['0 0,38% 0,30% 28%,0 22%', '38% 0,72% 0,55% 32%,30% 28%', '72% 0,100% 0,100% 30%,55% 32%', '0 22%,30% 28%,24% 55%,0 52%', '30% 28%,55% 32%,62% 58%,24% 55%', '55% 32%,100% 30%,100% 60%,62% 58%', '0 52%,24% 55%,32% 80%,0 82%', '24% 55%,62% 58%,58% 84%,32% 80%', '62% 58%,100% 60%,100% 85%,58% 84%', '0 82%,32% 80%,40% 100%,0 100%', '32% 80%,58% 84%,70% 100%,40% 100%', '58% 84%,100% 85%,100% 100%,70% 100%'];
-        const bg = f.img ? `background-image:url('${escAttr(f.img)}');` : '';
+        const bg = f.img ? `background-image:url('${gcCssU(f.img)}');` : '';
         sh.innerHTML = `<b class="gd3-cracked" style="${bg}"><svg viewBox="0 0 100 140" preserveAspectRatio="none"><path d="M50 70 L30 28 L38 0 M50 70 L72 0 M50 70 L100 30 M50 70 L100 85 M50 70 L58 140 M50 70 L32 140 M50 70 L0 52 M50 70 L0 22"/></svg></b>`
           + shapes.map((pg, k) => `<i style="clip-path:polygon(${pg});--a:${Math.round(Math.random() * 360)}deg;--d:${(80 + Math.random() * 90).toFixed(0)}px;--r:${Math.round((Math.random() - 0.5) * 540)}deg;${bg}"></i>`).join('')
           + Array.from({ length: 14 }, () => `<u style="--x:${(Math.random() * 100).toFixed(0)}%;--d:${(0.5 + Math.random() * 0.6).toFixed(2)}s;--h:${(60 + Math.random() * 120).toFixed(0)}px"></u>`).join('')
@@ -6887,7 +6887,7 @@ function gcDeckHtml() {
         ${Object.keys(aCnt).length ? `<div class="gk-acnt">${Object.keys(aCnt).sort((a, b) => aCnt[b] - aCnt[a]).map(a => `<span>${esc(a)} <b>${aCnt[a]}</b></span>`).join('')}</div>` : ''}
         ${rows.map(c => {
           const sv = gcStats(c);
-          return `<button type="button" class="gk-row r-${c.r}${sv.eq ? ' eq' : ''}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')"><i${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}></i><span><b>${esc(c.name)}</b><small>${gcDeckSortA && gcArchOf(c.id) ? `<u class="gk-ra">${esc(gcArchOf(c.id))}</u> · ` : ''}${gcCType(c) === 'magie' ? 'MAGIE' : gcCType(c) === 'piege' ? 'PIÈGE' : sv.eq ? `ÉQUIP. · +${sv.atk} / +${sv.def}` : `NIV ${sv.lv} · ${sv.atk} / ${sv.def}`}${gcFxOf(c.id) && gcFxOf(c.id).what ? ' · ✦' : ''}</small></span><em>×${inDeck[c.id]}</em></button>`;
+          return `<button type="button" class="gk-row r-${c.r}${sv.eq ? ' eq' : ''}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')"><i${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}></i><span><b>${esc(c.name)}</b><small>${gcDeckSortA && gcArchOf(c.id) ? `<u class="gk-ra">${esc(gcArchOf(c.id))}</u> · ` : ''}${gcCType(c) === 'magie' ? 'MAGIE' : gcCType(c) === 'piege' ? 'PIÈGE' : sv.eq ? `ÉQUIP. · +${sv.atk} / +${sv.def}` : `NIV ${sv.lv} · ${sv.atk} / ${sv.def}`}${gcFxOf(c.id) && gcFxOf(c.id).what ? ' · ✦' : ''}</small></span><em>×${inDeck[c.id]}</em></button>`;
         }).join('') || '<p class="gc-empty">Deck vide : ajoute des cartes depuis ta collection.</p>'}
       </aside>
     </div>
@@ -7128,7 +7128,7 @@ function gcStoryHtml() {
       const open = c.i === 0 || !!cl[c.i - 1];
       const won = cl[c.i] || 0;
       return `<button type="button" class="gs-ch${open ? '' : ' locked'}${won ? ' won' : ''}${c.i === chs.length - 1 ? ' boss' : ''}" ${open ? `onclick="gcStoryOpen(${c.i})"` : 'disabled'}>
-        <i style="background-image:url('${escAttr(c.foe.img)}')"></i>
+        <i style="background-image:url('${gcCssU(c.foe.img)}')"></i>
         <span class="gs-n">CHAPITRE ${c.i + 1}</span>
         <b>${esc(c.title)}</b>
         <small>${open ? esc(c.foe.name) : '???'}</small>
@@ -7145,7 +7145,7 @@ function gcStoryOpen(i) {
   const st = gcLoad();
   const won = st.story && st.story.cleared && st.story.cleared[i];
   gcModal(`<div class="gs-talk">
-      <i class="gs-talk-img" style="background-image:url('${escAttr(ch.foe.img)}')"></i>
+      <i class="gs-talk-img" style="background-image:url('${gcCssU(ch.foe.img)}')"></i>
       <div class="gs-talk-txt">
         <div class="gc-bn-k">CHAPITRE ${i + 1} · ${esc(ch.title.toUpperCase())}</div>
         <b>${esc(ch.foe.name)}</b>
@@ -7380,6 +7380,12 @@ function gcSaveSumMusic() {
    chacune dans son propre document (cityPages/gcimg-…), pour ne pas alourdir la sauvegarde du gacha. ----- */
 const gcUpData = {};
 
+// adresse d'image sûre dans un url('…') CSS : une apostrophe ou une parenthèse dans le nom de fichier
+// (ex. « Le Jugement de l'Équinoxe.jpg ») cassait la règle et la carte s'affichait sans image
+function gcCssU(u) {
+  return escAttr(String(u || '').replace(/'/g, '%27').replace(/"/g, '%22').replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/[\r\n]/g, ''));
+}
+
 function gcImgOf(ref) {
   if(ref && ref.indexOf('gcimg:') === 0){
     const d = (cityPagesCache)['gcimg-' + ref.slice(6)];
@@ -7395,7 +7401,7 @@ function gcSlug(id) {
 function gcUpHtml(hid, ref, hint) {
   const cur = gcImgOf(ref);
   return `<div class="gc-up">
-      <div class="gc-up-prev" id="${hid}Prev"${cur ? ` style="background-image:url('${escAttr(cur)}')"` : ''}>${cur ? '' : '<em>Aucune image</em>'}</div>
+      <div class="gc-up-prev" id="${hid}Prev"${cur ? ` style="background-image:url('${gcCssU(cur)}')"` : ''}>${cur ? '' : '<em>Aucune image</em>'}</div>
       <div class="gc-up-act">
         <label class="gc-btn">📁 Choisir une image<input type="file" accept="image/*" hidden onchange="gcUpFile(this, '${hid}')"></label>
         <button type="button" class="gc-btn ghost" onclick="gcUpClear('${hid}')">Retirer</button>
@@ -7461,7 +7467,7 @@ function gcRatesPoolHtml() {
   return `<h4 class="gc-rp-h">Cartes disponibles dans cette bannière <small>${pool.length} cartes</small></h4>` + G.map(g => {
     const list = pool.filter(c => c.r === g[0]).sort((a, b) => (fids.indexOf(a.id) >= 0 ? -1 : 0) - (fids.indexOf(b.id) >= 0 ? -1 : 0) || a.name.localeCompare(b.name));
     if(!list.length) return '';
-    return `<div class="gc-rp-g"><div class="gc-rp-t c${g[0]}">${g[1]} <small>${list.length} carte${list.length > 1 ? 's' : ''}</small></div><div class="gc-rp-list">${list.map(c => `<button type="button" class="gc-rp-c r-${c.r}${fids.indexOf(c.id) >= 0 ? ' star' : ''}${st.coll[c.id] ? ' own' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.id === sid ? 'VEDETTE · ' : ''}${esc(GC_KINDS[c.kind] || '')}${st.coll[c.id] ? ' · ×' + st.coll[c.id] : ''}</small></span></button>`).join('')}</div></div>`;
+    return `<div class="gc-rp-g"><div class="gc-rp-t c${g[0]}">${g[1]} <small>${list.length} carte${list.length > 1 ? 's' : ''}</small></div><div class="gc-rp-list">${list.map(c => `<button type="button" class="gc-rp-c r-${c.r}${fids.indexOf(c.id) >= 0 ? ' star' : ''}${st.coll[c.id] ? ' own' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.id === sid ? 'VEDETTE · ' : ''}${esc(GC_KINDS[c.kind] || '')}${st.coll[c.id] ? ' · ×' + st.coll[c.id] : ''}</small></span></button>`).join('')}</div></div>`;
   }).join('');
 }
 
@@ -7535,7 +7541,7 @@ function gcOpenHidden() {
   const st = gcLoad();
   const list = gcPool(true).filter(c => st.hidden && st.hidden[c.id]);
   gcModal(`<h3>Cartes retirées du gacha</h3>
-    <div class="gc-rp-list">${list.map(c => `<div class="gc-rp-c r-${c.r}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${esc(GC_KINDS[c.kind] || '')}</small></span><button type="button" class="gc-btn ghost" onclick="gcCardUnhide('${escAttr(c.id)}')">Remettre</button></div>`).join('') || '<p class="gc-empty">Aucune carte retirée.</p>'}</div>`, 'gc-m-rates');
+    <div class="gc-rp-list">${list.map(c => `<div class="gc-rp-c r-${c.r}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${esc(GC_KINDS[c.kind] || '')}</small></span><button type="button" class="gc-btn ghost" onclick="gcCardUnhide('${escAttr(c.id)}')">Remettre</button></div>`).join('') || '<p class="gc-empty">Aucune carte retirée.</p>'}</div>`, 'gc-m-rates');
 }
 
 function gcCardUnhide(id) {
@@ -7792,7 +7798,7 @@ function gcPvListHtml() {
   return others.map(u => {
     const on = gcPvOnline(u);
     const pic = getAvatarOf(u);
-    return `<div class="gd-pvp-p${on ? ' on' : ''}"><u class="gd-pvp-av"${pic ? ` style="background-image:url('${escAttr(pic)}')"` : ''}>${pic ? '' : esc(gcName(u).charAt(0))}</u><i></i><b>${esc(gcName(u))}</b><small>${on ? 'en ligne' : 'hors ligne'}</small><button type="button" class="gc-btn" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button></div>`;
+    return `<div class="gd-pvp-p${on ? ' on' : ''}"><u class="gd-pvp-av"${pic ? ` style="background-image:url('${gcCssU(pic)}')"` : ''}>${pic ? '' : esc(gcName(u).charAt(0))}</u><i></i><b>${esc(gcName(u))}</b><small>${on ? 'en ligne' : 'hors ligne'}</small><button type="button" class="gc-btn" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button></div>`;
   }).join('') + `<small class="gd-hint">Bilan en ligne : <b>${pv.w}</b> victoire${pv.w > 1 ? 's' : ''} · <b>${pv.l}</b> défaite${pv.l > 1 ? 's' : ''}. Ton adversaire reçoit le défi s'il a le site ouvert (connecté à son compte). Chacun joue avec son propre deck.</small>`;
 }
 
@@ -8152,7 +8158,7 @@ function gcPlayerCardHtml(u, mine) {
   const on = mine || gcPvOnline(u);
   const P = gcProfOf(u);
   const ban = P.cards.length ? gcImgOf(P.cards[0].img) : '';
-  const head = `<div class="gc-pl-head${ban ? ' ban' : ''}"${ban ? ` style="--ban:url('${escAttr(ban)}')"` : ''}>${gcProfAv(u, '')}<div><b>${esc(gcName(u))}</b><small class="${on ? 'on' : ''}">${mine ? 'C\u2019EST TOI' : on ? 'EN LIGNE' : 'HORS LIGNE'}</small></div>${!mine ? `<button type="button" class="gc-btn ghost" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button>` : `<button type="button" class="gc-btn ghost" onclick="gcCloseModal(); gcOpenProfile()">✎ Profil</button>`}</div>${gcProfQuoteHtml(P.quote)}`;
+  const head = `<div class="gc-pl-head${ban ? ' ban' : ''}"${ban ? ` style="--ban:url('${gcCssU(ban)}')"` : ''}>${gcProfAv(u, '')}<div><b>${esc(gcName(u))}</b><small class="${on ? 'on' : ''}">${mine ? 'C\u2019EST TOI' : on ? 'EN LIGNE' : 'HORS LIGNE'}</small></div>${!mine ? `<button type="button" class="gc-btn ghost" onclick="gcPvInvite('${escAttr(u)}')">⚔ Défier</button>` : `<button type="button" class="gc-btn ghost" onclick="gcCloseModal(); gcOpenProfile()">✎ Profil</button>`}</div>${gcProfQuoteHtml(P.quote)}`;
   if(!S) return `<article class="gc-pl${mine ? ' me' : ''}">${head}${gcProfCardsHtml(P.cards)}<p class="gc-empty">Pas encore entré dans le portail.</p></article>`;
   const pct = S.poolN ? Math.min(100, Math.round(S.unique / S.poolN * 100)) : 0;
   const ratio = (w, l) => w + l ? Math.round(w / (w + l) * 100) + ' %' : '—';
@@ -8168,8 +8174,8 @@ function gcPlayerCardHtml(u, mine) {
     </div>
     <div class="gc-pl-coll"><div class="gc-pl-row"><span>Collection</span><b>${S.unique} / ${S.poolN} <small>(${pct} %)</small></b></div><i style="--p:${pct}%"></i></div>
     <div class="gc-pl-rar">${R.map(r => `<div class="r-${r[0]}"><em>${r[1]}</em><b>${S.by[r[0]] || 0}</b><small>${S.uniq[r[0]] || 0} différente${(S.uniq[r[0]] || 0) > 1 ? 's' : ''}</small></div>`).join('')}</div>
-    ${S.ox.length ? `<div class="gc-pl-sec"><span>Oxiriens obtenus</span><div class="gc-pl-ox">${S.ox.map((c) => `<button type="button" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b></button>`).join('')}</div>${luck ? `<small class="gc-pl-luck">${luck}</small>` : ''}</div>` : ''}
-    ${S.hist.length ? `<div class="gc-pl-sec"><span>Derniers tirages</span><div class="gc-pl-hist">${S.hist.map((h) => `<button type="button" class="r-${h.r}" onclick="gcOpenCard('${escAttr(h.c.id)}')" title="${escAttr(h.c.name)}">${h.c.img ? `<i style="background-image:url('${escAttr(h.c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(h.c.name))}</i>`}</button>`).join('')}</div></div>` : ''}
+    ${S.ox.length ? `<div class="gc-pl-sec"><span>Oxiriens obtenus</span><div class="gc-pl-ox">${S.ox.map((c) => `<button type="button" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b></button>`).join('')}</div>${luck ? `<small class="gc-pl-luck">${luck}</small>` : ''}</div>` : ''}
+    ${S.hist.length ? `<div class="gc-pl-sec"><span>Derniers tirages</span><div class="gc-pl-hist">${S.hist.map((h) => `<button type="button" class="r-${h.r}" onclick="gcOpenCard('${escAttr(h.c.id)}')" title="${escAttr(h.c.name)}">${h.c.img ? `<i style="background-image:url('${gcCssU(h.c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(h.c.name))}</i>`}</button>`).join('')}</div></div>` : ''}
     <div class="gc-pl-duels">
       <div><span>Duels contre l'IA</span><b>${S.duel.w} V · ${S.duel.l} D</b><small>${ratio(S.duel.w, S.duel.l)} de victoires</small></div>
       <div><span>Duels en ligne</span><b>${S.pvp.w} V · ${S.pvp.l} D</b><small>${ratio(S.pvp.w, S.pvp.l)} de victoires</small></div>
@@ -8189,7 +8195,7 @@ function gaEfx(f, n) {
     const lab = f.t === 'magie' ? 'MAGIE ACTIVÉE' : f.t === 'piege' ? 'PIÈGE ACTIVÉ' : f.t === 'reveal' ? 'CARTE RÉVÉLÉE' : f.t === 'hand' ? 'AJOUTÉE À LA MAIN' : 'EFFET';
     const card = f.cid ? gcCardById(f.cid) : null;
     if(card) e.classList.add('big');
-    e.innerHTML = `${card ? `<div class="gd3-efx-card">${gcCardHtml(card, {})}</div>` : f.img ? `<i style="background-image:url('${escAttr(f.img)}')"></i>` : '<i class="ph"></i>'}<div><em>${f.side === 'e' ? (gcPv ? esc(gcPvN('e').toUpperCase()) : 'L’ADVERSAIRE') + ' · ' : ''}${lab}</em><b>${esc(f.name || '')}</b><p>${esc(f.txt || '')}</p></div>`;
+    e.innerHTML = `${card ? `<div class="gd3-efx-card">${gcCardHtml(card, {})}</div>` : f.img ? `<i style="background-image:url('${gcCssU(f.img)}')"></i>` : '<i class="ph"></i>'}<div><em>${f.side === 'e' ? (gcPv ? esc(gcPvN('e').toUpperCase()) : 'L’ADVERSAIRE') + ' · ' : ''}${lab}</em><b>${esc(f.name || '')}</b><p>${esc(f.txt || '')}</p></div>`;
     l.appendChild(e);
     gaSfx(f.t === 'piege' ? 'hit' : 'equip');
     if(gaEnvCtl) gaEnvCtl.pulse(f.t === 'piege' ? '#ff4fa3' : f.t === 'magie' ? '#3fa9ff' : '#6fe7ff', 0.7);
@@ -9055,18 +9061,18 @@ function gaPickHtml(D) {
       const hid = !!(x.set || x.down);
       const nm = x.set ? 'Carte posée (face cachée)' : x.down ? 'Monstre face cachée' : x.u.c.name;
       const sub = i >= 10 ? 'ZONE MAGIE' : 'ATK ' + gcAtk('e', x);
-      return `<button type="button" class="${P.sel.indexOf(i) >= 0 ? 'on' : ''}" onclick="gcDuelPickToggle(${i})"><i class="gd3-mini a"${!hid && x.u.c.img ? ` style="background-image:url('${escAttr(x.u.c.img)}')"` : ''}></i><span>${esc(nm)}</span><em>${sub}</em></button>`;
+      return `<button type="button" class="${P.sel.indexOf(i) >= 0 ? 'on' : ''}" onclick="gcDuelPickToggle(${i})"><i class="gd3-mini a"${!hid && x.u.c.img ? ` style="background-image:url('${gcCssU(x.u.c.img)}')"` : ''}></i><span>${esc(nm)}</span><em>${sub}</em></button>`;
     }
     if(P.src === 'extra'){
       const x = D.extra && D.extra.p[i];
       if(!x) return '';
-      return `<button type="button" onclick="gcDuelPick(${i})"><i class="gd3-mini a"${x.c.img ? ` style="background-image:url('${escAttr(x.c.img)}')"` : ''}></i><span>${esc(x.c.name)}</span><em>ATK ${x.atk} · ${esc(gcFusText(x.c.id, true))}</em></button>`;
+      return `<button type="button" onclick="gcDuelPick(${i})"><i class="gd3-mini a"${x.c.img ? ` style="background-image:url('${gcCssU(x.c.img)}')"` : ''}></i><span>${esc(x.c.name)}</span><em>ATK ${x.atk} · ${esc(gcFusText(x.c.id, true))}</em></button>`;
     }
     const u = P.src === 'deck' ? D.deck.p[i] : P.src === 'hand' ? D.hand.p[i] : D.field.p[i] ? D.field.p[i].u : null;
     if(!u) return '';
     const sub = u.k === 'magie' ? 'MAGIE' : u.k === 'piege' ? 'PIÈGE' : u.eq ? 'ÉQUIPEMENT' : `NIV ${u.lv} · ATK ${u.atk}`;
-    if(P.multi) return `<button type="button" class="${P.sel.indexOf(i) >= 0 ? 'on' : ''}" onclick="gcDuelPickToggle(${i})"><i class="gd3-mini a"${u.c.img ? ` style="background-image:url('${escAttr(u.c.img)}')"` : ''}></i><span>${esc(u.c.name)}</span><em>${sub}</em></button>`;
-    return `<button type="button" onclick="gcDuelPick(${i})"><i class="gd3-mini a"${u.c.img ? ` style="background-image:url('${escAttr(u.c.img)}')"` : ''}></i><span>${esc(u.c.name)}</span><em>${sub}</em></button>`;
+    if(P.multi) return `<button type="button" class="${P.sel.indexOf(i) >= 0 ? 'on' : ''}" onclick="gcDuelPickToggle(${i})"><i class="gd3-mini a"${u.c.img ? ` style="background-image:url('${gcCssU(u.c.img)}')"` : ''}></i><span>${esc(u.c.name)}</span><em>${sub}</em></button>`;
+    return `<button type="button" onclick="gcDuelPick(${i})"><i class="gd3-mini a"${u.c.img ? ` style="background-image:url('${gcCssU(u.c.img)}')"` : ''}></i><span>${esc(u.c.name)}</span><em>${sub}</em></button>`;
   }).join('');
   return `<div class="gd3-choose"><div class="gd3-choose-in"><b>${esc(P.title)}</b><div class="gd3-choose-row sp pick">${items}</div>${P.multi ? `<button type="button" class="gd3-btn end"${P.sel.length < P.multi.min ? ' disabled' : ''} onclick="gcDuelPickOk()">Valider · ${P.sel.length} carte${P.sel.length > 1 ? 's' : ''} choisie${P.sel.length > 1 ? 's' : ''}</button>` : ''}${P.noCancel ? '' : '<button type="button" class="gd3-btn ghost" onclick="gcDuelPick(-1)">Annuler</button>'}</div></div>`;
 }
@@ -9385,7 +9391,7 @@ function gcAskWeave(i, ban) { gcAskAnswer(i < 0 ? null : { i, ban: !!ban }); }
 function gaAskHtml(D) {
   const a = D.ask;
   if(a.decider !== 'p') return `<div class="gd3-wait">En attente de la réponse de ${esc(gcPv ? gcPvN('e') : 'l’adversaire')}…</div>`;
-  const art = (cid) => { const c = gcCardById(cid); return c && c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''; };
+  const art = (cid) => { const c = gcCardById(cid); return c && c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''; };
   if(a.kind === 'trap'){
     return `<div class="gd3-choose ask"><div class="gd3-choose-in"><b>${esc(a.title)}</b><p class="gd3-ask-sub">Activer un piège ?</p><div class="gd3-choose-row sp">${a.traps.map((t) => `<button type="button" onclick="gcAskTrap(${t.k})"><i class="gd3-mini a"${art(t.cid)}></i><span>${esc(t.name)}</span><em class="fx">${esc(t.txt)}</em></button>`).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcAskTrap(-1)">Ne rien activer</button></div></div>`;
   }
@@ -9768,7 +9774,7 @@ function gcNotesHtml() {
     const dk = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     if(dk !== day){ day = dk; out.push(`<h4 class="gc-note-day">${esc(dk)}</h4>`); }
     const c = gcCardById(n.cid);
-    out.push(`<article class="gc-note-it"><button type="button" class="gc-note-art" onclick="gcOpenCard('${escAttr(n.cid)}')"${c && c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c && c.img ? '' : esc(gcInitials(n.name || '?'))}</button><div class="gc-note-body"><div class="gc-note-h"><b>${esc(n.name)}</b><em>${esc(n.label)}</em><small>${esc(gcName(n.by))} · ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small></div>${(n.ch || []).length ? `<ul>${n.ch.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></article>`);
+    out.push(`<article class="gc-note-it"><button type="button" class="gc-note-art" onclick="gcOpenCard('${escAttr(n.cid)}')"${c && c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c && c.img ? '' : esc(gcInitials(n.name || '?'))}</button><div class="gc-note-body"><div class="gc-note-h"><b>${esc(n.name)}</b><em>${esc(n.label)}</em><small>${esc(gcName(n.by))} · ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small></div>${(n.ch || []).length ? `<ul>${n.ch.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></article>`);
   });
   return `<section class="gc-notes"><div class="gc-bn-k">NOTES DE PATCH</div><p class="gc-notes-sub">Toutes les modifications de cartes, de la plus récente à la plus ancienne. Elles s’appliquent aux duels suivants (un duel en cours garde les réglages de son début).</p>${out.join('')}</section>`;
 }
@@ -10074,7 +10080,7 @@ function gcFeatPickHtml(sid) {
   const pool = gcPool().filter(c => !c.nopull && c.r !== 'o').sort((a, b) => (gcIsFusion(b) ? 1 : 0) - (gcIsFusion(a) ? 1 : 0) || '543'.indexOf(a.r) - '543'.indexOf(b.r) || a.name.localeCompare(b.name));
   return `<div class="gc-f"><span>Cartes en vedette (colonne de gauche) — <b id="gcFrN">${gcFrSel.length}</b> / 5 · l’une d’elles est garantie toutes les ${GC_FR_PITY} invocations. L’Oxirien n’en fait pas partie.</span>
       <input type="search" placeholder="Chercher une carte…" oninput="gcFrFilter(this.value)">
-      <div class="gc-fr-pick" id="gcFrPick">${pool.map(c => `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name))}"><input type="checkbox" value="${escAttr(c.id)}"${gcFrSel.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcFrToggle(this)">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r}★</small></span></label>`).join('')}</div>
+      <div class="gc-fr-pick" id="gcFrPick">${pool.map(c => `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name))}"><input type="checkbox" value="${escAttr(c.id)}"${gcFrSel.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcFrToggle(this)">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r}★</small></span></label>`).join('')}</div>
     </div>`;
 }
 
@@ -10105,11 +10111,11 @@ function gcFrBannerHtml() {
   return `<section class="gc-banner fb${gcBnEnter ? ' bx-in' : ''}" id="gcBanner">
     <div class="fb-hero">
       <div class="fb-red"></div>
-      <div class="fb-smoke"${img ? ` style="background-image:url('${escAttr(img)}')"` : ''}></div>
+      <div class="fb-smoke"${img ? ` style="background-image:url('${gcCssU(img)}')"` : ''}></div>
       <div class="fb-paper"></div>
-      <div class="fb-dark"><div class="fb-face"${face ? ` style="background-image:url('${escAttr(face)}')"` : ''}></div></div>
+      <div class="fb-dark"><div class="fb-face"${face ? ` style="background-image:url('${gcCssU(face)}')"` : ''}></div></div>
       <svg class="fb-lines" viewBox="0 0 1200 620" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 300 L760 40"/><path d="M240 640 L1220 120" class="t"/><path d="M60 620 L520 230" class="t"/><path d="M380 -10 L300 640" class="r"/><circle cx="168" cy="470" r="34"/><circle cx="214" cy="512" r="12"/><circle cx="590" cy="88" r="9"/><circle cx="520" cy="150" r="22"/></svg>
-      ${img ? `<div class="fb-art" style="background-image:url('${escAttr(img)}')"${open} title="Voir la carte"></div>` : ''}
+      ${img ? `<div class="fb-art" style="background-image:url('${gcCssU(img)}')"${open} title="Voir la carte"></div>` : ''}
       <div class="fb-vtw k" aria-hidden="true"><div class="fb-vt">${vt}</div></div>
       <div class="fb-vtw w"><div class="fb-vt">${vt}</div></div>
       <div class="fb-vsub" aria-hidden="true">${esc(T('sub'))}</div>
@@ -10117,7 +10123,7 @@ function gcFrBannerHtml() {
       <div class="fb-yr"><b>${new Date().getFullYear()}</b><span>NOUVELLE SÉRIE · FRACTURE</span></div>
       <div class="fb-arr"><b>NOUVELLE ARRIVÉE</b><span>CARTES FUSION · EXTRA DECK</span></div>
     </div>
-    <aside class="fb-feat"><span>EN VEDETTE</span>${feat.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>
+    <aside class="fb-feat"><span>EN VEDETTE</span>${feat.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>
     <div class="fb-info">
       <div class="fb-tag"><b>${esc(title)}</b><i>${esc(hero ? hero.name : '')}</i></div>
       <div class="fb-name">${esc(T('sub'))}</div>
@@ -10204,7 +10210,7 @@ function gcFusMatsHtml(id) {
     const c = x ? gcCardById(x) : null;
     if(!c) return '<div class="gc-fmat off"><i>?</i><span><b>Monstre manquant</b><small>à choisir dans « Modifier la carte »</small></span></div>';
     const n = st.coll[c.id] || 0;
-    return `<button type="button" class="gc-fmat r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="Voir la carte">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i>${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.r === 'o' ? 'Oxirien' : c.r + '★'} · ${esc(GC_KINDS[c.kind] || '')}</small><small class="${n ? '' : 'no'}">${n ? 'Possédée ×' + n : 'Pas encore obtenue'}</small></span></button>`;
+    return `<button type="button" class="gc-fmat r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="Voir la carte">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i>${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${c.r === 'o' ? 'Oxirien' : c.r + '★'} · ${esc(GC_KINDS[c.kind] || '')}</small><small class="${n ? '' : 'no'}">${n ? 'Possédée ×' + n : 'Pas encore obtenue'}</small></span></button>`;
   };
   return `<div class="gc-dfx fus"><span>⟁ Fracture · cartes nécessaires</span>
     <div class="gc-fmats">${th(m[0])}<em>+</em>${th(m[1])}</div>
@@ -10228,7 +10234,7 @@ function gcExclPickHtml(sid) {
     .sort((a, b) => (gcExSel.indexOf(b.id) >= 0 ? 1 : 0) - (gcExSel.indexOf(a.id) >= 0 ? 1 : 0) || 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r) || a.name.localeCompare(b.name));
   return `<div class="gc-f"><span>Cartes exclues de ce portail — <b id="gcExN">${gcExSel.length}</b> · elles ne peuvent pas sortir ici (elles restent disponibles sur les autres portails)</span>
       <input type="search" placeholder="Chercher une carte…" oninput="gcExFilter(this.value)">
-      <div class="gc-fr-pick ex" id="gcExPick">${pool.map(c => `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name))}"><input type="checkbox" value="${escAttr(c.id)}"${gcExSel.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcExToggle(this)">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}</small></span></label>`).join('')}</div>
+      <div class="gc-fr-pick ex" id="gcExPick">${pool.map(c => `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name))}"><input type="checkbox" value="${escAttr(c.id)}"${gcExSel.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcExToggle(this)">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}</small></span></label>`).join('')}</div>
     </div>`;
 }
 
@@ -10255,7 +10261,7 @@ function gcExclCommit(st, sid) {
 function gcExtraZoneHtml(exRows, inDeck, exs) {
   const slots = [];
   exRows.forEach(c => {
-    for(let k = 0; k < (inDeck[c.id] || 0); k++) slots.push(`<button type="button" class="gk-xs r-${c.r}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')" title="${escAttr(c.name)} · cliquer pour retirer"${c.img ? ` style="background-image:url('${escAttr(c.img)}')"` : ''}>${c.img ? '' : `<em>${esc(gcInitials(c.name))}</em>`}<b>${esc(c.name)}</b></button>`);
+    for(let k = 0; k < (inDeck[c.id] || 0); k++) slots.push(`<button type="button" class="gk-xs r-${c.r}" onclick="gcDeckRemove('${escAttr(c.id)}')" onmouseenter="gcDeckPeek('${escAttr(c.id)}')" title="${escAttr(c.name)} · cliquer pour retirer"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<em>${esc(gcInitials(c.name))}</em>`}<b>${esc(c.name)}</b></button>`);
   });
   for(let k = slots.length; k < 15; k++) slots.push(k === exs ? `<button type="button" class="gk-xs add" onclick="gcDeckFilter('fus')" title="Afficher les cartes Fracture de ta collection">+</button>` : '<i class="gk-xs empty"></i>');
   return `<div class="gk-extra">
@@ -10621,7 +10627,7 @@ function gcArchMgr(name) {
       <div class="gc-fr-pick am" id="gcArPick">${list.map(c => {
         const o = gcArchOf(c.id);
         const other = o && o !== gcArSel ? o : '';
-        return `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name + ' ' + (c.sub || '')))}" data-a="${o ? 1 : 0}" data-s="${gcArDraft.indexOf(c.id) >= 0 ? 1 : 0}"><input type="checkbox" value="${escAttr(c.id)}"${gcArDraft.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcArToggle(this)">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}${other ? ` · <em>déjà : ${esc(other)}</em>` : ''}</small></span></label>`;
+        return `<label class="gc-fr-o r-${c.r}${gcIsFusion(c) ? ' fus' : ''}" data-n="${escAttr(gcNorm(c.name + ' ' + (c.sub || '')))}" data-a="${o ? 1 : 0}" data-s="${gcArDraft.indexOf(c.id) >= 0 ? 1 : 0}"><input type="checkbox" value="${escAttr(c.id)}"${gcArDraft.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcArToggle(this)">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${gcIsFusion(c) ? 'Fracture' : esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}${other ? ` · <em>déjà : ${esc(other)}</em>` : ''}</small></span></label>`;
       }).join('')}</div>
     </div>
     <div class="gc-am-btns"><button type="button" class="gc-btn" onclick="gcArchMgrSave()">Enregistrer</button>${gcArSel ? `<button type="button" class="gc-btn ghost danger" onclick="gcArchMgrDel()">Supprimer cet archétype</button>` : ''}<button type="button" class="gc-btn ghost" onclick="gcCloseModal()">Fermer</button></div>`, 'gc-arch-mgr');
@@ -10711,7 +10717,7 @@ function gcFxArchUi(d) {
     const ar = d.arch || own;
     const cards = ar ? gcPool(true).filter(c => gcArchOf(c.id) === ar).sort((a, b) => a.name.localeCompare(b.name)) : [];
     if(!d.ax) d.ax = [];
-    h += `<div class="gc-f"><span>Cartes exclues de cette recherche — <b id="gcAxN">${d.ax.length}</b> · coche les cartes de l’archétype que cet effet ne peut pas aller chercher</span>${ar ? `<div class="gc-fr-pick ex ax">${cards.map(c => `<label class="gc-fr-o r-${c.r}"><input type="checkbox" value="${escAttr(c.id)}"${d.ax.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcFxAxToggle(this)">${c.img ? `<i style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}</small></span></label>`).join('') || '<p class="gc-note">Aucune carte dans cet archétype.</p>'}</div>` : '<p class="gc-note">Choisis un archétype (ou donne-en un à cette carte) pour pouvoir exclure des cartes.</p>'}</div>`;
+    h += `<div class="gc-f"><span>Cartes exclues de cette recherche — <b id="gcAxN">${d.ax.length}</b> · coche les cartes de l’archétype que cet effet ne peut pas aller chercher</span>${ar ? `<div class="gc-fr-pick ex ax">${cards.map(c => `<label class="gc-fr-o r-${c.r}"><input type="checkbox" value="${escAttr(c.id)}"${d.ax.indexOf(c.id) >= 0 ? ' checked' : ''} onchange="gcFxAxToggle(this)">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<span><b>${esc(c.name)}</b><small>${esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'Oxirien' : c.r + '★'}</small></span></label>`).join('') || '<p class="gc-note">Aucune carte dans cet archétype.</p>'}</div>` : '<p class="gc-note">Choisis un archétype (ou donne-en un à cette carte) pour pouvoir exclure des cartes.</p>'}</div>`;
     return h;
   }
   const W = d.what === 'abuff' ? [['self', d.type === 'magiec' ? 'tes unités de l’archétype' : 'cette unité'], ['arch', 'tes unités de l’archétype'], ['mine', 'toutes tes unités']] : (d.when === 'cont' ? [['all', 'toutes les unités adverses']] : [['all', 'toutes les unités adverses'], ['choose', 'au choix (tu choisis la carte)'], ['strong', 'la plus forte'], ['weak', 'la plus faible'], ['rand', 'au hasard'], ['attacker', 'l’unité qui attaque (piège)'], ['summoned', 'l’unité qui vient d’être invoquée (piège)']]);
@@ -10898,7 +10904,7 @@ function gcQuickBtn(i) {
   const s = D.field.p[i];
   const f = gcFxOf(s.u.c.id);
   const why = gcQuickWhy('p', i);
-  return `<button type="button" class="gd3-quick${why ? ' off' : ''}" onclick="gcDuelQuick()"${why ? ` title="${escAttr(why)}"` : ''}><i class="gd3-mini a"${s.u.c.img ? ` style="background-image:url('${escAttr(s.u.c.img)}')"` : ''}></i><span>✦ ACTIVER L’EFFET</span><em>${why ? esc(why) : f.when === 'quick' ? '1 fois par partie' : '1 fois par tour'}</em></button>`;
+  return `<button type="button" class="gd3-quick${why ? ' off' : ''}" onclick="gcDuelQuick()"${why ? ` title="${escAttr(why)}"` : ''}><i class="gd3-mini a"${s.u.c.img ? ` style="background-image:url('${gcCssU(s.u.c.img)}')"` : ''}></i><span>✦ ACTIVER L’EFFET</span><em>${why ? esc(why) : f.when === 'quick' ? '1 fois par partie' : '1 fois par tour'}</em></button>`;
 }
 
 function gcQuickUse(side, i) {
@@ -11055,7 +11061,7 @@ function gcGiftWhat(g, rich) {
 
 function gcGiftIc(g) {
   const c = g.c ? gcCardById(g.c) : null;
-  return c && c.img ? `<i class="gc-gift-ic card" style="background-image:url('${escAttr(c.img)}')"></i>` : `<i class="gc-gift-ic">${GC_ICO.gift}</i>`;
+  return c && c.img ? `<i class="gc-gift-ic card" style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="gc-gift-ic">${GC_ICO.gift}</i>`;
 }
 
 function gcGiftDate(t) {
@@ -11187,7 +11193,7 @@ function gcDuelHtml() {
   const imgSt = next && next.foe ? next.foe.img : '';
   const on = GC_PLAYERS.filter(u => u !== gcMe() && gcPvOnline(u)).length;
   const pv = st.pvp || { w: 0, l: 0 };
-  const bg = (u) => u ? ` style="--img:url('${escAttr(u)}')"` : '';
+  const bg = (u) => u ? ` style="--img:url('${gcCssU(u)}')"` : '';
   const sgL = gcSagaList();
   const sgW = gcSagaWon();
   const sgN = sgL.filter((x) => sgW[x.i]).length;
@@ -11195,14 +11201,14 @@ function gcDuelHtml() {
   return `<section class="gd-modes">
     <div class="gc-bn-k">MODE DUEL</div>
     <h2>Choisis ton duel</h2>
-    ${!gcTutoCount() && !(st.tuto && (st.tuto.no || (st.tuto.done && st.tuto.done[6]))) && !live ? `<div class="gd-mode-live gt-hint"><i style="background-image:url('${escAttr(GC_TUTO_IMG)}')"></i><span><b>Nouveau dans l’arène ?</b> ${esc(GC_TUTO_NAME)} t’apprend les règles en six petites leçons, et chacune rapporte ${GC_TUTO_REWARD} cristaux.</span><button type="button" class="gc-btn" onclick="gcDuelGo('tuto')">Faire le tutoriel</button><button type="button" class="gc-btn ghost" onclick="gcTutoNoHint()" title="Masquer">✕</button></div>` : ''}
+    ${!gcTutoCount() && !(st.tuto && (st.tuto.no || (st.tuto.done && st.tuto.done[6]))) && !live ? `<div class="gd-mode-live gt-hint"><i style="background-image:url('${gcCssU(GC_TUTO_IMG)}')"></i><span><b>Nouveau dans l’arène ?</b> ${esc(GC_TUTO_NAME)} t’apprend les règles en six petites leçons, et chacune rapporte ${GC_TUTO_REWARD} cristaux.</span><button type="button" class="gc-btn" onclick="gcDuelGo('tuto')">Faire le tutoriel</button><button type="button" class="gc-btn ghost" onclick="gcTutoNoHint()" title="Masquer">✕</button></div>` : ''}
     ${live ? `<div class="gd-mode-live"><span>${gcD.tuto ? 'Une leçon de l’Académie est en cours.' : 'Un duel contre l’IA est en cours.'}</span><button type="button" class="gc-btn" onclick="gaOpen()">Reprendre</button></div>` : ''}
     <div class="gd-mode-grid">
       <button type="button" class="gd-mode ia"${bg(imgIa)} onclick="gcDuelGo('ia')"><em>SOLO</em><b>Duel contre l’IA</b><small>Facile, normal ou difficile · ${st.duel.w} V · ${st.duel.l} D</small></button>
       <button type="button" class="gd-mode pvp"${bg(imgPv)} onclick="gcDuelGo('pvp')"><em class="${on ? 'on' : ''}">${on ? on + ' AMI' + (on > 1 ? 'S' : '') + ' EN LIGNE' : 'EN LIGNE'}</em><b>Duel contre amis</b><small>Défie un ami connecté · ${pv.w} V · ${pv.l} D</small></button>
       <button type="button" class="gd-mode story"${bg(imgSt)} onclick="gcDuelGo('story')"><em>${done} / ${chs.length} CHAPITRES</em><b>Mode histoire</b><small>${next ? 'Prochain adversaire : ' + esc(cl[next.i] ? 'tous vaincus' : next.foe.name) : 'Affronte les figures d’Oxiri'}</small></button>
       <button type="button" class="gd-mode saga"${bg(sgImg)} onclick="gcDuelGo('saga')"><em>TEST · ACTE I · ${sgN} / ${sgL.length} DUELS</em><b>Les Bas-Fonds</b><small>Histoire : la basse ville de Novelance, sa carte et ses 4 duels</small></button>
-      <button type="button" class="gd-mode tuto" style="--img:url('${escAttr(GC_TUTO_IMG)}')" onclick="gcDuelGo('tuto')"><em>${gcTutoCount()} / 6 LEÇONS${gcTutoDoneMap()[6] ? ' · ★' : ''}</em><b>Académie</b><small>Apprends à jouer avec ${esc(GC_TUTO_NAME)} · +${GC_TUTO_REWARD} cristaux par leçon</small></button>
+      <button type="button" class="gd-mode tuto" style="--img:url('${gcCssU(GC_TUTO_IMG)}')" onclick="gcDuelGo('tuto')"><em>${gcTutoCount()} / 6 LEÇONS${gcTutoDoneMap()[6] ? ' · ★' : ''}</em><b>Académie</b><small>Apprends à jouer avec ${esc(GC_TUTO_NAME)} · +${GC_TUTO_REWARD} cristaux par leçon</small></button>
     </div>
     ${gcDuelDeckLine()}
   </section>`;
@@ -11811,7 +11817,7 @@ function gcTutoSay() {
   const last = T.p >= st.s.length - 1;
   const wait = last && !!st.done;
   b.className = 'gt-npc' + (wait && st.ok ? ' act' : '');
-  b.innerHTML = `<div class="gt-pp" style="background-image:url('${escAttr(GC_TUTO_IMG)}')"></div>
+  b.innerHTML = `<div class="gt-pp" style="background-image:url('${gcCssU(GC_TUTO_IMG)}')"></div>
     <div class="gt-bd" onclick="gcTutoSkipType()">
       <div class="gt-nm"><b>${esc(GC_TUTO_NAME)}</b><small>${T.L < 6 ? 'LEÇON ' + (T.L + 1) : '★ EXAMEN'} · ${esc(ls.t.toUpperCase())}</small><span>${st.s.length > 1 ? (T.p + 1) + ' / ' + st.s.length : ''}</span></div>
       <p class="gt-tx" id="gtTx"></p>
@@ -11941,7 +11947,7 @@ function gcTutoHtml() {
   const next = Ls.findIndex((_l, i) => !d[i]);
   return `<section class="gt-acad">
     <div class="gt-hero">
-      <div class="gt-hero-pp" style="background-image:url('${escAttr(GC_TUTO_IMG)}')"></div>
+      <div class="gt-hero-pp" style="background-image:url('${gcCssU(GC_TUTO_IMG)}')"></div>
       <div class="gt-hero-tx">
         <div class="gc-bn-k">ACADÉMIE T1</div>
         <h2>Apprendre à duelliser</h2>
@@ -12254,17 +12260,17 @@ function gcSagaHtml() {
       </div>
     </div>
     <div class="sg-wrap">
-      <div class="sg-map${map ? ' img' : ''}"${map ? ` style="background-image:url('${escAttr(map)}')"` : ''}>
+      <div class="sg-map${map ? ' img' : ''}"${map ? ` style="background-image:url('${gcCssU(map)}')"` : ''}>
         ${map ? '' : gcSagaMapSvg()}
         <svg class="sg-route" viewBox="0 0 1000 620" preserveAspectRatio="none"><path class="all" d="${M + segs.join('')}"/>${reach ? `<path class="done" d="${M + segs.slice(0, reach).join('')}"/>` : ''}</svg>
-        ${L.map(s => `<button type="button" class="sg-node${open(s) ? '' : ' locked'}${w[s.i] ? ' won' : ''}${s.i === nx ? ' next' : ''}${s.boss ? ' boss' : ''}" style="left:${s.x}%;top:${s.y}%;--ac:${s.tint}" ${open(s) ? `onclick="gcSagaScene('pre', ${s.i})"` : 'disabled'} title="${escAttr(open(s) ? s.place + ' · ' + s.name : 'Gagne le duel précédent')}"><i style="background-image:url('${escAttr(s.img)}')"></i><u>${w[s.i] ? '✓' : s.i + 1}</u><span>${esc(s.place)}</span></button>`).join('')}
+        ${L.map(s => `<button type="button" class="sg-node${open(s) ? '' : ' locked'}${w[s.i] ? ' won' : ''}${s.i === nx ? ' next' : ''}${s.boss ? ' boss' : ''}" style="left:${s.x}%;top:${s.y}%;--ac:${s.tint}" ${open(s) ? `onclick="gcSagaScene('pre', ${s.i})"` : 'disabled'} title="${escAttr(open(s) ? s.place + ' · ' + s.name : 'Gagne le duel précédent')}"><i style="background-image:url('${gcCssU(s.img)}')"></i><u>${w[s.i] ? '✓' : s.i + 1}</u><span>${esc(s.place)}</span></button>`).join('')}
         <div class="sg-legend">BASSE VILLE · NOVELANCE</div>
       </div>
       <div class="sg-side">${L.map(s => {
         const o = open(s);
         const won = w[s.i] || 0;
         return `<button type="button" class="sg-duel${won ? ' won' : ''}${s.i === nx ? ' next' : ''}" style="--ac:${s.tint}" ${o ? `onclick="gcSagaScene('pre', ${s.i})"` : 'disabled'}>
-          <i style="background-image:url('${escAttr(s.img)}')"></i>
+          <i style="background-image:url('${gcCssU(s.img)}')"></i>
           <div><em>DUEL ${s.i + 1}${s.boss ? ' · BOSS' : ''} · ${esc(s.place.toUpperCase())}</em><b>${o ? esc(s.name) : '???'}</b><small>${o ? esc(s.sub) : 'Gagne le duel précédent pour avancer.'}</small>
           <span>${won ? `✓ Gagné ×${won} · rejouer : +${Math.round(s.reward / 4)} ◆` : `+${s.reward} ◆`}<u>${GC_DIFFU[s.diff]}</u></span></div>
         </button>`;
@@ -12301,9 +12307,9 @@ function gcSagaScene(kind, i = -1) {
   ov.style.setProperty('--ac', s ? s.tint : '#6fe7ff');
   const map = gcImgOf((gcLoad().saga && gcLoad().saga.map) || '');
   const bg = s && s.bg ? s.bg : map;
-  ov.innerHTML = `<div class="sg-sc-bg${bg ? ' img' : ''}"${bg ? ` style="background-image:url('${escAttr(bg)}')"` : ''}>${bg ? '' : gcSagaMapSvg()}</div>
+  ov.innerHTML = `<div class="sg-sc-bg${bg ? ' img' : ''}"${bg ? ` style="background-image:url('${gcCssU(bg)}')"` : ''}>${bg ? '' : gcSagaMapSvg()}</div>
     <div class="sg-sc-glow"></div><div class="sg-sc-vig"></div>
-    ${s ? `<div class="sg-sc-pp" style="background-image:url('${escAttr(s.img)}')"></div>` : ''}
+    ${s ? `<div class="sg-sc-pp" style="background-image:url('${gcCssU(s.img)}')"></div>` : ''}
     <div class="sg-sc-top"><em>${kind === 'act' ? 'ACTE I · PROLOGUE' : 'DUEL ' + (i + 1) + (s.boss ? ' · BOSS' : '') + ' · ' + esc(s.place.toUpperCase())}</em><button type="button" class="sg-sc-x" onclick="gcSagaSkip()">Passer ▸▸</button></div>
     <div class="sg-sc-box" onclick="gcSagaNext()"><div class="sg-sc-nm" id="sgNm"></div><p id="sgTx"></p><div class="sg-sc-ft" id="sgFt"></div></div>`;
   gcSagaLine();
@@ -12558,7 +12564,7 @@ function gcVsPlay(L, R, done, boss = false) {
   ov.id = 'gvs';
   ov.className = 'gvs' + (boss ? ' boss' : '');
   ov.style.setProperty('--r', R.tint || (boss ? '#c05cff' : '#ff3b6b'));
-  const pic = (s, cls) => s.img ? `<div class="gvs-im ${cls}"><i style="background-image:url('${escAttr(s.img)}')"></i></div>` : `<div class="gvs-im ${cls} none"><b>${esc((s.name || '?').charAt(0).toUpperCase())}</b></div>`;
+  const pic = (s, cls) => s.img ? `<div class="gvs-im ${cls}"><i style="background-image:url('${gcCssU(s.img)}')"></i></div>` : `<div class="gvs-im ${cls} none"><b>${esc((s.name || '?').charAt(0).toUpperCase())}</b></div>`;
   // trois tracés d'éclair qui s'alternent (crépitement), chacun en trois épaisseurs (halo, couleur, cœur blanc)
   const zig = (seed) => {
     let a = seed * 9301 + 49297;
@@ -12627,7 +12633,7 @@ function gcVsPv(done) {
 function gcVsLine() {
   const st = gcLoad();
   const c = gcVsCard(gcMe());
-  return `<div class="gd-opt"><span>Carte de duel</span><div class="gd-deckline gvs-line"><i style="background-image:url('${escAttr(!st.vsCard && getAvatarOf(gcMe()) ? getAvatarOf(gcMe()) || '' : c ? gcImgOf(c.img) : '')}')"></i><div><b>${!st.vsCard && getAvatarOf(gcMe()) ? 'Ma photo de profil' : c ? esc(c.name) : 'Aucune carte'}</b><small>Ton portrait dans l’animation « VS » des duels en ligne${st.vsCard ? '' : getAvatarOf(gcMe()) ? ' (automatique : ta photo de profil)' : ' (choisie automatiquement : ta meilleure carte)'}.</small></div><button type="button" class="gc-btn" onclick="gcVsPick()">Changer</button></div></div>`;
+  return `<div class="gd-opt"><span>Carte de duel</span><div class="gd-deckline gvs-line"><i style="background-image:url('${gcCssU(!st.vsCard && getAvatarOf(gcMe()) ? getAvatarOf(gcMe()) || '' : c ? gcImgOf(c.img) : '')}')"></i><div><b>${!st.vsCard && getAvatarOf(gcMe()) ? 'Ma photo de profil' : c ? esc(c.name) : 'Aucune carte'}</b><small>Ton portrait dans l’animation « VS » des duels en ligne${st.vsCard ? '' : getAvatarOf(gcMe()) ? ' (automatique : ta photo de profil)' : ' (choisie automatiquement : ta meilleure carte)'}.</small></div><button type="button" class="gc-btn" onclick="gcVsPick()">Changer</button></div></div>`;
 }
 
 function gcVsPick() {
@@ -12639,7 +12645,7 @@ function gcVsPick() {
   gcModal(`<h3>Carte de duel</h3>
     <p class="gc-note">Elle s’affiche en grand dans l’animation « VS » au début de chaque duel en ligne, chez toi et chez ton adversaire. Seules les cartes de ta collection sont proposées.</p>
     <div class="gvs-pk-act"><button type="button" class="gc-btn ghost${st.vsCard ? '' : ' on'}" onclick="gcVsSet('')">Automatique (ma photo de profil, sinon ma meilleure carte)</button><button type="button" class="gc-btn ghost" onclick="gcVsPreview()">▶ Voir l’animation</button></div>
-    <div class="gvs-pk">${own.map(c => `<button type="button" class="gvs-pk-c${cur && cur.id === c.id && st.vsCard ? ' on' : ''}" onclick="gcVsSet('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i style="background-image:url('${escAttr(gcImgOf(c.img))}')"></i><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>`, 'gc-m-form gc-m-vs');
+    <div class="gvs-pk">${own.map(c => `<button type="button" class="gvs-pk-c${cur && cur.id === c.id && st.vsCard ? ' on' : ''}" onclick="gcVsSet('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i style="background-image:url('${gcCssU(gcImgOf(c.img))}')"></i><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>`, 'gc-m-form gc-m-vs');
 }
 
 function gcVsSet(id) {
@@ -12690,7 +12696,7 @@ function gcProfQuoteHtml(q) {
 
 function gcProfCardsHtml(cards) {
   if(!cards.length) return '';
-  return `<div class="gc-pl-sec"><span>Cartes mises en avant</span><div class="gc-prof-cards">${cards.map(c => `<button type="button" class="r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i style="background-image:url('${escAttr(gcImgOf(c.img))}')"></i><b>${esc(c.name)}</b></button>`).join('')}</div></div>`;
+  return `<div class="gc-pl-sec"><span>Cartes mises en avant</span><div class="gc-prof-cards">${cards.map(c => `<button type="button" class="r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i style="background-image:url('${gcCssU(gcImgOf(c.img))}')"></i><b>${esc(c.name)}</b></button>`).join('')}</div></div>`;
 }
 
 function gcOpenProfile() {
@@ -12714,7 +12720,7 @@ function gcOpenProfile() {
       <label class="gc-f"><span>Citation <em id="gcProfQn">${P.quote.length} / ${GC_PROF_QMAX}</em></span><textarea id="gcProfQ" maxlength="${GC_PROF_QMAX}" rows="3" placeholder="Une phrase qui te ressemble…" oninput="gcProfQn(this)">${esc(P.quote)}</textarea></label>
       <div class="gc-f"><span>Cartes mises en avant <em id="gcProfN">${gcProfSel.length} / ${GC_PROF_MAX}</em></span>
         <input type="text" class="gc-prof-search" placeholder="Chercher une carte de ta collection…" oninput="gcProfFilter(this.value)">
-        <div class="gc-prof-pick" id="gcProfPick">${own.map(c => `<button type="button" class="gvs-pk-c r-${c.r}" data-id="${escAttr(c.id)}" data-n="${escAttr(gcNorm(c.name))}" onclick="gcProfToggle(this)" title="${escAttr(c.name)}"><i style="background-image:url('${escAttr(gcImgOf(c.img))}')"></i><u></u><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>
+        <div class="gc-prof-pick" id="gcProfPick">${own.map(c => `<button type="button" class="gvs-pk-c r-${c.r}" data-id="${escAttr(c.id)}" data-n="${escAttr(gcNorm(c.name))}" onclick="gcProfToggle(this)" title="${escAttr(c.name)}"><i style="background-image:url('${gcCssU(gcImgOf(c.img))}')"></i><u></u><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>
       </div>
     </div>
     <div class="gc-m-act"><button type="button" class="gc-btn ghost" onclick="gcCloseModal(); gcOpenFriends()">Voir ma fiche</button><button type="button" class="gc-btn" onclick="gcProfSave()">Enregistrer</button></div>`, 'gc-m-form gc-m-prof');
