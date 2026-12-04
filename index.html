@@ -7122,6 +7122,18 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gk2-zone.ex .gk2-rb{ font-size:7px; padding:0 2px; }
 @media (max-width: 1200px){ .gk2-zone.main .gk2-grid{ grid-template-columns: repeat(10, minmax(0, 1fr)); } .gk2-zone.ex .gk2-grid{ grid-template-columns: repeat(10, minmax(0, 1fr)); } }
 @media (max-width: 900px){ .gk2-zone.main .gk2-grid, .gk2-zone.ex .gk2-grid{ grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* éditeur de deck : vraies cartes TCG (comme la collection) */
+.gk2-c{ position:relative; min-width:0; }
+.gk2-c .gc-card{ animation:none; }
+.gk2-c.full .gc-card{ filter: grayscale(.8) brightness(.55); }
+.gk2-c.empty{ display:block; aspect-ratio: 5 / 7; background: rgba(180,140,255,0.04); box-shadow: inset 0 0 0 1px rgba(180,140,255,0.2); }
+.gk2-c .gk2-in, .gk2-c .gk2-warn{ z-index:3; }
+.gk2-c .gk2-own{ z-index:3; bottom:auto; top:4px; right:4px; }
+.gk2-zone.main .gk2-grid{ grid-template-columns: repeat(10, minmax(0, 1fr)); gap:6px; }
+.gk2-zone.ex .gk2-grid{ grid-template-columns: repeat(10, minmax(0, 1fr)); gap:6px; }
+.gk2-list{ grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+@media (max-width: 1200px){ .gk2-zone.main .gk2-grid, .gk2-zone.ex .gk2-grid{ grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (max-width: 900px){ .gk2-zone.main .gk2-grid, .gk2-zone.ex .gk2-grid{ grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8405,6 +8417,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=277"></script>
+<script src="dist/main.js?v=278"></script>
 </body>
 </html>

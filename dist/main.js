@@ -13484,10 +13484,9 @@ function gk2RarB(c) {
   return c.r === 'o' ? 'OX' : c.r + '★';
 }
 
-// vignette de carte (deck ou liste)
+// carte du deck ou de la liste : la même carte TCG que dans la collection (cadre, nom, type, effet, ATK / DEF), en plus petit
 function gk2Th(c, click, top, bottom, cls) {
-  const t = gk2Type(c);
-  return `<button type="button" class="gk2-t t-${t} r-${c.r}${cls}" onclick="${click}" oncontextmenu="return gk2Ctx(event, '${escAttr(c.id)}')" onmouseenter="gk2Peek('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</i><em class="gk2-rb">${gk2RarB(c)}</em>${top}${bottom}</button>`;
+  return `<div class="gk2-c${cls}" oncontextmenu="return gk2Ctx(event, '${escAttr(c.id)}')" onmouseenter="gk2Peek('${escAttr(c.id)}')" title="${escAttr(c.name)}">${gcCardHtml(c, { click })}${top}${bottom}</div>`;
 }
 
 // clic droit sur une carte : la retire du deck (comme le clic dans le deck)
@@ -13512,7 +13511,7 @@ function gk2MainHtml(map) {
   const cnt = (id) => draft.filter(x => x === id).length;
   const th = (c) => gk2Th(c, `gcDeckRemove('${escAttr(c.id)}')`, cnt(c.id) > Math.min(3, st.coll[c.id] || 0) ? '<b class="gk2-warn">!</b>' : '', '', '');
   const exSlots = ex.map(th);
-  for(let k = exSlots.length; k < 15; k++) exSlots.push('<i class="gk2-t empty"></i>');
+  for(let k = exSlots.length; k < 15; k++) exSlots.push('<i class="gk2-c empty"></i>');
   const nU = cs.filter(c => gk2Type(c) === 'unit').length;
   const nM = cs.filter(c => gk2Type(c) === 'magie').length;
   const nP = cs.filter(c => gk2Type(c) === 'piege').length;
