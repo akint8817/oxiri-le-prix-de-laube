@@ -7171,6 +7171,14 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .tc-text::-webkit-scrollbar-track{ background: transparent; }
 /* nom de carte : la police rétrécit selon la longueur du nom */
 .tc-head b{ font-size: max(4cqw, min(9cqw, calc(145cqw / var(--nl, 10)))); }
+/* protections posées par un effet, effet bonus */
+.gd3-card.ndp{ box-shadow: 0 0 0 2px #ffd36b, 0 0 16px rgba(255,211,107,0.6) !important; }
+.gd3-card.imm{ outline: 2px solid #8ff3ff; outline-offset: 2px; }
+.gd3-card.ndp::before, .gd3-card.imm::before{ position:absolute; top:-12px; left:50%; transform:translateX(-50%); z-index:6; font:700 9px/1 'Share Tech Mono', monospace; padding:2px 5px; border-radius:3px; background:#0b1118; letter-spacing:.06em; white-space:nowrap; pointer-events:none; }
+.gd3-card.ndp::before{ content:'INDESTRUCTIBLE'; color:#ffd36b; }
+.gd3-card.imm::before{ content:'INSENSIBLE'; color:#8ff3ff; }
+.gd3-card.ndp.imm::before{ content:'PROTÉGÉE'; color:#fff; }
+.gc-xfx{ margin:10px 0 12px; padding:10px 12px; border:1px dashed rgba(111,231,255,0.3); border-radius:8px; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8454,6 +8462,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=287"></script>
+<script src="dist/main.js?v=288"></script>
 </body>
 </html>
