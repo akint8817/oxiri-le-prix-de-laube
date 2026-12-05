@@ -2787,7 +2787,7 @@ function gcSetBanner(id) {
       const b = document.getElementById('gcBanner');
       if(b) b.classList.remove('bx-in');
       document.querySelectorAll('#gcBanner .bx-shut').forEach(x => x.remove());
-    }, 1600);
+    }, id === GC_TH_ID ? 2700 : 1600);
   };
   if(calm || !host){ go(); return; }
   gcBnBusy = true;
@@ -16263,8 +16263,11 @@ function gaAegisPlay(f) {
   const src = [[0, 0], [GA_MW, 0], [0, GA_MH], [GA_MW, GA_MH]];
   const Hm = gaAegHomog(src, src.map(q => probe(q[0], q[1])));
   const pz = gaZonePos(side, f.i || 0, 'm');
-  const zx = pz[0] + GA_ZW / 2;
-  const zy = pz[1] + GA_ZH / 2;
+  // l'animation est centrée sur le terrain ; seule la carte finit sur sa zone
+  const zx = GA_MW / 2;
+  const zy = GA_MH / 2;
+  const fzx = pz[0] + GA_ZW / 2;
+  const fzy = pz[1] + GA_ZH / 2;
   const wz = Hm ? Hm[6] * zx + Hm[7] * zy + 1 : 1;
   const P = (x, y) => {
     if(!Hm) return { x: W / 2 + (x - zx) * 0.6, y: H * 0.55 + (y - zy) * 0.45, s: 0.6 };
@@ -16274,7 +16277,7 @@ function gaAegisPlay(f) {
     return { x: sx, y: sy, s: (wz / w) * zs };
   };
   // échelle écran de la zone (largeur d'une case)
-  const zL = Hm ? (() => { const w0 = Hm[6] * pz[0] + Hm[7] * zy + 1; const w1 = Hm[6] * (pz[0] + GA_ZW) + Hm[7] * zy + 1; return Math.abs((Hm[0] * (pz[0] + GA_ZW) + Hm[1] * zy + Hm[2]) / w1 - (Hm[0] * pz[0] + Hm[1] * zy + Hm[2]) / w0); })() : 70;
+  const zL = Hm ? (() => { const x0 = zx - GA_ZW / 2; const x1 = zx + GA_ZW / 2; const w0 = Hm[6] * x0 + Hm[7] * zy + 1; const w1 = Hm[6] * x1 + Hm[7] * zy + 1; return Math.abs((Hm[0] * x1 + Hm[1] * zy + Hm[2]) / w1 - (Hm[0] * x0 + Hm[1] * zy + Hm[2]) / w0); })() : 70;
   const zs = Math.max(0.35, zL / GA_ZW);
   const Z = P(zx, zy);
   // le mot AEGIS sur fond noir : position des lettres pour les faisceaux
@@ -16625,9 +16628,10 @@ function gaAegisPlay(f) {
     const cd = el.querySelector('.ae4-card');
     if(!cd) return;
     const b = cd.getBoundingClientRect();
-    const dx = Z.x + box.left - (b.left + b.width / 2);
-    const dy = Z.y + box.top - (b.top + b.height / 2);
-    const sc = Math.max(0.2, Math.min(1, zL / Math.max(1, b.width)));
+    const Zc = P(fzx, fzy);
+    const dx = Zc.x + box.left - (b.left + b.width / 2);
+    const dy = Zc.y + box.top - (b.top + b.height / 2);
+    const sc = Math.max(0.2, Math.min(1, zL * Zc.s / Math.max(0.05, zs) / Math.max(1, b.width)));
     cd.style.transition = 'transform .45s cubic-bezier(.5,0,.75,.4), opacity .45s ease';
     cd.style.transform = `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px) scale(${sc.toFixed(3)})`;
     cd.style.opacity = '0.6';
@@ -16665,39 +16669,56 @@ function gcThBannerHtml() {
   const duo = pool.find(c => c.id === GC_TH_DUO);
   const feat = gcThCards();
   const img = star ? star.img : '';
-  const dim = duo ? duo.img : '';
+  const dim = duo ? duo.img : img;
   const open = star ? ` onclick="gcOpenCard('${escAttr(star.id)}')"` : '';
-  const openD = duo ? ` onclick="gcOpenCard('${escAttr(duo.id)}')"` : '';
+  const openD = duo ? ` onclick="gcOpenCard('${escAttr(duo.id)}')"` : open;
   const R = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
-  const stars = Array.from({ length: 70 }, (_x, k) => `<i class="${k % 9 === 0 ? 'x' : ''}" style="--x:${R(0, 100)}%;--y:${R(0, 72)}%;--s:${k % 9 === 0 ? R(9, 15) : R(1, 2.6)}px;--d:${R(1.6, 4.2)}s;--o:-${R(0, 4)}s"></i>`).join('');
-  const dust = Array.from({ length: 26 }, () => `<i style="--x:${R(8, 92)}%;--s:${R(3, 7)}px;--d:${R(6, 12)}s;--o:-${R(0, 12)}s;--dx:${R(-60, 60)}px"></i>`).join('');
+  const stars = Array.from({ length: 60 }, () => `<i style="--x:${R(0, 100)}%;--y:${R(0, 100)}%;--s:${R(1, 2.4)}px;--d:${R(1.6, 4.2)}s;--o:-${R(0, 4)}s"></i>`).join('');
+  const dust = Array.from({ length: 22 }, () => `<i style="--x:${R(10, 98)}%;--s:${R(3, 6)}px;--d:${R(7, 13)}s;--o:-${R(0, 13)}s;--dx:${R(-60, 60)}px"></i>`).join('');
+  const P = [[16, 34], [30, 50], [22, 66], [44, 74], [60, 58], [76, 42], [90, 62], [72, 86], [40, 93]];
+  const L = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [3, 7], [7, 8], [6, 7]];
+  const cst = `<svg class="th-const" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.map(([a, b], k) => `<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" style="--k:${k}"/>`).join('')}</svg><div class="th-spk" aria-hidden="true">${P.map((p, k) => `<i style="left:${p[0]}%;top:${p[1]}%;--s:${k % 3 === 0 ? 46 : 30}px;--o:-${R(0, 3)}s"></i>`).join('')}</div>`;
+  const words = Array.from({ length: 9 }, (_x, k) => `<span>${'THÉÂTRE ✦ AEGIS ✦ FANTASMAGORIE ✦ '.repeat(4)}</span>`).join('');
   const names = [star ? star.name : 'Sirin Reine Fantasmagorique', duo ? duo.name : 'Sirin'];
   return `<section class="gc-banner th${gcBnEnter ? ' bx-in' : ''}" id="gcBanner">
     <div class="th-hero">
-      <div class="th-sky"></div>
-      <div class="th-neb"></div>
+      <div class="th-bg"></div>
       <div class="th-stars" aria-hidden="true">${stars}</div>
-      <div class="th-stage" aria-hidden="true"></div>
-      <div class="th-beam a" aria-hidden="true"></div><div class="th-beam b" aria-hidden="true"></div>
-      ${dim ? `<div class="th-duo" style="background-image:url('${gcCssU(dim)}')"${openD} title="Voir la carte"></div>` : ''}
+      <div class="th-words" aria-hidden="true">${words}</div>
       ${img ? `<div class="th-art" style="background-image:url('${gcCssU(img)}')"${open} title="Voir la carte"></div>` : ''}
+      ${cst}
+      <div class="th-strip" aria-hidden="true">${img ? `<div class="th-ghost" style="background-image:url('${gcCssU(img)}')"></div>` : ''}<i class="th-4s"></i><b>SIRIN</b></div>
+      <div class="th-panel">
+        <div class="th-pin">
+          <div class="th-rays"></div>
+          <svg class="th-pgeo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon class="k" points="0,74 100,54 100,100 0,100"/><line x1="0" y1="74" x2="100" y2="54"/><path d="M8 100 V84 H30 V92 H52 V80 H74 V88 H100"/><path d="M18 100 V90 H40 V96"/><rect x="70" y="66" width="7" height="7"/></svg>
+          ${dim ? `<div class="th-duo" style="background-image:url('${gcCssU(dim)}')"${openD} title="Voir la carte"></div>` : ''}
+        </div>
+        <i class="th-cn a">✦</i><i class="th-cn b">✦</i><i class="th-cn c">✦</i><i class="th-cn d">✦</i>
+        <div class="th-vol"><small>Acte</small><b>01.</b></div>
+        <div class="th-pst">✦ ✦ ✦ ✦ ✦ ✦ ✦</div>
+      </div>
+      <div class="th-mid">
+        <div class="th-bars"><i></i><i></i><i></i></div>
+        <div class="th-newb"><i>⬡</i><span>NOUVEAU TYPE DE CARTE</span><b>AEGIS</b></div>
+        <div class="th-title"><small>À l'aube de</small><b>la plus grande</b><em>des pièces de théâtre</em></div>
+        <div class="th-soon"><i class="th-bulbs" aria-hidden="true"></i><small>PROCHAINE REPRÉSENTATION</small><b>COMING SOON</b><span>(quand ce connard de aki se bougera le cul)</span></div>
+      </div>
       <div class="th-dust" aria-hidden="true">${dust}</div>
-      <svg class="th-arch" viewBox="0 0 1200 620" preserveAspectRatio="none" aria-hidden="true"><path d="M150 620 L150 140 Q150 92 198 92 L1002 92 Q1050 92 1050 140 L1050 620"/><path class="t" d="M168 620 L168 150 Q168 110 208 110 L992 110 Q1032 110 1032 150 L1032 620"/><path class="t" d="M520 92 Q600 132 680 92"/><circle cx="600" cy="106" r="5"/></svg>
       <div class="th-curt l" aria-hidden="true"></div><div class="th-curt r" aria-hidden="true"></div>
       <div class="th-val" aria-hidden="true"></div>
-      <div class="th-top">${gcThSigil()}<span><b>OXIRI</b><small>PORTAIL D'INVOCATION</small></span></div>
-      <div class="th-yr"><b>ACTE I</b><span>REINE FANTASMAGORIQUE · AEGIS</span></div>
-      <div class="th-title"><div class="th-newb"><i>⬡</i><span>NOUVEAU TYPE DE CARTE</span><b>AEGIS</b></div><small>À l'aube de</small><b>la plus grande</b><em>des pièces de théâtre</em></div>
-      <div class="th-soon"><i class="th-bulbs" aria-hidden="true"></i><small>PROCHAINE REPRÉSENTATION</small><b>COMING SOON</b><span>(quand ce connard de aki se bougera le cul)</span></div>
+    </div>
+    <div class="th-side">
+      <div class="th-logo">${gcThSigil()}<span><b>OXIRI</b><small>Grand Théâtre<br>Aegis Element Series</small></span></div>
+      <div class="th-info">
+        <div class="th-tag"><b>AEGIS</b><i>${esc(names.join(' · '))}</i></div>
+        <div class="th-new"><div class="th-new-h"><i>⬡</i><span><small>NOUVEAU TYPE DE CARTE</small><b>Cartes Aegis</b></span></div><p>Superpose 2 monstres face visible ou plus <em>de même niveau</em> pour invoquer une carte Aegis depuis ton <em>extra deck</em>. Ses matériaux restent sous elle et alimentent ses effets.</p></div>
+        <div class="th-name">Reine Fantasmagorique</div>
+        <dl><dt>THÈME</dt><dd>Le rideau se lève sur un rêve</dd><dt>MOTS-CLÉS</dt><dd>Aegis · Superposition</dd></dl>
+        <div class="th-lock"><b>⛓ RIDEAU BAISSÉ</b><p>Les invocations ouvriront à la première représentation. Le portail est encore en répétition.</p></div>
+      </div>
     </div>
     <aside class="th-feat"><span>EN VEDETTE</span>${feat.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>
-    <div class="th-info">
-      <div class="th-tag"><b>AEGIS</b><i>${esc(names.join(' · '))}</i></div>
-      <div class="th-new"><div class="th-new-h"><i>⬡</i><span><small>NOUVEAU TYPE DE CARTE</small><b>Cartes Aegis</b></span></div><p>Superpose 2 monstres face visible ou plus <em>de même niveau</em> pour invoquer une carte Aegis depuis ton <em>extra deck</em>. Ses matériaux restent sous elle et alimentent ses effets.</p></div>
-      <div class="th-name">Reine Fantasmagorique</div>
-      <dl><dt>THÈME</dt><dd>Le rideau se lève sur un rêve</dd><dt>MOTS-CLÉS</dt><dd>Aegis · Superposition</dd></dl>
-      <div class="th-lock"><b>⛓ RIDEAU BAISSÉ</b><p>Les invocations ouvriront à la première représentation. Le portail est encore en répétition.</p></div>
-    </div>
     <div class="bx-foot th-foot">
       <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button></div>
       <div class="bx-btns">
