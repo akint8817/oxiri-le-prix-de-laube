@@ -14783,9 +14783,10 @@ function gcAcN(ac) {
 }
 
 // '' = condition remplie, sinon le texte de la condition.
-function gcAcWhy(side, ac) {
+function gcAcWhy(side, ac, cid = '') {
   const D = gcD;
   if(!D || !ac || !ac.k) return '';
+  const src = cid || (gcFxSrc && gcFxSrc.cid) || '';
   const os = side === 'p' ? 'e' : 'p';
   const n = gcAcN(ac);
   const mon = (sd) => D.field[sd].filter((s) => s).length;
@@ -14793,16 +14794,16 @@ function gcAcWhy(side, ac) {
   let ok = true;
   if(ac.k === 'nomon') ok = mon(side) === 0;
   else if(ac.k === 'maxmon') ok = mon(side) <= n;
-  else if(ac.k === 'minmon') ok = D.field[side].filter((s) => s && (flt.ga || flt.card ? !s.down && gcScMatch(flt, s.u.c, '') : true)).length >= n;
+  else if(ac.k === 'minmon') ok = D.field[side].filter((s) => s && (flt.ga || flt.card ? !s.down && gcScMatch(flt, s.u.c, src) : true)).length >= n;
   else if(ac.k === 'oppnone') ok = mon(os) === 0;
   else if(ac.k === 'oppf') ok = mon(os) >= n;
   else if(ac.k === 'oppmore') ok = mon(os) > mon(side);
-  else if(ac.k === 'gy') ok = (D.gyc[side] || []).filter((x) => x && gcScMatch(flt, x.c, '')).length >= n;
+  else if(ac.k === 'gy') ok = (D.gyc[side] || []).filter((x) => x && gcScMatch(flt, x.c, src)).length >= n;
   else if(ac.k === 'hand') ok = D.hand[side].length <= n;
   else if(ac.k === 'lp') ok = D.lp[side] <= n;
   else if(ac.k === 'lpmore') ok = D.lp[side] >= n;
   else if(ac.k === 'turn') ok = D.turn >= n;
-  else if(ac.k === 'sent') ok = ((D.lastSent || {})[side] || []).some((x) => { const cc = gcCardById(x.id); return !!cc && gcScMatch(flt, cc, ''); });
+  else if(ac.k === 'sent') ok = ((D.lastSent || {})[side] || []).some((x) => { const cc = gcCardById(x.id); return !!cc && gcScMatch(flt, cc, src); });
   return ok ? '' : gcAcTxt(ac);
 }
 
@@ -15381,7 +15382,7 @@ function gcFxRun(side, c, f, ctx) {
   const sub = !!ctx.sub;
   const resume = !!ctx.resume;
   if(!sub && !resume){
-    if(f.ac && f.ac.k && gcAcWhy(side, f.ac)){
+    if(f.ac && f.ac.k && gcAcWhy(side, f.ac, c.id)){
       gcLog('L’effet de ' + c.name + ' ne s’active pas : il faut ' + gcAcTxt(f.ac).replace(/^si /, 'que ').replace(/^à partir/, 'être à partir') + '.');
       return {};
     }
@@ -15396,7 +15397,7 @@ function gcFxRun(side, c, f, ctx) {
     }
   }
   const steps = !sub && !resume ? gcSteps(f) : [];
-  const pre = steps.map((s) => s.ach && s.ac && s.ac.k ? !gcAcWhy(side, s.ac) : null);
+  const pre = steps.map((s) => s.ach && s.ac && s.ac.k ? !gcAcWhy(side, s.ac, c.id) : null);
   const prevSrc = gcFxSrc;
   gcFxSrc = { side, cid: c.id };
   gcFxDepth++;
@@ -15446,7 +15447,7 @@ function gcFxQOne(it) {
   const c = gcCardById(it.cid);
   const s = it.f;
   if(!c || !s || !s.what) return;
-  if(s.ac && s.ac.k && (it.pre === false || (it.pre === null || it.pre === undefined) && gcAcWhy(it.side, s.ac))) return;
+  if(s.ac && s.ac.k && (it.pre === false || (it.pre === null || it.pre === undefined) && gcAcWhy(it.side, s.ac, it.cid))) return;
   if(s.eot){
     D.eotq = D.eotq || [];
     D.eotq.push({ ...it, f: { ...s, eot: 0, ac: null } });
@@ -15462,12 +15463,13 @@ function gcFxQOne(it) {
   try { gcFxRun(it.side, c, F, { ...(it.ctx || {}), sub: true, resume: true }); } finally { gcFxDepth--; }
 }
 
-// Fin du tour : les étapes « à la fin du tour » du joueur qui termine.
+// Fin du tour : les étapes « à la fin du tour » mises en attente pendant ce tour (les deux joueurs ; en ligne, celles du joueur qui termine).
 function gcEotRun(side) {
   const D = gcD;
   if(!D || !D.eotq || !D.eotq.length) return;
-  const mine = D.eotq.filter((x) => x.side === side);
-  D.eotq = D.eotq.filter((x) => x.side !== side);
+  const now = (x) => !gcPv || x.side === side;
+  const mine = D.eotq.filter(now);
+  D.eotq = D.eotq.filter((x) => !now(x));
   if(!mine.length) return;
   D.fxq = (D.fxq || []).concat(mine);
   gcFxQRun();
@@ -15631,9 +15633,9 @@ function gcModTxt(f) {
 
 const GC_NEW_W = {
   oppspecial: () => 'Quand l’adversaire invoque spécialement un monstre',
-  allytgt: (f) => 'Quand un de tes monstres' + (f.tra ? ' « ' + gcArchR(f.tra, '') + ' »' : '') + ' est attaqué ou ciblé par un effet adverse',
-  myspell: (f) => 'Une fois par tour, quand tu actives une magie' + (f.tra ? ' « ' + gcArchR(f.tra, '') + ' »' : ''),
-  oppdes: (f) => 'Une fois par tour, quand un monstre adverse est détruit ou renvoyé dans la main par l’effet d’une de tes cartes' + (f.tra ? ' « ' + gcArchR(f.tra, '') + ' »' : ''),
+  allytgt: (f) => 'Quand un de tes monstres' + (f.tra ? (f.tra === '*' ? ' du même archétype' : ' « ' + f.tra + ' »') : '') + ' est attaqué ou ciblé par un effet adverse',
+  myspell: (f) => 'Une fois par tour, quand tu actives une magie' + (f.tra ? (f.tra === '*' ? ' du même archétype' : ' « ' + f.tra + ' »') : ''),
+  oppdes: (f) => 'Une fois par tour, quand un monstre adverse est détruit ou renvoyé dans la main par l’effet d’une de tes cartes' + (f.tra ? (f.tra === '*' ? ' du même archétype' : ' « ' + f.tra + ' »') : ''),
   ign: () => 'Une fois par tour, quand tu veux (clique sur la carte)'
 };
 
