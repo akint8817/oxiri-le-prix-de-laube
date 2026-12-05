@@ -7179,6 +7179,63 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gd3-card.imm::before{ content:'INSENSIBLE'; color:#8ff3ff; }
 .gd3-card.ndp.imm::before{ content:'PROTÉGÉE'; color:#fff; }
 .gc-xfx{ margin:10px 0 12px; padding:10px 12px; border:1px dashed rgba(111,231,255,0.3); border-radius:8px; }
+
+/* zone de terrain dédiée */
+.gd3-z.fz .gd3-z-fr{ border-color: rgba(120,230,150,0.5); border-style:solid; background: radial-gradient(circle at 50% 50%, rgba(120,230,150,0.12), rgba(120,230,150,0.02) 70%); box-shadow: inset 0 0 22px rgba(120,230,150,0.16); }
+.gd3-z.fz .gd3-z-fr::before, .gd3-z.fz .gd3-z-fr::after{ border-color: rgba(150,255,180,0.75); }
+.gd3-fz-l{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font: 10px 'Share Tech Mono', monospace; letter-spacing:.3em; color: rgba(150,240,175,0.6); pointer-events:none; }
+.gd3-pile.gy{ cursor:pointer; }
+.gd3-pile.gy:hover .gd3-pile-top{ box-shadow: inset 0 0 0 1px #ff8aa0, 0 0 22px rgba(255,59,92,0.6); }
+.gd3-peek.gy .gd3-peek-in{ box-shadow: inset 0 0 0 1px rgba(255,59,92,0.5), 0 30px 80px rgba(0,0,0,0.7); }
+.gd3-peek.gy .gd3-peek-in > em{ color:#ff8aa0; }
+.gd3-peek-row.gy{ max-height:min(62vh, 560px); overflow-y:auto; padding:6px 10px; scrollbar-width:thin; }
+.gd3-peek-row.gy .gd3-peek-c, .gd3-peek-row.gy .gd3-peek-c .gc-card{ width:128px; }
+
+/* formulaire de carte en deux colonnes */
+.gc-m-wide .gc-modal-in{ width:min(1320px, 96vw); max-width:none; }
+.gc-m-wide1 .gc-modal-in{ width:min(1000px, 96vw); max-width:none; }
+.gc-cform.gc-cform2{ display:grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap:20px; align-items:start; }
+.gc-cf-l{ display:flex; flex-direction:column; gap:10px; min-width:0; }
+.gc-cf-r{ min-width:0; }
+.gc-cf-r .gc-cf-fx{ margin:0; }
+@media (max-width: 920px){ .gc-cform.gc-cform2{ grid-template-columns: 1fr; } }
+
+/* onglets de l'éditeur d'effets */
+.gc-fxtabs{ display:flex; flex-wrap:wrap; gap:2px; border-bottom:1px solid rgba(111,231,255,0.25); margin:2px 0 4px; }
+.gc-fxtab{ font: 600 11px 'Share Tech Mono', monospace; letter-spacing:.1em; text-transform:uppercase; color:#8fa3b5; background:transparent; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; padding:9px 12px; cursor:pointer; }
+.gc-fxtab:hover{ color:#d6f6ff; }
+.gc-fxtab.on{ color:#6fe7ff; border-bottom-color:#6fe7ff; background: rgba(111,231,255,0.07); }
+.gc-fxtab i{ display:inline-block; width:6px; height:6px; margin-left:7px; border-radius:50%; background:#ffcf5a; box-shadow:0 0 6px #ffcf5a; vertical-align:middle; }
+.gc-fxpane{ display:none; }
+.gc-fxpane.on{ display:block; }
+.gc-fxgrid{ display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:10px 14px; align-items:start; }
+.gc-fxgrid > *{ grid-column: 1 / -1; min-width:0; }
+.gc-fxgrid > label.gc-f{ grid-column:auto; }
+.gc-fxgrid .gc-xfx{ display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:10px 14px; }
+.gc-fxgrid .gc-xfx > *{ grid-column: 1 / -1; min-width:0; }
+.gc-fxgrid .gc-xfx > label.gc-f{ grid-column:auto; }
+.gc-cf-fx .gc-fx-prev{ margin:0 0 4px; }
+@media (max-width: 700px){ .gc-fxgrid, .gc-fxgrid .gc-xfx{ grid-template-columns: 1fr; } }
+
+/* choix de l'effet et des modèles en grilles */
+.gc-what-cur{ display:flex; align-items:center; gap:12px; padding:9px 12px; background: rgba(111,231,255,0.07); box-shadow: inset 0 0 0 1px rgba(111,231,255,0.35); }
+.gc-what-cur > div{ flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.gc-what-cur b{ color:#fff; font-size:15px; }
+.gc-what-cur small{ color:#8fa3b5; font-size:12px; }
+.gc-what-chg{ flex:none; font: 600 11px 'Share Tech Mono', monospace; letter-spacing:.08em; text-transform:uppercase; color:#6fe7ff; background: rgba(111,231,255,0.06); border:1px solid rgba(111,231,255,0.4); padding:7px 11px; cursor:pointer; }
+.gc-what-chg:hover{ background: rgba(111,231,255,0.16); color:#fff; }
+.gc-what-gs, .gc-tpl-gs{ display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:10px; margin-top:4px; }
+.gc-what-g, .gc-tpl-g{ display:flex; flex-direction:column; gap:4px; padding:8px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
+.gc-what-g em, .gc-tpl-g em{ font: 10px 'Share Tech Mono', monospace; letter-spacing:.18em; text-transform:uppercase; color:#c9a25a; font-style:normal; margin-bottom:2px; }
+.gc-tpl-g > div{ display:flex; flex-direction:column; gap:4px; }
+.gc-what-b, .gc-tpl-b{ text-align:left; font-size:12.5px; line-height:1.25; color:#dfe9f3; background: rgba(111,231,255,0.04); border:1px solid rgba(111,231,255,0.14); padding:6px 8px; cursor:pointer; }
+.gc-what-b:hover, .gc-tpl-b:hover{ border-color: rgba(111,231,255,0.6); background: rgba(111,231,255,0.11); color:#fff; }
+.gc-what-b.on{ border-color:#6fe7ff; background: rgba(111,231,255,0.2); color:#fff; }
+.gc-tpl-b{ display:flex; flex-direction:column; gap:2px; }
+.gc-tpl-b small{ color:#8fa3b5; font-size:11.5px; }
+.gc-what-foot{ display:flex; gap:8px; justify-content:flex-end; margin-top:6px; }
+.gc-tpl-tog{ align-self:flex-start; }
+.gc-tpl{ display:flex; flex-direction:column; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8462,6 +8519,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=288"></script>
+<script src="dist/main.js?v=289"></script>
 </body>
 </html>
