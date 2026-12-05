@@ -7236,6 +7236,12 @@ html:has(#gcPage) body:not(.nav-open) #navLogoBtn{ display:none; }
 .gc-what-foot{ display:flex; gap:8px; justify-content:flex-end; margin-top:6px; }
 .gc-tpl-tog{ align-self:flex-start; }
 .gc-tpl{ display:flex; flex-direction:column; }
+.gc-slots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+.gc-slot{ font: 600 11px 'Share Tech Mono', monospace; letter-spacing:.08em; color:#a9bccc; background: rgba(10,20,34,0.7); border:1px solid rgba(111,231,255,0.22); border-radius:4px; padding:7px 11px; cursor:pointer; position:relative; }
+.gc-slot:hover{ color:#e6fbff; border-color: rgba(111,231,255,0.5); }
+.gc-slot.on{ color:#0b1420; background:#6fe7ff; border-color:#6fe7ff; }
+.gc-slot.set::after{ content:''; position:absolute; top:3px; right:3px; width:5px; height:5px; border-radius:50%; background:#ffcf5a; box-shadow:0 0 5px #ffcf5a; }
+.gc-slot-note{ margin:0 0 8px; font-size:12px; color:#8fa3b5; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -8519,6 +8525,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=289"></script>
+<script src="dist/main.js?v=290"></script>
 </body>
 </html>
