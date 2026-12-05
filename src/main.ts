@@ -3564,18 +3564,18 @@ function gcCardHtml(c: GcCard, opts: GcOpts): string {
   const rtx = ct === 'unit' ? gcRuleTxt(c.id) : '';
   const fx0 = ff && ff.what ? gcFxText(ff) : '';
   const fxt = rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
-  const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : '';
+  const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : ff && ff.type === 'aegis' ? gcAegText(c.id, true) : '';
   const tl = fxt.length + (fml ? fml.length + 30 : 0);
   const art = c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`;
   const rar = c.r === 'o' ? '<em class="tc-ox">OXIRIEN</em>' : `<em class="tc-st">${'★'.repeat(Number(c.r))}</em>`;
   const spk = ct === 'magie' ? (ff && ff.type === 'magiec' ? 'MAGIE CONTINUE' : ff && ff.type === 'terrain' ? 'MAGIE DE TERRAIN' : ff && ff.type === 'rapide' ? 'MAGIE RAPIDE' : 'MAGIE') : ct === 'piege' ? 'PIÈGE' : '';
-  return `<div class="gc-card tc r-${c.r}${sv.eq ? ' eq' : ''}${spk ? ' sp-' + ct : ''}${fxt && !spk ? ' has-fx' : ''}${ff && ff.type === 'fusion' ? ' fus' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
+  return `<div class="gc-card tc r-${c.r}${sv.eq ? ' eq' : ''}${spk ? ' sp-' + ct : ''}${fxt && !spk ? ' has-fx' : ''}${ff && ff.type === 'fusion' ? ' fus' : ff && ff.type === 'aegis' ? ' aeg' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
     <div class="gc-cin">
       <div class="tc-head"><b style="--nl:${Math.max(8, String(c.name || '').length)}">${esc(c.name)}</b><span class="tc-gem"></span></div>
       <div class="tc-lvrow">${spk ? `<span class="tc-spell ${ct}">CARTE ${spk}</span>` : sv.eq ? '<span class="tc-spell">MAGIE · ÉQUIPEMENT</span>' : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
       <div class="tc-art">${art}${gcArchOf(c.id) ? `<em class="tc-arch">${esc(gcArchOf(c.id))}</em>` : ''}</div>
-      <div class="tc-type">${gcIcon(c.kind)}<span>${spk ? 'CARTE ' + spk : ff && ff.type === 'fusion' ? 'FRACTURE · FUSION' : esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
-      <div class="tc-text${fxt || fml ? ' fx' + (tl > 190 ? ' l5' : tl > 140 ? ' l4' : tl > 95 ? ' l3' : tl > 60 ? ' l2' : '') : ''}">${fml ? `<span class="tc-fmat">⟁ ${esc(fml)}</span>` : ''}${fxt ? (spk ? '' : '✦ ') + esc(fxt) : fml ? '' : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
+      <div class="tc-type">${gcIcon(c.kind)}<span>${spk ? 'CARTE ' + spk : ff && ff.type === 'fusion' ? 'FRACTURE · FUSION' : ff && ff.type === 'aegis' ? 'AEGIS · SUPERPOSITION' : esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
+      <div class="tc-text${fxt || fml ? ' fx' + (tl > 190 ? ' l5' : tl > 140 ? ' l4' : tl > 95 ? ' l3' : tl > 60 ? ' l2' : '') : ''}">${fml ? `<span class="tc-fmat">${ff && ff.type === 'aegis' ? '⬡' : '⟁'} ${esc(fml)}</span>` : ''}${fxt ? (spk ? '' : '✦ ') + esc(fxt) : fml ? '' : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
       <div class="tc-foot"><span>${no}</span><b>${spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${gcQ(c.id, 'a') ? '?' : sv.atk} <small>ATK</small> · ${gcQ(c.id, 'd') ? '?' : sv.def} <small>DEF</small>`}</b></div>
       <div class="gc-holo"></div>
       ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
@@ -3954,7 +3954,7 @@ function gcOpenCard(id: string): void {
       ${gcArchOf(id) ? `<div class="gc-dl"><span>Archétype</span><b><button type="button" class="gc-arch-b" data-v="${escAttr(gcArchOf(id))}" onclick="gcCloseModal(); gcFilterA = this.dataset.v; gcSetTab('coll')" title="Voir les cartes de cet archétype">${esc(gcArchOf(id))}</button></b></div>` : ''}
       ${c.r === 'o' && gcNorm(c.name).indexOf('aelys') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Aelys</span><p>${esc(GC_AELYS_TXT)}</p></div>` : ''}
       ${c.r === 'o' && gcNorm(c.name).indexOf('isolde') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Isolde</span><p>${esc(GC_ISOLDE_TXT)}</p></div>` : ''}
-      ${gcIsFusion(c) ? gcFusMatsHtml(c.id) : ''}
+      ${gcIsAegis(c) ? gcAegMatsHtml(c.id) : gcIsFusion(c) ? gcFusMatsHtml(c.id) : ''}
       ${gcRuleTxt(id) ? `<div class="gc-dfx"><span>◆ Malus · invocation · stats</span><p>${esc(gcRuleTxt(id))}</p></div>` : ''}
       ${gcFxOf(id) && gcFxOf(id).what ? `<div class="gc-dfx"><span>✦ Effet</span><p>${esc(gcFxText(gcFxOf(id)))}</p></div>` : ''}
       ${gcCType(c) === 'magie' || gcCType(c) === 'piege' ? `<div class="gc-dl"><span>Type de carte</span><b>${gcCType(c) === 'magie' ? 'Magie' : 'Piège'}</b></div>` : gcIsEquip(c) ? '<div class="gc-dl"><span>Type de carte</span><b>Magie d\u2019équipement</b></div>' : `<div class="gc-dl"><span>Niveau · sacrifices</span><b>${gcStats(c).lv} · ${gcTrib(gcStats(c).lv) || 'aucun'}</b></div>`}
@@ -5985,6 +5985,7 @@ function gcAiMain(): void {
     gcPlace('e', c.i, ti, pos);
     break;
   }
+  gcAiAegis();
   D.field.e.forEach((s: any) => {
     if(!s || s.sT === D.turn || gcHasMal('e', s, 'nopos')) return;
     const a = gcAtk('e', s);
@@ -6766,10 +6767,11 @@ function gaCardHtml(s: any, side: string, i: number, cls: string): string {
   const bo = gcBonus(side, s);
   const atk = u.atk + bo[0];
   const def = u.def + bo[1];
-  return `<div class="gd3-card r-${c.r} pos-${s.pos}${cls}${(s.ndT || 0) >= gcD.turn ? ' ndp' : ''}${(s.imT || 0) >= gcD.turn ? ' imm' : ''}" onmouseenter="gaHover('f', '${side}', ${i})">
+  return `<div class="gd3-card r-${c.r} pos-${s.pos}${gcIsAegis(c) ? ' aeg' : ''}${cls}${(s.ndT || 0) >= gcD.turn ? ' ndp' : ''}${(s.imT || 0) >= gcD.turn ? ' imm' : ''}" onmouseenter="gaHover('f', '${side}', ${i})">
     <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
     <div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>
     ${u.tok ? '<div class="gd3-sp-k tok">JETON</div>' : ''}
+    ${u.xm && u.xm.length ? `<div class="gd3-xm" title="Matériaux Aegis">⬡ ${u.xm.length}</div>` : ''}
     <div class="gd3-name">${esc(c.name)}</div>
     <div class="gd3-ad"><b class="${s.pos === 'a' ? 'on' : ''}${bo[0] ? ' up' : ''}">${atk}</b><em>/</em><b class="${s.pos === 'd' ? 'on' : ''}${bo[1] ? ' up' : ''}">${def}</b></div>
   </div>`;
@@ -7106,6 +7108,7 @@ function gcDuelRender(): void {
   if(!ov){ if(gcTab === 'duel') gcRenderView(); return; }
   if(!gcD){ gaClose(); return; }
   const D = gcD;
+  gcAegSweep();
   if(!gcPv || D.who === 'p') gcFxQRun();
   if(gcPv) gcPvPush(false);
   gaFit();
@@ -7192,6 +7195,7 @@ function gcDuelRender(): void {
       <div class="gd3-ph${myTurn && D.phase === 'battle' ? ' on' : ''}">PHASE DE COMBAT</div>
       ${myTurn && D.phase === 'main' && D.sel < 0 && D.eqSel < 0 && D.turn > 1 && !((D.peace || 0) > D.turn) ? '<button type="button" class="gd3-btn" onclick="gcDuelBattle()">⚔ Combat</button>' : ''}
       ${myTurn && D.phase === 'main' && D.sel < 0 && D.eqSel < 0 && !D.pick && gcScAvail('p').some((x: number) => x >= 1000) ? '<button type="button" class="gd3-btn hot" onclick="gcScOpen()">✦ Invocation spéciale</button>' : ''}
+      ${myTurn && gcAegisCan() ? '<button type="button" class="gd3-btn hot aeg" onclick="gcAegisOpen()">⬡ Invocation Aegis</button>' : ''}
       ${myTurn && D.phase === 'battle' && D.atk >= 0 && !gcCount('e') ? '<button type="button" class="gd3-btn hot" onclick="gcDuelDirect()">Attaque directe</button>' : ''}
       ${myTurn && (D.atk >= 0 || D.eqSel >= 0 || (D.sel >= 0 && !choosing)) ? '<button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button>' : ''}
       ${myTurn && D.sel < 0 && D.eqSel < 0 ? '<button type="button" class="gd3-btn end" onclick="gcDuelEnd()">Fin du tour</button>' : ''}
@@ -7240,6 +7244,8 @@ function gcDuelRender(): void {
       gaEquipFx(f.side, f.i, f.mi);
     } else if(f.k === 'efx'){
       gaEfx(f, efxN++);
+    } else if(f.k === 'aegis'){
+      gaAegisFx(f, efxN);
     } else if(f.k === 'fusion'){
       gaFusionFx(f, efxN);
     } else if(f.k === 'peek'){
@@ -7446,7 +7452,7 @@ function gcCustomForm(id: string): void {
   gcFxTabK = 'fx';
   gcWhatOpen = false;
   gcTplOpen = false;
-  const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['fusion', 'Fracture (fusion · extra deck)'], ['magie', 'Magie normale'], ['magiefus', 'Magie de fusion'], ['magiec', 'Magie continue'], ['rapide', 'Magie rapide'], ['terrain', 'Magie de terrain'], ['piege', 'Piège']];
+  const KINDS = [['perso', 'Personnage (unité)'], ['bete', 'Créature (unité)'], ['lieu', 'Lieu (unité)'], ['arme', 'Arme (magie d’équipement)'], ['artefact', 'Artefact (magie d’équipement)'], ['objet', 'Objet (magie d’équipement)'], ['fusion', 'Fracture (fusion · extra deck)'], ['aegis', 'Aegis (superposition · extra deck)'], ['magie', 'Magie normale'], ['magiefus', 'Magie de fusion'], ['magiec', 'Magie continue'], ['rapide', 'Magie rapide'], ['terrain', 'Magie de terrain'], ['piege', 'Piège']];
   gcModal(`<h3>${c ? 'Modifier la carte' : 'Créer une carte'}</h3>
     <div class="gc-cform gc-cform2"><div class="gc-cf-l">
       <label class="gc-f"><span>Nom</span><input id="gcCfName" type="text" value="${escAttr(c ? c.name : '')}" placeholder="Nom de la carte"></label>
@@ -7474,6 +7480,7 @@ function gcCfSel(): string {
 
 function gcCfFxType(k: string): string {
   if(k === 'fusion') return 'fusion';
+  if(k === 'aegis') return 'aegis';
   if(k === 'magiefus') return 'magie';
   return k === 'magie' || k === 'magiec' || k === 'terrain' || k === 'rapide' || k === 'piege' ? k : k === 'arme' || k === 'artefact' || k === 'objet' ? 'equip' : 'unit';
 }
@@ -8057,7 +8064,7 @@ function gcPvN(side: string): string {
 }
 
 function gcPvSerU(u: any): any {
-  return u ? { uid: u.uid, c: u.c.id, lv: u.lv, atk: u.atk, def: u.def, eq: !!u.eq, k: u.k || '', tok: u.tok ? 1 : 0 } : null;
+  return u ? { uid: u.uid, c: u.c.id, lv: u.lv, atk: u.atk, def: u.def, eq: !!u.eq, k: u.k || '', tok: u.tok ? 1 : 0, xm: u.xm && u.xm.length ? u.xm.map(gcPvSerU) : [] } : null;
 }
 
 function gcPvDeU(o: any, map: any): any {
@@ -8065,6 +8072,7 @@ function gcPvDeU(o: any, map: any): any {
   const c = map[o.c] || { id: o.c, kind: 'perso', name: 'Carte inconnue', sub: '', img: '', r: '3', link: '', no: 0 };
   const u: any = { uid: o.uid, c, lv: o.lv, atk: o.atk, def: o.def, eq: !!o.eq, k: o.k || (map[o.c] ? gcCType(c) : 'unit') };
   if(o.tok) u.tok = 1;
+  if(o.xm && o.xm.length) u.xm = o.xm.map((x: any) => gcPvDeU(x, map));
   return u;
 }
 
@@ -8689,7 +8697,7 @@ function gaEfx(f: any, n: number): void {
    Un effet = quand (déclencheur) + quoi (action) + sur qui (cible) + valeur, plus un texte libre facultatif.
    Les cibles sont choisies automatiquement (la plus forte, la plus faible, au hasard…) et les pièges se déclenchent tout
    seuls : rien n'attend la réponse de l'autre joueur, ce qui marche aussi contre l'IA et en duel en ligne. ----- */
-const GC_CTYPES: any = [['auto', 'Automatique (unité, ou équipement pour les armes, artefacts et objets)'], ['unit', 'Unité'], ['fusion', 'Fracture (fusion · extra deck)'], ['equip', 'Magie d’équipement'], ['magie', 'Magie normale (effet immédiat)'], ['magiec', 'Magie continue (reste sur le terrain)'], ['rapide', 'Magie rapide (depuis la main, ou posée face cachée pour répondre)'], ['terrain', 'Magie de terrain (reste sur le terrain, une seule par joueur)'], ['piege', 'Piège (posé face cachée)']];
+const GC_CTYPES: any = [['auto', 'Automatique (unité, ou équipement pour les armes, artefacts et objets)'], ['unit', 'Unité'], ['fusion', 'Fracture (fusion · extra deck)'], ['aegis', 'Aegis (superposition · extra deck)'], ['equip', 'Magie d’équipement'], ['magie', 'Magie normale (effet immédiat)'], ['magiec', 'Magie continue (reste sur le terrain)'], ['rapide', 'Magie rapide (depuis la main, ou posée face cachée pour répondre)'], ['terrain', 'Magie de terrain (reste sur le terrain, une seule par joueur)'], ['piege', 'Piège (posé face cachée)']];
 const GC_FX_WHEN: any = {
   unit: [['', 'Aucun effet'], ['summon', 'À son invocation (ou quand elle est retournée)'], ['destroyed', 'Quand elle est détruite'], ['allydes', 'Quand une autre de tes unités est détruite (archétype ou carte précise au choix, 1 fois par tour)'], ['attack', 'Quand elle attaque'], ['turn', 'Au début de chacun de tes tours'], ['cont', 'En continu, tant qu’elle est sur le terrain'], ['quick', 'Quand tu veux, une fois par partie pour chaque exemplaire (clique sur elle pendant ta phase principale)'], ['quickt', 'Quand tu veux, une fois par tour (clique sur elle pendant ta phase principale)'], ['hand', 'Depuis ta main (invocation spéciale)']],
   magie: [['play', 'Quand tu la joues']],
@@ -8775,7 +8783,7 @@ function gcFxOf(id: string): any {
 function gcCType(c: GcCard): string {
   const f = gcFxOf(c.id);
   if(f && (f.type === 'magiec' || f.type === 'terrain' || f.type === 'rapide')) return 'magie';
-  if(f && f.type === 'fusion') return 'unit';
+  if(f && (f.type === 'fusion' || f.type === 'aegis')) return 'unit';
   if(f && f.type && f.type !== 'auto') return f.type;
   return c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet' ? 'equip' : 'unit';
 }
@@ -9351,7 +9359,7 @@ function gcFxForm(): void {
   const autoT = c && (c.kind === 'arme' || c.kind === 'artefact' || c.kind === 'objet') ? 'equip' : 'unit';
   const t = gcFxSlot === 'main' || !d.slots ? (d.type === 'auto' ? autoT : d.type) : gcFxSlot === 'e2' ? 'e2' : 'step';
   if(t === 'terrain'){ d.when = 'cont'; d.what = 'field'; } else if(d.what === 'field') d.what = '';
-  const whens = GC_FX_WHEN[t === 'fusion' ? 'unit' : t] || [];
+  const whens = GC_FX_WHEN[t === 'fusion' || t === 'aegis' ? 'unit' : t] || [];
   if(t === 'fusion' && !d.mats) d.mats = ['', ''];
   if(whens.length && !whens.some((w: any) => w[0] === d.when)) d.when = whens[0][0];
   const showFx = t !== 'equip' && !!d.when;
@@ -9359,7 +9367,7 @@ function gcFxForm(): void {
   const preview = gcFxPrevTxt();
   const fusOpts = (k: number) => t === 'fusion' ? gcPool(true).filter(x => x.id !== d.id && gcCType(x) === 'unit' && !gcIsFusion(x)).sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${escAttr(x.id)}"${x.id === d.mats[k] ? ' selected' : ''}>${esc(x.name)} (${esc(GC_KINDS[x.kind] || '')})</option>`).join('') : '';
   const fus = t === 'fusion' ? `<div class="gc-fus"><p class="gc-note">Carte Fracture : elle va dans l’<b>extra deck</b> (jamais dans le deck) et s’invoque avec une <b>magie de Fusion</b>, en envoyant au cimetière ces deux monstres exacts : depuis la main ou le terrain, ou aussi le cimetière / le deck selon la magie de Fusion utilisée.</p>${[0, 1].map(k => `<label class="gc-f"><span>Monstre ${k + 1} nécessaire</span><select onchange="gcFxDraft.mats[${k}] = this.value"><option value="">— choisis un monstre —</option>${fusOpts(k)}</select></label>`).join('')}<p class="gc-note" style="margin:0">Effet de la carte Fracture (facultatif) :</p></div>` : '';
-  const main = `${fus}${gcFxSlot === 'main' ? gcTplUi() : ''}
+  const main = `${fus}${t === 'aegis' ? gcAegUi(d) : ''}${gcFxSlot === 'main' ? gcTplUi() : ''}
     ${gcFxEmb || gcFxSlot !== 'main' ? '' : `<label class="gc-f"><span>Type de carte</span><select onchange="gcFxDraft.type = this.value; gcFxForm()">${opt(GC_CTYPES, d.type)}</select></label>`}
     ${t === 'equip' ? '<p class="gc-note">Une magie d’équipement donne ses bonus d’ATK et de DEF (réglables dans la fiche de la carte) à l’unité équipée.</p>' : `
     ${t === 'step' ? '' : `<label class="gc-f"><span>Quand</span><select onchange="gcFxDraft.when = this.value; if(GC_COUNTER_W.indexOf(this.value) >= 0 && !gcFxDraft.what) gcFxDraft.what = 'negate'; gcFxForm()">${opt(whens, d.when)}</select></label>`}
@@ -9382,7 +9390,7 @@ function gcFxForm(): void {
   const cond = showFx && d.what && t !== 'terrain' ? gcAcUi(d.ac, 'ac', t === 'step' ? 'Condition de cette étape (facultatif)' : 'Condition d’activation (facultatif)') + gcCostUi(d) + gcSlotOptUi(d) : '';
   const txt = showFx && t !== 'step' && t !== 'e2' ? `<label class="gc-f"><span>Texte de la carte (facultatif — sinon le texte automatique ci-dessous)</span><textarea rows="2" oninput="gcFxDraft.txt = this.value" placeholder="${escAttr(preview)}">${esc(d.txt || '')}</textarea></label>` : '';
   const prevH = t !== 'equip' ? `<div class="gc-fx-prev"><span>Texte automatique</span><b id="gcFxPrev">${esc(preview || '—')}</b></div>` : '';
-  const body = gcFxTabsHtml(main, cond, t === 'unit' || t === 'fusion' ? gcRuleUi(d) : '', txt, prevH, d);
+  const body = gcFxTabsHtml(main, cond, t === 'unit' || t === 'fusion' || t === 'aegis' ? gcRuleUi(d) : '', txt, prevH, d);
   if(gcFxEmb){
     const el = document.getElementById('gcCfFx');
     if(el) el.innerHTML = body;
@@ -9472,6 +9480,7 @@ function gcHasDivineInHand(side: string): boolean {
 
 function gcPickResolve(side: string, mode: string, i: number): void {
   const D = gcD;
+  if(mode === 'aegis'){ gcAegisMatPick(side, i); return; }
   if(mode === 'fusion'){ gcFusionDo(side, i, D.fmode || 'fusion'); return; }
   if(mode === 'prep'){
     const u = D.deck[side][i];
@@ -9602,7 +9611,7 @@ function gaPickHtml(D: any): string {
     if(P.src === 'extra'){
       const x = D.extra && D.extra.p[i];
       if(!x) return '';
-      return `<button type="button" onclick="gcDuelPick(${i})"><i class="gd3-mini a"${x.c.img ? ` style="background-image:url('${gcCssU(x.c.img)}')"` : ''}></i><span>${esc(x.c.name)}</span><em>ATK ${x.atk} · ${esc(gcFusText(x.c.id, true))}</em></button>`;
+      return `<button type="button" onclick="gcDuelPick(${i})"><i class="gd3-mini a"${x.c.img ? ` style="background-image:url('${gcCssU(x.c.img)}')"` : ''}></i><span>${esc(x.c.name)}</span><em>ATK ${x.atk} · ${esc(gcIsAegis(x.c) ? gcAegText(x.c.id, true) : gcFusText(x.c.id, true))}</em></button>`;
     }
     const u = P.src === 'zone' ? gcZUnit('p', i) : P.src === 'gy' ? (D.gyc.p || [])[i] : P.src === 'deck' ? D.deck.p[i] : P.src === 'hand' ? D.hand.p[i] : D.field.p[i] ? D.field.p[i].u : null;
     if(!u) return '';
@@ -9712,6 +9721,7 @@ function gcCharResolve(side: string, mode: string, sel: number[], P: any): void 
   if(mode === 'asearch'){ gcASearchTake(side, sel); return; }
   if(mode === 'cdes'){ gcCDesTake(side, sel); return; }
   if(mode === 'fxt'){ gcFxChosen(sel[0]); return; }
+  if(mode === 'aegmat'){ gcAegisDo(side, P.ax, sel); return; }
   if(mode === 'mill'){ gcMillTake(side, sel); return; }
   if(mode === 'sneg'){ gcSNegApply(side, sel[0] - 10, P.sd || 0); return; }
   if(mode === 'sdes'){ gcSpellDestroy(side, sel.map(i => i - 10)); return; }
@@ -9860,6 +9870,10 @@ function gcCfFxCommit(id: string, sel: string): void {
   const needCard = ['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0;
   const has = t !== 'equip' && !!d.when && !!d.what;
   const txt = (d.txt || '').trim();
+  if(t === 'aegis'){
+    st.fx[id] = { type: 'aegis', when: has ? d.when : '', what: has ? d.what : '', who: d.who, v: Number(d.v) || 0, txt, card: needCard ? (d.card || '') : '', cardName: '', alv: Math.max(0, Math.min(12, Number(d.alv) || 0)), an: Math.max(2, Math.min(5, Number(d.an) || 2)), aga: d.aga || '', ...gcFxArchF(d) };
+    return;
+  }
   if(t === 'fusion'){
     st.fx[id] = { type: 'fusion', when: has ? d.when : '', what: has ? d.what : '', who: d.who, v: Number(d.v) || 0, txt, card: needCard ? (d.card || '') : '', cardName: '', mats: (d.mats || []).slice(0, 2), ...gcFxArchF(d) };
     return;
@@ -10236,8 +10250,8 @@ function gcDeckPeek(id: string): void {
   const fx = f && f.what ? gcFxText(f) : '';
   const fake: any = { c, k: ct, eq: ct === 'equip', lv: sv.lv, atk: sv.atk, def: sv.def };
   const type = ct === 'magie' ? (f && f.type === 'magiec' ? 'Magie continue' : f && f.type === 'terrain' ? 'Magie de terrain' : f && f.type === 'rapide' ? 'Magie rapide' : 'Magie') : ct === 'piege' ? 'Piège' : ct === 'equip' ? 'Magie d’équipement' : (GC_KINDS[c.kind] || 'Unité');
-  const stats = ct === 'equip' ? `+${sv.atk} ATK · +${sv.def} DEF` : ct === 'unit' ? `Niveau ${sv.lv} · ${sv.atk} ATK · ${sv.def} DEF · ${gcIsFusion(c) ? 'invocation par Fusion (extra deck)' : gcIsDivineU(fake) ? '3 sacrifices (divin)' : gcTrib(sv.lv) ? gcTrib(sv.lv) + ' sacrifice' + (gcTrib(sv.lv) > 1 ? 's' : '') : 'sans sacrifice'}` : '';
-  const extra = gcIsFusion(c) ? gcFusText(c.id) : gcIsIsolde(fake) ? GC_ISOLDE_TXT : gcIsAelys(fake) ? GC_AELYS_TXT : '';
+  const stats = ct === 'equip' ? `+${sv.atk} ATK · +${sv.def} DEF` : ct === 'unit' ? `Niveau ${sv.lv} · ${sv.atk} ATK · ${sv.def} DEF · ${gcIsAegis(c) ? 'invocation Aegis (extra deck)' : gcIsFusion(c) ? 'invocation par Fusion (extra deck)' : gcIsDivineU(fake) ? '3 sacrifices (divin)' : gcTrib(sv.lv) ? gcTrib(sv.lv) + ' sacrifice' + (gcTrib(sv.lv) > 1 ? 's' : '') : 'sans sacrifice'}` : '';
+  const extra = gcIsAegis(c) ? gcAegText(c.id) : gcIsFusion(c) ? gcFusText(c.id) : gcIsIsolde(fake) ? GC_ISOLDE_TXT : gcIsAelys(fake) ? GC_AELYS_TXT : '';
   el.innerHTML = `<div class="gk-peek-in"><div class="gk-peek-card">${gcCardHtml(c, {})}</div><div class="gk-peek-txt"><small>${esc(type.toUpperCase())} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}</small><b>${esc(c.name)}</b>${stats ? `<em>${esc(stats)}</em>` : ''}${ct === 'unit' && gcRuleTxt(c.id) ? `<p class="div">◆ ${esc(gcRuleTxt(c.id))}</p>` : ''}${fx ? `<p class="fx">✦ ${esc(fx)}</p>` : ''}${extra ? `<p class="fx div">✦ ${esc(extra)}</p>` : ''}${gcIsDivineU(fake) ? '<p class="div">◆ Divin : jamais face cachée ni invoqué spécialement' + (gcScOf(c.id) ? ', sauf par sa propre condition d’invocation spéciale' : '') + '.</p>' : ''}${gcProt(fake) ? `<p class="div">◆ ${esc(GC_PROT_TXT[gcProt(fake)])}</p>` : ''}${!fx && !extra && c.sub ? `<p>${esc(c.sub)}</p>` : ''}</div></div>`;
 }
 
@@ -10427,7 +10441,7 @@ function gcSpellDestroy(side: string, ks: number[]): void {
 function gcIsFusion(c: any): boolean {
   if(!c) return false;
   const f = gcFxOf(c.id);
-  return !!f && f.type === 'fusion';
+  return !!f && (f.type === 'fusion' || f.type === 'aegis');
 }
 
 function gcFusText(id: string, short: boolean = false): string {
@@ -10591,7 +10605,7 @@ function gaExtraView(): void {
   const L = (D.extra && D.extra.p) || [];
   const el = document.createElement('div');
   el.className = 'gd3-peek ex';
-  el.innerHTML = `<div class="gd3-peek-in"><em>EXTRA DECK</em><b>${L.length ? L.length + ' carte' + (L.length > 1 ? 's' : '') + ' Fracture' : 'Extra deck vide'}</b><small>${L.length ? 'S’invoquent avec une magie de Fusion, en envoyant les deux monstres demandés au cimetière (main ou terrain, ou cimetière / deck selon la magie).' : 'Ajoute des cartes Fracture à ton extra deck dans l’éditeur de deck.'}</small><div class="gd3-peek-row">${L.map((u: any, k: number) => `<div class="gd3-peek-c" style="--k:${k}">${gcCardHtml(u.c, {})}<p class="gd3-fu-m">${esc(gcFusText(u.c.id, true))}</p></div>`).join('')}</div><button type="button" class="gd3-btn" onclick="this.closest('.gd3-peek').remove()">Fermer</button></div>`;
+  el.innerHTML = `<div class="gd3-peek-in"><em>EXTRA DECK</em><b>${L.length ? L.length + ' carte' + (L.length > 1 ? 's' : '') : 'Extra deck vide'}</b><small>${L.length ? 'Fracture : avec une magie de Fusion et les deux monstres demandés. Aegis : en superposant des monstres face visible de même niveau (bouton « Invocation Aegis »).' : 'Ajoute des cartes Fracture ou Aegis à ton extra deck dans l’éditeur de deck.'}</small><div class="gd3-peek-row">${L.map((u: any, k: number) => `<div class="gd3-peek-c" style="--k:${k}">${gcCardHtml(u.c, {})}<p class="gd3-fu-m">${esc(gcIsAegis(u.c) ? '⬡ ' + gcAegText(u.c.id, true) : gcFusText(u.c.id, true))}</p></div>`).join('')}</div><button type="button" class="gd3-btn" onclick="this.closest('.gd3-peek').remove()">Fermer</button></div>`;
   el.addEventListener('click', ev => { if(ev.target === el) el.remove(); });
   root.appendChild(el);
   gaSfx('select');
@@ -11464,6 +11478,7 @@ function gcQuickWhy(side: string, i: number): string {
   if(gcUNeg(s)) return 'Ses effets sont annulés.';
   if(gcWeakLocked(side, s)) return 'Affaiblie : ses effets sont bloqués.';
   if(gcRoyaume(side)) return 'Effet étouffé par le Royaume de l’éternité.';
+  if(f.cost && f.cost.k && !gcCostOk(side, f.cost, s.u.c)) return 'Coût impossible à payer : ' + gcCostTxt(f.cost).replace(/^en /, '') + '.';
   if(!gcFxCanPlay(side, { ...f, type: 'magie' })) return 'Aucune cible possible pour le moment.';
   return '';
 }
@@ -14090,7 +14105,7 @@ function gcDeckAdd(id: string): void {
   if(!c) return;
   const n = gcDeckDraft.filter(x => x === id).length;
   const exN = gcDeckDraft.filter(x => !!map[x] && gcIsFusion(map[x])).length;
-  if(gcIsFusion(c)){ if(exN >= 15){ gcToast('L’extra deck est plein (15 cartes Fracture).'); return; } }
+  if(gcIsFusion(c)){ if(exN >= 15){ gcToast('L’extra deck est plein (15 cartes).'); return; } }
   else if(gcDeckDraft.length - exN >= 50){ gcToast('Le deck est plein (50 cartes).'); return; }
   if(n >= Math.min(3, st.coll[id] || 0)){ gcToast(n >= 3 ? '3 exemplaires au maximum.' : 'Tu n’as pas d’autre exemplaire.'); return; }
   gcDeckDraft.push(id);
@@ -14935,7 +14950,7 @@ function gcQUi(d: any, w: string): string {
 function gcRuleUi(d: any): string {
   if(!d.rule) gcDraftExt(d, gcFxOf(d.id));
   const r = d.rule;
-  const fus = d.type === 'fusion';
+  const fus = d.type === 'fusion' || d.type === 'aegis';
   const L = GC_MALUS.filter((o: any) => !(fus && (o[0] === 'nonorm' || o[0] === 'noset')));
   const sc = r.sc;
   return `<div class="gc-mal">
@@ -14957,12 +14972,12 @@ function gcRuleCommit(id: string, d: any, t: string): void {
   const r = d.rule;
   const m = (r.m || []).filter((k: string) => GC_MALUS.some((o: any) => o[0] === k));
   const up = Math.max(0, Math.floor(Number(r.up) || 0));
-  const sc = r.sc && r.sc.k && t !== 'fusion' ? { k: r.sc.k, card: r.sc.card || '', n: Math.max(0, Number(r.sc.n) || 0), z: gcZList(r.sc.z), gt: gcScT(r.sc), ga: r.sc.ga || '' } : null;
+  const sc = r.sc && r.sc.k && t !== 'fusion' && t !== 'aegis' ? { k: r.sc.k, card: r.sc.card || '', n: Math.max(0, Number(r.sc.n) || 0), z: gcZList(r.sc.z), gt: gcScT(r.sc), ga: r.sc.ga || '' } : null;
   const qf = (q: any) => q && q.k ? { k: q.k, v: Math.max(0, Number(q.v) || 0), b: Math.max(0, Number(q.b) || 0) } : null;
   const qa = qf(r.qa);
   const qd = qf(r.qd);
   if(!st.rule) st.rule = {};
-  if((t !== 'unit' && t !== 'fusion') || (!m.length && !up && !sc && !qa && !qd)) delete st.rule[id];
+  if((t !== 'unit' && t !== 'fusion' && t !== 'aegis') || (!m.length && !up && !sc && !qa && !qd)) delete st.rule[id];
   else st.rule[id] = { m, up, ...(sc ? { sc } : {}), ...(qa ? { qa } : {}), ...(qd ? { qd } : {}) };
 }
 
@@ -15619,7 +15634,7 @@ function gcCtxLite(ctx: any): any {
 }
 
 /* --- coûts --- */
-const GC_FXCOST: any = [['', 'Aucun coût'], ['handgy', 'Envoyer des cartes de ta main au cimetière'], ['gyban', 'Bannir des cartes de ton cimetière'], ['deckgy', 'Envoyer des cartes de ton deck au cimetière'], ['lp', 'Payer des LP']];
+const GC_FXCOST: any = [['', 'Aucun coût'], ['handgy', 'Envoyer des cartes de ta main au cimetière'], ['gyban', 'Bannir des cartes de ton cimetière'], ['deckgy', 'Envoyer des cartes de ton deck au cimetière'], ['lp', 'Payer des LP'], ['detach', 'Retirer des matériaux Aegis de cette carte']];
 
 function gcCostN(cost: any): number {
   return cost.k === 'lp' ? Math.max(100, Number(cost.n) || 500) : Math.max(1, Math.min(5, Number(cost.n) || 1));
@@ -15640,6 +15655,7 @@ function gcCostIdx(side: string, cost: any, c: any): number[] {
 function gcCostOk(side: string, cost: any, c: any): boolean {
   if(!cost || !cost.k) return true;
   if(cost.k === 'lp') return gcD.lp[side] > gcCostN(cost);
+  if(cost.k === 'detach') return !c || gcAegHolder(side, c.id, gcCostN(cost)) >= 0;
   return gcCostIdx(side, cost, c).length >= gcCostN(cost);
 }
 
@@ -15652,6 +15668,7 @@ function gcCostPay(side: string, cost: any, c: any, f: any): void {
     gcLog(c.name + ' : coût de ' + n + ' LP.');
     return;
   }
+  if(cost.k === 'detach'){ gcAegDetach(side, c, n); return; }
   const arr = gcCostArr(side, cost);
   let L = gcCostIdx(side, cost, c);
   // on garde de préférence les cartes demandées par une condition « la carte envoyée est… » des étapes suivantes
@@ -15675,6 +15692,7 @@ function gcCostPay(side: string, cost: any, c: any, f: any): void {
 function gcCostTxt(cost: any): string {
   const n = gcCostN(cost);
   if(cost.k === 'lp') return 'en payant ' + n + ' LP';
+  if(cost.k === 'detach') return 'en retirant ' + (n > 1 ? n + ' matériaux' : 'un matériau') + ' de cette carte';
   const noun = gcScNoun({ k: 'gy', gt: cost.gt || '', ga: cost.ga || '', card: cost.card || '' }, n);
   if(cost.k === 'gyban') return 'en bannissant ' + noun + ' de ton cimetière';
   if(cost.k === 'handgy') return 'en envoyant ' + noun + ' de ta main au cimetière';
@@ -16223,7 +16241,7 @@ function gcSlotPick(src: any): any {
 function gcDraftExt(d: any, cur: any): void {
   gcDraftExt0(d, cur);
   const c: any = cur || {};
-  ['cost', 'opt1', 'dur', 'vm', 'tga', 'dfa', 'spos', 'sneg', 'snat', 'mt', 'ma', 'mcard', 'mw', 'nk', 'sd', 'tra', 'xa', 'gx'].forEach(k => { d[k] = c[k] || (k === 'cost' ? { k: '' } : ''); });
+  ['cost', 'opt1', 'dur', 'vm', 'tga', 'dfa', 'spos', 'sneg', 'snat', 'mt', 'ma', 'mcard', 'mw', 'nk', 'sd', 'tra', 'xa', 'gx', 'alv', 'an', 'aga'].forEach(k => { d[k] = c[k] || (k === 'cost' ? { k: '' } : ''); });
   d.cost = c.cost ? { ...c.cost } : { k: '' };
   const st = gcSteps(c);
   d.slots = { x1: gcSlotFrom(st[0], 'play'), x2: gcSlotFrom(st[1], 'play'), x3: gcSlotFrom(st[2], 'play'), e2: gcSlotFrom(c.e2, '') };
@@ -16386,8 +16404,8 @@ function gcCostUi(d: any): string {
   let h = `<div class="gc-xfx"><div class="gc-cf-fx-h"><b>Coût (facultatif)</b><small>Payé au moment de l’activation ; sans lui, l’effet ne peut pas être activé. Les cartes sont prises automatiquement (de préférence celles qu’une condition « la carte envoyée est… » attend).</small></div>`;
   h += `<label class="gc-f"><span>Coût</span>${sel(GC_FXCOST, C.k || '', 'k', true)}</label>`;
   if(C.k){
-    h += `<label class="gc-f"><span>${C.k === 'lp' ? 'LP à payer' : 'Nombre de cartes'}</span><input type="number" min="1" step="${C.k === 'lp' ? 100 : 1}" value="${escAttr(String(C.n || ''))}" placeholder="${C.k === 'lp' ? 500 : 1}" oninput="gcFxDraft.cost.n = this.value; gcFxPrevUp()"></label>`;
-    if(C.k !== 'lp'){
+    h += `<label class="gc-f"><span>${C.k === 'lp' ? 'LP à payer' : C.k === 'detach' ? 'Nombre de matériaux' : 'Nombre de cartes'}</span><input type="number" min="1" step="${C.k === 'lp' ? 100 : 1}" value="${escAttr(String(C.n || ''))}" placeholder="${C.k === 'lp' ? 500 : 1}" oninput="gcFxDraft.cost.n = this.value; gcFxPrevUp()"></label>`;
+    if(C.k !== 'lp' && C.k !== 'detach'){
       const own = d.id ? gcArchOf(d.id) : '';
       h += `<label class="gc-f"><span>Type de carte</span>${sel([['', 'N’importe laquelle'], ['unit', 'Monstres'], ['magie', 'Magies'], ['piege', 'Pièges']], C.gt || '', 'gt', true)}</label>`;
       h += `<label class="gc-f"><span>Archétype</span>${sel([['', 'N’importe lequel'], ['*', 'Le même que cette carte' + (own ? ' (' + own + ')' : '')]].concat(gcArchList().map(a => [a, a])), C.ga || '', 'ga', false)}</label>`;
@@ -16446,6 +16464,224 @@ function gcPlayMagie(side: string, hi: number): boolean {
 function gcAskTrapSub(traps: any[]): string {
   const r = traps.filter((t: any) => (gcFxOf(t.cid) || {}).type === 'rapide').length;
   return !r ? 'Activer un piège ?' : r === traps.length ? 'Activer une magie rapide ?' : 'Activer un piège ou une magie rapide ?';
+}
+
+/* ===== Cartes Aegis : extra deck, invocation par superposition de monstres de même niveau.
+   Les monstres superposés deviennent ses matériaux (ils restent sous la carte) ; un effet peut en retirer comme coût.
+   Quand la carte Aegis quitte le terrain, ses matériaux partent au cimetière. ===== */
+GC_KINDS.aegis = 'Aegis';
+GC_KIND_ICONS.aegis = '<path d="M12 2.5l7.5 4.3v8.6L12 21.5l-7.5-6.1V6.8z"/><path d="M12 7.2l3.6 2.1v4.2L12 16.4l-3.6-2.9V9.3z"/>';
+
+function gcIsAegis(c: any): boolean {
+  if(!c) return false;
+  const f = gcFxOf(c.id);
+  return !!f && f.type === 'aegis';
+}
+
+// Ce qu'il faut superposer : niveau des monstres (par défaut celui de la carte Aegis), nombre, archétype.
+function gcAegReq(id: string): any {
+  const f = gcFxOf(id) || {};
+  const c = gcCardById(id);
+  const lv = Math.max(1, Math.min(12, Number(f.alv) || (c ? gcStats(c).lv : 4) || 4));
+  return { lv, n: Math.max(2, Math.min(5, Number(f.an) || 2)), ga: f.aga === '*' ? gcArchOf(id) : (f.aga || '') };
+}
+
+function gcAegText(id: string, short: boolean = false): string {
+  const R = gcAegReq(id);
+  if(short) return R.n + ' monstres niv. ' + R.lv + (R.ga ? ' · ' + R.ga : '');
+  return 'Invocation Aegis : superpose ' + R.n + ' monstres de niveau ' + R.lv + (R.ga ? ' de l’archétype « ' + R.ga + ' »' : '') + ' face visible sur ton terrain ; ils deviennent ses matériaux. Se place dans l’extra deck, pas dans le deck.';
+}
+
+function gcAegMatsHtml(id: string): string {
+  const R = gcAegReq(id);
+  return `<div class="gc-dfx aeg"><span>⬡ Aegis · superposition</span>
+    <p class="sm">${R.n} monstres de niveau ${R.lv}${R.ga ? ' de l’archétype « ' + esc(R.ga) + ' »' : ''}, face visible sur ton terrain, se superposent pour l’invoquer depuis l’extra deck (bouton « Invocation Aegis » pendant ta phase principale). Ils restent sous la carte comme matériaux et partent au cimetière quand elle quitte le terrain.</p></div>`;
+}
+
+function gcAegMatOk(s: any, R: any): boolean {
+  if(!s || s.down || !s.u || s.u.tok || s.u.eq || (s.u.k || 'unit') !== 'unit') return false;
+  if(gcIsDivineU(s.u) || gcIsAegis(s.u.c)) return false;
+  if(s.u.lv !== R.lv) return false;
+  return !R.ga || gcArchOf(s.u.c.id) === R.ga;
+}
+
+function gcAegMats(side: string, fc: any): number[] {
+  const R = gcAegReq(fc.c.id);
+  const out: number[] = [];
+  gcD.field[side].forEach((s: any, i: number) => { if(gcAegMatOk(s, R)) out.push(i); });
+  return out;
+}
+
+// Cartes Aegis de l'extra deck invocables maintenant (une par nom).
+function gcAegisList(side: string): number[] {
+  const D = gcD;
+  if(!D || !D.extra || !D.extra[side]) return [];
+  const seen: string[] = [];
+  const out: number[] = [];
+  D.extra[side].forEach((u: any, i: number) => {
+    if(!u || !gcIsAegis(u.c) || seen.indexOf(u.c.id) >= 0) return;
+    if(gcAegMats(side, u).length >= gcAegReq(u.c.id).n){ seen.push(u.c.id); out.push(i); }
+  });
+  return out;
+}
+
+function gcAegisCan(): boolean {
+  const D = gcD;
+  return !!D && !D.over && D.who === 'p' && D.phase === 'main' && !gcDBusy && D.sel < 0 && D.eqSel < 0 && !D.pick && !D.ask && gcAegisList('p').length > 0;
+}
+
+function gcAegisOpen(): void {
+  const D = gcD;
+  if(!gcAegisCan()) return;
+  const L = gcAegisList('p');
+  if(L.length === 1){ gcAegisMatPick('p', L[0]); return; }
+  D.pick = { mode: 'aegis', src: 'extra', ids: L, title: 'Invocation Aegis : choisis la carte à invoquer' };
+  gaSfx('select');
+  gcDuelRender();
+}
+
+function gcAegisMatPick(side: string, x: number): void {
+  const D = gcD;
+  const fc = D.extra && D.extra[side][x];
+  if(!fc) return;
+  const R = gcAegReq(fc.c.id);
+  const L = gcAegMats(side, fc);
+  if(L.length < R.n) return;
+  if(side !== 'p'){ gcAegisDo(side, x, L.slice(0, R.n)); return; }
+  D.pick = { mode: 'aegmat', src: 'field', ids: L, multi: { min: R.n, max: R.n }, sel: L.length === R.n ? L.slice() : [], ax: x, title: fc.c.name + ' : choisis les ' + R.n + ' monstres de niveau ' + R.lv + ' à superposer' };
+  gaSfx('select');
+  gcDuelRender();
+}
+
+function gcAegisDo(side: string, x: number, idxs: number[]): void {
+  const D = gcD;
+  const fc = D.extra && D.extra[side][x];
+  if(!fc || !gcIsAegis(fc.c)) return;
+  const R = gcAegReq(fc.c.id);
+  const ok = idxs.filter((i, k) => idxs.indexOf(i) === k && gcAegMatOk(D.field[side][i], R));
+  if(ok.length < R.n) return;
+  const use = ok.slice(0, R.n).sort((a, b) => a - b);
+  const mats: any[] = [];
+  use.forEach(i => {
+    const s = D.field[side][i];
+    const own = s.stl ? s.stl.from : (s.own || side);
+    const m = s.u.orig || s.u;
+    // ses équipements partent au cimetière ; le monstre, lui, passe sous la carte Aegis
+    gcRemove(side, i, false);
+    const g = D.gyc[own];
+    const j = g.lastIndexOf(m);
+    if(j >= 0){ g.splice(j, 1); D.gy[own] = Math.max(0, D.gy[own] - 1); }
+    mats.push(m);
+  });
+  D.extra[side].splice(x, 1);
+  fc.xm = mats;
+  const slot = use[0];
+  D.field[side][slot] = { u: fc, pos: 'a', sT: D.turn, attacked: false, changed: false, down: false, ba: 0, bd: 0 };
+  D.fx.push({ k: 'aegis', side, i: slot, cid: fc.c.id, mats: mats.map((u: any) => u.c.id) });
+  gcLog((gcPv ? gcPvN(side) + ' superpose ' : side === 'p' ? 'Tu superposes ' : 'L’adversaire superpose ') + mats.map((u: any) => u.c.name).join(', ') + ' : AEGIS — ' + fc.c.name + ' apparaît !');
+  gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppsummon', 'oppspecial'], { summoned: { side, i: slot } });
+  if(!gcD || gcD.over || !D.field[side][slot] || D.field[side][slot].u !== fc) return;
+  gcFxUnit(side, slot, 'summon');
+}
+
+// Unité sur le terrain (cette carte) qui porte au moins n matériaux.
+function gcAegHolder(side: string, cid: string, n: number): number {
+  return gcD.field[side].findIndex((s: any) => s && !s.down && s.u.c.id === cid && (s.u.xm || []).length >= n);
+}
+
+function gcAegDetach(side: string, c: any, n: number): void {
+  const D = gcD;
+  const i = gcAegHolder(side, c.id, n);
+  if(i < 0) return;
+  const u = D.field[side][i].u;
+  const out = u.xm.splice(u.xm.length - n, n);
+  out.forEach((m: any) => { D.gyc[side].push(m); D.gy[side]++; });
+  D.lastSent = D.lastSent || { p: [], e: [] };
+  D.lastSent[side] = out.map((m: any) => ({ id: m.c.id, uid: m.uid }));
+  gcLog(c.name + ' — coût : retire ' + out.map((m: any) => m.c.name).join(', ') + ' (matériau' + (out.length > 1 ? 'x' : '') + ' envoyé' + (out.length > 1 ? 's' : '') + ' au cimetière).');
+}
+
+// Une carte Aegis qui a quitté le terrain (main, deck, extra deck, cimetière) perd ses matériaux : ils vont au cimetière.
+function gcAegSweep(): void {
+  const D = gcD;
+  if(!D || !D.extra) return;
+  const onF = (u: any) => ['p', 'e'].some(z => D.field[z].some((s: any) => s && (s.u === u || s.u.orig === u)));
+  ['p', 'e'].forEach(sd => {
+    [D.hand[sd], D.deck[sd], D.extra[sd], D.gyc[sd]].forEach((arr: any) => (arr || []).forEach((u: any) => {
+      if(!u || !u.xm || !u.xm.length || onF(u)) return;
+      const n = u.xm.length;
+      u.xm.forEach((m: any) => { D.gyc[sd].push(m); D.gy[sd]++; });
+      u.xm = [];
+      gcLog((n > 1 ? 'Les ' + n + ' matériaux de ' + u.c.name + ' partent' : 'Le matériau de ' + u.c.name + ' part') + ' au cimetière.');
+    }));
+  });
+}
+
+// IA : superpose si la carte Aegis obtenue est plus forte que les monstres utilisés.
+function gcAiAegis(): void {
+  const D = gcD;
+  if(!D || D.over) return;
+  const L = gcAegisList('e').sort((a, b) => D.extra.e[b].atk - D.extra.e[a].atk);
+  for(const x of L){
+    const fc = D.extra.e[x];
+    const R = gcAegReq(fc.c.id);
+    const mats = gcAegMats('e', fc).sort((a, b) => gcAtk('e', D.field.e[a]) - gcAtk('e', D.field.e[b])).slice(0, R.n);
+    const best = Math.max(...mats.map(i => gcAtk('e', D.field.e[i])));
+    if(fc.atk > best || (D.diff === 'hard' && fc.atk >= best)){ gcAegisDo('e', x, mats); return; }
+  }
+}
+
+/* --- éditeur --- */
+function gcAegUi(d: any): string {
+  const own = d.id ? gcArchOf(d.id) : '';
+  const sel = (L: any[], v: string, key: string) => `<select onchange="gcFxDraft.${key} = this.value; gcFxPrevUp()">${L.map((o: any) => `<option value="${escAttr(o[0])}"${String(o[0]) === String(v || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const lvs: any[] = [['', 'Le niveau de cette carte (réglé à gauche)']].concat(Array.from({ length: 12 }, (_x, k) => [String(k + 1), 'Niveau ' + (k + 1)]));
+  return `<div class="gc-fus aeg"><p class="gc-note">Carte <b>Aegis</b> : elle va dans l’<b>extra deck</b> (jamais dans le deck) et s’invoque pendant ta phase principale en <b>superposant</b> des monstres face visible de même niveau de ton terrain. Ils deviennent ses matériaux : un effet peut en retirer comme coût (onglet « Condition, coût & options » → « Retirer des matériaux Aegis »).</p>
+    <div class="gc-cf2"><label class="gc-f"><span>Niveau des monstres à superposer</span>${sel(lvs, d.alv || '', 'alv')}</label>
+    <label class="gc-f"><span>Nombre de monstres</span>${sel([['2', '2 monstres'], ['3', '3 monstres'], ['4', '4 monstres'], ['5', '5 monstres']], String(d.an || '2'), 'an')}</label></div>
+    <label class="gc-f"><span>Archétype des monstres (facultatif)</span>${sel([['', 'N’importe lequel'], ['*', 'Le même que cette carte' + (own ? ' (' + own + ')' : '')]].concat(gcArchList().map(a => [a, a])), d.aga || '', 'aga')}</label>
+    <p class="gc-note" style="margin:0">Effet de la carte Aegis (facultatif) :</p></div>`;
+}
+
+/* --- animation : les monstres montent, deviennent des éclats de lumière qui tournent en spirale et plongent au centre ;
+   un bouclier hexagonal se forme, le mot AEGIS s'inscrit, puis la carte apparaît. --- */
+function gaAegisFx(f: any, n: number): void {
+  window.setTimeout(() => {
+    const root = document.getElementById('gd3');
+    if(!root) return;
+    const r = gcCardById(f.cid);
+    if(!r) return;
+    const ms = (f.mats || []).map((id: string) => gcCardById(id)).filter((c: any) => c);
+    const N = Math.max(1, ms.length);
+    const el = document.createElement('div');
+    el.className = 'gd3-ae ' + (f.side || 'p');
+    const mats = ms.map((c: any, k: number) => {
+      const a = (k / N) * Math.PI * 2 - Math.PI / 2;
+      return `<div class="ae-m" style="--x0:${((k - (N - 1) / 2) * 190).toFixed(0)}px;--ox:${(Math.cos(a) * 230).toFixed(0)}px;--oy:${(Math.sin(a) * 120).toFixed(0)}px;--d:${(k * 0.08).toFixed(2)}s">${gcCardHtml(c, {})}</div>`;
+    }).join('');
+    const arcs = Array.from({ length: 14 }, (_x, k) => `<u class="${k % 3 === 0 ? 'g' : ''}" style="--s:${(120 + k * 46).toFixed(0)}px;--r0:${Math.round(Math.random() * 360)}deg;--t:${(1.3 + (k % 4) * 0.12).toFixed(2)}s;--d:${(0.7 + k * 0.035).toFixed(2)}s"></u>`).join('');
+    const rays = Array.from({ length: 12 }, (_x, k) => `<i style="--a:${k * 30}deg"></i>`).join('');
+    const word = 'AEGIS'.split('').map((ch, k) => `<span style="--i:${k}">${ch}</span>`).join('');
+    const hex = (rr: number) => Array.from({ length: 6 }, (_x, k) => { const a = (k / 6) * Math.PI * 2 - Math.PI / 2; return (100 + Math.cos(a) * rr).toFixed(1) + ',' + (100 + Math.sin(a) * rr).toFixed(1); }).join(' ');
+    el.innerHTML = `<div class="ae-bg"></div>
+      <div class="ae-vx"></div><div class="ae-vx two"></div>
+      <div class="ae-arcs">${arcs}</div>
+      <div class="ae-orbit">${mats}</div>
+      <div class="ae-core"></div><div class="ae-flash"></div>
+      <div class="ae-ring"></div><div class="ae-ring two"></div>
+      <div class="ae-rays">${rays}</div>
+      <svg class="ae-hex" viewBox="0 0 200 200"><polygon class="h1" points="${hex(90)}"/><polygon class="h2" points="${hex(72)}"/><polygon class="h3" points="${hex(40)}"/></svg>
+      <div class="ae-word"><b>${word}</b></div>
+      <div class="ae-res">${gcCardHtml(r, {})}</div>
+      <div class="ae-txt"><em>INVOCATION AEGIS · SUPERPOSITION</em><b>${esc(r.name)}</b><small>${esc(ms.map((c: any) => c.name).join(' + '))}</small></div>`;
+    root.appendChild(el);
+    gaSfx('equip');
+    window.setTimeout(() => { gaSfx('hit'); if(gaEnvCtl) gaEnvCtl.pulse('#6fe7ff', 1); }, 2350);
+    window.setTimeout(() => { if(gaEnvCtl) gaEnvCtl.pulse('#ffcf5a', 0.7); }, 2700);
+    window.setTimeout(() => gaSfx('summon'), 4000);
+    window.setTimeout(() => { if(typeof f.i === 'number') gaSummonFx(f.side, f.i); }, 5300);
+    window.setTimeout(() => el.remove(), 5650);
+  }, 300 + n * 900);
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
