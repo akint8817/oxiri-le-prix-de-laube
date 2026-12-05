@@ -4331,6 +4331,7 @@ function gcBannerFx() {
 /* ----- Invocation 3D : activation → plongée dans l'hélice (portes-anneaux qui défilent, traînées) → convergence vers le cœur
    (teinte de la rareté) → surcharge (gyroscope affolé, implosion, rayons, éclairs) → rupture (éclats, onde de choc, flash) ----- */
 function gcPlay(res, before) {
+  if(gcStarId() === GC_TH_ID){ gcThPlay(res, before); return; }
   gcBusy = true;
   window.setTimeout(gcSumMusicStart, 60);
   gcThree().then(L => {
@@ -16759,13 +16760,142 @@ function gcThBannerHtml() {
     </div>
     <aside class="th-feat"><span>EN VEDETTE</span>${feat.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>
     <div class="bx-foot th-foot">
-      <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button></div>
+      <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button>${isAki() ? '<button type="button" onclick="gcThPreview()">▶ Aperçu de l’animation</button>' : ''}</div>
       <div class="bx-btns">
         <button type="button" class="bx-go lock" disabled aria-disabled="true" title="Bientôt disponible"><span>⛓ Invoquer ×1</span><small>BIENTÔT</small></button>
         <button type="button" class="bx-go big lock" disabled aria-disabled="true" title="Bientôt disponible"><span>⛓ Invoquer ×10</span><small>BIENTÔT</small></button>
       </div>
     </div>
   </section>`;
+}
+
+/* --- Invocation du Grand Théâtre : un décor de papier se déplie sous la lumière ; au toucher il se replie en une carte,
+   entourée d'un ruban de lumière, qui se déchire en deux. Puis la révélation habituelle des cartes. --- */
+function gcThStar4(cx, cy, r) {
+  const k = r * 0.2;
+  return [[cx, cy - r], [cx + k, cy - k], [cx + r, cy], [cx + k, cy + k], [cx, cy + r], [cx - k, cy + k], [cx - r, cy], [cx - k, cy - k]].map(p => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join(' ');
+}
+
+function gcThSceneHtml(top) {
+  const pool = gcPool();
+  const star = pool.find(c => c.id === GC_TH_STAR);
+  const duo = pool.find(c => c.id === GC_TH_DUO) || star;
+  const lite = document.documentElement.classList.contains('lite');
+  const R = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+  const SV = (cls, z, body) => `<svg class="ths-l ${cls}" style="--z:${z}px;--k:${((1400 - z) / 1400).toFixed(4)}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
+  const P = 'stroke="#f6efe2" stroke-width="9" stroke-linejoin="round" paint-order="stroke"';
+  const pen = Array.from({ length: 15 }, (_x, k) => {
+    const t = (k + 0.5) / 15;
+    const x = 1600 * t;
+    const y = (1 - t) * (1 - t) * 160 + 2 * (1 - t) * t * 330 + t * t * 160;
+    const col = ['#f0c04a', '#6b34c4', '#120822'][k % 3];
+    return `<polygon points="${(x - 24).toFixed(0)},${y.toFixed(0)} ${(x + 24).toFixed(0)},${y.toFixed(0)} ${x.toFixed(0)},${(y + 50).toFixed(0)}" fill="${col}" stroke="#f6efe2" stroke-width="4" stroke-linejoin="round"/>`;
+  }).join('');
+  const tent = (x, y0, h, w) => `<polygon points="${x - w},${y0} ${x},${y0 - h} ${x + w},${y0}" fill="url(#thsStr)" ${P}/><line x1="${x}" y1="${y0 - h}" x2="${x}" y2="${y0 - h - 60}" stroke="#f6efe2" stroke-width="6"/><polygon points="${x},${y0 - h - 60} ${x + 46},${y0 - h - 46} ${x},${y0 - h - 32}" fill="#f0c04a" stroke="#f6efe2" stroke-width="4"/>`;
+  const l1 = SV('l1', 10, `<defs><pattern id="thsStr" width="56" height="56" patternUnits="userSpaceOnUse"><rect width="56" height="56" fill="#1c0a3a"/><rect width="28" height="56" fill="#3a1870"/></pattern><linearGradient id="thsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2bf"/><stop offset=".55" stop-color="#f0c04a"/><stop offset="1" stop-color="#a8721a"/></linearGradient><radialGradient id="thsGlow"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff3c8"/><stop offset=".55" stop-color="rgba(var(--rcv),0.55)"/><stop offset="1" stop-color="rgba(var(--rcv),0)"/></radialGradient><linearGradient id="thsBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="rgba(255,246,214,0.85)"/><stop offset="1" stop-color="rgba(255,246,214,0)"/></linearGradient></defs>
+    <path d="M0 900 L0 40 Q190 70 370 250 L330 900 Z" fill="url(#thsStr)" ${P}/><path d="M1600 900 L1600 40 Q1410 70 1230 250 L1270 900 Z" fill="url(#thsStr)" ${P}/>
+    <path d="M0 160 Q800 500 1600 160" fill="none" stroke="#f6efe2" stroke-width="4"/>${pen}`);
+  const l1b = SV('l1b', 40, `${tent(450, 640, 380, 130)}${tent(1150, 640, 380, 130)}`);
+  const beams = `<g class="ths-beams">${[-38, -20, 0, 20, 38].map(a => `<polygon points="800,560 ${800 + Math.tan((a - 5) * Math.PI / 180) * 560},0 ${800 + Math.tan((a + 5) * Math.PI / 180) * 560},0" fill="url(#thsBeam)"/>`).join('')}</g>`;
+  const rays = `<g class="ths-rays">${Array.from({ length: 18 }, (_x, k) => { const a = k * 20 * Math.PI / 180; const a2 = a + 0.05; return `<polygon points="800,560 ${(800 + Math.cos(a) * 900).toFixed(0)},${(560 + Math.sin(a) * 900).toFixed(0)} ${(800 + Math.cos(a2) * 900).toFixed(0)},${(560 + Math.sin(a2) * 900).toFixed(0)}"/>`; }).join('')}</g>`;
+  const l2 = SV('l2', 75, `${beams}<path d="M540 660 L540 470 L605 545 L670 430 L735 525 L800 370 L865 525 L930 430 L995 545 L1060 470 L1060 660 Z" fill="url(#thsGold)" ${P}/>
+    <rect x="610" y="565" width="380" height="80" rx="10" fill="#2a0f52" stroke="#f6efe2" stroke-width="5"/><polygon points="${gcThStar4(800, 605, 34)}" fill="#fff4cc"/>
+    ${[540, 670, 800, 930, 1060].map((x, k) => `<circle cx="${x}" cy="${[470, 430, 370, 430, 470][k]}" r="15" fill="#fff7d6" stroke="#f6efe2" stroke-width="4"/>`).join('')}`);
+  const l2b = SV('l2b', 90, `${tent(250, 760, 260, 110)}${tent(1350, 760, 260, 110)}`);
+  const cloud = (x, y, w) => { const h = w * 0.42; return `<path d="M${x - w / 2} ${y} Q${x - w / 2} ${y - h * 0.7} ${x - w * 0.22} ${y - h * 0.62} Q${x - w * 0.12} ${y - h * 1.25} ${x + w * 0.1} ${y - h * 0.86} Q${x + w * 0.32} ${y - h * 1.1} ${x + w * 0.36} ${y - h * 0.5} Q${x + w / 2} ${y - h * 0.5} ${x + w / 2} ${y} Z" fill="#cdbcf2" stroke="#f6efe2" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/><path d="M${x - w * 0.35} ${y - 8} L${x + w * 0.35} ${y - 8}" stroke="#a48fd6" stroke-width="5" stroke-linecap="round"/>`; };
+  const lc = SV('lc', 28, `${cloud(250, 360, 230)}${cloud(1350, 330, 250)}${cloud(1120, 215, 150)}${cloud(480, 235, 140)}`);
+  const drape = (side) => { const X = (v) => side < 0 ? v : 1600 - v; return `<path d="M${X(0)} 0 L${X(250)} 0 Q${X(230)} 220 ${X(150)} 380 Q${X(118)} 450 ${X(96)} 470 Q${X(60)} 560 ${X(0)} 640 Z" fill="url(#thsVel)" ${P}/><path d="M${X(70)} 20 Q${X(80)} 260 ${X(40)} 560 M${X(150)} 20 Q${X(150)} 230 ${X(108)} 450" stroke="rgba(0,0,0,0.35)" stroke-width="10" fill="none"/><path d="M${X(84)} 452 Q${X(118)} 470 ${X(150)} 440" stroke="url(#thsGold)" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="${X(118)}" cy="${476}" r="16" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/><path d="M${X(108)} 490 L${X(102)} 540 L${X(134)} 540 L${X(128)} 490 Z" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="3"/>`; };
+  let swag = 'M0 0 L1600 0 L1600 70';
+  for(let k = 7; k >= 0; k--) swag += ` Q${k * 200 + 100} 150 ${k * 200} 70`;
+  swag += ' Z';
+  const lv = SV('lv', 55, `<defs><linearGradient id="thsVel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b0f5e"/><stop offset=".35" stop-color="#7a2a9e"/><stop offset=".6" stop-color="#4a1470"/><stop offset="1" stop-color="#2a0848"/></linearGradient></defs>${drape(-1)}${drape(1)}<path d="${swag}" fill="url(#thsVel)" ${P}/>${Array.from({ length: 8 }, (_x, k) => `<circle cx="${k * 200 + 100}" cy="118" r="11" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="3"/>`).join('')}<rect x="0" y="0" width="1600" height="26" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/>`);
+  const glow = SV('lg', 100, `${rays}<circle class="ths-core" cx="800" cy="560" r="260" fill="url(#thsGlow)"/><polygon class="ths-spark" points="${gcThStar4(800, 560, 90)}" fill="#fff"/>`);
+  const sticks = (x, y, r) => `<rect x="${x - 7}" y="${y}" width="14" height="${900 - y}" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/><polygon points="${gcThStar4(x, y, r)}" fill="url(#thsGold)" ${P}/>`;
+  let spikes = 'M0 900 L0 790';
+  for(let k = 0; k <= 16; k++) spikes += ` L${k * 100 + 50} ${k % 2 ? 700 : 740} L${k * 100 + 100} 800`;
+  spikes += ' L1600 900 Z';
+  const l3a = SV('l3a', 115, `${sticks(230, 520, 140)}${sticks(1370, 520, 140)}`);
+  const l3b = SV('l3b', 130, `${sticks(560, 690, 70)}${sticks(1040, 690, 70)}`);
+  const l3c = SV('l3c', 145, `<path d="${spikes}" fill="#14072a" ${P}/>`);
+  const l4 = SV('l4', 165, `<path d="M0 900 L0 850 ${Array.from({ length: 16 }, (_x, k) => `Q${k * 100 + 50} 810 ${k * 100 + 100} 850`).join(' ')} L1600 900 Z" fill="#090412" ${P}/>`);
+  const hint = SV('lh', 170, `<circle class="ths-ring" cx="800" cy="560" r="120"/><circle class="ths-ring b" cx="800" cy="560" r="120"/><text x="800" y="790" text-anchor="middle">TOUCHE LA SCÈNE</text>`);
+  const stars = Array.from({ length: lite ? 40 : 110 }, () => `<i style="--x:${R(0, 100)}%;--y:${R(0, 70)}%;--s:${R(1, 2.6)}px;--d:${R(1.4, 3.6)}s;--o:-${R(0, 3)}s"></i>`).join('');
+  const dust = Array.from({ length: lite ? 24 : 70 }, () => `<i style="--x:${R(4, 96)}%;--h:${R(18, 60)}vh;--dx:${R(-6, 6)}vw;--s:${R(2, 6)}px;--dl:${R(0.85, 2.3)}s;--du:${R(1.1, 2)}s"></i>`).join('');
+  const motes = Array.from({ length: lite ? 14 : 36 }, () => `<i style="--x:${R(2, 98)}%;--y:${R(30, 100)}%;--s:${R(2, 5)}px;--du:${R(5, 10)}s;--dl:-${R(0, 10)}s"></i>`).join('');
+  const conf = Array.from({ length: lite ? 30 : 90 }, (_x, k) => { const a = Math.random() * Math.PI * 2; const d = 30 + Math.random() * 60; return `<i style="--tx:${(Math.cos(a) * d).toFixed(1)}vmax;--ty:${(Math.sin(a) * d * 0.8).toFixed(1)}vmax;--r:${R(-720, 720)}deg;--c:${['#f0c04a', '#9a6bff', '#fff', '#6fe7ff', '#ff7ad9'][k % 5]};--w:${R(6, 14)}px;--dl:${R(0, 0.25)}s"></i>`; }).join('');
+  const im = (c) => c && c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : '';
+  return `<div class="ths-scene" data-top="${top}">
+    <div class="ths-deco">
+      <div class="ths-floor"><i></i></div>
+      <div class="ths-leaf a"></div><div class="ths-leaf b"></div><div class="ths-leaf c"></div>
+      <div class="ths-back">
+        <div class="ths-bk-in"><div class="ths-sky"><div class="ths-stars">${stars}</div><div class="ths-moon"></div>${star && star.img ? `<div class="ths-ghost"${im(star)}></div>` : ''}</div></div>
+        <div class="ths-bk-out"><div class="ths-cv"><b>✦</b><span>LE GRAND THÉÂTRE</span><small>ACTE 01 · SIRIN</small></div></div>
+      </div>
+      ${l1}${lc}${l1b}${lv}${l2}${l2b}${glow}${l3a}${l3b}${l3c}${l4}${hint}
+    </div>
+    <div class="ths-dust">${dust}</div>
+    <div class="ths-motes">${motes}</div>
+    <div class="ths-flash"></div>
+    <div class="ths-cardw">
+      <svg class="ths-rib" viewBox="0 0 400 560" aria-hidden="true"><path d="M200 20 C 420 40 430 300 330 420 C 240 530 40 560 20 420 C 0 280 80 60 200 20"/><path class="b" d="M60 120 C 160 -10 400 60 380 260 C 360 460 140 560 40 460"/></svg>
+      <div class="ths-cut"><i${im(duo)}></i></div>
+      <div class="ths-card"><div class="ths-face"><b>✦</b></div><div class="ths-half a"><div class="ths-face"><b>✦</b></div></div><div class="ths-half b"><div class="ths-face"><b>✦</b></div></div></div>
+      <div class="ths-tear"></div>
+      <div class="ths-conf">${conf}</div>
+    </div>
+    <div class="ths-white"></div>
+  </div>`;
+}
+
+function gcThPlay(res, before) {
+  gcBusy = true;
+  window.setTimeout(gcSumMusicStart, 60);
+  const top = res.some(p => p.r === 'o') ? 'o' : res.some(p => p.r === '5') ? '5' : res.some(p => p.r === '4') ? '4' : '3';
+  const ov = document.createElement('div');
+  ov.className = 'gc-sum ths-ov top-' + top;
+  const col = GC_COL[top] || [190, 120, 255];
+  ov.style.setProperty('--rcv', col.join(','));
+  ov.innerHTML = `${gcThSceneHtml(top)}<div class="gc-sum-ui"></div>${gcLoad().smusic || gcLoad().sfile ? `<button type="button" class="gc-mute${gcLoad().smusicOff ? ' off' : ''}" data-smusic onclick="gcToggleSumMusic()" title="Musique d'ambiance">♪</button>` : ''}<button type="button" class="gc-skip">Passer ›</button>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  const ui = ov.querySelector('.gc-sum-ui');
+  const sc = ov.querySelector('.ths-scene');
+  const timers = [];
+  let done = false;
+  let go = false;
+  const later = (ms, fn) => { timers.push(window.setTimeout(() => { if(!done && document.body.contains(ov)) fn(); }, ms)); };
+  const finish = () => {
+    if(done) return;
+    done = true;
+    timers.forEach(t => window.clearTimeout(t));
+    if(sc) sc.remove();
+    gcReveal(ov, ui, res, before, top);
+  };
+  (ov.querySelector('.gc-skip')).onclick = () => { ov.classList.add('skipped'); finish(); };
+  const play = () => {
+    if(go || done) return;
+    go = true;
+    sc.classList.remove('wait');
+    sc.classList.add('p2');
+    later(950, () => sc.classList.add('p3'));
+    later(3550, () => sc.classList.add('p4'));
+    later(4900, finish);
+  };
+  requestAnimationFrame(() => sc.classList.add('p1'));
+  later(2900, () => { sc.classList.add('wait'); });
+  sc.onclick = () => { if(sc.classList.contains('wait')) play(); };
+  later(10000, play);
+}
+
+// Aperçu pour Aki : l'animation avec les cartes du portail, sans rien dépenser ni rien ajouter à la collection.
+function gcThPreview() {
+  if(!isAki() || gcBusy) return;
+  const st = gcLoad();
+  const L = gcThCards();
+  if(!L.length){ gcToast('Aucune carte « Reine Fantasmagorique » pour l’aperçu.'); return; }
+  const res = [{ c: L[0], r: L[0].r, dup: !!(st.coll && st.coll[L[0].id]), refund: 0 }];
+  gcThPlay(res, { ...(st.coll || {}) });
 }
 function renderCompte() {
     if (!isLoggedIn()) {
