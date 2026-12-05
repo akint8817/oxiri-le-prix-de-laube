@@ -16784,7 +16784,7 @@ function gcThSceneHtml(top) {
   const R = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
   const f = (n) => n.toFixed(0);
   const SV1 = (cls, z, body) => `<svg class="ths-l ${cls}" style="--z:${z}px;--k:${((1400 - z) / 1400).toFixed(4)}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
-  const SV = (cls, z, body) => { const sv = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`; return `<div class="ths-l ${cls}" style="--z:${z}px;--k:${((1400 - z) / 1400).toFixed(4)}"><div class="ths-h l">${sv}</div><div class="ths-h r">${sv}</div></div>`; };
+  const SV = SV1;
   const P = 'stroke="#f6efe2" stroke-width="9" stroke-linejoin="round" paint-order="stroke"';
   const bulb = (x, y, r, d) => `<circle class="ths-bulb" cx="${f(x)}" cy="${f(y)}" r="${r}" style="animation-delay:-${d.toFixed(2)}s"/>`;
   const qy = (t, y0, yc) => (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * yc + t * t * y0;
@@ -16900,13 +16900,13 @@ function gcThSceneHtml(top) {
   const swirl = Array.from({ length: lite ? 14 : 34 }, (_x, k) => `<i style="--a:${(k * 360 / (lite ? 14 : 34)).toFixed(0)}deg;--r:${R(28, 52)}vmin;--s:${R(3, 7)}px;--dl:${R(0, 0.35)}s;--c:${['#fff', '#ffe08a', 'rgb(var(--rcv))'][k % 3]}"></i>`).join('');
   const sky = `<div class="ths-sky"><div class="ths-stars">${stars}</div>${star && star.img ? `<div class="ths-ghost"${im(star)}></div>` : ''}</div>`;
   return `<div class="ths-scene" data-top="${top}">
-    <div class="ths-deco">
+    <div class="ths-cam"><div class="ths-deco">
       <div class="ths-pg ths-pgR"><div class="ths-bk-in">${sky}</div><i class="ths-seam"></i></div>
       <div class="ths-leafv a"></div><div class="ths-leafv b"></div><div class="ths-leafv c"></div>
       <div class="ths-pg ths-pgL"><div class="ths-bk-in">${sky}</div><div class="ths-bk-out"><div class="ths-cv"><b>✦</b><span>LE GRAND<br>THÉÂTRE</span><small>ACTE 01 · SIRIN</small></div></div></div>
       <div class="ths-gut"></div>
       ${l1}${lc}${lm}${l1b}${lv}${l2}${l2b}${glow}${l3a}${l3b}${l3c}${l4}${hint}
-    </div>
+    </div></div>
     <div class="ths-dust">${dust}</div>
     <div class="ths-motes">${motes}</div>
     <div class="ths-puff">${puff}</div>
@@ -16966,6 +16966,7 @@ function gcThPlay(res, before) {
   requestAnimationFrame(() => sc.classList.add('p1'));
   later(3300, () => { sc.classList.add('wait'); });
   sc.onclick = () => { if(sc.classList.contains('wait')) play(); };
+  sc.onpointermove = (e) => { const r = sc.getBoundingClientRect(); sc.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3)); sc.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3)); };
   later(10000, play);
 }
 
