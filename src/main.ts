@@ -17422,10 +17422,12 @@ function gcThSceneHtml(top: string): string {
   const spikes = Array.from({ length: 14 + lvl * 4 }, (_x, k) => { const n = 14 + lvl * 4; const a = (k / n) * Math.PI * 2 + Math.random() * 0.2; const L = k % 2 ? 20 + Math.random() * 12 : 34 + Math.random() * 16; const w = 1.4 + Math.random() * 1.6; const c = Math.cos(a); const sn = Math.sin(a); return `<polygon points="${(-sn * w).toFixed(1)},${(c * w).toFixed(1)} ${(c * L).toFixed(1)},${(sn * L).toFixed(1)} ${(sn * w).toFixed(1)},${(-c * w).toFixed(1)}"/>`; }).join('');
   const strm = Array.from({ length: lvl * 5 }, (_x, k) => `<i style="--a:${R(0, 360)}deg;--d:${R(40, 75)}vmax;--dl:${R(0, 0.2)}s;--sw:${R(-40, 40)}deg;--c:${top === 'o' ? ['#6fe7ff', '#ff7ad9', '#fff27a', '#9a6bff'][k % 4] : ['rgb(var(--rcv))', '#ffffff', '#ffe08a'][k % 3]}"></i>`).join('');
   const im = (c: any) => c && c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : '';
+  const puff = Array.from({ length: lite ? 18 : 44 }, (_x, k) => { const side = k % 4; const u = Math.random() - 0.5; const x = side < 2 ? u * 32 : (side === 2 ? -16 : 16); const y = side < 2 ? (side === 0 ? -32 : 32) : u * 64; const ox = side === 2 ? -1 : side === 3 ? 1 : u * 0.6; const oy = side === 0 ? -1 : side === 1 ? 1 : u * 0.6; return `<i style="--x:${x.toFixed(1)}vw;--y:${(y * 0.01 * 100).toFixed(1)}vh;--tx:${(ox * (4 + Math.random() * 8)).toFixed(1)}vw;--ty:${(oy * (4 + Math.random() * 8)).toFixed(1)}vh;--s:${R(3, 8)}px;--dl:${R(0, 0.15)}s"></i>`; }).join('');
+  const swirl = Array.from({ length: lite ? 14 : 34 }, (_x, k) => `<i style="--a:${(k * 360 / (lite ? 14 : 34)).toFixed(0)}deg;--r:${R(28, 52)}vmin;--s:${R(3, 7)}px;--dl:${R(0, 0.35)}s;--c:${['#fff', '#ffe08a', 'rgb(var(--rcv))'][k % 3]}"></i>`).join('');
   const sky = `<div class="ths-sky"><div class="ths-stars">${stars}</div>${star && star.img ? `<div class="ths-ghost"${im(star)}></div>` : ''}</div>`;
   return `<div class="ths-scene" data-top="${top}">
     <div class="ths-deco">
-      <div class="ths-pg ths-pgR"><div class="ths-bk-in">${sky}</div></div>
+      <div class="ths-pg ths-pgR"><div class="ths-bk-in">${sky}</div><i class="ths-seam"></i></div>
       <div class="ths-leafv a"></div><div class="ths-leafv b"></div><div class="ths-leafv c"></div>
       <div class="ths-pg ths-pgL"><div class="ths-bk-in">${sky}</div><div class="ths-bk-out"><div class="ths-cv"><b>✦</b><span>LE GRAND<br>THÉÂTRE</span><small>ACTE 01 · SIRIN</small></div></div></div>
       <div class="ths-gut"></div>
@@ -17433,6 +17435,10 @@ function gcThSceneHtml(top: string): string {
     </div>
     <div class="ths-dust">${dust}</div>
     <div class="ths-motes">${motes}</div>
+    <div class="ths-puff">${puff}</div>
+    <div class="ths-morph"><div class="ths-mf front"><div class="ths-cv"><b>✦</b><span>LE GRAND<br>THÉÂTRE</span><small>ACTE 01 · SIRIN</small></div><i class="ths-msh"></i></div><div class="ths-mf back ths-face"><b>✦</b></div></div>
+    <div class="ths-swirl">${swirl}</div>
+    <div class="ths-ring2"></div>
     <div class="ths-grain"></div>
     <div class="ths-flash"></div>
     <div class="ths-cardw">
@@ -17477,10 +17483,11 @@ function gcThPlay(res: GcPull[], before: Record<string, number>): void {
     go = true;
     sc.classList.remove('wait');
     sc.classList.add('p2');
-    later(1600, () => sc.classList.add('p3'));
-    later(4000, () => { sc.classList.add('p4'); gcThTear(sc, 1500); });
-    later(5500, () => sc.classList.add('p5'));
-    later(6900, finish);
+    later(2250, () => sc.classList.add('p3'));
+    later(3550, () => sc.classList.add('p3c'));
+    later(5500, () => { sc.classList.add('p4'); gcThTear(sc, 1500); });
+    later(7000, () => sc.classList.add('p5'));
+    later(8400, finish);
   };
   requestAnimationFrame(() => sc.classList.add('p1'));
   later(3300, () => { sc.classList.add('wait'); });
