@@ -3100,11 +3100,11 @@ function renderCustomPage(id: string): string {
 interface GcCard { id: string; kind: string; name: string; sub: string; img: string; r: string; link: string; no: number; q?: string; nopull?: boolean; }
 interface GcPull { c: GcCard; r: string; dup: boolean; refund: number; }
 interface GcOpts { hidden?: boolean; count?: number; i?: number; dup?: boolean; refund?: number; click?: string; isNew?: boolean; }
-interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; prot?: Record<string, string>; arch?: Record<string, string>; pF?: number; shop?: any; tuto?: any; uiVol?: number; saga?: any; sagaP?: any; vsCard?: string; profile?: any; decks?: any[]; deckSel?: string; quest?: any; trades?: any; }
+interface GcState { cur: number; pO: number; p4: number; coll: Record<string, number>; hist: string[]; star: string; title: string; bimg: string; rar: Record<string, string>; daily: string; total: number; quotes: Record<string, string>; stats: Record<string, any>; duel: any; starter?: boolean; diff?: string; dmusic?: string; dmusicVol?: number; dmusicOff?: boolean; epoch?: number; deck?: string[]; sfxVol?: number; custom?: any[]; story?: any; smusic?: string; smusicVol?: number; smusicOff?: boolean; dfile?: string; sfile?: string; cardOv?: Record<string, any>; hidden?: Record<string, boolean>; pvp?: any; bsel?: string; btitles?: Record<string, string>; bimgs?: Record<string, string>; gifts?: any[]; gotGifts?: string[]; fx?: Record<string, any>; collBak?: Record<string, number>; fportal?: any; bfeat?: Record<string, string[]>; bexcl?: Record<string, string[]>; prot?: Record<string, string>; arch?: Record<string, string>; pF?: number; shop?: any; tuto?: any; uiVol?: number; saga?: any; sagaP?: any; vsCard?: string; profile?: any; decks?: any[]; deckSel?: string; quest?: any; trades?: any; seeds?: any; }
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop', 'saga', 'rule'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop', 'saga', 'rule', 'seeds'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
 const GC_GIFTS: any[] = [];
 let gcGiftBusy = false;
@@ -3353,7 +3353,7 @@ function gcLoad(): GcState {
   if(gcState && gcStateUser !== gcMe()){ gcState = null; gcFromDb = false; gcPv = null; gcCfgLast = ''; gcCfgRaw = ''; }
   if(gcState){
     const cd = (cityPagesCache as any)['gacha-cfg'];
-    if(cd && cd.cfgj && cd.cfgj !== gcCfgRaw){ gcApplyCfg(gcState); gcClaimGifts(gcState); }
+    if(cd && cd.cfgj && cd.cfgj !== gcCfgRaw){ gcApplyCfg(gcState); gcClaimGifts(gcState); gcSeedReine(gcState); }
     return gcState;
   }
   let src: any = gcDocState(gcMe());
@@ -3372,6 +3372,7 @@ function gcLoad(): GcState {
     if((cityPagesCache as any)['gacha-cfg'] || !isAki()) gcApplyCfg(gcState);
     else if(gcAllowed()) gcWriteCfg(gcState);
     gcClaimGifts(gcState);
+    gcSeedReine(gcState);
   }
   return gcState!;
 }
@@ -8710,7 +8711,7 @@ const GC_FX_WHEN: any = {
   terrain: [['cont', 'Tant qu’elle est sur le terrain (magie de terrain)']],
   piege: [['oppattack', 'Quand l’adversaire attaque'], ['oppdirect', 'Quand l’adversaire attaque directement'], ['oppsummon', 'Quand l’adversaire invoque une unité'], ['oppspell', 'Quand l’adversaire active une magie'], ['opptrap', 'Quand l’adversaire active un piège'], ['oppst', 'Quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Quand un monstre adverse active son effet'], ['allydes', 'Quand une de tes unités est détruite'], ['oppspecial', 'Quand l’adversaire invoque spécialement un monstre'], ['allytgt', 'Quand un de tes monstres (archétype au choix) est attaqué ou ciblé par un effet adverse']],
   rapide: [['play', 'Depuis ta main, pendant ta phase principale (comme une magie normale)'], ['oppattack', 'Posée : quand l’adversaire attaque'], ['oppdirect', 'Posée : quand l’adversaire attaque directement'], ['oppsummon', 'Posée : quand l’adversaire invoque une unité'], ['oppspecial', 'Posée : quand l’adversaire invoque spécialement un monstre'], ['oppspell', 'Posée : quand l’adversaire active une magie'], ['opptrap', 'Posée : quand l’adversaire active un piège'], ['oppst', 'Posée : quand l’adversaire active une magie ou un piège'], ['oppeffect', 'Posée : quand un monstre adverse active son effet'], ['allytgt', 'Posée : quand un de tes monstres (archétype au choix) est attaqué ou ciblé par un effet adverse'], ['allydes', 'Posée : quand une de tes unités est détruite']],
-  e2: [['', 'Pas de second effet'], ['ign', 'Une fois par tour, quand tu veux (clique sur la carte)'], ['myspell', 'Une fois par tour, quand tu actives une magie (archétype au choix)'], ['oppdes', 'Une fois par tour, quand un monstre adverse est détruit ou renvoyé par l’effet d’une de tes cartes'], ['turn', 'Au début de chacun de tes tours']],
+  e2: [['', 'Pas de second effet'], ['ign', 'Une fois par tour, quand tu veux (clique sur la carte)'], ['myspell', 'Une fois par tour, quand tu actives une magie (archétype au choix)'], ['oppdes', 'Une fois par tour, quand un monstre adverse est détruit ou renvoyé par l’effet d’une de tes cartes'], ['turn', 'Au début de chacun de tes tours'], ['oppattack', 'Contre, une fois par tour : quand un monstre adverse déclare une attaque']],
   step: [['play', 'Juste après l’effet précédent']],
 };
 const GC_FX_DO: any = [['dmg', 'Infliger des dégâts à l’adversaire'], ['heal', 'Te soigner'], ['draw', 'Piocher des cartes'], ['destroy', 'Détruire une carte adverse (unité, et / ou magie / piège)'], ['destroyall', 'Détruire toutes les unités adverses'], ['nuke', 'Détruire toutes les unités sur le terrain (les tiennes aussi)'], ['peace', 'Empêcher toute attaque pendant X tours'], ['bounce', 'Renvoyer une unité adverse dans la main'], ['buff', 'Augmenter l’ATK de tes unités'], ['debuff', 'Baisser l’ATK des unités adverses'], ['negate', 'Annuler / contrer (selon le « Quand ») : annule l’attaque, la magie, le piège, l’invocation ou l’effet de monstre adverse, et détruit la carte'], ['revive', 'Reprendre la meilleure unité de ton cimetière'], ['protect', 'Protéger une de tes unités : elle ne peut pas être détruite (ce tour ou jusqu’au prochain tour adverse)'], ['immune', 'Protéger une de tes unités : elle n’est pas affectée par les effets adverses (ce tour ou jusqu’au prochain tour adverse)'], ['reborn', 'Réinvoquer spécialement la carte détruite depuis le cimetière (avec « Quand elle est détruite » ou « Quand une de tes unités est détruite »)'], ['gyget', 'Récupérer des cartes de ton cimetière (au choix, au hasard, par type, archétype ou carte précise ; dans la main ou sur le terrain)'], ['search', 'Chercher une carte précise dans ton deck'], ['special', 'Invoquer spécialement une unité (depuis la main, le deck et / ou le cimetière)'], ['prep', 'Soutien oxirien : chercher une unité ou une magie (1 fois par tour)'], ['tribut', 'Soutien oxirien : sacrifice qui compte double'], ['ancients', 'Soutien oxirien : reprendre un Oxirien du cimetière, puis défausser'], ['ritual', 'Soutien oxirien : un Oxirien ne demande que 2 sacrifices ce tour'], ['altar', 'Invoquer spécialement depuis le deck une unité en défense'], ['isolde', 'Magie continue : un monstre de la main compte comme sacrifice pour une carte (1 fois par tour)'], ['aelys', 'Sacrifier 2 ou 3 monstres : chercher une carte (invoquée tout de suite si 3)'], ['edne', 'Envoyer un monstre de la main : la carte visée demande 1 sacrifice de moins, et un monstre adverse peut servir de sacrifice'], ['peek', 'Regarder les cartes du dessus de ton deck (5 au plus)'], ['absorb', 'Convertir les dégâts de combat subis en PV'], ['steal', 'Prendre le contrôle d’une unité adverse pendant un tour (elle ne peut pas attaquer)'], ['jeton', 'Sacrifier une unité adverse : cette carte prend sa place chez l’adversaire, en jeton (X % des stats du monstre sacrifié)'], ['invade', 'Monstre : s’invoquer depuis la main sur le terrain adverse en sacrifiant un monstre adverse (même protégé)'], ['asearch', 'Archétype : chercher des cartes de l’archétype dans le deck'], ['abuff', 'Archétype : bonus par carte de l’archétype sur ton terrain'], ['adebuff', 'Archétype : malus aux unités adverses par carte de l’archétype sur ton terrain'], ['sdestroy', 'Détruire une ou plusieurs magies / pièges adverses (nombre à choisir)'], ['sdestroyall', 'Détruire toutes les magies / pièges adverses'], ['fusion', 'Fusion : fusionner les deux monstres demandés (main ou terrain) pour invoquer une carte Fracture de l’extra deck'], ['fusiongy', 'Fusion : l’un des deux monstres peut venir du cimetière ou directement du deck'], ['fusiondeck', 'Fusion : les deux monstres peuvent venir directement du deck'], ['mill', 'Envoyer des cartes de ton deck au cimetière (type, archétype ou carte précise)'], ['xnorm', 'Invocation normale supplémentaire ce tour (niveau max, archétype)'], ['stopatk', 'Annuler l’attaque (sans détruire)'], ['swap', 'Échanger l’ATK d’une unité adverse et de ton meilleur monstre jusqu’à la fin du tour'], ['neg', 'Annuler les effets d’une unité adverse (durée au choix)'], ['noatk', 'Une unité adverse ne peut pas attaquer (durée au choix)'], ['sneg', 'Annuler les effets d’une magie ou d’un piège adverse face visible jusqu’à la fin du tour'], ['weaklock', 'Continu : les monstres adverses dont l’ATK a baissé ne peuvent pas activer leurs effets'], ['rbounce', 'Renvoyer ton monstre (par exemple celui qui est visé) dans ta main']];
@@ -9078,6 +9079,7 @@ function gcTrapCheck(owner: string, whens: string[], ctx: any): any {
   if(!D || D.over || gcDecreeActive(owner)) return {};
   const depth = (ctx && ctx.depth) || 0;
   const os = owner === 'p' ? 'e' : 'p';
+  if(whens.indexOf('oppattack') >= 0){ const c2 = gcContE2(owner, whens, ctx); if(D.over || c2.negated) return c2; }
   for(let k = 0; k < 5; k++){
     const e = D.spell[owner][k];
     if(!e) continue;
@@ -9111,6 +9113,27 @@ function gcTrapCheck(owner: string, whens: string[], ctx: any): any {
       e.ct = D.turn;
       return gcFxRun(owner, e.u.c, f, { ...ctx, type: 'magie' });
     }
+  }
+  return {};
+}
+
+// Second effet « contre » des magies continues / de terrain face visible (une fois par tour) : par exemple quand un monstre adverse attaque.
+function gcContE2(owner: string, whens: string[], ctx: any): any {
+  const D = gcD;
+  if(!D || D.over || gcDecreeActive(owner)) return {};
+  for(let k = 0; k < D.spell[owner].length; k++){
+    const e = D.spell[owner][k];
+    if(!e || e.set || !e.cont || gcSNeg(e)) continue;
+    const f = gcFxOf(e.u.c.id);
+    if(!f || (f.type !== 'magiec' && f.type !== 'terrain') || !f.e2 || !f.e2.what || whens.indexOf(f.e2.when) < 0) continue;
+    if(e.tt_e2 === D.turn) continue;
+    const F2 = { ...f.e2, type: 'magiec' };
+    if(!gcAcOkF(owner, F2)) continue;
+    if(F2.cost && F2.cost.k && !gcCostOk(owner, F2.cost, e.u.c)) continue;
+    e.tt_e2 = D.turn;
+    const r = gcFxRun(owner, e.u.c, F2, { ...ctx, type: 'magie' });
+    if(D.over) return {};
+    if(r && r.negated) return r;
   }
   return {};
 }
@@ -10012,6 +10035,9 @@ function gcAttack(side: string, from: number, to: number, done: any): void {
   const go = () => {
     if(!gcD || gcD.over || gcD.field[side][from] !== A){ done(); return; }
     if(to >= 0 && !gcD.field[os][to]){ A.attacked = true; done(); return; }
+    const c2 = gcContE2(os, to < 0 ? ['oppattack', 'oppdirect'] : ['oppattack'], { attacker: { side, i: from }, ally: to >= 0 ? { side: os, i: to } : null });
+    if(gcD.over){ gcDuelRender(); done(); return; }
+    if(c2.negated){ A.attacked = true; gcLog('L’attaque de ' + A.u.c.name + ' est annulée.'); gcDuelRender(); done(); return; }
     if(side === 'p') gcPvAnim = { from, to };
     gcAnimFight(side, from, to, () => { gcFight(side, from, to, true); done(); });
   };
@@ -15520,7 +15546,7 @@ function gcWhatUi(d: any): string {
   const cats = GC_FX_CAT.map((g: any) => [g[0], g[1].filter((k: string) => { const ok = GC_FX_DO.some((o: any) => o[0] === k); if(ok) known[k] = 1; return ok; })]);
   const rest = GC_FX_DO.filter((o: any) => !known[o[0]]).map((o: any) => o[0]);
   if(rest.length) cats.push(['Autres', rest]);
-  cats.forEach((g: any) => { g[1] = g[1].filter((k: string) => gcFxSlot === 'main' || GC_STEP_NO.indexOf(k) < 0); });
+  cats.forEach((g: any) => { g[1] = g[1].filter((k: string) => gcFxSlot === 'main' || (gcFxSlot === 'e2' && k === 'stopatk') || GC_STEP_NO.indexOf(k) < 0); });
   const btn = (k: string) => { const o = GC_FX_DO.find((x: any) => x[0] === k); return `<button type="button" class="gc-what-b${k === d.what ? ' on' : ''}" title="${escAttr(o[1])}" onclick="gcWhatSet('${k}')">${esc(GC_FX_SHORT[k] || o[1])}</button>`; };
   return `<div class="gc-f gc-whatpick"><span>Quoi — choisis l’effet (survole un bouton pour le détail)</span><div class="gc-what-gs">${cats.map((g: any) => `<div class="gc-what-g"><em>${esc(g[0])}</em>${g[1].map(btn).join('')}</div>`).join('')}</div><div class="gc-what-foot">${d.what ? '<button type="button" class="gc-what-chg" onclick="gcWhatOpen = false; gcFxForm()">Garder l’effet actuel</button>' : ''}<button type="button" class="gc-what-chg" onclick="gcWhatSet(\'\')">Aucun effet</button></div></div>`;
 }
@@ -15805,6 +15831,7 @@ function gcFxMod(src: string, sd: string, i: number, f: any, sign: number): void
   if(!s) return;
   let n = Number(f.v) || 300;
   if(f.vm === 'thalf') n = Math.floor(gcAtk(sd, s) / 2);
+  else if(f.vm === 'tall') n = Math.max(0, gcAtk(sd, s));
   else if(f.vm === 'mhalf') n = Math.floor(gcBestAtk(src, f.tga || '') / 2);
   if(f.dur === 'eot') gcTmAdd(s, sign * n); else s.ba = (s.ba || 0) + sign * n;
   gcD.fxLast = { side: sd, i };
@@ -15867,7 +15894,11 @@ function gcFxNewCan(side: string, f: any): boolean {
 /* --- choix automatique des cibles (avec « la même unité », « l'unité concernée » et les filtres de l'effet) --- */
 function gcFxPick(sd: string, who: string, ctx: any): number {
   const D = gcD;
-  if(who === 'same'){ const L = D.fxLast; return L && L.side === sd && D.field[sd][L.i] ? L.i : -1; }
+  if(who === 'same'){
+    const L = D.fxLast;
+    const i0 = L && L.side === sd && D.field[sd][L.i] ? L.i : -1;
+    return i0 >= 0 && ctx && ctx.src && sd !== ctx.src && ctx.flt && ctx.flt.dfa && gcNoTarget(sd, i0, ctx) ? -1 : i0;
+  }
   if(who === 'trig'){
     const T = ctx && ([ctx.ally, ctx.attacker, ctx.summoned, ctx.effect, ctx.self].find((x: any) => x && x.side === sd) || null);
     const r0 = T && D.field[sd][T.i] && !(ctx.src && sd !== ctx.src && gcNoTarget(sd, T.i, ctx)) ? T.i : -1;
@@ -15992,6 +16023,11 @@ function gcFxQOne(it: any): void {
   if(s.may && !it.mayOk){
     if(s.cost && s.cost.k && !gcCostOk(it.side, s.cost, c)) return;
     if(!gcFxCanPlay(it.side, { ...s, type: 'magie', when: 'play', ac: null, cost: null })) return;
+    if(['destroy', 'bounce', 'debuff', 'neg', 'noatk', 'swap', 'steal'].indexOf(s.what) >= 0 && ['same', 'trig', 'attacker', 'summoned'].indexOf(s.who) >= 0){
+      const pc = { ...(it.ctx || {}), src: it.side, probe: true, flt: s };
+      const tp = gcFxPick(it.side === 'p' ? 'e' : 'p', s.who, pc);
+      if(tp < 0 || gcNoTarget(it.side === 'p' ? 'e' : 'p', tp, pc)) return;
+    }
     const cs = s.cost && s.cost.k ? gcCostTxt(s.cost) + ', ' : '';
     gcAsk(it.side, { kind: 'may', cid: c.id, name: c.name, txt: (cs + gcStepBody(s)).replace(/^./, (x: string) => x.toUpperCase()) + '.' }, (yes: any) => {
       if(yes && gcD === D && !D.over) gcFxQOne({ ...it, mayOk: true });
@@ -16172,7 +16208,7 @@ function gcNewTxt(f: any): string {
 
 function gcModTxt(f: any): string {
   const own = f.what === 'buff';
-  const val = f.vm === 'thalf' ? 'la moitié de son ATK' : f.vm === 'mhalf' ? 'une ATK égale à la moitié de celle de ton meilleur monstre' + (f.tga ? ' « ' + gcArchR(f.tga, '') + ' »' : '') : (Number(f.v) || 300) + ' ATK';
+  const val = f.vm === 'tall' ? 'toute son ATK (elle tombe à 0)' : f.vm === 'thalf' ? 'la moitié de son ATK' : f.vm === 'mhalf' ? 'une ATK égale à la moitié de celle de ton meilleur monstre' + (f.tga ? ' « ' + gcArchR(f.tga, '') + ' »' : '') : (Number(f.v) || 300) + ' ATK';
   const who = gcWhoTxt(f, own);
   const many = f.who === 'mine' || f.who === 'all';
   return who + (own ? (many ? ' gagnent ' : ' gagne ') : (many ? ' perdent ' : ' perd ')) + val + gcDurTxt(f, '');
@@ -16269,6 +16305,8 @@ function gcDraftExt(d: any, cur: any): void {
   const st = gcSteps(c);
   d.slots = { x1: gcSlotFrom(st[0], 'play'), x2: gcSlotFrom(st[1], 'play'), x3: gcSlotFrom(st[2], 'play'), e2: gcSlotFrom(c.e2, '') };
   ['x1', 'x2', 'x3'].forEach(k => { d.slots[k].when = 'play'; });
+  const s2 = gcSteps(c.e2);
+  ['y1', 'y2', 'y3'].forEach((k, j) => { d.slots[k] = gcSlotFrom(s2[j], 'play'); d.slots[k].when = 'play'; });
   d.x = { what: '', v: '', who: 'strong', pd: 0, ac: { k: '' } };
   gcFxSlot = 'main';
 }
@@ -16348,6 +16386,7 @@ function gcFxArchF(d: any, noSwap: boolean = false): any {
     if(xs.length) o.xs = xs;
     const e2 = d.slots.e2;
     if(e2 && e2.when && e2.what && (d.type === 'magiec' || d.type === 'terrain')) o.e2 = gcStepOut(e2, d, 'magiec');
+    if(o.e2){ const ys = ['y1', 'y2', 'y3'].map(k => d.slots[k]).filter((s: any) => s && s.what).map((s: any) => gcStepOut(s, d, 'magie')); if(ys.length) o.e2.xs = ys; }
   }
   return o;
 }
@@ -16388,7 +16427,7 @@ function gcNewUi(d: any): string {
   if(w === 'sneg') h += gcEdNum(d, 'sd', 'Si la carte quitte le terrain ce tour : cartes piochées (vide = rien)', '0', 3);
   if(w === 'buff' || w === 'debuff'){
     h += `<label class="gc-f"><span>Durée</span>${gcEdSel([['', 'Permanent'], ['eot', 'Jusqu’à la fin du tour']], d.dur || '', 'dur', false)}</label>`;
-    h += `<label class="gc-f"><span>Valeur</span>${gcEdSel([['', 'En points (champ « Valeur »)'], ['thalf', 'La moitié de l’ATK de la cible'], ['mhalf', 'La moitié de l’ATK de ton meilleur monstre']], d.vm || '', 'vm', false)}</label>`;
+    h += `<label class="gc-f"><span>Valeur</span>${gcEdSel([['', 'En points (champ « Valeur »)'], ['thalf', 'La moitié de l’ATK de la cible'], ['tall', 'Toute l’ATK de la cible (elle tombe à 0)'], ['mhalf', 'La moitié de l’ATK de ton meilleur monstre']], d.vm || '', 'vm', false)}</label>`;
     h += gcEdArch(d, 'tga', w === 'buff' ? 'Seulement tes monstres de l’archétype' : 'Archétype de « ton meilleur monstre » (valeur moitié)', 'N’importe lequel');
   }
   if(w === 'destroy' && !(d.tz === 'st' || d.tz === 'any')){
@@ -16457,7 +16496,14 @@ function gcSlotBar(d: any): string {
     if(set('x1')) L.push(['x2', 'Ensuite ②']);
     if(set('x2')) L.push(['x3', 'Ensuite ③']);
   }
-  if(typ === 'magiec' || typ === 'terrain') L.push(['e2', '✚ Second effet']);
+  if(typ === 'magiec' || typ === 'terrain'){
+    L.push(['e2', '✚ Second effet']);
+    if(set('e2') || /^y/.test(gcFxSlot)){
+      L.push(['y1', 'Second · ensuite ①']);
+      if(set('y1')) L.push(['y2', 'Second · ensuite ②']);
+      if(set('y2')) L.push(['y3', 'Second · ensuite ③']);
+    }
+  }
   return `<div class="gc-slots">${L.map(x => `<button type="button" class="gc-slot${gcFxSlot === x[0] ? ' on' : ''}${set(x[0]) ? ' set' : ''}" onclick="gcFxSlotGo('${x[0]}')">${esc(x[1])}</button>`).join('')}</div>${gcFxSlot === 'main' ? '' : `<p class="gc-note gc-slot-note">${gcFxSlot === 'e2' ? 'Second effet de la carte (activable une fois par tour, ou déclenché) — en plus de l’effet principal.' : 'Étape appliquée juste après l’effet précédent. « Sur qui → la même unité » vise la carte touchée par l’étape d’avant. Laisse « Quoi » vide pour ne rien ajouter.'}</p>`}`;
 }
 
@@ -17569,6 +17615,33 @@ function gcThPreview(): void {
   if(!L.length){ gcToast('Aucune carte « Reine Fantasmagorique » pour l’aperçu.'); return; }
   const res: GcPull[] = [{ c: L[0], r: L[0].r, dup: !!(st.coll && st.coll[L[0].id]), refund: 0 }];
   gcThPlay(res, { ...(st.coll || {}) });
+}
+
+/* ----- Archétype « Reine Fantasmagorique » : magies rapides, continues et de terrain (effets 06 à 17).
+   Ajoutées une seule fois dans les réglages d'Aki, comme si elles avaient été créées dans l'éditeur :
+   nom, rareté, image, texte et effet restent modifiables (ou supprimables) depuis la fiche de chaque carte. ----- */
+const GC_RF_ARCH = 'reine fantasmagorique';
+const GC_RF_SEED: any[] = [{"id": "c:rfq06", "name": "Renversement des Rôles", "r": "4", "txt": "Lorsqu’un monstre adverse déclare une attaque : cible 1 monstre « Reine Fantasmagorique » que tu contrôles et 1 monstre adverse. Annule l’attaque, puis échange leur ATK jusqu’à la fin du tour. Si le monstre adverse possède désormais moins d’ATK que ton monstre, tu peux détruire le monstre adverse.", "fx": {"type": "rapide", "when": "oppattack", "what": "stopatk", "xs": [{"when": "play", "who": "attacker", "v": 0, "card": "", "what": "swap", "tga": "reine fantasmagorique"}, {"when": "play", "who": "same", "v": 0, "card": "", "what": "destroy", "dfa": "le", "tga": "reine fantasmagorique", "may": 1}]}}, {"id": "c:rfq07", "name": "Silence en Coulisses", "r": "4", "txt": "Lorsqu’un adversaire active un effet de monstre : envoie 1 Magie « Reine Fantasmagorique » depuis ta main au Cimetière ; annule l’activation et les effets de cette carte. Si tu possèdes au moins 3 Magies de cet archétype dans ton Cimetière, tu peux également détruire ce monstre.", "fx": {"type": "rapide", "when": "oppeffect", "what": "negate", "nk": 1, "cost": {"k": "handgy", "n": 1, "gt": "magie", "ga": "reine fantasmagorique", "card": ""}, "xs": [{"when": "play", "who": "trig", "v": 0, "card": "", "what": "destroy", "ac": {"k": "gy", "n": 3, "gt": "magie", "ga": "reine fantasmagorique", "card": ""}, "may": 1}]}}, {"id": "c:rfq08", "name": "Projecteur Éteint", "r": "4", "txt": "Cible 1 monstre adverse face recto. Jusqu’à la fin du tour, ses effets sont annulés et il ne peut pas déclarer d’attaque. Si tu contrôles Sirin, tu peux également réduire son ATK de moitié jusqu’à la fin du tour.", "fx": {"type": "rapide", "when": "play", "what": "neg", "who": "choose", "dur": "eot", "xs": [{"when": "play", "who": "same", "v": 0, "card": "", "what": "noatk", "dur": "eot"}, {"when": "play", "who": "same", "v": 0, "card": "", "what": "debuff", "vm": "thalf", "dur": "eot", "ac": {"k": "minmon", "n": 1, "gt": "", "ga": "", "card": "c:mx9cnl6k2k"}, "may": 1}]}}, {"id": "c:rfq09", "name": "Changement de Costume", "r": "4", "txt": "Lorsqu’un monstre « Reine Fantasmagorique » que tu contrôles est ciblé par une attaque ou un effet adverse : renvoie ce monstre dans ta main, puis invoque spécialement 1 monstre « Reine Fantasmagorique » de niveau 4 ou moins depuis ta main ou ton Cimetière. L’effet de ce monstre est annulé jusqu’à la fin du tour.", "fx": {"type": "rapide", "when": "allytgt", "tra": "reine fantasmagorique", "what": "rbounce", "who": "trig", "xs": [{"when": "play", "who": "strong", "v": 4, "card": "", "what": "special", "sfx": "any", "sga": "reine fantasmagorique", "from": ["hand", "gy"], "sneg": "eot"}]}}, {"id": "c:rfq10", "name": "Rideau Tombé", "r": "4", "txt": "Cible 1 Magie ou Piège face recto sur le terrain et 1 Magie « Reine Fantasmagorique » dans ton Cimetière. Annule les effets de la première carte jusqu’à la fin du tour, puis bannis la seconde. Si la carte ciblée quitte le terrain, pioche 1 carte.", "fx": {"type": "rapide", "when": "play", "what": "sneg", "sd": 1, "cost": {"k": "gyban", "n": 1, "gt": "magie", "ga": "reine fantasmagorique", "card": ""}}}, {"id": "c:rfq11", "name": "Entrée Volée", "r": "4", "txt": "Lorsqu’un adversaire invoque spécialement un monstre : cible ce monstre et 1 monstre « Reine Fantasmagorique » que tu contrôles. Le monstre adverse perd une ATK égale à la moitié de l’ATK du monstre que tu contrôles jusqu’à la fin du tour. Si son ATK devient 0, détruis-le.", "fx": {"type": "rapide", "when": "oppspecial", "what": "debuff", "who": "trig", "vm": "mhalf", "tga": "reine fantasmagorique", "dur": "eot", "xs": [{"when": "play", "who": "same", "v": 0, "card": "", "what": "destroy", "dfa": "zero"}]}}, {"id": "c:rfq12", "name": "Règle de l’Ombre Portée", "r": "4", "txt": "Une fois par tour, lorsque tu actives une Magie « Reine Fantasmagorique », tu peux choisir 1 monstre adverse face recto. Il perd 300 ATK jusqu’à la fin du tour. Si tu possèdes au moins 5 Magies de cet archétype dans ton Cimetière, il perd 600 ATK à la place.", "fx": {"type": "magiec", "when": "myspell", "tra": "reine fantasmagorique", "what": "debuff", "who": "choose", "v": 300, "dur": "eot", "xs": [{"when": "play", "who": "same", "v": 300, "card": "", "what": "debuff", "dur": "eot", "ac": {"k": "gy", "n": 5, "gt": "magie", "ga": "reine fantasmagorique", "card": ""}}]}}, {"id": "c:rfq13", "name": "Répétition Éternelle", "r": "4", "txt": "Une fois par tour, tu peux envoyer 1 carte « Reine Fantasmagorique » depuis ta main au Cimetière ; pioche 1 carte. Si la carte envoyée est une Magie, tu peux également augmenter de 300 ATK un monstre que tu contrôles jusqu’à la fin du tour.", "fx": {"type": "magiec", "when": "ign", "what": "draw", "v": 1, "cost": {"k": "handgy", "n": 1, "gt": "", "ga": "reine fantasmagorique", "card": ""}, "xs": [{"when": "play", "who": "choose", "v": 300, "card": "", "what": "buff", "dur": "eot", "ac": {"k": "sent", "n": "", "gt": "magie", "ga": "reine fantasmagorique", "card": ""}, "may": 1}]}}, {"id": "c:rfq14", "name": "Règle du Masque Brisé", "r": "4", "txt": "Tant que tu contrôles un monstre « Reine Fantasmagorique », les monstres adverses qui ont perdu de l’ATK ne peuvent pas activer leurs effets lorsqu’ils déclarent une attaque. Une fois par tour, tu peux bannir 1 Magie de ton Cimetière pour appliquer cet effet à un monstre adverse supplémentaire jusqu’à la fin du tour.", "fx": {"type": "magiec", "when": "cont", "what": "weaklock", "ac": {"k": "minmon", "n": 1, "gt": "", "ga": "reine fantasmagorique", "card": ""}, "e2": {"when": "ign", "what": "neg", "who": "choose", "v": 0, "card": "", "dur": "eot", "cost": {"k": "gyban", "n": 1, "gt": "magie", "ga": "", "card": ""}}}}, {"id": "c:rfq15", "name": "Rappel des Artistes", "r": "4", "txt": "Une fois par tour, lorsqu’un monstre adverse est détruit ou renvoyé dans la main par un effet de carte « Reine Fantasmagorique », tu peux envoyer 1 carte de ton Deck au Cimetière. Si cette carte est une Magie de ton archétype, tu peux récupérer 1 autre carte de cet archétype depuis ton Cimetière à la fin du tour.", "fx": {"type": "magiec", "when": "oppdes", "tra": "reine fantasmagorique", "what": "mill", "v": 1, "mt": "", "ma": "", "mcard": "", "mw": "choose", "xs": [{"when": "play", "who": "strong", "v": 1, "card": "", "what": "gyget", "gw": "choose", "gt": "", "ga": "reine fantasmagorique", "gcard": "", "gd": "hand", "gx": 1, "ac": {"k": "sent", "n": "", "gt": "magie", "ga": "reine fantasmagorique", "card": ""}, "eot": 1, "may": 1}]}}, {"id": "c:rfq16", "name": "Le Grand Théâtre Fantasmagorique", "r": "5", "txt": "Tous les monstres « Reine Fantasmagorique » que tu contrôles gagnent 300 ATK et DEF. Une fois par tour, lorsque tu actives une Magie de cet archétype, tu peux envoyer 1 carte de ta main au Cimetière pour piocher 1 carte.", "fx": {"type": "terrain", "when": "cont", "what": "field", "fs": "mine", "ff": "arch", "farch": "reine fantasmagorique", "fa": 300, "fd": 300, "fl": 0, "fm": [], "e2": {"when": "myspell", "tra": "reine fantasmagorique", "what": "draw", "who": "strong", "v": 1, "card": "", "cost": {"k": "handgy", "n": 1, "gt": "", "ga": "", "card": ""}}}}, {"id": "c:rfq17", "name": "Scène des Illusions", "r": "5", "txt": "Une fois par tour, lorsqu’un monstre adverse déclare une attaque, tu peux envoyer 1 Magie « Reine Fantasmagorique » depuis ton Cimetière au bannissement pour annuler cette attaque. Si tu contrôles Sirin Reine Fantasmagorique, tu peux également réduire l’ATK du monstre attaquant à 0 jusqu’à la fin du tour.", "fx": {"type": "terrain", "when": "cont", "what": "field", "fs": "mine", "ff": "arch", "farch": "reine fantasmagorique", "fa": 0, "fd": 0, "fl": 0, "fm": [], "e2": {"when": "oppattack", "what": "stopatk", "who": "strong", "v": 0, "card": "", "cost": {"k": "gyban", "n": 1, "gt": "magie", "ga": "reine fantasmagorique", "card": ""}, "xs": [{"when": "play", "who": "attacker", "v": 0, "card": "", "what": "debuff", "vm": "tall", "dur": "eot", "ac": {"k": "minmon", "n": 1, "gt": "", "ga": "", "card": "c:mx9bh67v48"}}]}}}];
+
+function gcSeedReine(st: any): void {
+  if(!st || !isAki() || !gcFromDb || !(cityPagesCache as any)['gacha-cfg']) return;
+  // marqueur lu dans la config partagée elle-même (une copie locale plus ancienne ne doit pas l'emporter)
+  const cf = gcSharedCfg();
+  if(cf && cf.seeds && cf.seeds.rf1) return;
+  if(!st.custom) st.custom = [];
+  if(!st.fx) st.fx = {};
+  if(!st.arch) st.arch = {};
+  if(!st.stats) st.stats = {};
+  GC_RF_SEED.forEach((c: any) => {
+    if(st.custom.some((x: any) => x.id === c.id)) return;
+    st.custom.push({ id: c.id, kind: 'sort', name: c.name, sub: '', img: '', r: c.r, q: '', nopull: false });
+    st.fx[c.id] = JSON.parse(JSON.stringify({ who: 'strong', v: 0, card: '', cardName: '', ...c.fx, txt: c.txt }));
+    st.arch[c.id] = GC_RF_ARCH;
+    st.stats[c.id] = { lv: 4, atk: 0, def: 0 };
+    st.coll[c.id] = (st.coll[c.id] || 0) + 1;
+  });
+  st.seeds = { ...(st.seeds || {}), rf1: 1 };
+  window.setTimeout(gcSave, 0);
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
