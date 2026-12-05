@@ -17050,6 +17050,7 @@ function gcThSceneHtml(top) {
       <div class="ths-gut"></div>
       ${l1}${lc}${lm}${l1b}${lv}${l2}${l2b}${glow}${l3a}${l3b}${l3c}${l4}${hint}
     </div></div>
+    <div class="ths-hint" aria-hidden="true"><i></i><span>TOUCHE LA SCÈNE</span><i></i></div>
     <div class="ths-dust">${dust}</div>
     <div class="ths-motes">${motes}</div>
     <div class="ths-puff">${puff}</div>
@@ -17058,12 +17059,15 @@ function gcThSceneHtml(top) {
     <div class="ths-ring2"></div>
     <div class="ths-grain"></div>
     <div class="ths-flash"></div>
+    <div class="ths-spots" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
     <div class="ths-cardw">
       <svg class="ths-rib" viewBox="0 0 400 560" aria-hidden="true"><path d="M200 20 C 420 40 430 300 330 420 C 240 530 40 560 20 420 C 0 280 80 60 200 20"/><path class="b" d="M60 120 C 160 -10 400 60 380 260 C 360 460 140 560 40 460"/></svg>
       <div class="ths-cut"><i${im(duo)}></i></div>
       <div class="ths-card"><div class="ths-face"><b>✦</b></div><div class="ths-glowc"></div><div class="ths-half a"><div class="ths-face"><b>✦</b></div></div><div class="ths-half b"><div class="ths-face"><b>✦</b></div></div><svg class="ths-crk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="ths-front"><svg viewBox="-50 -50 100 100" aria-hidden="true">${spikes}</svg></div><div class="ths-sparks"></div></div>
       <div class="ths-strm">${strm}</div>
       <div class="ths-tear"></div>
+      <i class="ths-shock"></i><i class="ths-shock b"></i>
+      <div class="ths-beam" aria-hidden="true"></div>
       <div class="ths-conf">${conf}</div>
     </div>
     <div class="ths-white"></div>
