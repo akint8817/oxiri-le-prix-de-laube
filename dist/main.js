@@ -9390,6 +9390,7 @@ function gcAsk(decider, spec, cb) {
 
 function gcAiAnswer(spec) {
   if(spec.kind === 'trap') return spec.traps && spec.traps.length ? spec.traps[0].k : -1;
+  if(spec.kind === 'may') return true;
   if(spec.kind === 'decree') return !!spec.harm;
   if(spec.kind === 'weave'){
     const L = (spec.cards || []).filter((c) => c.unit).sort((a, b) => b.atk - a.atk);
@@ -9432,6 +9433,9 @@ function gaAskHtml(D) {
   }
   if(a.kind === 'decree'){
     return `<div class="gd3-choose ask"><div class="gd3-choose-in"><b>${esc(gcPv ? gcPvN('e') : 'L’adversaire')} active « ${esc(a.what)} »</b><p class="gd3-ask-sub">Utiliser le <b>Décret de l’immortelle</b> d’Isolde ? Une seule fois par duel : cette carte et toutes les cartes et effets adverses sont annulés jusqu’à la fin du tour.</p><div class="gd3-ask-row"><button type="button" class="gd3-btn hot" onclick="gcAskYes(true)">Utiliser le Décret</button><button type="button" class="gd3-btn ghost" onclick="gcAskYes(false)">Laisser faire</button></div></div></div>`;
+  }
+  if(a.kind === 'may'){
+    return `<div class="gd3-choose ask"><div class="gd3-choose-in"><b>${esc(a.name)} : tu peux continuer</b><p class="gd3-ask-sub">${esc(a.txt)}</p><div class="gd3-ask-row"><button type="button" class="gd3-btn hot" onclick="gcAskYes(true)">Oui</button><button type="button" class="gd3-btn ghost" onclick="gcAskYes(false)">Non</button></div></div></div>`;
   }
   if(a.kind === 'weave'){
     return `<div class="gd3-choose ask"><div class="gd3-choose-in"><b>Tisseuse du destin</b><p class="gd3-ask-sub">Une de tes cartes vient d’être détruite. Une fois par tour, récupère une carte de ton cimetière dans ta main, ou bannis-la.</p><div class="gd3-wv-list">${a.cards.map((c) => `<div class="gd3-wv"><i${art(c.cid)}></i><span>${esc(c.name)}</span><button type="button" class="gd3-btn" onclick="gcAskWeave(${c.i}, false)">En main</button><button type="button" class="gd3-btn ghost" onclick="gcAskWeave(${c.i}, true)">Bannir</button></div>`).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcAskWeave(-1, false)">Passer</button></div></div>`;
@@ -15033,7 +15037,7 @@ function gcTplUi() {
    monstre adverse détruit par tes effets, activable une fois par tour) et nouveaux effets (envoyer du deck au
    cimetière, invocation normale supplémentaire, annuler une attaque, échanger l'ATK, annuler les effets d'un monstre
    ou d'une magie, interdire l'attaque, renvoyer ton monstre en main), modificateurs « jusqu'à la fin du tour ». ----- */
-const GC_SLOT_KEYS = ['when', 'what', 'who', 'v', 'card', 'arch', 'af', 'st', 'ax', 'lvmin', 'sfx', 'tz', 'from', 'pd', 'ac', 'gw', 'gt', 'ga', 'gcard', 'gd', 'dga', 'dcard', 'sga', 'scard', 'cost', 'opt1', 'dur', 'vm', 'tga', 'dfa', 'spos', 'sneg', 'snat', 'mt', 'ma', 'mcard', 'mw', 'nk', 'sd', 'tra', 'xa', 'gx', 'ach', 'eot'];
+const GC_SLOT_KEYS = ['when', 'what', 'who', 'v', 'card', 'arch', 'af', 'st', 'ax', 'lvmin', 'sfx', 'tz', 'from', 'pd', 'ac', 'gw', 'gt', 'ga', 'gcard', 'gd', 'dga', 'dcard', 'sga', 'scard', 'cost', 'opt1', 'dur', 'vm', 'tga', 'dfa', 'spos', 'sneg', 'snat', 'mt', 'ma', 'mcard', 'mw', 'nk', 'sd', 'tra', 'xa', 'gx', 'ach', 'eot', 'may'];
 const GC_NEW_DO = ['mill', 'xnorm', 'stopatk', 'swap', 'neg', 'noatk', 'sneg', 'weaklock', 'rbounce'];
 const GC_STEP_NO = ['negate', 'stopatk', 'reborn', 'invade', 'jeton', 'isolde', 'aelys', 'edne', 'prep', 'tribut', 'ancients', 'ritual', 'fusion', 'fusiongy', 'fusiondeck', 'weaklock', 'abuff', 'adebuff', 'absorb'];
 let gcFxSlot = 'main';
@@ -15457,6 +15461,18 @@ function gcFxQOne(it) {
     D.eotq.push({ ...it, f: { ...s, eot: 0, ac: null } });
     return;
   }
+  // étape facultative (« tu peux ») : on demande au joueur, l'IA accepte dès que c'est possible
+  if(s.may && !it.mayOk){
+    if(s.cost && s.cost.k && !gcCostOk(it.side, s.cost, c)) return;
+    if(!gcFxCanPlay(it.side, { ...s, type: 'magie', when: 'play', ac: null, cost: null })) return;
+    const cs = s.cost && s.cost.k ? gcCostTxt(s.cost) + ', ' : '';
+    gcAsk(it.side, { kind: 'may', cid: c.id, name: c.name, txt: (cs + gcStepBody(s)).replace(/^./, (x) => x.toUpperCase()) + '.' }, (yes) => {
+      if(yes && gcD === D && !D.over) gcFxQOne({ ...it, mayOk: true });
+      else if(gcD === D) gcLog(c.name + ' : étape facultative non appliquée.');
+      gcFxQRun();
+    });
+    return;
+  }
   if(s.cost && s.cost.k){
     if(!gcCostOk(it.side, s.cost, c)) return;
     gcCostPay(it.side, s.cost, c, { xs: [] });
@@ -15689,7 +15705,7 @@ function gcFxText(f) {
   const post = gcSteps(f).map((s) => {
     const cond = s.ac && s.ac.k ? gcAcTxt(s.ac) + (s.ach ? ' (au moment de l’activation)' : '') + ', ' : '';
     const cs = s.cost && s.cost.k ? gcCostTxt(s.cost) + ', ' : '';
-    return ' Ensuite, ' + cond + cs + (s.eot ? 'à la fin du tour, ' : '') + gcStepBody(s) + '.';
+    return ' Ensuite, ' + cond + (s.may ? 'tu peux, ' : '') + cs + (s.eot ? 'à la fin du tour, ' : '') + gcStepBody(s) + '.';
   }).join('');
   const e2 = f.e2 && f.e2.what && f.e2.when ? ' — ' + gcFxText({ ...f.e2, type: 'magiec', txt: '' }) : '';
   return pre + body + post + e2;
@@ -15697,7 +15713,7 @@ function gcFxText(f) {
 
 /* ===== Éditeur : emplacements (effet principal, étapes « Ensuite », second effet) ===== */
 function gcSlotBlank() {
-  return { when: '', what: '', who: 'strong', v: '', card: '', arch: '', af: '', st: '', ax: [], lvmin: '', sfx: '', tz: '', from: ['hand'], pd: 0, ac: { k: '' }, gw: '', gt: '', ga: '', gcard: '', gd: '', dga: '', dcard: '', sga: '', scard: '', cost: { k: '' }, opt1: 0, dur: '', vm: '', tga: '', dfa: '', spos: '', sneg: '', snat: 0, mt: '', ma: '', mcard: '', mw: '', nk: 0, sd: '', tra: '', xa: '', gx: 0, ach: 0, eot: 0 };
+  return { when: '', what: '', who: 'strong', v: '', card: '', arch: '', af: '', st: '', ax: [], lvmin: '', sfx: '', tz: '', from: ['hand'], pd: 0, ac: { k: '' }, gw: '', gt: '', ga: '', gcard: '', gd: '', dga: '', dcard: '', sga: '', scard: '', cost: { k: '' }, opt1: 0, dur: '', vm: '', tga: '', dfa: '', spos: '', sneg: '', snat: 0, mt: '', ma: '', mcard: '', mw: '', nk: 0, sd: '', tra: '', xa: '', gx: 0, ach: 0, eot: 0, may: 0 };
 }
 
 function gcSlotFrom(o, when) {
@@ -15798,6 +15814,7 @@ function gcFxArchF(d, noSwap = false) {
   if(d.what === 'gyget' && d.gx) o.gx = 1;
   if(d.ach) o.ach = 1;
   if(d.eot) o.eot = 1;
+  if(d.may) o.may = 1;
   if(d.slots){
     delete o.x;
     const xs = ['x1', 'x2', 'x3'].map(k => d.slots[k]).filter((s) => s && s.what).map((s) => gcStepOut(s, d, 'magie'));
@@ -15898,7 +15915,7 @@ function gcCostUi(d) {
 
 function gcSlotOptUi(d) {
   if(gcFxSlot === 'main' || gcFxSlot === 'e2') return `<div class="gc-xfx">${gcEdChk(d, 'opt1', 'Une seule fois par tour pour ce nom de carte (tous exemplaires confondus)')}</div>`;
-  return `<div class="gc-xfx">${gcEdChk(d, 'ach', 'Vérifier la condition au moment de l’activation (avant l’effet principal)')}${gcEdChk(d, 'eot', 'Appliquer cette étape à la fin du tour (au lieu de tout de suite)')}</div>`;
+  return `<div class="gc-xfx">${gcEdChk(d, 'may', 'Facultative (« tu peux ») : le joueur choisit s’il applique cette étape et paie son coût')}${gcEdChk(d, 'ach', 'Vérifier la condition au moment de l’activation (avant l’effet principal)')}${gcEdChk(d, 'eot', 'Appliquer cette étape à la fin du tour (au lieu de tout de suite)')}</div>`;
 }
 
 // Barre des emplacements : effet principal, étapes « Ensuite » (jusqu'à 3) et second effet des magies continues / de terrain.
