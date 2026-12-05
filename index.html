@@ -7469,9 +7469,10 @@ html.lite .ae4-word .o{ filter: drop-shadow(0 0 10px #b45cff); }
 @keyframes thBulb{ 0%{ opacity:1; } 50%{ opacity:.18; } }
 @keyframes thNeon{ 0%,18%,22%,62%,64%,100%{ opacity:1; } 20%,63%{ opacity:.55; } }
 @keyframes thSweep{ 0%,30%{ background-position: -100% 0; } 70%,100%{ background-position: 200% 0; } }
-@keyframes thCurt{ 0%,14%{ visibility:visible; transform: none; } 72%{ visibility:visible; transform: scaleX(.14); } 100%{ visibility:visible; transform: translateX(-100%) scaleX(.14); } }
-@keyframes thCurtR{ 0%,14%{ visibility:visible; transform: none; } 72%{ visibility:visible; transform: scaleX(.14); } 100%{ visibility:visible; transform: translateX(100%) scaleX(.14); } }
-@keyframes thVal{ 0%,70%{ visibility:visible; transform: none; } 100%{ visibility:visible; transform: translateY(-160%); } }
+@keyframes thCurt{ 0%,22%{ visibility:visible; transform: none; } 78%{ visibility:visible; transform: scaleX(.16); } 100%{ visibility:visible; transform: translateX(-100%) scaleX(.16); } }
+@keyframes thCurtR{ 0%,22%{ visibility:visible; transform: none; } 78%{ visibility:visible; transform: scaleX(.16); } 100%{ visibility:visible; transform: translateX(100%) scaleX(.16); } }
+@keyframes thVal{ 0%,80%{ visibility:visible; transform: none; } 100%{ visibility:visible; transform: translateY(-160%); } }
+@keyframes thSeam{ 0%{ opacity:0; } 8%,20%{ opacity:1; } 30%,100%{ opacity:0; } }
 @keyframes thArtIn{ from{ opacity:0; transform: scale(1.06); filter: blur(8px) brightness(2); } }
 @keyframes thFade{ from{ opacity:0; } }
 @keyframes thUp{ from{ opacity:0; transform: translateY(16px); } }
@@ -7479,24 +7480,25 @@ html.lite .ae4-word .o{ filter: drop-shadow(0 0 10px #b45cff); }
 @keyframes thDraw{ from{ stroke-dasharray: 0 200; } to{ stroke-dasharray: 200 0; } }
 @keyframes thStripIn{ from{ transform: translateY(-100%); } }
 @keyframes thPanIn{ from{ opacity:0; transform: translateY(26px) scale(.97); } }
-.th.bx-in .th-curt.l{ animation: thCurt 1.7s cubic-bezier(.65,0,.3,1) .1s; }
-.th.bx-in .th-curt.r{ animation: thCurtR 1.7s cubic-bezier(.65,0,.3,1) .1s; }
-.th.bx-in .th-val{ animation: thVal 1.9s cubic-bezier(.6,0,.3,1) .1s; }
-.th.bx-in .th-art{ animation: thArtIn 1.2s cubic-bezier(.16,.84,.24,1) .7s backwards; }
-.th.bx-in .th-strip{ animation: thStripIn .9s cubic-bezier(.16,.84,.24,1) .8s backwards; }
-.th.bx-in .th-panel{ animation: thPanIn .9s cubic-bezier(.16,.84,.24,1) .9s backwards; }
-.th.bx-in .th-const line{ animation: thDraw .5s ease calc(1.4s + var(--k) * .12s) backwards; }
-.th.bx-in .th-spk{ animation: thFade .6s ease 1.5s backwards; }
+.th.bx-in .th-curt.l{ animation: thCurt 3s cubic-bezier(.55,0,.35,1); }
+.th.bx-in .th-curt.r{ animation: thCurtR 3s cubic-bezier(.55,0,.35,1); }
+.th.bx-in .th-val{ animation: thVal 3.2s cubic-bezier(.6,0,.3,1); }
+.th.bx-in .th-curt.l::before{ content:''; position:absolute; right:-40px; top:0; bottom:0; width:80px; z-index:2; background: radial-gradient(ellipse 50% 60% at 50% 55%, rgba(255,225,150,0.55), transparent 70%); animation: thSeam 3s linear both; }
+.th.bx-in .th-art{ animation: thArtIn 1.3s cubic-bezier(.16,.84,.24,1) 1.1s backwards; }
+.th.bx-in .th-strip{ animation: thStripIn 1s cubic-bezier(.16,.84,.24,1) 1.3s backwards; }
+.th.bx-in .th-panel{ animation: thPanIn 1s cubic-bezier(.16,.84,.24,1) 1.4s backwards; }
+.th.bx-in .th-const line{ animation: thDraw .5s ease calc(2s + var(--k) * .12s) backwards; }
+.th.bx-in .th-spk{ animation: thFade .6s ease 2.1s backwards; }
 .th.bx-in .th-bars i{ transform-origin: 0 50%; animation: thBarIn .45s cubic-bezier(.16,.84,.24,1) backwards; }
-.th.bx-in .th-bars i:nth-child(1){ animation-delay:1.1s; } .th.bx-in .th-bars i:nth-child(2){ animation-delay:1.2s; } .th.bx-in .th-bars i:nth-child(3){ animation-delay:1.3s; }
-.th.bx-in .th-newb, .th.bx-in .th-title small, .th.bx-in .th-title em{ animation: thUp .6s cubic-bezier(.16,.84,.24,1) 1.25s backwards; }
-.th.bx-in .th-title b{ animation: thUp .6s cubic-bezier(.16,.84,.24,1) 1.35s backwards, thShine 7s linear 2s infinite; }
-.th.bx-in .th-soon{ animation: thUp .7s cubic-bezier(.2,1.5,.4,1) 1.5s backwards, thSign 6s ease-in-out 2.2s infinite; }
+.th.bx-in .th-bars i:nth-child(1){ animation-delay:1.6s; } .th.bx-in .th-bars i:nth-child(2){ animation-delay:1.7s; } .th.bx-in .th-bars i:nth-child(3){ animation-delay:1.8s; }
+.th.bx-in .th-newb, .th.bx-in .th-title small, .th.bx-in .th-title em{ animation: thUp .6s cubic-bezier(.16,.84,.24,1) 1.8s backwards; }
+.th.bx-in .th-title b{ animation: thUp .6s cubic-bezier(.16,.84,.24,1) 1.9s backwards, thShine 7s linear 2.6s infinite; }
+.th.bx-in .th-soon{ animation: thUp .7s cubic-bezier(.2,1.5,.4,1) 2.1s backwards, thSign 6s ease-in-out 2.9s infinite; }
 .th.bx-in .th-side > *{ animation: bxRightIn .6s cubic-bezier(.16,.84,.24,1) backwards; }
-.th.bx-in .th-side > :nth-child(1){ animation-delay:1.2s; } .th.bx-in .th-side > :nth-child(2){ animation-delay:1.32s; }
+.th.bx-in .th-side > :nth-child(1){ animation-delay:1.8s; } .th.bx-in .th-side > :nth-child(2){ animation-delay:1.95s; }
 .th.bx-in .th-feat .bx-th{ animation: bxUp .45s cubic-bezier(.16,.84,.24,1) backwards; }
-.th.bx-in .th-feat .bx-th:nth-of-type(1){ animation-delay:1.4s; } .th.bx-in .th-feat .bx-th:nth-of-type(2){ animation-delay:1.46s; } .th.bx-in .th-feat .bx-th:nth-of-type(3){ animation-delay:1.52s; } .th.bx-in .th-feat .bx-th:nth-of-type(4){ animation-delay:1.58s; } .th.bx-in .th-feat .bx-th:nth-of-type(5){ animation-delay:1.64s; } .th.bx-in .th-feat .bx-th:nth-of-type(6){ animation-delay:1.7s; }
-.th.bx-in .th-foot{ animation: bxUp .5s ease 1.5s backwards; }
+.th.bx-in .th-feat .bx-th:nth-of-type(1){ animation-delay:2.1s; } .th.bx-in .th-feat .bx-th:nth-of-type(2){ animation-delay:2.16s; } .th.bx-in .th-feat .bx-th:nth-of-type(3){ animation-delay:2.22s; } .th.bx-in .th-feat .bx-th:nth-of-type(4){ animation-delay:2.28s; } .th.bx-in .th-feat .bx-th:nth-of-type(5){ animation-delay:2.34s; } .th.bx-in .th-feat .bx-th:nth-of-type(6){ animation-delay:2.4s; }
+.th.bx-in .th-foot{ animation: bxUp .5s ease 2.2s backwards; }
 .th.bx-out .th-hero, .th.bx-out .th-side, .th.bx-out .th-feat{ animation: bxFadeOut .26s ease both; }
 html.lite .th *{ animation:none !important; }
 html.lite .th-info{ backdrop-filter:none; }
@@ -8811,6 +8813,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=297"></script>
+<script src="dist/main.js?v=298"></script>
 </body>
 </html>

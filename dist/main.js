@@ -2785,9 +2785,9 @@ function gcSetBanner(id) {
     gcBnBusy = false;
     window.setTimeout(() => {
       const b = document.getElementById('gcBanner');
-      if(b) b.classList.remove('bx-in');
+      if(b && !b.classList.contains('th')) b.classList.remove('bx-in');
       document.querySelectorAll('#gcBanner .bx-shut').forEach(x => x.remove());
-    }, id === GC_TH_ID ? 2700 : 1600);
+    }, 1600);
   };
   if(calm || !host){ go(); return; }
   gcBnBusy = true;
@@ -16663,7 +16663,29 @@ function gcThSigil() {
   return `<svg class="th-sig" viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="20,8 31,14 31,26 20,32 9,26 9,14" fill="none" stroke="currentColor" stroke-width=".8" opacity=".6"/><path d="M20 12 L22.2 18 L28 20 L22.2 22 L20 28 L17.8 22 L12 20 L17.8 18 Z" fill="currentColor"/></svg>`;
 }
 
+let gcThT0 = 0;
+let gcThSeen = false;
+const GC_TH_OPEN = 3600;
+
+// le rideau suit une horloge : si la vue est redessinée pendant l'ouverture, l'animation reprend où elle en était
+function gcThSync() {
+  const b = document.getElementById('gcBanner');
+  if(!b || !b.classList.contains('th') || typeof b.getAnimations !== 'function') return;
+  const t = performance.now() - gcThT0;
+  b.getAnimations({ subtree: true }).forEach((a) => {
+    const tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null;
+    if(tm && tm.iterations !== Infinity) a.currentTime = t;
+  });
+}
+
 function gcThBannerHtml() {
+  const now = performance.now();
+  const calm = document.documentElement.classList.contains('lite');
+  if(gcBnEnter || !gcThSeen) gcThT0 = now;
+  gcThSeen = true;
+  const el = now - gcThT0;
+  const anim = !calm && el < GC_TH_OPEN;
+  if(anim && el > 40) Promise.resolve().then(gcThSync);
   const pool = gcPool();
   const star = pool.find(c => c.id === GC_TH_STAR);
   const duo = pool.find(c => c.id === GC_TH_DUO);
@@ -16680,7 +16702,7 @@ function gcThBannerHtml() {
   const cst = `<svg class="th-const" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.map(([a, b], k) => `<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" style="--k:${k}"/>`).join('')}</svg><div class="th-spk" aria-hidden="true">${P.map((p, k) => `<i style="left:${p[0]}%;top:${p[1]}%;--s:${k % 3 === 0 ? 46 : 30}px;--o:-${R(0, 3)}s"></i>`).join('')}</div>`;
   const words = Array.from({ length: 9 }, (_x, k) => `<span>${'THÉÂTRE ✦ AEGIS ✦ FANTASMAGORIE ✦ '.repeat(4)}</span>`).join('');
   const names = [star ? star.name : 'Sirin Reine Fantasmagorique', duo ? duo.name : 'Sirin'];
-  return `<section class="gc-banner th${gcBnEnter ? ' bx-in' : ''}" id="gcBanner">
+  return `<section class="gc-banner th${anim ? ' bx-in' : ''}" id="gcBanner">
     <div class="th-hero">
       <div class="th-bg"></div>
       <div class="th-stars" aria-hidden="true">${stars}</div>
