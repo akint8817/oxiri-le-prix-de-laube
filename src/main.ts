@@ -17308,43 +17308,111 @@ function gcThSceneHtml(top: string): string {
   const duo = pool.find(c => c.id === GC_TH_DUO) || star;
   const lite = document.documentElement.classList.contains('lite');
   const R = (a: number, b: number) => (a + Math.random() * (b - a)).toFixed(2);
+  const f = (n: number) => n.toFixed(0);
   const SV = (cls: string, z: number, body: string) => `<svg class="ths-l ${cls}" style="--z:${z}px;--k:${((1400 - z) / 1400).toFixed(4)}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
   const P = 'stroke="#f6efe2" stroke-width="9" stroke-linejoin="round" paint-order="stroke"';
+  const bulb = (x: number, y: number, r: number, d: number) => `<circle class="ths-bulb" cx="${f(x)}" cy="${f(y)}" r="${r}" style="animation-delay:-${d.toFixed(2)}s"/>`;
+  const qy = (t: number, y0: number, yc: number) => (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * yc + t * t * y0;
+  const defs = `<defs>
+    <pattern id="thsStr" width="56" height="56" patternUnits="userSpaceOnUse"><rect width="56" height="56" fill="#1c0a3a"/><rect width="28" height="56" fill="#3a1870"/><rect x="27" width="2" height="56" fill="#d9b25a" opacity=".55"/><circle cx="14" cy="28" r="3" fill="#d9b25a" opacity=".5"/></pattern>
+    <pattern id="thsStrV" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#2a0f52"/><rect width="22" height="44" fill="#4a1d8c"/><rect x="21" width="2" height="44" fill="#f0c04a" opacity=".45"/></pattern>
+    <pattern id="thsTwist" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="22" height="22" fill="#f0c04a"/><rect width="10" height="22" fill="#5b25ab"/></pattern>
+    <linearGradient id="thsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2bf"/><stop offset=".55" stop-color="#f0c04a"/><stop offset="1" stop-color="#a8721a"/></linearGradient>
+    <radialGradient id="thsGlow"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff3c8"/><stop offset=".6" stop-color="#c58cff" stop-opacity=".4"/><stop offset="1" stop-color="#8a4dff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="thsBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6d6" stop-opacity=".8"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></linearGradient>
+    <linearGradient id="thsFoot" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffb35a" stop-opacity="0"/></linearGradient>
+    <linearGradient id="thsDoor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#ffb04f"/><stop offset="1" stop-color="#8a2f8a"/></linearGradient>
+    <linearGradient id="thsCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4eeff"/><stop offset=".6" stop-color="#cdbcf2"/><stop offset="1" stop-color="#9a82d8"/></linearGradient>
+    <linearGradient id="thsWallSh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+    <linearGradient id="thsVel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b0f5e"/><stop offset=".35" stop-color="#7a2a9e"/><stop offset=".6" stop-color="#4a1470"/><stop offset="1" stop-color="#2a0848"/></linearGradient>
+    <radialGradient id="thsBulb"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffb02e" stop-opacity=".0"/></radialGradient>
+  </defs>`;
+  // --- murs et loges ---
+  const balcony = (x: number, y: number, w: number) => `<circle cx="${f(x + w * 0.3)}" cy="${f(y - 16)}" r="17" fill="#0b0418" stroke="#b48cff" stroke-width="2"/><circle cx="${f(x + w * 0.68)}" cy="${f(y - 22)}" r="19" fill="#0b0418" stroke="#b48cff" stroke-width="2"/><rect x="${f(x + w * 0.68 - 14)}" y="${f(y - 62)}" width="28" height="22" fill="#0b0418" stroke="#b48cff" stroke-width="2"/>
+    <path d="M${x} ${y} L${x + w} ${y} L${x + w - 12} ${y + 62} Q${x + w / 2} ${y + 96} ${x + 12} ${y + 62} Z" fill="#3a1870" stroke="url(#thsGold)" stroke-width="6"/><path d="M${x + 22} ${y + 18} Q${x + w / 2} ${y + 46} ${x + w - 22} ${y + 18}" fill="none" stroke="#d9b25a" stroke-width="3"/><rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="12" rx="6" fill="url(#thsGold)"/><circle cx="${f(x + w / 2)}" cy="${y + 58}" r="10" fill="#ff5fa2" stroke="#f6efe2" stroke-width="3"/>`;
+  const wallL = `<path d="M0 900 L0 40 Q190 70 370 250 L330 900 Z" fill="url(#thsStr)" ${P}/><path d="M0 900 L0 40 Q190 70 370 250 L330 900 Z" fill="url(#thsWallSh)"/><path d="M0 40 Q190 70 370 250 L330 900" fill="none" stroke="url(#thsGold)" stroke-width="10"/>${balcony(50, 430, 230)}${balcony(40, 650, 240)}`;
+  const wallR = `<g transform="translate(1600 0) scale(-1 1)">${wallL}</g>`;
+  // --- guirlandes ---
   const pen = Array.from({ length: 15 }, (_x, k) => {
     const t = (k + 0.5) / 15;
     const x = 1600 * t;
-    const y = (1 - t) * (1 - t) * 160 + 2 * (1 - t) * t * 330 + t * t * 160;
+    const y = qy(t, 160, 330);
     const col = ['#f0c04a', '#6b34c4', '#120822'][k % 3];
-    return `<polygon points="${(x - 24).toFixed(0)},${y.toFixed(0)} ${(x + 24).toFixed(0)},${y.toFixed(0)} ${x.toFixed(0)},${(y + 50).toFixed(0)}" fill="${col}" stroke="#f6efe2" stroke-width="4" stroke-linejoin="round"/>`;
+    const deco = k % 3 === 0 ? `<circle cx="${f(x)}" cy="${f(y + 17)}" r="6" fill="#6b34c4"/>` : `<polygon points="${gcThStar4(x, y + 17, 10)}" fill="#fff4cc"/>`;
+    return `<polygon points="${f(x - 26)},${f(y)} ${f(x + 26)},${f(y)} ${f(x)},${f(y + 54)}" fill="${col}" stroke="#f6efe2" stroke-width="4" stroke-linejoin="round"/>${deco}`;
   }).join('');
-  const tent = (x: number, y0: number, h: number, w: number) => `<polygon points="${x - w},${y0} ${x},${y0 - h} ${x + w},${y0}" fill="url(#thsStr)" ${P}/><line x1="${x}" y1="${y0 - h}" x2="${x}" y2="${y0 - h - 60}" stroke="#f6efe2" stroke-width="6"/><polygon points="${x},${y0 - h - 60} ${x + 46},${y0 - h - 46} ${x},${y0 - h - 32}" fill="#f0c04a" stroke="#f6efe2" stroke-width="4"/>`;
-  const l1 = SV('l1', 10, `<defs><pattern id="thsStr" width="56" height="56" patternUnits="userSpaceOnUse"><rect width="56" height="56" fill="#1c0a3a"/><rect width="28" height="56" fill="#3a1870"/></pattern><linearGradient id="thsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2bf"/><stop offset=".55" stop-color="#f0c04a"/><stop offset="1" stop-color="#a8721a"/></linearGradient><radialGradient id="thsGlow"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff3c8"/><stop offset=".55" stop-color="rgba(var(--rcv),0.55)"/><stop offset="1" stop-color="rgba(var(--rcv),0)"/></radialGradient><linearGradient id="thsBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="rgba(255,246,214,0.85)"/><stop offset="1" stop-color="rgba(255,246,214,0)"/></linearGradient></defs>
-    <path d="M0 900 L0 40 Q190 70 370 250 L330 900 Z" fill="url(#thsStr)" ${P}/><path d="M1600 900 L1600 40 Q1410 70 1230 250 L1270 900 Z" fill="url(#thsStr)" ${P}/>
-    <path d="M0 160 Q800 500 1600 160" fill="none" stroke="#f6efe2" stroke-width="4"/>${pen}`);
-  const l1b = SV('l1b', 40, `${tent(450, 640, 380, 130)}${tent(1150, 640, 380, 130)}`);
-  const beams = `<g class="ths-beams">${[-38, -20, 0, 20, 38].map(a => `<polygon points="800,560 ${800 + Math.tan((a - 5) * Math.PI / 180) * 560},0 ${800 + Math.tan((a + 5) * Math.PI / 180) * 560},0" fill="url(#thsBeam)"/>`).join('')}</g>`;
-  const rays = `<g class="ths-rays">${Array.from({ length: 18 }, (_x, k) => { const a = k * 20 * Math.PI / 180; const a2 = a + 0.05; return `<polygon points="800,560 ${(800 + Math.cos(a) * 900).toFixed(0)},${(560 + Math.sin(a) * 900).toFixed(0)} ${(800 + Math.cos(a2) * 900).toFixed(0)},${(560 + Math.sin(a2) * 900).toFixed(0)}"/>`; }).join('')}</g>`;
-  const l2 = SV('l2', 75, `${beams}<path d="M540 660 L540 470 L605 545 L670 430 L735 525 L800 370 L865 525 L930 430 L995 545 L1060 470 L1060 660 Z" fill="url(#thsGold)" ${P}/>
-    <rect x="610" y="565" width="380" height="80" rx="10" fill="#2a0f52" stroke="#f6efe2" stroke-width="5"/><polygon points="${gcThStar4(800, 605, 34)}" fill="#fff4cc"/>
-    ${[540, 670, 800, 930, 1060].map((x, k) => `<circle cx="${x}" cy="${[470, 430, 370, 430, 470][k]}" r="15" fill="#fff7d6" stroke="#f6efe2" stroke-width="4"/>`).join('')}`);
-  const l2b = SV('l2b', 90, `${tent(250, 760, 260, 110)}${tent(1350, 760, 260, 110)}`);
-  const cloud = (x: number, y: number, w: number) => { const h = w * 0.42; return `<path d="M${x - w / 2} ${y} Q${x - w / 2} ${y - h * 0.7} ${x - w * 0.22} ${y - h * 0.62} Q${x - w * 0.12} ${y - h * 1.25} ${x + w * 0.1} ${y - h * 0.86} Q${x + w * 0.32} ${y - h * 1.1} ${x + w * 0.36} ${y - h * 0.5} Q${x + w / 2} ${y - h * 0.5} ${x + w / 2} ${y} Z" fill="#cdbcf2" stroke="#f6efe2" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/><path d="M${x - w * 0.35} ${y - 8} L${x + w * 0.35} ${y - 8}" stroke="#a48fd6" stroke-width="5" stroke-linecap="round"/>`; };
+  const lights = Array.from({ length: 26 }, (_x, k) => { const t = (k + 0.5) / 26; return bulb(1600 * t, qy(t, 60, 290) + 6, 9, k * 0.23); }).join('');
+  const l1 = SV('l1', 10, `${defs}${wallL}${wallR}<path d="M0 60 Q800 290 1600 60" fill="none" stroke="#1a0a30" stroke-width="3"/>${lights}<path d="M0 160 Q800 500 1600 160" fill="none" stroke="#f6efe2" stroke-width="4"/>${pen}`);
+  // --- nuages ---
+  const cloud = (x: number, y: number, w: number) => { const h = w * 0.42; const d = `M${x - w / 2} ${y} Q${x - w / 2} ${y - h * 0.7} ${x - w * 0.22} ${y - h * 0.62} Q${x - w * 0.12} ${y - h * 1.25} ${x + w * 0.1} ${y - h * 0.86} Q${x + w * 0.32} ${y - h * 1.1} ${x + w * 0.36} ${y - h * 0.5} Q${x + w / 2} ${y - h * 0.5} ${x + w / 2} ${y} Z`; return `<path d="${d}" fill="none" stroke="url(#thsGold)" stroke-width="16" stroke-linejoin="round"/><path d="${d}" fill="url(#thsCloud)" stroke="#f6efe2" stroke-width="6" stroke-linejoin="round"/><path d="M${x - w * 0.36} ${y - h * 0.5} Q${x - w * 0.3} ${y - h * 0.68} ${x - w * 0.16} ${y - h * 0.62} M${x - w * 0.02} ${y - h * 0.86} Q${x + w * 0.08} ${y - h * 1.02} ${x + w * 0.22} ${y - h * 0.9}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/><path d="M${x - w * 0.38} ${y - 10} L${x + w * 0.38} ${y - 10}" stroke="#9a82d8" stroke-width="4" stroke-linecap="round"/><polygon points="${gcThStar4(x + w * 0.52, y - h * 0.9, 14)}" fill="#fff4cc"/>`; };
   const lc = SV('lc', 28, `${cloud(250, 360, 230)}${cloud(1350, 330, 250)}${cloud(1120, 215, 150)}${cloud(480, 235, 140)}`);
-  const drape = (side: number) => { const X = (v: number) => side < 0 ? v : 1600 - v; return `<path d="M${X(0)} 0 L${X(250)} 0 Q${X(230)} 220 ${X(150)} 380 Q${X(118)} 450 ${X(96)} 470 Q${X(60)} 560 ${X(0)} 640 Z" fill="url(#thsVel)" ${P}/><path d="M${X(70)} 20 Q${X(80)} 260 ${X(40)} 560 M${X(150)} 20 Q${X(150)} 230 ${X(108)} 450" stroke="rgba(0,0,0,0.35)" stroke-width="10" fill="none"/><path d="M${X(84)} 452 Q${X(118)} 470 ${X(150)} 440" stroke="url(#thsGold)" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="${X(118)}" cy="${476}" r="16" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/><path d="M${X(108)} 490 L${X(102)} 540 L${X(134)} 540 L${X(128)} 490 Z" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="3"/>`; };
+  // --- mobile suspendu : lune et étoiles ---
+  const hang = (x: number, y: number, r: number, d: number, body: string) => `<g class="ths-swing" style="transform-origin:${x}px 0px;animation-duration:${d}s;animation-delay:-${R(0, 3)}s"><line x1="${x}" y1="0" x2="${x}" y2="${f(y - r)}" stroke="#d9b25a" stroke-width="3"/>${body}</g>`;
+  const hstar = (x: number, y: number, r: number, d: number) => hang(x, y, r, d, `<polygon points="${gcThStar4(x, y, r)}" fill="url(#thsGold)" ${P}/><polygon points="${gcThStar4(x, y, r * 0.45)}" fill="#fff8dc"/>`);
+  const moon = (x: number, y: number, r: number) => hang(x, y, r, 4.2, `<path d="M${x} ${y - r} A${r} ${r} 0 1 0 ${x} ${y + r} A${f(r * 0.78)} ${f(r * 0.78)} 0 1 1 ${x} ${y - r} Z" fill="url(#thsGold)" ${P}/><circle cx="${f(x - r * 0.55)}" cy="${f(y - r * 0.1)}" r="5" fill="#a8721a"/><circle cx="${f(x - r * 0.45)}" cy="${f(y + r * 0.35)}" r="3.5" fill="#a8721a"/>`);
+  const lm = SV('lm', 35, `${moon(560, 175, 46)}${hstar(380, 250, 30, 3.1)}${hstar(700, 120, 20, 2.6)}${hstar(940, 140, 22, 2.9)}${hstar(1220, 250, 32, 3.4)}${hstar(1060, 95, 16, 2.4)}${hstar(220, 140, 22, 3)}${hstar(1400, 150, 24, 3.2)}`);
+  // --- chapiteaux ---
+  const tent = (x: number, y0: number, h: number, w: number) => {
+    const ry = y0 - h * 0.42;
+    const bw = w * 0.86;
+    let roof = `<polygon points="${f(x)},${f(y0 - h)} ${f(x - w)},${f(ry)} ${f(x + w)},${f(ry)}" fill="#1a0a36" ${P}/>`;
+    for(let k = 0; k < 6; k++){ const x1 = x - w + 2 * w * k / 6; const x2 = x - w + 2 * w * (k + 1) / 6; if(k % 2 === 0) roof += `<polygon points="${f(x)},${f(y0 - h)} ${f(x1)},${f(ry)} ${f(x2)},${f(ry)}" fill="#5b25ab"/>`; }
+    let sc = '';
+    for(let k = 0; k < 8; k++){ const x1 = x - w + 2 * w * k / 8; const x2 = x1 + 2 * w / 8; sc += `<path d="M${f(x1)} ${f(ry)} Q${f((x1 + x2) / 2)} ${f(ry + 36)} ${f(x2)} ${f(ry)} Z" fill="${k % 2 ? '#f0c04a' : '#5b25ab'}" stroke="#f6efe2" stroke-width="3"/>`; }
+    const dw = bw * 0.34;
+    const dh = (y0 - ry) * 0.74;
+    const body = `<rect x="${f(x - bw)}" y="${f(ry)}" width="${f(2 * bw)}" height="${f(y0 - ry)}" fill="url(#thsStrV)" ${P}/><path d="M${f(x - dw)} ${y0} L${f(x - dw)} ${f(y0 - dh + dw)} Q${f(x - dw)} ${f(y0 - dh)} ${f(x)} ${f(y0 - dh)} Q${f(x + dw)} ${f(y0 - dh)} ${f(x + dw)} ${f(y0 - dh + dw)} L${f(x + dw)} ${y0} Z" fill="url(#thsDoor)" stroke="url(#thsGold)" stroke-width="5"/><path d="M${f(x - dw)} ${f(y0 - dh + dw * 0.7)} Q${f(x - dw * 0.15)} ${f(y0 - dh * 0.45)} ${f(x - dw * 0.5)} ${y0} L${f(x - dw)} ${y0} Z M${f(x + dw)} ${f(y0 - dh + dw * 0.7)} Q${f(x + dw * 0.15)} ${f(y0 - dh * 0.45)} ${f(x + dw * 0.5)} ${y0} L${f(x + dw)} ${y0} Z" fill="#6b34c4" stroke="#f6efe2" stroke-width="3"/>`;
+    const flag = `<line x1="${x}" y1="${f(y0 - h)}" x2="${x}" y2="${f(y0 - h - 64)}" stroke="#f6efe2" stroke-width="6"/><path d="M${x} ${f(y0 - h - 64)} Q${x + 26} ${f(y0 - h - 72)} ${x + 52} ${f(y0 - h - 56)} L${x} ${f(y0 - h - 34)} Z" fill="#f0c04a" stroke="#f6efe2" stroke-width="4"/><circle cx="${x}" cy="${f(y0 - h)}" r="12" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/>`;
+    return body + roof + sc + flag;
+  };
+  const l1b = SV('l1b', 40, `${tent(450, 640, 380, 130)}${tent(1150, 640, 380, 130)}`);
+  // --- rideau de velours ---
+  const drape = (side: number) => { const X = (v: number) => side < 0 ? v : 1600 - v; return `<path d="M${X(0)} 0 L${X(250)} 0 Q${X(230)} 220 ${X(150)} 380 Q${X(118)} 450 ${X(96)} 470 Q${X(60)} 560 ${X(0)} 640 Z" fill="url(#thsVel)" ${P}/><path d="M${X(60)} 20 Q${X(72)} 260 ${X(30)} 580 M${X(140)} 20 Q${X(146)} 230 ${X(104)} 450 M${X(205)} 20 Q${X(200)} 180 ${X(160)} 330" stroke="rgba(0,0,0,0.38)" stroke-width="12" fill="none"/><path d="M${X(95)} 20 Q${X(108)} 250 ${X(70)} 520 M${X(175)} 20 Q${X(176)} 200 ${X(135)} 400" stroke="rgba(255,220,255,0.18)" stroke-width="9" fill="none"/><path d="M${X(84)} 452 Q${X(118)} 472 ${X(152)} 438" stroke="url(#thsGold)" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="${X(118)}" cy="476" r="16" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/><path d="M${X(108)} 490 L${X(100)} 548 L${X(136)} 548 L${X(128)} 490 Z" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="3"/><path d="M${X(102)} 548 L${X(102)} 562 M${X(110)} 548 L${X(110)} 564 M${X(118)} 548 L${X(118)} 566 M${X(126)} 548 L${X(126)} 564 M${X(134)} 548 L${X(134)} 562" stroke="#f0c04a" stroke-width="3"/>`; };
   let swag = 'M0 0 L1600 0 L1600 70';
-  for(let k = 7; k >= 0; k--) swag += ` Q${k * 200 + 100} 150 ${k * 200} 70`;
+  let fringe = 'M1600 76';
+  for(let k = 7; k >= 0; k--){ swag += ` Q${k * 200 + 100} 150 ${k * 200} 70`; fringe += ` Q${k * 200 + 100} 156 ${k * 200} 76`; }
   swag += ' Z';
-  const lv = SV('lv', 55, `<defs><linearGradient id="thsVel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b0f5e"/><stop offset=".35" stop-color="#7a2a9e"/><stop offset=".6" stop-color="#4a1470"/><stop offset="1" stop-color="#2a0848"/></linearGradient></defs>${drape(-1)}${drape(1)}<path d="${swag}" fill="url(#thsVel)" ${P}/>${Array.from({ length: 8 }, (_x, k) => `<circle cx="${k * 200 + 100}" cy="118" r="11" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="3"/>`).join('')}<rect x="0" y="0" width="1600" height="26" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/>`);
-  const glow = SV('lg', 100, `${rays}<circle class="ths-core" cx="800" cy="560" r="260" fill="url(#thsGlow)"/><polygon class="ths-spark" points="${gcThStar4(800, 560, 90)}" fill="#fff"/>`);
-  const sticks = (x: number, y: number, r: number) => `<rect x="${x - 7}" y="${y}" width="14" height="${900 - y}" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/><polygon points="${gcThStar4(x, y, r)}" fill="url(#thsGold)" ${P}/>`;
-  let spikes = 'M0 900 L0 790';
-  for(let k = 0; k <= 16; k++) spikes += ` L${k * 100 + 50} ${k % 2 ? 700 : 740} L${k * 100 + 100} 800`;
-  spikes += ' L1600 900 Z';
-  const l3a = SV('l3a', 115, `${sticks(230, 520, 140)}${sticks(1370, 520, 140)}`);
-  const l3b = SV('l3b', 130, `${sticks(560, 690, 70)}${sticks(1040, 690, 70)}`);
-  const l3c = SV('l3c', 145, `<path d="${spikes}" fill="#14072a" ${P}/>`);
-  const l4 = SV('l4', 165, `<path d="M0 900 L0 850 ${Array.from({ length: 16 }, (_x, k) => `Q${k * 100 + 50} 810 ${k * 100 + 100} 850`).join(' ')} L1600 900 Z" fill="#090412" ${P}/>`);
-  const hint = SV('lh', 170, `<circle class="ths-ring" cx="800" cy="560" r="120"/><circle class="ths-ring b" cx="800" cy="560" r="120"/><text x="800" y="790" text-anchor="middle">TOUCHE LA SCÈNE</text>`);
+  const tassels = Array.from({ length: 9 }, (_x, k) => `<circle cx="${k * 200}" cy="78" r="11" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="3"/><path d="M${k * 200 - 7} 86 L${k * 200 - 12} 122 L${k * 200 + 12} 122 L${k * 200 + 7} 86 Z" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="3"/>`).join('');
+  const studs = Array.from({ length: 32 }, (_x, k) => `<circle cx="${k * 50 + 25}" cy="13" r="4.5" fill="#fff4cc"/>`).join('');
+  const lv = SV('lv', 55, `${drape(-1)}${drape(1)}<path d="${fringe}" fill="none" stroke="#f0c04a" stroke-width="16" stroke-dasharray="3 5"/><path d="${swag}" fill="url(#thsVel)" ${P}/>${Array.from({ length: 8 }, (_x, k) => `<path d="M${k * 200 + 30} 60 Q${k * 200 + 100} 118 ${k * 200 + 170} 60" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="8"/><path d="M${k * 200 + 50} 40 Q${k * 200 + 100} 80 ${k * 200 + 150} 40" fill="none" stroke="rgba(255,220,255,0.16)" stroke-width="7"/>`).join('')}${tassels}<rect x="0" y="0" width="1600" height="26" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="4"/>${studs}`);
+  // --- marquise couronne, masques ---
+  const beams = `<g class="ths-beams">${[-38, -20, 0, 20, 38].map(a => `<polygon points="800,560 ${f(800 + Math.tan((a - 5) * Math.PI / 180) * 560)},0 ${f(800 + Math.tan((a + 5) * Math.PI / 180) * 560)},0" fill="url(#thsBeam)"/>`).join('')}</g>`;
+  const crown = 'M540 660 L540 470 L605 545 L670 430 L735 525 L800 370 L865 525 L930 430 L995 545 L1060 470 L1060 660 Z';
+  const gems = [[540, 470, '#ff5fa2'], [670, 430, '#6fe7ff'], [800, 370, '#ffffff'], [930, 430, '#6fe7ff'], [1060, 470, '#ff5fa2']].map(g => `<circle cx="${g[0]}" cy="${g[1]}" r="18" fill="${g[2]}" stroke="#f6efe2" stroke-width="5"/><circle cx="${Number(g[0]) - 6}" cy="${Number(g[1]) - 6}" r="5" fill="#fff" opacity=".9"/>`).join('');
+  const rivets = Array.from({ length: 13 }, (_x, k) => `<circle cx="${560 + k * 40}" cy="651" r="4" fill="#a8721a"/>`).join('');
+  let mb = '';
+  for(let k = 0; k < 13; k++){ mb += bulb(622 + k * 29.7, 556, 7, k * 0.12) + bulb(622 + k * 29.7, 654, 7, k * 0.12 + 0.6); }
+  const mask = (x: number, y: number, rot: number, happy: boolean) => `<g transform="rotate(${rot} ${x} ${y})"><path d="M${x - 20} ${y + 40} Q${x - 50} ${y + 90} ${x - 80} ${y + 110} M${x + 20} ${y + 40} Q${x + 40} ${y + 95} ${x + 70} ${y + 118}" stroke="#6b34c4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M${x - 58} ${y - 52} Q${x} ${y - 80} ${x + 58} ${y - 52} Q${x + 66} ${y + 18} ${x} ${y + 66} Q${x - 66} ${y + 18} ${x - 58} ${y - 52} Z" fill="#f6efe2" stroke="url(#thsGold)" stroke-width="7"/><path d="M${x - 40} ${y - 14} Q${x - 24} ${happy ? y - 34 : y - 2} ${x - 8} ${y - 14} Q${x - 24} ${y - 4} ${x - 40} ${y - 14} Z M${x + 8} ${y - 14} Q${x + 24} ${happy ? y - 34 : y - 2} ${x + 40} ${y - 14} Q${x + 24} ${y - 4} ${x + 8} ${y - 14} Z" fill="#1a0a36"/><path d="${happy ? `M${x - 30} ${y + 18} Q${x} ${y + 56} ${x + 30} ${y + 18} Q${x} ${y + 32} ${x - 30} ${y + 18} Z` : `M${x - 26} ${y + 40} Q${x} ${y + 14} ${x + 26} ${y + 40} Q${x} ${y + 30} ${x - 26} ${y + 40} Z`}" fill="#1a0a36"/><path d="M${x - 44} ${y - 36} Q${x - 24} ${happy ? y - 46 : y - 30} ${x - 6} ${happy ? y - 38 : y - 46} M${x + 6} ${happy ? y - 38 : y - 46} Q${x + 24} ${happy ? y - 46 : y - 30} ${x + 44} ${y - 36}" stroke="#6b34c4" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="${x - 36}" cy="${y + 10}" r="9" fill="#ff9ac8" opacity=".55"/><circle cx="${x + 36}" cy="${y + 10}" r="9" fill="#ff9ac8" opacity=".55"/></g>`;
+  const l2 = SV('l2', 75, `${beams}${mask(445, 545, -16, true)}${mask(1155, 545, 16, false)}<path d="${crown}" fill="url(#thsGold)" ${P}/><path d="${crown}" fill="none" stroke="#a8721a" stroke-width="4" transform="translate(800 600) scale(.92) translate(-800 -600)"/>${rivets}${gems}
+    <rect x="610" y="565" width="380" height="80" rx="10" fill="#2a0f52" stroke="#f6efe2" stroke-width="5"/><rect x="620" y="575" width="360" height="60" rx="6" fill="none" stroke="#d9b25a" stroke-width="2"/><text x="800" y="621" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="44" letter-spacing="14" fill="url(#thsGold)">SIRIN</text><polygon points="${gcThStar4(650, 605, 14)}" fill="#fff4cc"/><polygon points="${gcThStar4(950, 605, 14)}" fill="#fff4cc"/>${mb}`);
+  const l2b = SV('l2b', 90, `${tent(250, 760, 260, 110)}${tent(1350, 760, 260, 110)}`);
+  const rays = `<g class="ths-rays">${Array.from({ length: 18 }, (_x, k) => { const a = k * 20 * Math.PI / 180; const a2 = a + 0.05; return `<polygon points="800,560 ${f(800 + Math.cos(a) * 900)},${f(560 + Math.sin(a) * 900)} ${f(800 + Math.cos(a2) * 900)},${f(560 + Math.sin(a2) * 900)}"/>`; }).join('')}</g>`;
+  const glow = SV('lg', 100, `${rays}<circle class="ths-core" cx="800" cy="440" r="150" fill="url(#thsGlow)"/><polygon class="ths-spark" points="${gcThStar4(800, 440, 56)}" fill="#fff"/>`);
+  // --- étoiles sur tiges ---
+  const sticks = (x: number, y: number, r: number) => `<path d="M${x - 4} ${f(y + r * 0.9)} Q${x - 60} ${f(y + r * 1.6)} ${x - 30} ${f(y + r * 2.4)} M${x + 4} ${f(y + r * 0.9)} Q${x + 56} ${f(y + r * 1.5)} ${x + 34} ${f(y + r * 2.2)}" stroke="#6b34c4" stroke-width="${f(r * 0.1)}" fill="none" stroke-linecap="round"/><rect x="${x - 8}" y="${y}" width="16" height="${900 - y}" fill="url(#thsTwist)" stroke="#f6efe2" stroke-width="4"/><polygon points="${gcThStar4(x, y, r)}" fill="url(#thsGold)" ${P}/><polygon points="${gcThStar4(x, y, r * 0.55)}" fill="#fff4cc"/><circle cx="${x}" cy="${y}" r="${f(r * 0.13)}" fill="#ff5fa2" stroke="#f6efe2" stroke-width="3"/><path d="M${x} ${f(y + r * 0.95)} L${f(x - r * 0.35)} ${f(y + r * 0.75)} L${f(x - r * 0.35)} ${f(y + r * 1.15)} Z M${x} ${f(y + r * 0.95)} L${f(x + r * 0.35)} ${f(y + r * 0.75)} L${f(x + r * 0.35)} ${f(y + r * 1.15)} Z" fill="#6b34c4" stroke="#f6efe2" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${f(y + r * 0.95)}" r="${f(r * 0.08 + 3)}" fill="#f0c04a" stroke="#f6efe2" stroke-width="2"/>`;
+  const l3a = SV('l3a', 115, `${sticks(230, 500, 140)}${sticks(1370, 500, 140)}`);
+  const l3b = SV('l3b', 130, `${sticks(570, 680, 64)}${sticks(1030, 680, 64)}`);
+  // --- bord de scène et rampe de lumières ---
+  let foot = '';
+  for(let k = 0; k < 12; k++){ const x = 70 + k * 133; foot += `<polygon class="ths-footc" points="${x - 22},722 ${x + 22},722 ${x + 70},520 ${x - 70},520" fill="url(#thsFoot)" style="animation-delay:-${R(0, 2.6)}s"/>`; }
+  let hoods = '';
+  for(let k = 0; k < 12; k++){ const x = 70 + k * 133; hoods += `<path d="M${x - 30} 730 Q${x} 696 ${x + 30} 730 Z" fill="url(#thsGold)" stroke="#f6efe2" stroke-width="3"/>${bulb(x, 718, 8, k * 0.31)}`; }
+  let fest = '';
+  for(let k = 0; k < 16; k++) fest += `<path d="M${k * 100} 760 Q${k * 100 + 50} 800 ${k * 100 + 100} 760" fill="none" stroke="#d9b25a" stroke-width="3"/><circle cx="${k * 100}" cy="760" r="5" fill="#f0c04a"/>`;
+  const l3c = SV('l3c', 145, `${foot}<rect x="-10" y="728" width="1620" height="190" fill="#1c0a3a" ${P}/><rect x="-10" y="724" width="1620" height="16" fill="url(#thsGold)"/>${fest}${hoods}`);
+  // --- public en silhouette ---
+  const head = (x: number, y: number, r: number, kind: number, fill: string) => {
+    let extra = '';
+    if(kind === 1) extra = `<rect x="${f(x - r * 0.75)}" y="${f(y - r * 2.1)}" width="${f(r * 1.5)}" height="${f(r * 1.3)}" fill="${fill}"/><rect x="${f(x - r * 1.15)}" y="${f(y - r * 0.95)}" width="${f(r * 2.3)}" height="${f(r * 0.3)}" fill="${fill}"/>`;
+    if(kind === 2) extra = `<path d="M${f(x + r * 0.4)} ${f(y - r * 0.8)} l${f(r * 0.8)} ${f(-r * 0.45)} l0 ${f(r * 0.9)} Z M${f(x + r * 0.4)} ${f(y - r * 0.8)} l${f(-r * 0.6)} ${f(-r * 0.55)} l${f(-r * 0.05)} ${f(r * 0.9)} Z" fill="${fill}"/>`;
+    if(kind === 3) extra = `<circle cx="${f(x)}" cy="${f(y - r * 1.05)}" r="${f(r * 0.45)}" fill="${fill}"/>`;
+    if(kind === 4) extra = `<path d="M${f(x + r * 0.5)} ${f(y - r * 0.7)} Q${f(x + r * 1.6)} ${f(y - r * 2.4)} ${f(x + r * 0.3)} ${f(y - r * 2.2)}" stroke="${fill}" stroke-width="${f(r * 0.25)}" fill="none" stroke-linecap="round"/>`;
+    return `<g fill="${fill}">${extra}<path d="M${f(x - r * 1.9)} 920 Q${f(x - r * 1.8)} ${f(y + r * 1.4)} ${f(x - r * 0.9)} ${f(y + r * 1.15)} Q${f(x)} ${f(y + r * 0.9)} ${f(x + r * 0.9)} ${f(y + r * 1.15)} Q${f(x + r * 1.8)} ${f(y + r * 1.4)} ${f(x + r * 1.9)} 920 Z" /><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/></g>`;
+  };
+  const row = (n: number, dx: number, x0: number, y0: number, r: number, kinds: number[], fill: string, rim: string) => { let a = ''; let b = ''; for(let k = 0; k < n; k++){ const x = x0 + k * dx + (k % 2) * 12; const y = y0 + (k % 3) * 6; a += head(x, y - 4, r, kinds[k % kinds.length], rim); b += head(x, y, r, kinds[k % kinds.length], fill); } return `<g opacity=".95">${a}</g>${b}`; };
+  const crowd = row(19, 92, 20, 808, 26, [0, 3, 0, 2, 1, 0, 4], '#1a0c34', '#9a6bff') + row(13, 135, 60, 846, 36, [2, 0, 1, 3, 0, 4, 0], '#06020d', '#c9a2ff');
+  const l4 = SV('l4', 165, `${crowd}<path d="M0 900 L0 884 ${Array.from({ length: 32 }, (_x, k) => `Q${k * 50 + 25} 868 ${k * 50 + 50} 884`).join(' ')} L1600 900 Z" fill="#090412" stroke="#d9b25a" stroke-width="3"/>`);
+  const hint = SV('lh', 170, `<circle class="ths-ring" cx="800" cy="560" r="120"/><circle class="ths-ring b" cx="800" cy="560" r="120"/><text x="800" y="800" text-anchor="middle">TOUCHE LA SCÈNE</text>`);
   const stars = Array.from({ length: lite ? 40 : 110 }, () => `<i style="--x:${R(0, 100)}%;--y:${R(0, 70)}%;--s:${R(1, 2.6)}px;--d:${R(1.4, 3.6)}s;--o:-${R(0, 3)}s"></i>`).join('');
   const dust = Array.from({ length: lite ? 24 : 70 }, () => `<i style="--x:${R(4, 96)}%;--h:${R(18, 60)}vh;--dx:${R(-6, 6)}vw;--s:${R(2, 6)}px;--dl:${R(0.85, 2.3)}s;--du:${R(1.1, 2)}s"></i>`).join('');
   const motes = Array.from({ length: lite ? 14 : 36 }, () => `<i style="--x:${R(2, 98)}%;--y:${R(30, 100)}%;--s:${R(2, 5)}px;--du:${R(5, 10)}s;--dl:-${R(0, 10)}s"></i>`).join('');
@@ -17355,13 +17423,14 @@ function gcThSceneHtml(top: string): string {
       <div class="ths-floor"><i></i></div>
       <div class="ths-leaf a"></div><div class="ths-leaf b"></div><div class="ths-leaf c"></div>
       <div class="ths-back">
-        <div class="ths-bk-in"><div class="ths-sky"><div class="ths-stars">${stars}</div><div class="ths-moon"></div>${star && star.img ? `<div class="ths-ghost"${im(star)}></div>` : ''}</div></div>
+        <div class="ths-bk-in"><div class="ths-sky"><div class="ths-stars">${stars}</div>${star && star.img ? `<div class="ths-ghost"${im(star)}></div>` : ''}</div></div>
         <div class="ths-bk-out"><div class="ths-cv"><b>✦</b><span>LE GRAND THÉÂTRE</span><small>ACTE 01 · SIRIN</small></div></div>
       </div>
-      ${l1}${lc}${l1b}${lv}${l2}${l2b}${glow}${l3a}${l3b}${l3c}${l4}${hint}
+      ${l1}${lc}${lm}${l1b}${lv}${l2}${l2b}${glow}${l3a}${l3b}${l3c}${l4}${hint}
     </div>
     <div class="ths-dust">${dust}</div>
     <div class="ths-motes">${motes}</div>
+    <div class="ths-grain"></div>
     <div class="ths-flash"></div>
     <div class="ths-cardw">
       <svg class="ths-rib" viewBox="0 0 400 560" aria-hidden="true"><path d="M200 20 C 420 40 430 300 330 420 C 240 530 40 560 20 420 C 0 280 80 60 200 20"/><path class="b" d="M60 120 C 160 -10 400 60 380 260 C 360 460 140 560 40 460"/></svg>

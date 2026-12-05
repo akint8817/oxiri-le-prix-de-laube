@@ -7557,8 +7557,8 @@ html.lite .th-info{ backdrop-filter:none; }
 .ths-rays polygon{ fill: rgba(255,240,200,0.16); }
 .ths-rays{ transform-origin: 800px 560px; animation: thSpin 30s linear infinite; }
 .ths-beams{ opacity:.0; }
-.ths-core{ transform-origin: 800px 560px; animation: thsPulse 2.4s ease-in-out infinite; }
-.ths-spark{ transform-origin: 800px 560px; animation: thsSpark 3s ease-in-out infinite; }
+.ths-core{ transform-origin: 800px 440px; animation: thsPulse 2.4s ease-in-out infinite; }
+.ths-spark{ transform-origin: 800px 440px; animation: thsSpark 3s ease-in-out infinite; }
 .ths-ring{ fill:none; stroke: rgba(255,246,214,0.9); stroke-width:3; transform-origin: 800px 560px; opacity:0; }
 .ths-l.lh text{ font: 700 30px 'Cinzel', serif; letter-spacing:.35em; fill:#fff3cf; opacity:0; paint-order: stroke; stroke: rgba(10,4,26,0.8); stroke-width:6px; }
 .ths-flash, .ths-white{ position:absolute; inset:0; pointer-events:none; opacity:0; }
@@ -7657,11 +7657,11 @@ html.lite .th-info{ backdrop-filter:none; }
 @keyframes thsCamShut{ 0%{ transform: none; } 100%{ transform: translateY(-72%) scale(.46) rotateX(-90deg); } }
 @keyframes thsOpen{ 0%{ transform: rotateX(-90deg); } 100%{ transform: rotateX(0deg); } }
 @keyframes thsClose{ 0%{ transform: rotateX(0deg); } 100%{ transform: rotateX(-90deg); } }
-@keyframes thsUp{ 0%{ opacity:0; transform: translateZ(var(--z)) scale(var(--k)) rotateX(-90deg); } 10%{ opacity:1; } 72%{ transform: translateZ(var(--z)) scale(var(--k)) rotateX(6deg); } 88%{ transform: translateZ(var(--z)) scale(var(--k)) rotateX(-1.5deg); } 100%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) rotateX(0deg); } }
+@keyframes thsUp{ 0%{ opacity:0; transform: translateZ(var(--z)) scale(var(--k)) rotateX(-90deg); } 10%{ opacity:1; } 68%{ transform: translateZ(var(--z)) scale(var(--k)) rotateX(0deg); } 84%{ transform: translateZ(var(--z)) scale(var(--k)) rotateX(-5deg); } 100%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) rotateX(0deg); } }
 @keyframes thsDown{ 0%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) rotateX(0deg); } 85%{ opacity:1; } 100%{ opacity:0; transform: translateZ(var(--z)) scale(var(--k)) rotateX(-90deg); } }
 @keyframes thsGlowIn{ 0%{ opacity:0; transform: translateZ(var(--z)) scale(calc(var(--k) * .3)); } 100%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)); } }
 @keyframes thsSway{ 0%,100%{ transform: none; } 30%{ transform: rotateY(1.8deg) rotateX(.6deg); } 70%{ transform: rotateY(-1.8deg) rotateX(-.4deg); } }
-@keyframes thsWob{ 0%,100%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) rotateX(0deg); } 50%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) rotateX(5deg); } }
+@keyframes thsWob{ 0%,100%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) rotateX(0deg); } 50%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) rotateX(-4deg); } }
 @keyframes thsCoreHit{ 0%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)); } 30%{ opacity:1; transform: translateZ(var(--z)) scale(1.5); } 100%{ opacity:0; transform: translateZ(var(--z)) scale(.2); } }
 @keyframes thsGhostOut{ from{ opacity:1; } to{ opacity:0; transform: translateX(-50%) scale(.8); } }
 @keyframes thsFlash{ 0%{ opacity:0; } 45%{ opacity:1; } 100%{ opacity:0; } }
@@ -7714,6 +7714,20 @@ html.lite .ths-rays{ animation:none; }
 @keyframes thsMote{ 0%{ opacity:0; transform: translateY(0); } 20%{ opacity:.9; } 80%{ opacity:.6; } 100%{ opacity:0; transform: translateY(-22vh); } }
 @keyframes thsDrift{ 0%,100%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) translateX(0); } 50%{ opacity:1; transform: translateZ(var(--z)) scale(var(--k)) translateX(1.6%); } }
 html.lite .ths-floor > i{ mix-blend-mode: normal; }
+/* livre pop-up : détails animés */
+.ths-bulb{ fill:url(#thsBulb); animation: thsBulb 1.3s ease-in-out infinite alternate; }
+.ths-swing{ animation: thsSwing 3s ease-in-out infinite alternate; }
+.ths-footc{ animation: thsFootL 2.6s ease-in-out infinite alternate; }
+.ths-grain{ position:absolute; inset:0; pointer-events:none; opacity:.32; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .35 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  box-shadow: inset 0 0 18vmin rgba(0,0,0,0.75); }
+.ths-scene.p3 .ths-grain{ opacity:0; transition: opacity .3s; }
+.ths-l.lh text{ font-size:34px; }
+@keyframes thsBulb{ from{ opacity:.35; } to{ opacity:1; } }
+@keyframes thsSwing{ from{ transform: rotate(-4deg); } to{ transform: rotate(4deg); } }
+@keyframes thsFootL{ from{ opacity:.55; } to{ opacity:.95; } }
+html.lite .ths-bulb, html.lite .ths-swing, html.lite .ths-footc{ animation:none; }
+html.lite .ths-grain{ display:none; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
