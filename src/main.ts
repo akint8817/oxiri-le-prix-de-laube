@@ -17309,7 +17309,8 @@ function gcThSceneHtml(top: string): string {
   const lite = document.documentElement.classList.contains('lite');
   const R = (a: number, b: number) => (a + Math.random() * (b - a)).toFixed(2);
   const f = (n: number) => n.toFixed(0);
-  const SV = (cls: string, z: number, body: string) => `<svg class="ths-l ${cls}" style="--z:${z}px;--k:${((1400 - z) / 1400).toFixed(4)}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
+  const SV1 = (cls: string, z: number, body: string) => `<svg class="ths-l ${cls}" style="--z:${z}px;--k:${((1400 - z) / 1400).toFixed(4)}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
+  const SV = (cls: string, z: number, body: string) => { const sv = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`; return `<div class="ths-l ${cls}" style="--z:${z}px;--k:${((1400 - z) / 1400).toFixed(4)}"><div class="ths-h l">${sv}</div><div class="ths-h r">${sv}</div></div>`; };
   const P = 'stroke="#f6efe2" stroke-width="9" stroke-linejoin="round" paint-order="stroke"';
   const bulb = (x: number, y: number, r: number, d: number) => `<circle class="ths-bulb" cx="${f(x)}" cy="${f(y)}" r="${r}" style="animation-delay:-${d.toFixed(2)}s"/>`;
   const qy = (t: number, y0: number, yc: number) => (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * yc + t * t * y0;
@@ -17387,7 +17388,7 @@ function gcThSceneHtml(top: string): string {
     <rect x="610" y="565" width="380" height="80" rx="10" fill="#2a0f52" stroke="#f6efe2" stroke-width="5"/><rect x="620" y="575" width="360" height="60" rx="6" fill="none" stroke="#d9b25a" stroke-width="2"/><text x="800" y="621" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="44" letter-spacing="14" fill="url(#thsGold)">SIRIN</text><polygon points="${gcThStar4(650, 605, 14)}" fill="#fff4cc"/><polygon points="${gcThStar4(950, 605, 14)}" fill="#fff4cc"/>${mb}`);
   const l2b = SV('l2b', 90, `${tent(250, 760, 260, 110)}${tent(1350, 760, 260, 110)}`);
   const rays = `<g class="ths-rays">${Array.from({ length: 18 }, (_x, k) => { const a = k * 20 * Math.PI / 180; const a2 = a + 0.05; return `<polygon points="800,560 ${f(800 + Math.cos(a) * 900)},${f(560 + Math.sin(a) * 900)} ${f(800 + Math.cos(a2) * 900)},${f(560 + Math.sin(a2) * 900)}"/>`; }).join('')}</g>`;
-  const glow = SV('lg', 100, `${rays}<circle class="ths-core" cx="800" cy="440" r="150" fill="url(#thsGlow)"/><polygon class="ths-spark" points="${gcThStar4(800, 440, 56)}" fill="#fff"/>`);
+  const glow = SV1('lg', 100, `${rays}<circle class="ths-core" cx="800" cy="440" r="150" fill="url(#thsGlow)"/><polygon class="ths-spark" points="${gcThStar4(800, 440, 56)}" fill="#fff"/>`);
   // --- étoiles sur tiges ---
   const sticks = (x: number, y: number, r: number) => `<path d="M${x - 4} ${f(y + r * 0.9)} Q${x - 60} ${f(y + r * 1.6)} ${x - 30} ${f(y + r * 2.4)} M${x + 4} ${f(y + r * 0.9)} Q${x + 56} ${f(y + r * 1.5)} ${x + 34} ${f(y + r * 2.2)}" stroke="#6b34c4" stroke-width="${f(r * 0.1)}" fill="none" stroke-linecap="round"/><rect x="${x - 8}" y="${y}" width="16" height="${900 - y}" fill="url(#thsTwist)" stroke="#f6efe2" stroke-width="4"/><polygon points="${gcThStar4(x, y, r)}" fill="url(#thsGold)" ${P}/><polygon points="${gcThStar4(x, y, r * 0.55)}" fill="#fff4cc"/><circle cx="${x}" cy="${y}" r="${f(r * 0.13)}" fill="#ff5fa2" stroke="#f6efe2" stroke-width="3"/><path d="M${x} ${f(y + r * 0.95)} L${f(x - r * 0.35)} ${f(y + r * 0.75)} L${f(x - r * 0.35)} ${f(y + r * 1.15)} Z M${x} ${f(y + r * 0.95)} L${f(x + r * 0.35)} ${f(y + r * 0.75)} L${f(x + r * 0.35)} ${f(y + r * 1.15)} Z" fill="#6b34c4" stroke="#f6efe2" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${f(y + r * 0.95)}" r="${f(r * 0.08 + 3)}" fill="#f0c04a" stroke="#f6efe2" stroke-width="2"/>`;
   const l3a = SV('l3a', 115, `${sticks(230, 500, 140)}${sticks(1370, 500, 140)}`);
@@ -17412,7 +17413,7 @@ function gcThSceneHtml(top: string): string {
   const row = (n: number, dx: number, x0: number, y0: number, r: number, kinds: number[], fill: string, rim: string) => { let a = ''; let b = ''; for(let k = 0; k < n; k++){ const x = x0 + k * dx + (k % 2) * 12; const y = y0 + (k % 3) * 6; a += head(x, y - 4, r, kinds[k % kinds.length], rim); b += head(x, y, r, kinds[k % kinds.length], fill); } return `<g opacity=".95">${a}</g>${b}`; };
   const crowd = row(19, 92, 20, 808, 26, [0, 3, 0, 2, 1, 0, 4], '#1a0c34', '#9a6bff') + row(13, 135, 60, 846, 36, [2, 0, 1, 3, 0, 4, 0], '#06020d', '#c9a2ff');
   const l4 = SV('l4', 165, `${crowd}<path d="M0 900 L0 884 ${Array.from({ length: 32 }, (_x, k) => `Q${k * 50 + 25} 868 ${k * 50 + 50} 884`).join(' ')} L1600 900 Z" fill="#090412" stroke="#d9b25a" stroke-width="3"/>`);
-  const hint = SV('lh', 170, `<circle class="ths-ring" cx="800" cy="560" r="120"/><circle class="ths-ring b" cx="800" cy="560" r="120"/><text x="800" y="800" text-anchor="middle">TOUCHE LA SCÈNE</text>`);
+  const hint = SV1('lh', 170, `<circle class="ths-ring" cx="800" cy="560" r="120"/><circle class="ths-ring b" cx="800" cy="560" r="120"/><text x="800" y="800" text-anchor="middle">TOUCHE LA SCÈNE</text>`);
   const stars = Array.from({ length: lite ? 40 : 110 }, () => `<i style="--x:${R(0, 100)}%;--y:${R(0, 70)}%;--s:${R(1, 2.6)}px;--d:${R(1.4, 3.6)}s;--o:-${R(0, 3)}s"></i>`).join('');
   const dust = Array.from({ length: lite ? 24 : 70 }, () => `<i style="--x:${R(4, 96)}%;--h:${R(18, 60)}vh;--dx:${R(-6, 6)}vw;--s:${R(2, 6)}px;--dl:${R(0.85, 2.3)}s;--du:${R(1.1, 2)}s"></i>`).join('');
   const motes = Array.from({ length: lite ? 14 : 36 }, () => `<i style="--x:${R(2, 98)}%;--y:${R(30, 100)}%;--s:${R(2, 5)}px;--du:${R(5, 10)}s;--dl:-${R(0, 10)}s"></i>`).join('');
@@ -17421,14 +17422,13 @@ function gcThSceneHtml(top: string): string {
   const spikes = Array.from({ length: 14 + lvl * 4 }, (_x, k) => { const n = 14 + lvl * 4; const a = (k / n) * Math.PI * 2 + Math.random() * 0.2; const L = k % 2 ? 20 + Math.random() * 12 : 34 + Math.random() * 16; const w = 1.4 + Math.random() * 1.6; const c = Math.cos(a); const sn = Math.sin(a); return `<polygon points="${(-sn * w).toFixed(1)},${(c * w).toFixed(1)} ${(c * L).toFixed(1)},${(sn * L).toFixed(1)} ${(sn * w).toFixed(1)},${(-c * w).toFixed(1)}"/>`; }).join('');
   const strm = Array.from({ length: lvl * 5 }, (_x, k) => `<i style="--a:${R(0, 360)}deg;--d:${R(40, 75)}vmax;--dl:${R(0, 0.2)}s;--sw:${R(-40, 40)}deg;--c:${top === 'o' ? ['#6fe7ff', '#ff7ad9', '#fff27a', '#9a6bff'][k % 4] : ['rgb(var(--rcv))', '#ffffff', '#ffe08a'][k % 3]}"></i>`).join('');
   const im = (c: any) => c && c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : '';
+  const sky = `<div class="ths-sky"><div class="ths-stars">${stars}</div>${star && star.img ? `<div class="ths-ghost"${im(star)}></div>` : ''}</div>`;
   return `<div class="ths-scene" data-top="${top}">
     <div class="ths-deco">
-      <div class="ths-floor"><i></i></div>
-      <div class="ths-leaf a"></div><div class="ths-leaf b"></div><div class="ths-leaf c"></div>
-      <div class="ths-back">
-        <div class="ths-bk-in"><div class="ths-sky"><div class="ths-stars">${stars}</div>${star && star.img ? `<div class="ths-ghost"${im(star)}></div>` : ''}</div></div>
-        <div class="ths-bk-out"><div class="ths-cv"><b>✦</b><span>LE GRAND THÉÂTRE</span><small>ACTE 01 · SIRIN</small></div></div>
-      </div>
+      <div class="ths-pg ths-pgR"><div class="ths-bk-in">${sky}</div></div>
+      <div class="ths-leafv a"></div><div class="ths-leafv b"></div><div class="ths-leafv c"></div>
+      <div class="ths-pg ths-pgL"><div class="ths-bk-in">${sky}</div><div class="ths-bk-out"><div class="ths-cv"><b>✦</b><span>LE GRAND<br>THÉÂTRE</span><small>ACTE 01 · SIRIN</small></div></div></div>
+      <div class="ths-gut"></div>
       ${l1}${lc}${lm}${l1b}${lv}${l2}${l2b}${glow}${l3a}${l3b}${l3c}${l4}${hint}
     </div>
     <div class="ths-dust">${dust}</div>
@@ -17477,13 +17477,13 @@ function gcThPlay(res: GcPull[], before: Record<string, number>): void {
     go = true;
     sc.classList.remove('wait');
     sc.classList.add('p2');
-    later(1550, () => sc.classList.add('p3'));
+    later(1600, () => sc.classList.add('p3'));
     later(4000, () => { sc.classList.add('p4'); gcThTear(sc, 1500); });
     later(5500, () => sc.classList.add('p5'));
     later(6900, finish);
   };
   requestAnimationFrame(() => sc.classList.add('p1'));
-  later(2900, () => { sc.classList.add('wait'); });
+  later(3300, () => { sc.classList.add('wait'); });
   sc.onclick = () => { if(sc.classList.contains('wait')) play(); };
   later(10000, play);
 }
