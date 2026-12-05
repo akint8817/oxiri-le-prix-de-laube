@@ -17417,6 +17417,9 @@ function gcThSceneHtml(top: string): string {
   const dust = Array.from({ length: lite ? 24 : 70 }, () => `<i style="--x:${R(4, 96)}%;--h:${R(18, 60)}vh;--dx:${R(-6, 6)}vw;--s:${R(2, 6)}px;--dl:${R(0.85, 2.3)}s;--du:${R(1.1, 2)}s"></i>`).join('');
   const motes = Array.from({ length: lite ? 14 : 36 }, () => `<i style="--x:${R(2, 98)}%;--y:${R(30, 100)}%;--s:${R(2, 5)}px;--du:${R(5, 10)}s;--dl:-${R(0, 10)}s"></i>`).join('');
   const conf = Array.from({ length: lite ? 30 : 90 }, (_x, k) => { const a = Math.random() * Math.PI * 2; const d = 30 + Math.random() * 60; return `<i style="--tx:${(Math.cos(a) * d).toFixed(1)}vmax;--ty:${(Math.sin(a) * d * 0.8).toFixed(1)}vmax;--r:${R(-720, 720)}deg;--c:${['#f0c04a', '#9a6bff', '#fff', '#6fe7ff', '#ff7ad9'][k % 5]};--w:${R(6, 14)}px;--dl:${R(0, 0.25)}s"></i>`; }).join('');
+  const lvl = top === 'o' ? 3 : top === '5' ? 2 : top === '4' ? 1 : 0;
+  const spikes = Array.from({ length: 14 + lvl * 4 }, (_x, k) => { const n = 14 + lvl * 4; const a = (k / n) * Math.PI * 2 + Math.random() * 0.2; const L = k % 2 ? 20 + Math.random() * 12 : 34 + Math.random() * 16; const w = 1.4 + Math.random() * 1.6; const c = Math.cos(a); const sn = Math.sin(a); return `<polygon points="${(-sn * w).toFixed(1)},${(c * w).toFixed(1)} ${(c * L).toFixed(1)},${(sn * L).toFixed(1)} ${(sn * w).toFixed(1)},${(-c * w).toFixed(1)}"/>`; }).join('');
+  const strm = Array.from({ length: lvl * 5 }, (_x, k) => `<i style="--a:${R(0, 360)}deg;--d:${R(40, 75)}vmax;--dl:${R(0, 0.2)}s;--sw:${R(-40, 40)}deg;--c:${top === 'o' ? ['#6fe7ff', '#ff7ad9', '#fff27a', '#9a6bff'][k % 4] : ['rgb(var(--rcv))', '#ffffff', '#ffe08a'][k % 3]}"></i>`).join('');
   const im = (c: any) => c && c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : '';
   return `<div class="ths-scene" data-top="${top}">
     <div class="ths-deco">
@@ -17435,7 +17438,8 @@ function gcThSceneHtml(top: string): string {
     <div class="ths-cardw">
       <svg class="ths-rib" viewBox="0 0 400 560" aria-hidden="true"><path d="M200 20 C 420 40 430 300 330 420 C 240 530 40 560 20 420 C 0 280 80 60 200 20"/><path class="b" d="M60 120 C 160 -10 400 60 380 260 C 360 460 140 560 40 460"/></svg>
       <div class="ths-cut"><i${im(duo)}></i></div>
-      <div class="ths-card"><div class="ths-face"><b>✦</b></div><div class="ths-half a"><div class="ths-face"><b>✦</b></div></div><div class="ths-half b"><div class="ths-face"><b>✦</b></div></div></div>
+      <div class="ths-card"><div class="ths-face"><b>✦</b></div><div class="ths-glowc"></div><div class="ths-half a"><div class="ths-face"><b>✦</b></div></div><div class="ths-half b"><div class="ths-face"><b>✦</b></div></div><svg class="ths-crk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="ths-front"><svg viewBox="-50 -50 100 100" aria-hidden="true">${spikes}</svg></div><div class="ths-sparks"></div></div>
+      <div class="ths-strm">${strm}</div>
       <div class="ths-tear"></div>
       <div class="ths-conf">${conf}</div>
     </div>
@@ -17473,14 +17477,80 @@ function gcThPlay(res: GcPull[], before: Record<string, number>): void {
     go = true;
     sc.classList.remove('wait');
     sc.classList.add('p2');
-    later(950, () => sc.classList.add('p3'));
-    later(3550, () => sc.classList.add('p4'));
-    later(4900, finish);
+    later(1550, () => sc.classList.add('p3'));
+    later(4000, () => { sc.classList.add('p4'); gcThTear(sc, 1500); });
+    later(5500, () => sc.classList.add('p5'));
+    later(6900, finish);
   };
   requestAnimationFrame(() => sc.classList.add('p1'));
   later(2900, () => { sc.classList.add('wait'); });
   sc.onclick = () => { if(sc.classList.contains('wait')) play(); };
   later(10000, play);
+}
+
+// Déchirure progressive de la carte : la fente avance, la lumière (couleur de la rareté) passe par l'ouverture.
+function gcThTear(sc: HTMLElement, dur: number): void {
+  const ha = sc.querySelector('.ths-half.a') as HTMLElement | null;
+  const hb = sc.querySelector('.ths-half.b') as HTMLElement | null;
+  const svg = sc.querySelector('.ths-crk') as HTMLElement | null;
+  const fr = sc.querySelector('.ths-front') as HTMLElement | null;
+  const spk = sc.querySelector('.ths-sparks') as HTMLElement | null;
+  if(!ha || !hb || !svg || !fr || !spk) return;
+  const top = sc.getAttribute('data-top') || '3';
+  const lvl = top === 'o' ? 3 : top === '5' ? 2 : top === '4' ? 1 : 0;
+  const N = 28;
+  const V: number[][] = [];
+  for(let i = 0; i <= N; i++){ const t = i / N; const j = i === 0 || i === N ? 0 : (Math.random() - 0.5) * 4 + Math.sin(i * 1.9) * 1.1; V.push([100 - 100 * t, 37 + 24 * t + j]); }
+  const G = 7 + lvl * 1.5;
+  const t0 = performance.now();
+  let last = 0;
+  const cols = top === 'o' ? ['#6fe7ff', '#ff7ad9', '#fff27a', '#ffffff', '#9a6bff'] : ['#ffffff', '#fff1c0', 'rgb(var(--rcv))'];
+  const off = (p: number, i: number) => { const s = i / N; return p > s ? G * Math.min(1, (p - s) * 2.4) * (0.55 + 0.45 * (1 - s)) : 0; };
+  const fmt = (L: number[][]) => L.map(v => v[0].toFixed(2) + '% ' + v[1].toFixed(2) + '%').join(', ');
+  const d = (L: number[][]) => 'M' + L.map(v => v[0].toFixed(2) + ' ' + v[1].toFixed(2)).join(' L');
+  const step = (now: number) => {
+    if(!document.body.contains(sc) || sc.classList.contains('p5')) return;
+    const t = Math.min(1, (now - t0) / dur);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const p = Math.max(0, Math.min(1, e + 0.012 * Math.sin(t * 46) * (1 - t)));
+    const A = V.map((v, i) => [v[0], v[1] - off(p, i) / 2]);
+    const B = V.map((v, i) => [v[0], v[1] + off(p, i) / 2]);
+    ha.style.clipPath = `polygon(0% 0%, 100% 0%, ${fmt(A)})`;
+    hb.style.clipPath = `polygon(${fmt(B)}, 0% 100%, 100% 100%)`;
+    ha.style.transform = `rotate(${(-p * 2.6).toFixed(2)}deg)`;
+    hb.style.transform = `rotate(${(p * 2.6).toFixed(2)}deg)`;
+    const k = Math.min(N, Math.floor(p * N));
+    const q = p * N - k;
+    const sub = (L: number[][]) => { const o = L.slice(0, k + 1); if(k < N){ const a = L[k]; const b = L[k + 1]; o.push([a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]); } return o; };
+    const sm = sub(V);
+    const F = sm[sm.length - 1];
+    let rays = '';
+    const nr = 5 + lvl * 3;
+    for(let r = 0; r < nr; r++){
+      const s = (r + 0.5) / nr;
+      if(s > p) break;
+      const v = V[Math.round(s * N)];
+      const g = Math.min(1, (p - s) * 3);
+      const len = (9 + 15 * g) * (1 + lvl * 0.12);
+      const w = 0.5 + 1.3 * g;
+      const sk = (r % 2 ? 1 : -1) * (4 + r % 3 * 3);
+      rays += `<polygon points="${(v[0] - w).toFixed(1)},${v[1].toFixed(1)} ${(v[0] + w).toFixed(1)},${v[1].toFixed(1)} ${(v[0] + sk + w * 2.5).toFixed(1)},${(v[1] - len).toFixed(1)} ${(v[0] + sk - w * 2.5).toFixed(1)},${(v[1] - len).toFixed(1)}"/><polygon points="${(v[0] - w).toFixed(1)},${v[1].toFixed(1)} ${(v[0] + w).toFixed(1)},${v[1].toFixed(1)} ${(v[0] - sk + w * 2.5).toFixed(1)},${(v[1] + len).toFixed(1)} ${(v[0] - sk - w * 2.5).toFixed(1)},${(v[1] + len).toFixed(1)}"/>`;
+    }
+    svg.innerHTML = `<g class="r">${rays}</g><path class="g" d="${d(sm)}"/><path class="c" d="${d(sm)}"/><path class="e" d="${d(sub(A))}"/><path class="e" d="${d(sub(B))}"/>`;
+    fr.style.left = F[0].toFixed(2) + '%';
+    fr.style.top = F[1].toFixed(2) + '%';
+    if(t < 1 && now - last > 28){
+      last = now;
+      for(let n = 0; n < 1 + lvl; n++){
+        const el = document.createElement('i');
+        el.style.cssText = `left:${F[0].toFixed(1)}%;top:${F[1].toFixed(1)}%;--a:${Math.floor(Math.random() * 360)}deg;--d:${Math.floor(40 + Math.random() * (70 + lvl * 30))}px;--h:${Math.floor(8 + Math.random() * 16)}px;background:${cols[Math.floor(Math.random() * cols.length)]}`;
+        spk.appendChild(el);
+        window.setTimeout(() => el.remove(), 700);
+      }
+    }
+    if(t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // Aperçu pour Aki : l'animation avec les cartes du portail, sans rien dépenser ni rien ajouter à la collection.
