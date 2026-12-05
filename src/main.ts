@@ -17527,6 +17527,9 @@ function gcThPlay(res: GcPull[], before: Record<string, number>): void {
   const play = () => {
     if(go || done) return;
     go = true;
+    sc.onpointermove = null;
+    sc.style.setProperty('--px', '0');
+    sc.style.setProperty('--py', '0');
     sc.classList.remove('wait');
     sc.classList.add('p2');
     later(2250, () => sc.classList.add('p3'));
@@ -17536,8 +17539,14 @@ function gcThPlay(res: GcPull[], before: Record<string, number>): void {
     later(8400, finish);
   };
   requestAnimationFrame(() => sc.classList.add('p1'));
-  later(3300, () => { sc.classList.add('wait'); });
-  sc.onclick = () => { if(sc.classList.contains('wait')) play(); };
+  // un clic pendant l'ouverture est gardé en mémoire : le livre se referme dès que l'ouverture est terminée
+  let want = false;
+  later(3300, () => { if(want){ play(); return; } sc.classList.add('wait'); });
+  ov.addEventListener('pointerdown', (ev: PointerEvent) => {
+    const t = ev.target as HTMLElement | null;
+    if(go || done || (t && t.closest && t.closest('button'))) return;
+    if(sc.classList.contains('wait')) play(); else want = true;
+  });
   sc.onpointermove = (e: PointerEvent) => { const r = sc.getBoundingClientRect(); sc.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3)); sc.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3)); };
   later(10000, play);
 }
