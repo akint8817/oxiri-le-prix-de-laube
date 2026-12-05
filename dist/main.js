@@ -16051,7 +16051,7 @@ function gcAegisDo(side, x, idxs) {
   fc.xm = mats;
   const slot = use[0];
   D.field[side][slot] = { u: fc, pos: 'a', sT: D.turn, attacked: false, changed: false, down: false, ba: 0, bd: 0 };
-  D.fx.push({ k: 'aegis', side, i: slot, cid: fc.c.id, mats: mats.map((u) => u.c.id) });
+  D.fx.push({ k: 'aegis', side, i: slot, cid: fc.c.id, mats: mats.map((u) => u.c.id), slots: use.slice() });
   gcLog((gcPv ? gcPvN(side) + ' superpose ' : side === 'p' ? 'Tu superposes ' : 'L’adversaire superpose ') + mats.map((u) => u.c.name).join(', ') + ' : AEGIS — ' + fc.c.name + ' apparaît !');
   gcTrapCheck(side === 'p' ? 'e' : 'p', ['oppsummon', 'oppspecial'], { summoned: { side, i: slot } });
   if(!gcD || gcD.over || !D.field[side][slot] || D.field[side][slot].u !== fc) return;
@@ -16117,45 +16117,515 @@ function gcAegUi(d) {
     <p class="gc-note" style="margin:0">Effet de la carte Aegis (facultatif) :</p></div>`;
 }
 
-/* --- animation : les monstres montent, deviennent des éclats de lumière qui tournent en spirale et plongent au centre ;
-   un bouclier hexagonal se forme, le mot AEGIS s'inscrit, puis la carte apparaît. --- */
+/* --- animation d'invocation Aegis (≈ 6,8 s, « Passer » pour l'écourter), jouée sur le plateau en perspective :
+   1. les matériaux s'illuminent et s'envolent en traînées dorées qui replongent vers la zone ;
+   2. une galaxie spirale de poussière d'or se forme au sol et s'ouvre en anneau de rayons, cœur bleu nuit ;
+   3. une colonne de lumière jaune-vert jaillit de la zone ;
+   4. gros plan : l'illustration sur fond spatial violet traversé de traînées, AEGIS en néon, nom et étoiles ;
+   5. la carte apparaît en grand puis se pose sur sa zone. --- */
 function gaAegisFx(f, n) {
-  window.setTimeout(() => {
-    const root = document.getElementById('gd3');
-    if(!root) return;
-    const r = gcCardById(f.cid);
-    if(!r) return;
-    const ms = (f.mats || []).map((id) => gcCardById(id)).filter((c) => c);
-    const N = Math.max(1, ms.length);
-    const el = document.createElement('div');
-    el.className = 'gd3-ae ' + (f.side || 'p');
-    const mats = ms.map((c, k) => {
-      const a = (k / N) * Math.PI * 2 - Math.PI / 2;
-      return `<div class="ae-m" style="--x0:${((k - (N - 1) / 2) * 190).toFixed(0)}px;--ox:${(Math.cos(a) * 230).toFixed(0)}px;--oy:${(Math.sin(a) * 120).toFixed(0)}px;--d:${(k * 0.08).toFixed(2)}s">${gcCardHtml(c, {})}</div>`;
-    }).join('');
-    const arcs = Array.from({ length: 14 }, (_x, k) => `<u class="${k % 3 === 0 ? 'g' : ''}" style="--s:${(120 + k * 46).toFixed(0)}px;--r0:${Math.round(Math.random() * 360)}deg;--t:${(1.3 + (k % 4) * 0.12).toFixed(2)}s;--d:${(0.7 + k * 0.035).toFixed(2)}s"></u>`).join('');
-    const rays = Array.from({ length: 12 }, (_x, k) => `<i style="--a:${k * 30}deg"></i>`).join('');
-    const word = 'AEGIS'.split('').map((ch, k) => `<span style="--i:${k}">${ch}</span>`).join('');
-    const hex = (rr) => Array.from({ length: 6 }, (_x, k) => { const a = (k / 6) * Math.PI * 2 - Math.PI / 2; return (100 + Math.cos(a) * rr).toFixed(1) + ',' + (100 + Math.sin(a) * rr).toFixed(1); }).join(' ');
-    el.innerHTML = `<div class="ae-bg"></div>
-      <div class="ae-vx"></div><div class="ae-vx two"></div>
-      <div class="ae-arcs">${arcs}</div>
-      <div class="ae-orbit">${mats}</div>
-      <div class="ae-core"></div><div class="ae-flash"></div>
-      <div class="ae-ring"></div><div class="ae-ring two"></div>
-      <div class="ae-rays">${rays}</div>
-      <svg class="ae-hex" viewBox="0 0 200 200"><polygon class="h1" points="${hex(90)}"/><polygon class="h2" points="${hex(72)}"/><polygon class="h3" points="${hex(40)}"/></svg>
-      <div class="ae-word"><b>${word}</b></div>
-      <div class="ae-res">${gcCardHtml(r, {})}</div>
-      <div class="ae-txt"><em>INVOCATION AEGIS · SUPERPOSITION</em><b>${esc(r.name)}</b><small>${esc(ms.map((c) => c.name).join(' + '))}</small></div>`;
-    root.appendChild(el);
-    gaSfx('equip');
-    window.setTimeout(() => { gaSfx('hit'); if(gaEnvCtl) gaEnvCtl.pulse('#6fe7ff', 1); }, 2350);
-    window.setTimeout(() => { if(gaEnvCtl) gaEnvCtl.pulse('#ffcf5a', 0.7); }, 2700);
-    window.setTimeout(() => gaSfx('summon'), 4000);
-    window.setTimeout(() => { if(typeof f.i === 'number') gaSummonFx(f.side, f.i); }, 5300);
-    window.setTimeout(() => el.remove(), 5650);
-  }, 300 + n * 900);
+  window.setTimeout(() => gaAegisPlay(f), 300 + n * 900);
+}
+
+// projection plateau → écran : homographie calculée à partir des quatre coins du tapis (rotateX + perspective)
+function gaAegHomog(src, dst) {
+  const A = [];
+  for(let k = 0; k < 4; k++){
+    const x = src[k][0];
+    const y = src[k][1];
+    const u = dst[k][0];
+    const v = dst[k][1];
+    A.push([x, y, 1, 0, 0, 0, -x * u, -y * u, u]);
+    A.push([0, 0, 0, x, y, 1, -x * v, -y * v, v]);
+  }
+  for(let c = 0; c < 8; c++){
+    let p = c;
+    for(let r = c + 1; r < 8; r++) if(Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if(Math.abs(A[p][c]) < 1e-9) return null;
+    const tmp = A[c];
+    A[c] = A[p];
+    A[p] = tmp;
+    for(let r = 0; r < 8; r++){
+      if(r === c) continue;
+      const q = A[r][c] / A[c][c];
+      for(let j = c; j < 9; j++) A[r][j] -= q * A[c][j];
+    }
+  }
+  return A.map((row, c) => row[8] / row[c]);
+}
+
+function gaAegisPlay(f) {
+  const root = document.getElementById('gd3');
+  const lay = document.getElementById('gaCut');
+  const fxl = document.getElementById('gaFx');
+  if(!root || !lay || !fxl) return;
+  const r = gcCardById(f.cid);
+  if(!r) return;
+  const side = f.side || 'p';
+  const ms = (f.mats || []).map((id) => gcCardById(id)).filter((c) => c);
+  const N = Math.max(1, ms.length);
+  const lite = document.documentElement.classList.contains('lite');
+  const R0 = gcAegReq(f.cid);
+  const fs = gcD && typeof f.i === 'number' ? gcD.field[side][f.i] : null;
+  const lv = Math.max(1, Math.min(12, fs ? fs.u.lv : R0.lv || 4));
+  const slots = (f.slots && f.slots.length ? f.slots : [f.i || 0]).slice(0, 5);
+  // la carte reste cachée sur le terrain jusqu'à ce qu'elle s'y pose
+  const hide = document.createElement('style');
+  hide.textContent = `#gaDyn [onmouseenter="gaHover('f', '${side}', ${f.i})"]{ opacity:0 !important; }`;
+  document.head.appendChild(hide);
+  const el = document.createElement('div');
+  el.className = 'gd3-ae4' + (side === 'e' ? ' foe' : '');
+  const art = r.img ? `<div class="ae4-art"><div class="ae4-art-in" style="background-image:url('${gcCssU(r.img)}')"></div></div>` : `<div class="ae4-art noimg">${gcCardHtml(r, {})}</div>`;
+  const hx = (rad) => [0, 1, 2, 3, 4, 5].map(k => { const a = k * Math.PI / 3; return (500 + Math.cos(a) * rad).toFixed(0) + ',' + (150 + Math.sin(a) * rad).toFixed(0); }).join(' ');
+  el.innerHTML = `<div class="ae4-dim"></div><div class="ae4-black"></div><canvas class="ae4-cv"></canvas>
+    <svg class="ae4-word" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMid meet"><polygon class="h1" points="${hx(330)}"/><polygon class="h2" points="${hx(286)}"/><text class="o" x="500" y="222" text-anchor="middle">AEGIS</text><text class="i" x="500" y="222" text-anchor="middle">AEGIS</text></svg>
+    <div class="ae4-cut"><div class="ae4-space"></div>
+      ${Array.from({ length: lite ? 4 : 9 }, (_x, k) => `<i class="ae4-sk" style="--y:${(8 + k * 10 + Math.random() * 6).toFixed(0)}%;--d:${(0.55 + Math.random() * 0.6).toFixed(2)}s;--w:${(30 + Math.random() * 40).toFixed(0)}%;--h:${(2 + Math.random() * 5).toFixed(1)}px;--o:${(Math.random() * 0.6).toFixed(2)}s"></i>`).join('')}
+      ${art}
+      <div class="ae4-txt"><em>⬡ INVOCATION AEGIS</em><b>${esc(r.name)}</b><span>${'★'.repeat(lv)}</span><small>${esc(ms.map((c) => c.name).join(' + '))}</small></div>
+    </div>
+    <div class="ae4-card"><div class="ae4-card-in">${gcCardHtml(r, {})}</div></div>
+    <div class="ae4-flash"></div><div class="ae4-flash two"></div><div class="ae4-flash three"></div>
+    <button type="button" class="ae2-skip">Passer ▸</button>`;
+  lay.appendChild(el);
+  let done = false;
+  const timers = [];
+  const later = (ms0, fn) => { timers.push(window.setTimeout(() => { if(!done) fn(); }, ms0)); };
+  const pulse = (c, v) => { if(gaEnvCtl) gaEnvCtl.pulse(c, v); };
+  const finish = () => {
+    if(done) return;
+    done = true;
+    timers.forEach(x => clearTimeout(x));
+    el.remove();
+    hide.remove();
+    if(!gcD || typeof f.i !== 'number' || !document.getElementById('gd3')) return;
+    const s = gcD.field[side][f.i];
+    if(!s) return;
+    const p = gaZonePos(side, f.i, 'm');
+    gaSfx('hit');
+    pulse('#b45cff', 0.9);
+    const ring = gaFxAt('gd3-ring', p[0], p[1], 1000);
+    if(ring) ring.style.setProperty('--rc', '#c77dff');
+    if(s.u.c.img){
+      const fig = gaFxAt('gd3-fig' + (side === 'e' ? ' e' : ''), p[0], p[1], 2600);
+      if(fig){
+        fig.style.setProperty('--rc', '#c77dff');
+        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(s.u.c.img)}')"></i><b>${esc(s.u.c.name)}</b></div>`;
+      }
+    }
+  };
+  const sk = el.querySelector('.ae2-skip');
+  if(sk) sk.addEventListener('click', ev => { ev.stopPropagation(); finish(); });
+
+  const ar = document.querySelector('.gd3-arena');
+  const shake = () => { if(ar){ ar.classList.remove('shake'); void ar.offsetWidth; ar.classList.add('shake'); } };
+  later(80, () => gaSfx('equip'));
+  later(420, () => gaSfx('flip'));
+  later(950, () => { gaSfx('hit'); gaSfx('phase'); pulse('#ffd76a', 0.9); shake(); });
+  later(1650, () => { gaSfx('turn'); pulse('#ffe28a', 0.7); });
+  later(2650, () => { gaSfx('summon'); gaSfx('hit'); pulse('#d8ff6a', 1.3); shake(); });
+  later(3420, () => { gaSfx('summonBig'); pulse('#ffffff', 1.4); });
+  later(3700, () => gaSfx('equip'));
+  later(4550, () => { gaSfx('phase'); pulse('#b45cff', 1); });
+  later(5300, () => { gaSfx('shatter'); gaSfx('attack'); pulse('#c77dff', 1.3); shake(); });
+  later(7600, () => gaSfx('flip'));
+  later(8800, finish);
+
+  const cv = el.querySelector('.ae4-cv');
+  const g = cv ? cv.getContext('2d') : null;
+  if(!cv || !g) return;
+  const box = el.getBoundingClientRect();
+  const W = Math.max(320, box.width);
+  const H = Math.max(320, box.height);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
+  g.scale(dpr, dpr);
+  const bcv = document.createElement('canvas');
+  bcv.width = Math.max(80, Math.round(W / 4));
+  bcv.height = Math.max(80, Math.round(H / 4));
+  const bg = bcv.getContext('2d');
+  // coins du tapis à l'écran
+  const probe = (x, y) => {
+    const d = document.createElement('div');
+    d.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:1px;height:1px;`;
+    fxl.appendChild(d);
+    const b = d.getBoundingClientRect();
+    d.remove();
+    return [b.left - box.left, b.top - box.top];
+  };
+  const src = [[0, 0], [GA_MW, 0], [0, GA_MH], [GA_MW, GA_MH]];
+  const Hm = gaAegHomog(src, src.map(q => probe(q[0], q[1])));
+  const pz = gaZonePos(side, f.i || 0, 'm');
+  const zx = pz[0] + GA_ZW / 2;
+  const zy = pz[1] + GA_ZH / 2;
+  const wz = Hm ? Hm[6] * zx + Hm[7] * zy + 1 : 1;
+  const P = (x, y) => {
+    if(!Hm) return { x: W / 2 + (x - zx) * 0.6, y: H * 0.55 + (y - zy) * 0.45, s: 0.6 };
+    const w = Math.max(0.05, Hm[6] * x + Hm[7] * y + 1);
+    const sx = (Hm[0] * x + Hm[1] * y + Hm[2]) / w;
+    const sy = (Hm[3] * x + Hm[4] * y + Hm[5]) / w;
+    return { x: sx, y: sy, s: (wz / w) * zs };
+  };
+  // échelle écran de la zone (largeur d'une case)
+  const zL = Hm ? (() => { const w0 = Hm[6] * pz[0] + Hm[7] * zy + 1; const w1 = Hm[6] * (pz[0] + GA_ZW) + Hm[7] * zy + 1; return Math.abs((Hm[0] * (pz[0] + GA_ZW) + Hm[1] * zy + Hm[2]) / w1 - (Hm[0] * pz[0] + Hm[1] * zy + Hm[2]) / w0); })() : 70;
+  const zs = Math.max(0.35, zL / GA_ZW);
+  const Z = P(zx, zy);
+  // le mot AEGIS sur fond noir : position des lettres pour les faisceaux
+  const wEl = el.querySelector('.ae4-word');
+  const nb = wEl ? wEl.getBoundingClientRect() : null;
+  const wx = nb ? nb.left - box.left : W * 0.1;
+  const wy = nb ? nb.top - box.top : H * 0.35;
+  const ww = nb ? nb.width : W * 0.8;
+  const wh = nb ? nb.height : W * 0.24;
+  const wcx = wx + ww / 2;
+  const wcy = wy + wh * 0.5;
+  const beams = Array.from({ length: lite ? 8 : 26 }, (_x, k) => {
+    const tx = wx + ww * (0.13 + (k % 13) * 0.0615);
+    const ty = wy + wh * (0.3 + Math.random() * 0.42);
+    const a = Math.random() * Math.PI * 2;
+    const dist = Math.max(W, H) * 0.95;
+    return { sx: tx + Math.cos(a) * dist, sy: ty + Math.sin(a) * dist, tx, ty, t0: 3.6 + k * 0.024, col: k % 3 ? 'rgba(235,205,255,' : 'rgba(170,240,255,' };
+  });
+  const sky = Array.from({ length: lite ? 60 : 200 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 0.5 + Math.random() * 1.3, tw: Math.random() * 6 }));
+  const waves = [];
+  let shat = false;
+  let firstHit = false;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const eout = (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3);
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const GOLD = ['#fff3c4', '#ffe08a', '#ffd04a', '#ffffff', '#ffe9a8', '#ffc83a'];
+  const MC = ['#7dff9e', '#8fe9ff', '#ff9ad6', '#c08bff', '#ffd76a'];
+  const NS = lite ? 520 : 1700;
+  const dust = Array.from({ length: NS }, (_x, k) => ({ arm: k % 3, d: Math.pow(Math.random(), 0.7), j: (Math.random() - 0.5) * 0.5, jr: Math.random() - 0.5, s: rnd(0.8, 2.6), c: k % 9 === 0 ? MC[k % MC.length] : GOLD[k % GOLD.length], tw: rnd(0, 6), lift: Math.random() }));
+  // matériaux : position de leur ancienne zone à l'écran
+  const mats = slots.map((sl, k) => {
+    const q = gaZonePos(side, sl, 'm');
+    const c0 = P(q[0] + GA_ZW / 2, q[1] + GA_ZH / 2);
+    const a0 = (k / slots.length) * Math.PI * 2 + 0.6;
+    const end = P(zx + Math.cos(a0) * 380, zy + Math.sin(a0) * 380);
+    const left = (k % 2 === 0);
+    return { c0, end, a0, col: MC[k % MC.length], cx1: c0.x + (left ? -1 : 1) * W * 0.15, cy1: -H * 0.25, cx2: left ? W * 0.05 : W * 0.95, cy2: H * 0.1, tr: [], hit: false, x: c0.x, y: c0.y };
+  });
+  const parts = [];
+  const burst = (x, y, cols, nb, sp, up) => {
+    for(let k = 0; k < (lite ? nb / 3 : nb); k++){
+      const a = Math.random() * Math.PI * 2;
+      const v = sp * rnd(0.15, 1.1);
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - up * rnd(0.3, 1), life: 1, dec: rnd(0.5, 1.3), col: cols[k % cols.length], s: rnd(1.2, 3.4), gv: -30 });
+    }
+  };
+  const glow = (x, y, rad, col, a) => {
+    if(rad <= 0 || a <= 0) return;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.22, col);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalAlpha = clamp(a);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(x, y, rad, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = 1;
+  };
+  const bez = (a, b, c, d, u) => { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; };
+  let rot = 0;
+  const t0 = performance.now();
+  let last = t0;
+  let erupted = false;
+  const frame = (now) => {
+    if(done || !el.isConnected) return;
+    const t = (now - t0) / 1000;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, W, H);
+    // cœur bleu nuit du vortex
+    const vA = ease((t - 1.25) / 0.5) * (1 - ease((t - 2.55) / 0.45));
+    const grow = eout((t - 0.9) / 1.0);
+    const Rcur = lerp(50, 440, grow);
+    if(vA > 0){
+      const ex = P(zx + Rcur * 0.8, zy);
+      const ey = P(zx, zy + Rcur * 0.8);
+      const ey2 = P(zx, zy - Rcur * 0.8);
+      const rx = Math.max(10, Math.abs(ex.x - Z.x));
+      const ry = Math.max(6, Math.abs(ey.y - ey2.y) / 2);
+      g.save();
+      g.translate(Z.x, (ey.y + ey2.y) / 2);
+      g.scale(1, ry / rx);
+      const hg = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+      hg.addColorStop(0, 'rgba(4,10,40,' + (0.85 * vA) + ')');
+      hg.addColorStop(0.6, 'rgba(14,30,90,' + (0.55 * vA) + ')');
+      hg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = hg;
+      g.beginPath();
+      g.arc(0, 0, rx, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+    g.globalCompositeOperation = 'lighter';
+    // 1. les matériaux s'illuminent sur leurs zones, puis s'envolent en traînées dorées
+    mats.forEach((m, k) => {
+      const ta = 0.05 + k * 0.08;
+      const lit = ease((t - ta) / 0.3) * (1 - ease((t - 0.55) / 0.2));
+      if(lit > 0){
+        glow(m.c0.x, m.c0.y, 90 * m.c0.s * (0.6 + lit * 0.6), 'rgba(255,215,110,0.85)', lit);
+        if(!lite && Math.random() < 0.6) parts.push({ x: m.c0.x + rnd(-30, 30) * m.c0.s, y: m.c0.y + rnd(-20, 20) * m.c0.s, vx: rnd(-10, 10), vy: rnd(-160, -60), life: 1, dec: rnd(1, 2), col: GOLD[k % GOLD.length], s: rnd(1, 2.6), gv: 0 });
+      }
+      const u = clamp((t - 0.4 - k * 0.07) / 0.6);
+      if(u <= 0 || m.hit) { if(m.hit && m.tr.length) m.tr.shift(); }
+      else {
+        const e = ease(u);
+        m.x = bez(m.c0.x, m.cx1, m.cx2, m.end.x, e);
+        m.y = bez(m.c0.y, m.cy1, m.cy2, m.end.y, e);
+        m.tr.push({ x: m.x, y: m.y });
+        if(m.tr.length > 26) m.tr.shift();
+        if(!lite) for(let j = 0; j < 3; j++) parts.push({ x: m.x + rnd(-6, 6), y: m.y + rnd(-6, 6), vx: rnd(-30, 30), vy: rnd(-30, 30), life: 1, dec: rnd(0.9, 1.8), col: GOLD[j], s: rnd(1, 2.4), gv: 10 });
+        if(u >= 1){
+          m.hit = true;
+          burst(m.x, m.y, GOLD, 40, 260, 60);
+          if(!firstHit){ firstHit = true; waves.push({ t, c: '255,236,170', w: 14 }); }
+        }
+      }
+      if(m.tr.length > 1){
+        g.lineCap = 'round';
+        for(let j = 1; j < m.tr.length; j++){
+          const p = j / m.tr.length;
+          g.globalAlpha = p;
+          g.strokeStyle = j > m.tr.length - 4 ? '#ffffff' : '#ffd96a';
+          g.lineWidth = 1 + p * 12;
+          g.beginPath();
+          g.moveTo(m.tr[j - 1].x, m.tr[j - 1].y);
+          g.lineTo(m.tr[j].x, m.tr[j].y);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+        if(!m.hit && u > 0){ glow(m.x, m.y, 34, 'rgba(255,220,120,0.9)', 1); glow(m.x, m.y, 60, m.col, 0.35); }
+      }
+    });
+    // éclat vertical au cœur quand les traînées arrivent
+    const sh = ease((t - 0.85) / 0.15) * (1 - ease((t - 1.25) / 0.45));
+    if(sh > 0){
+      g.save();
+      g.translate(Z.x, Z.y - 60 * zs);
+      g.scale(0.22, 1);
+      glow(0, 0, 230 * zs * (0.7 + sh * 0.4), 'rgba(255,240,170,0.9)', sh);
+      g.restore();
+      glow(Z.x, Z.y, 70 * zs, 'rgba(255,230,140,0.9)', sh);
+    }
+    // 2. galaxie spirale de poussière d'or au sol, qui s'ouvre en anneau
+    rot += dt * lerp(5.2, 1.6, ease((t - 1.0) / 1.2));
+    const ringU = ease((t - 1.55) / 0.6);
+    const dFade = 1 - ease((t - 2.45) / 0.55);
+    if(t > 0.85 && dFade > 0){
+      for(const p of dust){
+        const app = clamp((grow * 1.35 - p.d) * 3);
+        if(app <= 0) continue;
+        const dd = lerp(p.d, 0.8 + 0.2 * p.d, ringU);
+        const an = p.arm * Math.PI * 2 / 3 + p.d * 3.6 * (1 - ringU * 0.6) + p.j - rot;
+        const rr = Rcur * dd + p.jr * (14 + 46 * ringU);
+        const q = P(zx + Math.cos(an) * rr, zy + Math.sin(an) * rr);
+        const lift = ringU * p.lift * 110 * q.s * (0.5 + 0.5 * Math.sin(t * 3 + p.tw));
+        g.globalAlpha = app * dFade * (0.45 + 0.55 * Math.abs(Math.sin(t * 5 + p.tw)));
+        g.fillStyle = p.c;
+        const sz = p.s * Math.max(0.6, q.s * 1.4);
+        g.fillRect(q.x, q.y - lift, sz, sz);
+      }
+      g.globalAlpha = 1;
+    }
+    // anneau au sol + rideau de rayons qui montent
+    const cA = ease((t - 1.5) / 0.35) * (1 - ease((t - 2.4) / 0.5));
+    if(cA > 0){
+      const Rr = Rcur * 0.97;
+      g.lineCap = 'round';
+      const NR = lite ? 48 : 110;
+      for(let k = 0; k < NR; k++){
+        const an = k / NR * Math.PI * 2 + rot * 0.15;
+        const b = P(zx + Math.cos(an) * Rr, zy + Math.sin(an) * Rr);
+        const h = (70 + 190 * (0.5 + 0.5 * Math.sin(k * 7.31 + t * 7))) * b.s * cA;
+        const lg = g.createLinearGradient(b.x, b.y, b.x, b.y - h);
+        lg.addColorStop(0, 'rgba(255,236,160,' + (0.75 * cA) + ')');
+        lg.addColorStop(1, 'rgba(255,200,80,0)');
+        g.strokeStyle = lg;
+        g.lineWidth = (2 + (k % 3) * 2.2) * b.s;
+        g.beginPath();
+        g.moveTo(b.x, b.y);
+        g.lineTo(b.x, b.y - h);
+        g.stroke();
+      }
+      g.strokeStyle = 'rgba(255,226,140,' + (0.9 * cA) + ')';
+      g.lineWidth = 4;
+      g.beginPath();
+      for(let j = 0; j <= 64; j++){
+        const an = j / 64 * Math.PI * 2;
+        const q = P(zx + Math.cos(an) * Rr, zy + Math.sin(an) * Rr);
+        if(j) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y);
+      }
+      g.stroke();
+    }
+    // 3. colonne de lumière jaune-vert
+    if(!erupted && t >= 2.65){
+      erupted = true;
+      burst(Z.x, Z.y, ['#f6ffa0', '#c8ff7a', '#ffffff', '#8dff9a'], 260, 420, 460);
+      waves.push({ t, c: '220,255,150', w: 18 });
+      waves.push({ t: t + 0.12, c: '255,250,210', w: 10 });
+    }
+    // ondes de choc au sol
+    waves.forEach((wv) => {
+      const u = (t - wv.t) / 0.75;
+      if(u < 0 || u > 1) return;
+      const rr = 30 + eout(u) * 760;
+      g.strokeStyle = 'rgba(' + wv.c + ',' + (1 - u) + ')';
+      g.lineWidth = wv.w * (1 - u) + 1;
+      g.beginPath();
+      for(let j = 0; j <= 56; j++){
+        const an = j / 56 * Math.PI * 2;
+        const q = P(zx + Math.cos(an) * rr, zy + Math.sin(an) * rr);
+        if(j) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y);
+      }
+      g.stroke();
+    });
+    // éclat horizontal de la colonne
+    const fa = ease((t - 2.62) / 0.12) * (1 - ease((t - 2.9) / 0.5));
+    if(fa > 0){
+      const lg = g.createLinearGradient(Z.x - W * 0.8, 0, Z.x + W * 0.8, 0);
+      lg.addColorStop(0, 'rgba(0,0,0,0)');
+      lg.addColorStop(0.5, 'rgba(240,255,190,' + fa + ')');
+      lg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = lg;
+      g.fillRect(Z.x - W * 0.8, Z.y - 4, W * 1.6, 8);
+      g.fillRect(Z.x - W * 0.4, Z.y - 1.5, W * 0.8, 3);
+    }
+    // 4. fond noir : faisceaux violets qui tracent AEGIS, anneaux et rayons, puis le mot vole en éclats
+    if(t > 3.42 && t < 5.65){
+      const sa = ease((t - 3.45) / 0.4);
+      sky.forEach(s => { g.globalAlpha = sa * (0.25 + 0.75 * Math.abs(Math.sin(t * 2.2 + s.tw))); g.fillStyle = '#d8ccff'; g.fillRect(s.x, s.y, s.s, s.s); });
+      g.globalAlpha = 1;
+      beams.forEach(b => {
+        const u = ease((t - b.t0) / 0.42);
+        if(u <= 0) return;
+        const v = 1 - ease((t - b.t0 - 0.42) / 0.3);
+        if(v <= 0) return;
+        const hx0 = lerp(b.sx, b.tx, u);
+        const hy0 = lerp(b.sy, b.ty, u);
+        const tx0 = lerp(b.sx, b.tx, Math.max(0, u - 0.4));
+        const ty0 = lerp(b.sy, b.ty, Math.max(0, u - 0.4));
+        const lg = g.createLinearGradient(tx0, ty0, hx0, hy0);
+        lg.addColorStop(0, b.col + '0)');
+        lg.addColorStop(1, b.col + v + ')');
+        g.strokeStyle = lg;
+        g.lineWidth = 11;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(tx0, ty0);
+        g.lineTo(hx0, hy0);
+        g.stroke();
+        glow(hx0, hy0, 32, 'rgba(190,110,255,0.9)', v);
+        if(u >= 1 && v > 0.9 && !lite && Math.random() < 0.5) burst(b.tx, b.ty, ['#ffffff', '#d7a8ff'], 3, 170, 0);
+      });
+      const ra = ease((t - 4.1) / 0.3) * (1 - ease((t - 5.15) / 0.3));
+      if(ra > 0){
+        for(let k = 0; k < 6; k++){
+          const rr = ((t * 200 + k * 140) % 840) + 60;
+          g.strokeStyle = 'rgba(190,120,255,' + (ra * 0.4 * (1 - rr / 900)) + ')';
+          g.lineWidth = 12;
+          g.beginPath();
+          g.arc(wcx, wcy, rr, 0, Math.PI * 2);
+          g.stroke();
+        }
+        if(!lite){
+          g.save();
+          g.translate(wcx, wcy);
+          g.rotate(t * 0.3);
+          for(let k = 0; k < 20; k++){
+            g.rotate(Math.PI * 2 / 20);
+            g.fillStyle = (k % 2 ? 'rgba(200,140,255,' : 'rgba(140,220,255,') + (ra * 0.14) + ')';
+            g.beginPath();
+            g.moveTo(0, 0);
+            g.lineTo(Math.max(W, H), -30);
+            g.lineTo(Math.max(W, H), 30);
+            g.fill();
+          }
+          g.restore();
+        }
+        glow(wcx, wcy, ww * 0.55, 'rgba(150,60,255,0.5)', ra * 0.55);
+      }
+    }
+    if(!shat && t >= 5.3){
+      shat = true;
+      for(let k = 0; k < (lite ? 140 : 480); k++){
+        const x = wx + ww * rnd(0.1, 0.9);
+        const y = wy + wh * rnd(0.28, 0.75);
+        const a = Math.atan2(y - wcy, x - wcx) + rnd(-0.6, 0.6);
+        const v = rnd(200, 1100);
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: rnd(0.7, 1.5), col: ['#ffffff', '#e3c2ff', '#b45cff', '#8fe9ff'][k % 4], s: rnd(1.5, 4.5), gv: 0 });
+      }
+    }
+    if(t > 2.6 && t < 3.7){
+      const u = (t - 2.6) / 1.1;
+      const a = 1 - ease((u - 0.72) / 0.28);
+      glow(Z.x, Z.y, (50 + 120 * eout(u * 2)) * Math.max(0.7, zs), 'rgba(246,255,150,0.95)', a);
+      const top = Z.y - H * 1.3 * eout(u * 1.7);
+      for(let k = 0; k < (lite ? 8 : 18); k++){
+        const off = (k - 8.5) * 7 * Math.max(0.7, zs) * (0.6 + eout(u * 2));
+        const wv = Math.sin(t * 30 + k * 2.1) * 3;
+        const lg = g.createLinearGradient(0, Z.y, 0, top);
+        const c0 = k % 3 === 0 ? '200,255,120' : k % 3 === 1 ? '255,252,200' : '130,255,160';
+        lg.addColorStop(0, 'rgba(' + c0 + ',' + (0.85 * a) + ')');
+        lg.addColorStop(1, 'rgba(' + c0 + ',0)');
+        g.strokeStyle = lg;
+        g.lineWidth = (2 + (k % 4) * 2.5) * Math.max(0.7, zs) * (0.8 + u);
+        g.beginPath();
+        g.moveTo(Z.x + off * 0.3, Z.y);
+        g.lineTo(Z.x + off * 2.2 + wv, top);
+        g.stroke();
+      }
+    }
+    // particules
+    for(let k = parts.length - 1; k >= 0; k--){
+      const p = parts[k];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.96;
+      p.vy = p.vy * 0.97 + p.gv * dt;
+      p.life -= p.dec * dt;
+      if(p.life <= 0){ parts.splice(k, 1); continue; }
+      g.globalAlpha = p.life;
+      g.fillStyle = p.col;
+      g.fillRect(p.x, p.y, p.s, p.s);
+    }
+    g.globalAlpha = 1;
+    // halo (bloom)
+    if(bg && !lite && t < 5.65){
+      bg.clearRect(0, 0, bcv.width, bcv.height);
+      bg.filter = 'blur(3px)';
+      bg.drawImage(cv, 0, 0, bcv.width, bcv.height);
+      bg.filter = 'none';
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.85;
+      g.drawImage(bcv, 0, 0, cv.width, cv.height);
+      g.restore();
+    }
+    if(t < 5.7) requestAnimationFrame(frame);
+    else g.clearRect(0, 0, W, H);
+  };
+  requestAnimationFrame(frame);
+  // 5. la carte se pose sur sa zone
+  later(8300, () => {
+    const cd = el.querySelector('.ae4-card');
+    if(!cd) return;
+    const b = cd.getBoundingClientRect();
+    const dx = Z.x + box.left - (b.left + b.width / 2);
+    const dy = Z.y + box.top - (b.top + b.height / 2);
+    const sc = Math.max(0.2, Math.min(1, zL / Math.max(1, b.width)));
+    cd.style.transition = 'transform .45s cubic-bezier(.5,0,.75,.4), opacity .45s ease';
+    cd.style.transform = `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px) scale(${sc.toFixed(3)})`;
+    cd.style.opacity = '0.6';
+  });
 }
 function renderCompte() {
     if (!isLoggedIn()) {
