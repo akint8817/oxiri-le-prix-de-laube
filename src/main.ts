@@ -3275,6 +3275,7 @@ function gcOxList(): GcCard[] {
 // Vedette du portail affiché : celui choisi par le joueur, sinon le portail principal.
 function gcStarId(): string {
   const st = gcLoad();
+  if(st.bsel === GC_TH_ID) return GC_TH_ID;
   if(st.bsel === GC_FR_ID && gcFrOn()) return GC_FR_ID;
   if(st.bsel && gcOxList().some(c => c.id === st.bsel)) return st.bsel;
   return gcLegacyStarId();
@@ -3322,13 +3323,13 @@ function gcSetBanner(id: string): void {
 function gcPortalsHtml(): string {
   const L = gcOxList();
   const fr = gcFrOn();
-  if(L.length + (fr ? 1 : 0) < 2) return '';
+  if(L.length + (fr ? 1 : 0) + 1 < 2) return '';
   const sid = gcStarId();
   const fp = gcLoad().fportal || {};
   const fh = gcFrStars()[0] || gcFeat(GC_FR_ID)[0];
   const fim = gcImgOf(fp.face || '') || gcImgOf(fp.img || '') || (fh ? fh.img : '');
   const frB = fr ? `<button type="button" class="fr${sid === GC_FR_ID ? ' on' : ''}" data-id="${GC_FR_ID}" onclick="gcSetBanner('${GC_FR_ID}')">${fim ? `<i style="background-image:url('${gcCssU(fim)}')"></i>` : '<i class="ph">⟁</i>'}<b>${esc(fp.title || GC_FR_DEF.title)}</b><small>PORTAIL FUSION · NOUVEAU</small></button>` : '';
-  return `<div class="bx-sel"><span>PORTAILS</span><div>${frB}${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
+  return `<div class="bx-sel"><span>PORTAILS</span><div>${gcThBtnHtml(sid)}${frB}${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
 }
 
 function gcDefaultStar(): string {
@@ -3711,6 +3712,7 @@ function gcPitySegs(n: number): string {
 // Bannière « affiche » : illustration du personnage vedette en grand, bande de couleur en diagonale, nom géant en filigrane,
 // panneau d'infos à droite, raccourcis vers les autres cartes 5★ à gauche, boutons d'invocation en bas à droite.
 function gcBannerHtml(): string {
+  if(gcStarId() === GC_TH_ID) return gcThBannerHtml();
   if(gcStarId() === GC_FR_ID) return gcFrBannerHtml();
   const st = gcLoad();
   const pool = gcPool();
@@ -3870,6 +3872,7 @@ function gcOpenRates(v: string = ''): void {
 
 function gcOpenBannerEditor(): void {
   if(!isAki()) return;
+  if(gcStarId() === GC_TH_ID) return;
   if(gcStarId() === GC_FR_ID){ gcFrEditor(); return; }
   const st = gcLoad();
   const pool = gcPool();
@@ -4016,6 +4019,7 @@ function gcBindTilt(root: HTMLElement): void {
 
 function gcSummon(n: number): void {
   if(gcBusy) return;
+  if(gcStarId() === GC_TH_ID){ gcToast('Le Grand Théâtre ouvre bientôt : les invocations sont encore fermées.'); return; }
   const st = gcLoad();
   const cost = n * GC_COST;
   if(st.cur < cost){ gcToast('Pas assez de cristaux d’Essence.'); return; }
@@ -17154,6 +17158,80 @@ function gaAegisPlay(f: any): void {
     cd.style.transform = `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px) scale(${sc.toFixed(3)})`;
     cd.style.opacity = '0.6';
   });
+}
+
+/* --- Portail « À l'aube de la plus grande des pièces de théâtre » (deck Reine Fantasmagorique, cartes Aegis) :
+   scène de théâtre sous un ciel étoilé, rideaux de velours, projecteurs, enseigne « Coming soon ». Invocations fermées. --- */
+const GC_TH_ID = 'x:theatre';
+const GC_TH_STAR = 'c:mx9bh67v48';
+const GC_TH_DUO = 'c:mx9cnl6k2k';
+const GC_TH_FEAT = ['c:mx9bh67v48', 'c:mx9cnl6k2k', 'c:mx9j6yjefz', 'c:mx9kr7j8bk'];
+
+function gcThCards(): GcCard[] {
+  const pool = gcPool();
+  const out: GcCard[] = [];
+  GC_TH_FEAT.forEach(id => { const c = pool.find(x => x.id === id); if(c) out.push(c); });
+  pool.filter(c => gcArchOf(c.id) === 'reine fantasmagorique' && out.indexOf(c) < 0).forEach(c => out.push(c));
+  return out.slice(0, 6);
+}
+
+function gcThBtnHtml(sid: string): string {
+  const star = gcPool().find(c => c.id === GC_TH_STAR);
+  const im = star ? star.img : '';
+  return `<button type="button" class="th${sid === GC_TH_ID ? ' on' : ''}" data-id="${GC_TH_ID}" onclick="gcSetBanner('${GC_TH_ID}')">${im ? `<i style="background-image:url('${gcCssU(im)}')"></i>` : '<i class="ph">⬡</i>'}<b>Grand Théâtre</b><small>BIENTÔT · AEGIS</small></button>`;
+}
+
+function gcThSigil(): string {
+  return `<svg class="th-sig" viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="20,8 31,14 31,26 20,32 9,26 9,14" fill="none" stroke="currentColor" stroke-width=".8" opacity=".6"/><path d="M20 12 L22.2 18 L28 20 L22.2 22 L20 28 L17.8 22 L12 20 L17.8 18 Z" fill="currentColor"/></svg>`;
+}
+
+function gcThBannerHtml(): string {
+  const pool = gcPool();
+  const star = pool.find(c => c.id === GC_TH_STAR);
+  const duo = pool.find(c => c.id === GC_TH_DUO);
+  const feat = gcThCards();
+  const img = star ? star.img : '';
+  const dim = duo ? duo.img : '';
+  const open = star ? ` onclick="gcOpenCard('${escAttr(star.id)}')"` : '';
+  const openD = duo ? ` onclick="gcOpenCard('${escAttr(duo.id)}')"` : '';
+  const R = (a: number, b: number) => (a + Math.random() * (b - a)).toFixed(2);
+  const stars = Array.from({ length: 70 }, (_x, k) => `<i class="${k % 9 === 0 ? 'x' : ''}" style="--x:${R(0, 100)}%;--y:${R(0, 72)}%;--s:${k % 9 === 0 ? R(9, 15) : R(1, 2.6)}px;--d:${R(1.6, 4.2)}s;--o:-${R(0, 4)}s"></i>`).join('');
+  const dust = Array.from({ length: 26 }, () => `<i style="--x:${R(8, 92)}%;--s:${R(3, 7)}px;--d:${R(6, 12)}s;--o:-${R(0, 12)}s;--dx:${R(-60, 60)}px"></i>`).join('');
+  const names = [star ? star.name : 'Sirin Reine Fantasmagorique', duo ? duo.name : 'Sirin'];
+  return `<section class="gc-banner th${gcBnEnter ? ' bx-in' : ''}" id="gcBanner">
+    <div class="th-hero">
+      <div class="th-sky"></div>
+      <div class="th-neb"></div>
+      <div class="th-stars" aria-hidden="true">${stars}</div>
+      <div class="th-stage" aria-hidden="true"></div>
+      <div class="th-beam a" aria-hidden="true"></div><div class="th-beam b" aria-hidden="true"></div>
+      ${dim ? `<div class="th-duo" style="background-image:url('${gcCssU(dim)}')"${openD} title="Voir la carte"></div>` : ''}
+      ${img ? `<div class="th-art" style="background-image:url('${gcCssU(img)}')"${open} title="Voir la carte"></div>` : ''}
+      <div class="th-dust" aria-hidden="true">${dust}</div>
+      <svg class="th-arch" viewBox="0 0 1200 620" preserveAspectRatio="none" aria-hidden="true"><path d="M150 620 L150 140 Q150 92 198 92 L1002 92 Q1050 92 1050 140 L1050 620"/><path class="t" d="M168 620 L168 150 Q168 110 208 110 L992 110 Q1032 110 1032 150 L1032 620"/><path class="t" d="M520 92 Q600 132 680 92"/><circle cx="600" cy="106" r="5"/></svg>
+      <div class="th-curt l" aria-hidden="true"></div><div class="th-curt r" aria-hidden="true"></div>
+      <div class="th-val" aria-hidden="true"></div>
+      <div class="th-top">${gcThSigil()}<span><b>OXIRI</b><small>PORTAIL D'INVOCATION</small></span></div>
+      <div class="th-yr"><b>ACTE I</b><span>REINE FANTASMAGORIQUE · AEGIS</span></div>
+      <div class="th-title"><div class="th-newb"><i>⬡</i><span>NOUVEAU TYPE DE CARTE</span><b>AEGIS</b></div><small>À l'aube de</small><b>la plus grande</b><em>des pièces de théâtre</em></div>
+      <div class="th-soon"><i class="th-bulbs" aria-hidden="true"></i><small>PROCHAINE REPRÉSENTATION</small><b>COMING SOON</b><span>(quand ce connard de aki se bougera le cul)</span></div>
+    </div>
+    <aside class="th-feat"><span>EN VEDETTE</span>${feat.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>
+    <div class="th-info">
+      <div class="th-tag"><b>AEGIS</b><i>${esc(names.join(' · '))}</i></div>
+      <div class="th-new"><div class="th-new-h"><i>⬡</i><span><small>NOUVEAU TYPE DE CARTE</small><b>Cartes Aegis</b></span></div><p>Superpose 2 monstres face visible ou plus <em>de même niveau</em> pour invoquer une carte Aegis depuis ton <em>extra deck</em>. Ses matériaux restent sous elle et alimentent ses effets.</p></div>
+      <div class="th-name">Reine Fantasmagorique</div>
+      <dl><dt>THÈME</dt><dd>Le rideau se lève sur un rêve</dd><dt>MOTS-CLÉS</dt><dd>Aegis · Superposition</dd></dl>
+      <div class="th-lock"><b>⛓ RIDEAU BAISSÉ</b><p>Les invocations ouvriront à la première représentation. Le portail est encore en répétition.</p></div>
+    </div>
+    <div class="bx-foot th-foot">
+      <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button></div>
+      <div class="bx-btns">
+        <button type="button" class="bx-go lock" disabled aria-disabled="true" title="Bientôt disponible"><span>⛓ Invoquer ×1</span><small>BIENTÔT</small></button>
+        <button type="button" class="bx-go big lock" disabled aria-disabled="true" title="Bientôt disponible"><span>⛓ Invoquer ×10</span><small>BIENTÔT</small></button>
+      </div>
+    </div>
+  </section>`;
 }
 function renderCompte(): string {
   if(!isLoggedIn()){
