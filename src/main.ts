@@ -3373,6 +3373,7 @@ function gcLoad(): GcState {
     else if(gcAllowed()) gcWriteCfg(gcState);
     gcClaimGifts(gcState);
     gcSeedReine(gcState);
+    gcSeedSirinDeck(gcState);
   }
   return gcState!;
 }
@@ -13946,6 +13947,20 @@ let gk2Sort = 'type';
 let gk2PeekId = '';
 let gk2Cnt = 0;
 const GC_DECK_MAX = 12;
+
+const GC_SIRIN_DECK: string[] = ["c:mx9cnl6k2k", "c:mx9cnl6k2k", "c:mx9cnl6k2k", "b:autel", "b:autel", "b:autel", "c:rfn03", "c:rfn03", "c:rfn02", "c:rfn02", "c:rfn08", "c:rfn08", "c:mx69viilg0", "c:mx69viilg0", "c:mx69viilg0", "c:rfn05", "c:rfn05", "c:rfq13", "c:rfq13", "c:rfq16", "c:rfq16", "c:rfn07", "c:rfq06", "c:rfq06", "c:rfq09", "c:rfq09", "c:rfq08", "c:rfq07", "c:mxaf58ebk0", "c:mxaf58ebk0", "c:mxapr5w4gg", "w:verite-armes-oxiriennes", "w:verite-armes-oxiriennes", "w:verite-armes-oxiriennes", "c:mx6dfoz2eu", "c:mx6dfoz2eu", "c:mx6dfoz2eu", "c:mx69xbq6qi", "c:mx69xbq6qi", "c:mx6jppjd79", "c:mx9bh67v48", "c:mx9bh67v48", "c:mx9bh67v48"];
+
+// Deck « Sirin » préparé pour Aki : ajouté une seule fois (il peut ensuite le modifier ou le supprimer librement).
+function gcSeedSirinDeck(st: any): void {
+  if(!st || !isAki() || !gcFromDb || st.dkSirin) return;
+  if(!Array.isArray(st.decks)){
+    st.decks = [];
+    if(st.deck && st.deck.length){ st.decks.push({ id: 'd1', name: 'Mon deck', ids: st.deck.slice() }); st.deckSel = 'd1'; }
+  }
+  st.dkSirin = 1;
+  if(!st.decks.some((d: any) => d.id === 'dsirin') && st.decks.length < GC_DECK_MAX) st.decks.push({ id: 'dsirin', name: 'Sirin', ids: GC_SIRIN_DECK.slice() });
+  window.setTimeout(gcSave, 0);
+}
 
 function gk2Map(): Record<string, GcCard> {
   const m: Record<string, GcCard> = {};
