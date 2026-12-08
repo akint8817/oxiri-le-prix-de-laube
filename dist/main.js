@@ -7854,7 +7854,8 @@ function gcPvStartHost(d) {
   if(old) old.remove();
   // l'état de départ est publié à l'ouverture de l'arène (après l'animation « VS ») ; si l'invité commence, c'est lui qui fait foi ensuite
   const D0 = gcD;
-  gcVsPv(() => { if(gcD === D0 && gcPv && !document.getElementById('gd3')) gaOpen(); });
+  // l'état de départ est toujours publié par l'hôte (même si l'invité commence : sans cela il attendrait le plateau indéfiniment)
+  gcVsPv(() => { if(gcD === D0 && gcPv && !document.getElementById('gd3')) gaOpen(); if(gcD === D0 && gcPv && gcPv.rev === 0) gcPvPush(true); });
   if(first === 'e') gcPv.auth = false;
 }
 
