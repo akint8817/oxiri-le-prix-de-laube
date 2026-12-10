@@ -3014,6 +3014,22 @@ function gcEntOwn(id) {
   return (gcLoad().ent || {})[id] || 0;
 }
 
+// en duel : la carte de ce camp s'affiche-t-elle en Entropy ? (moi : ma collection ; en ligne : celle de l'adversaire)
+function gcEntSideOn(id, side) {
+  if(side === 'p') return gcEntOf(id);
+  if(side === 'e' && gcPv && gcPv.opp){
+    const d = gcDocState(gcPv.opp);
+    return !!(d && d.ent && d.ent[id] > 0 && !(d.entOff && d.entOff[id]));
+  }
+  return false;
+}
+
+// illustration d'une carte en duel selon son camp (Entropy si elle est affichée en Entropy)
+function gaArt(c, side) {
+  if(!c) return '';
+  return gcEntSideOn(c.id, side) ? gcEntImg(c) : (c.img || '');
+}
+
 // la carte s'affiche en Entropy si le joueur en possède une et ne l'a pas masquée
 function gcEntOf(id) {
   const st = gcLoad();
@@ -6895,6 +6911,7 @@ function gaSummonFx(side, i) {
     return;
   }
   const c = s.u.c;
+  const ca = gaArt(c, side);
   const p = gaZonePos(side, i, 'm');
   const big = c.r === '5' || c.r === 'o';
   const col = c.r === 'o' ? '#ff2850' : c.r === '5' ? '#ffc85a' : c.r === '4' ? '#b878ff' : '#6ebeff';
@@ -6905,14 +6922,14 @@ function gaSummonFx(side, i) {
   if(ring) ring.style.setProperty('--rc', col);
   const pil = gaFxAt('gd3-pillar', p[0], p[1], 1300);
   if(pil) pil.style.setProperty('--rc', col);
-  if(c.img){
+  if(ca){
     const fig = gaFxAt('gd3-fig' + (side === 'e' ? ' e' : ''), p[0], p[1], 2600);
     if(fig){
       fig.style.setProperty('--rc', col);
-      fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(c.img)}')"></i><b>${esc(c.name)}</b></div>`;
+      fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(ca)}')"></i><b>${esc(c.name)}</b></div>`;
     }
   }
-  if(big) gaCutIn(c, col);
+  if(big) gaCutIn(c, col, side);
 }
 
 // Invocation Oxirienne : le plateau tremble et s'assombrit, alerte glitchée, une fente rouge s'ouvre en diagonale sur
@@ -6920,6 +6937,7 @@ function gaSummonFx(side, i) {
 // sur la zone ; l'hologramme du personnage se dresse ensuite sur le terrain.
 function gaOxSummon(s, side, i) {
   const c = s.u.c;
+  const ca = gaArt(c, side);
   const p = gaZonePos(side, i, 'm');
   const l = document.getElementById('gaCut');
   const ar = document.querySelector('.gd3-arena');
@@ -6934,7 +6952,7 @@ function gaOxSummon(s, side, i) {
     const letters = c.name.split(' ').map((w) => `<span class="w">${Array.from(w).map(ch => `<span style="--l:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ');
     const q = gcQuoteOf(c);
     const qs = q.length > 120 ? q.slice(0, 117) + '…' : q;
-    const art = c.img ? `<i class="c" style="background-image:url('${gcCssU(c.img)}')"></i><i class="r" style="background-image:url('${gcCssU(c.img)}')"></i><i style="background-image:url('${gcCssU(c.img)}')"></i>` : '';
+    const art = ca ? `<i class="c" style="background-image:url('${gcCssU(ca)}')"></i><i class="r" style="background-image:url('${gcCssU(ca)}')"></i><i style="background-image:url('${gcCssU(ca)}')"></i>` : '';
     const e = document.createElement('div');
     e.className = 'gd3-ox' + (side === 'e' ? ' foe' : '');
     e.innerHTML = `<div class="gd3-ox-dim"></div><div class="gd3-ox-scan"></div>
@@ -6958,24 +6976,25 @@ function gaOxSummon(s, side, i) {
     if(pil) pil.style.setProperty('--rc', '#ff2850');
     const ring = gaFxAt('gd3-ring', p[0], p[1], 1000);
     if(ring) ring.style.setProperty('--rc', '#ff2850');
-    if(c.img){
+    if(ca){
       const fig = gaFxAt('gd3-fig' + (side === 'e' ? ' e' : ''), p[0], p[1], 2600);
       if(fig){
         fig.style.setProperty('--rc', '#ff2850');
-        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(c.img)}')"></i><b>${esc(c.name)}</b></div>`;
+        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(ca)}')"></i><b>${esc(c.name)}</b></div>`;
       }
     }
   }, 2900);
 }
 
 // Séquence plein écran pour les invocations 5★.
-function gaCutIn(c, col) {
+function gaCutIn(c, col, side = 'p') {
+  const ca = gaArt(c, side);
   const l = document.getElementById('gaCut');
   if(!l) return;
   const e = document.createElement('div');
   e.className = 'gd3-cut' + (c.r === 'o' ? ' ox' : '');
   e.style.setProperty('--rc', col);
-  e.innerHTML = `<div class="gd3-cut-band"></div>${c.img ? `<div class="gd3-cut-art" style="background-image:url('${gcCssU(c.img)}')"></div>` : ''}<div class="gd3-cut-txt"><em>${c.r === 'o' ? 'INVOCATION OXIRIENNE' : 'INVOCATION ★★★★★'}</em><b>${esc(c.name)}</b></div>`;
+  e.innerHTML = `<div class="gd3-cut-band"></div>${ca ? `<div class="gd3-cut-art" style="background-image:url('${gcCssU(ca)}')"></div>` : ''}<div class="gd3-cut-txt"><em>${c.r === 'o' ? 'INVOCATION OXIRIENNE' : 'INVOCATION ★★★★★'}</em><b>${esc(c.name)}</b></div>`;
   l.appendChild(e);
   window.setTimeout(() => e.remove(), 1900);
 }
@@ -7010,7 +7029,7 @@ function gaCardHtml(s, side, i, cls) {
     // face cachée : l'adversaire ne voit que le dos ; le propriétaire devine sa carte en transparence
     const mine = side === 'p';
     return `<div class="gd3-card down pos-d${mine ? ' r-' + c.r : ''}${cls}" onmouseenter="gaHover('f', '${side}', ${i})">
-      ${mine && c.img ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${gcCssU(c.img)}')"></div>` : ''}
+      ${mine && gaArt(c, 'p') ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${gcCssU(gaArt(c, 'p'))}')"></div>` : ''}
       <div class="gd3-back">${gcCrest()}</div>
       ${mine ? `<div class="gd3-down-tag">FACE CACHÉE · DEF ${u.def + gcBonus(side, s)[1]}</div>` : ''}
     </div>`;
@@ -7018,7 +7037,7 @@ function gaCardHtml(s, side, i, cls) {
   const bo = gcBonus(side, s);
   const atk = u.atk + bo[0];
   const def = u.def + bo[1];
-  const ent = side === 'p' && gcEntOf(c.id);
+  const ent = gcEntSideOn(c.id, side);
   return `<div class="gd3-card r-${c.r} pos-${s.pos}${gcIsAegis(c) ? ' aeg' : ''}${ent ? ' ent' : ''}${cls}${(s.ndT || 0) >= gcD.turn ? ' ndp' : ''}${(s.imT || 0) >= gcD.turn ? ' imm' : ''}" onmouseenter="gaHover('f', '${side}', ${i})">
     <div class="gd3-art"${(ent ? gcEntImg(c) : c.img) ? ` style="background-image:url('${gcCssU(ent ? gcEntImg(c) : c.img)}')"` : ''}>${(ent ? gcEntImg(c) : c.img) ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>${ent ? '<i class="gd3-ent"></i><em class="gd3-ent-k">ENTROPY</em>' : ''}
     <div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>
@@ -7031,10 +7050,11 @@ function gaCardHtml(s, side, i, cls) {
 
 function gaSpellHtml(e, side, k) {
   const c = e.u.c;
+  const ca = gaArt(c, side);
   if(e.set){
     const mine = side === 'p';
     return `<div class="gd3-card down trap" onmouseenter="gaHover('s', '${side}', ${k})">
-      ${mine && c.img ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${gcCssU(c.img)}')"></div>` : ''}
+      ${mine && ca ? `<div class="gd3-art gd3-ghostart" style="background-image:url('${gcCssU(ca)}')"></div>` : ''}
       <div class="gd3-back">${gcCrest()}</div>
       ${mine ? `<div class="gd3-down-tag">${gcFxOf(c.id) && gcFxOf(c.id).type === 'rapide' ? 'MAGIE RAPIDE' : 'PIÈGE'} · ${esc(c.name)}</div>` : ''}
     </div>`;
@@ -7042,14 +7062,14 @@ function gaSpellHtml(e, side, k) {
   if(e.cont){
     const can = side === 'p' && (gcFilUsable('p', k) || !gcIgnWhy('p', k));
     return `<div class="gd3-card spell cont magie r-${c.r}${can ? ' can' : ''}" onmouseenter="gaHover('s', '${side}', ${k})">
-      <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+      <div class="gd3-art"${ca ? ` style="background-image:url('${gcCssU(ca)}')"` : ''}>${ca ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
       <div class="gd3-sp-k magie">${gcFxOf(c.id) && gcFxOf(c.id).type === 'terrain' ? 'MAGIE DE TERRAIN' : 'MAGIE CONTINUE'}</div>
       <div class="gd3-name">${esc(c.name)}</div>
       ${can ? '<div class="gd3-ad sp"><small>Clique pour activer</small></div>' : ''}
     </div>`;
   }
   return `<div class="gd3-card spell r-${c.r}" onmouseenter="gaHover('s', '${side}', ${k})">
-    <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+    <div class="gd3-art"${ca ? ` style="background-image:url('${gcCssU(ca)}')"` : ''}>${ca ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
     <div class="gd3-sp-k">MAGIE · ÉQUIP.</div>
     <div class="gd3-name">${esc(c.name)}</div>
     <div class="gd3-ad eq"><b>+${e.u.atk}</b><em>/</em><b>+${e.u.def}</b></div>
@@ -7068,17 +7088,20 @@ function gaHover(kind, side, i) {
 function gaInfoHtml() {
   if(!gaInfo) return '<div class="gd3-info-empty">Survole une carte pour voir ses détails.</div>';
   if(gaInfo.hidden) return `<div class="gd3-info-card gd3-info-back">${gcCrest()}</div><div class="gd3-info-body"><div class="gd3-info-k">CARTE ADVERSE · FACE CACHÉE</div><b>Carte inconnue</b><p>${gaInfo.trapSet ? 'Une carte posée dans sa zone magie : sans doute un piège.' : 'Posée en défense. Elle sera révélée si tu l\'attaques.'}</p></div>`;
+  const isd = gaInfo.side === 'e' ? 'e' : 'p';
   if(gaInfo.u.k === 'magie' || gaInfo.u.k === 'piege'){
     const cc = gaInfo.u.c;
-    return `<div class="gd3-info-card ${gaInfo.u.k}"><div class="gd3-info-art"${cc.img ? ` style="background-image:url('${gcCssU(cc.img)}')"` : ''}>${cc.img ? '' : `<span>${esc(gcInitials(cc.name))}</span>`}</div></div>
+    const ca = gaArt(cc, isd);
+    return `<div class="gd3-info-card ${gaInfo.u.k}"><div class="gd3-info-art"${ca ? ` style="background-image:url('${gcCssU(ca)}')"` : ''}>${ca ? '' : `<span>${esc(gcInitials(cc.name))}</span>`}</div></div>
     <div class="gd3-info-body"><div class="gd3-info-k">${gaInfo.u.k === 'magie' ? 'CARTE MAGIE' : 'CARTE PIÈGE'}${gaInfo.trapSet ? ' · POSÉE' : ''}</div><b>${esc(cc.name)}</b><p class="gd3-info-fx">${esc(gcFxText(gcFxOf(cc.id)) || 'Cette carte n’a pas encore d’effet (onglet Modification).')}</p>${cc.sub ? `<small>${esc(cc.sub)}</small>` : ''}</div>`;
   }
   const u = gaInfo.u;
   const c = u.c;
+  const ca2 = gaArt(c, isd);
   const t = gcTrib(u.lv);
   const bo = gaInfo.bo || [0, 0];
   return `<div class="gd3-info-card r-${c.r}${u.eq ? ' spell' : ''}">
-      <div class="gd3-info-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+      <div class="gd3-info-art"${ca2 ? ` style="background-image:url('${gcCssU(ca2)}')"` : ''}>${ca2 ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
     </div>
     <div class="gd3-info-body">
       <div class="gd3-info-k">${u.tok ? 'JETON · ' : ''}${u.eq ? 'MAGIE D’ÉQUIPEMENT · ' : ''}${esc(GC_KINDS[c.kind] || '')} · ${c.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(c.r))}${gaInfo.side === 'e' ? ' · ADVERSE' : ''}</div>
@@ -7462,8 +7485,8 @@ function gcDuelRender() {
     ${D.pick && myTurn ? gaPickHtml(D) : ''}
     ${D.spPick && myTurn ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invocation spéciale · unité ${gcLvTxt(D.spPick.f || { v: D.spPick.lv })}</b><div class="gd3-choose-row sp">${gcSpList('p', D.spPick.f || { v: D.spPick.lv }).map(hi => { const su = gcZUnit('p', hi); return `<button type="button" onclick="gcDuelSpecial(${hi})"><i class="gd3-mini a"${su.c.img ? ` style="background-image:url('${gcCssU(su.c.img)}')"` : ''}></i><span>${esc(su.c.name)}</span><em>NIV ${su.lv} · ATK ${su.atk}${hi >= 1000 ? ' · ' + gcZLabel(hi) : ''}</em></button>`; }).join('')}</div><button type="button" class="gd3-btn ghost" onclick="gcDuelSpecial(-1)">Ne rien invoquer</button></div></div>` : ''}
     ${choosing && selU ? `<div class="gd3-choose"><div class="gd3-choose-in"><b>Invoquer ${esc(selU.c.name)}</b><div class="gd3-choose-row">
-      <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${selU.c.img ? ` style="background-image:url('${gcCssU(selU.c.img)}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
-      ${gcUMal(selU, 'noset') ? '' : `<button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${selU.c.img ? ` style="background-image:url('${gcCssU(selU.c.img)}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>`}
+      <button type="button" onclick="gcDuelPos('a')"><i class="gd3-mini a"${gaArt(selU.c, 'p') ? ` style="background-image:url('${gcCssU(gaArt(selU.c, 'p'))}')"` : ''}></i><span>EN ATTAQUE</span><em>ATK ${selU.atk}</em></button>
+      ${gcUMal(selU, 'noset') ? '' : `<button type="button" onclick="gcDuelPos('d')"><i class="gd3-mini d"${gaArt(selU.c, 'p') ? ` style="background-image:url('${gcCssU(gaArt(selU.c, 'p'))}')"` : ''}></i><span>EN DÉFENSE</span><em>DEF ${selU.def}</em></button>`}
     </div><button type="button" class="gd3-btn ghost" onclick="gcDuelCancel()">Annuler</button></div></div>` : ''}
     ${fs ? `<div class="gd3-choose" onclick="if(event.target === this) gcDuelFlip(false)"><div class="gd3-choose-in"><b>${gcQuickHas('p', D.flip) ? esc(fs.u.c.name) : `Changer la position de ${esc(fs.u.c.name)} ?`}</b><div class="gd3-choose-row">
       ${gcQuickHas('p', D.flip) ? gcQuickBtn(D.flip) : ''}
@@ -8754,7 +8777,7 @@ function gaDragDown(e) {
     const u = D.hand.p[i];
     if(!u) return;
     kind = u.k === 'magie' || u.k === 'piege' ? 'spell' : u.eq ? 'eq' : 'unit';
-    img = u.c.img || '';
+    img = gaArt(u.c, 'p');
   } else {
     const z = t.closest('.gd3-z');
     if(!z || z.dataset.s !== 'p' || z.dataset.r !== 'm' || D.phase !== 'battle') return;
@@ -8762,7 +8785,7 @@ function gaDragDown(e) {
     const s = D.field.p[i];
     if(!s || gcAtkWhy('p', i, false)) return;
     kind = 'atk';
-    img = s.u.c.img || '';
+    img = gaArt(s.u.c, 'p');
   }
   gaDrag = { kind, i, img, x0: e.clientX, y0: e.clientY, on: false, ghost: null, id: e.pointerId };
   window.addEventListener('pointermove', gaDragMove);
@@ -17164,7 +17187,7 @@ function gaAegisPlay(f) {
   document.head.appendChild(hide);
   const el = document.createElement('div');
   el.className = 'gd3-ae4' + (side === 'e' ? ' foe' : '');
-  const art = r.img ? `<div class="ae4-art"><div class="ae4-art-in" style="background-image:url('${gcCssU(r.img)}')"></div></div>` : `<div class="ae4-art noimg">${gcCardHtml(r, {})}</div>`;
+  const art = gaArt(r, side) ? `<div class="ae4-art"><div class="ae4-art-in" style="background-image:url('${gcCssU(gaArt(r, side))}')"></div></div>` : `<div class="ae4-art noimg">${gcCardHtml(r, {})}</div>`;
   const hx = (rad) => [0, 1, 2, 3, 4, 5].map(k => { const a = k * Math.PI / 3; return (500 + Math.cos(a) * rad).toFixed(0) + ',' + (150 + Math.sin(a) * rad).toFixed(0); }).join(' ');
   el.innerHTML = `<div class="ae4-dim"></div><div class="ae4-black"></div><canvas class="ae4-cv"></canvas>
     <svg class="ae4-word" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMid meet"><polygon class="h1" points="${hx(330)}"/><polygon class="h2" points="${hx(286)}"/><text class="o" x="500" y="222" text-anchor="middle">AEGIS</text><text class="i" x="500" y="222" text-anchor="middle">AEGIS</text></svg>
@@ -17195,11 +17218,11 @@ function gaAegisPlay(f) {
     pulse('#b45cff', 0.9);
     const ring = gaFxAt('gd3-ring', p[0], p[1], 1000);
     if(ring) ring.style.setProperty('--rc', '#c77dff');
-    if(s.u.c.img){
+    if(gaArt(s.u.c, side)){
       const fig = gaFxAt('gd3-fig' + (side === 'e' ? ' e' : ''), p[0], p[1], 2600);
       if(fig){
         fig.style.setProperty('--rc', '#c77dff');
-        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(s.u.c.img)}')"></i><b>${esc(s.u.c.name)}</b></div>`;
+        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(gaArt(s.u.c, side))}')"></i><b>${esc(s.u.c.name)}</b></div>`;
       }
     }
   };
