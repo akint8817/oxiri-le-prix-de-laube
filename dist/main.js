@@ -4212,25 +4212,57 @@ function gcReveal(ov, ui, res, before, top) {
     ov.classList.remove('quote-on');
     let li = 0;
     const letters = c.name.split(' ').map(w => `<span class="w">${Array.from(w).map(ch => `<span style="--l:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ');
-    ui.innerHTML = `<div class="en-rv" data-end="${Date.now() + 3400}" onclick="if(Date.now() > Number(this.dataset.end)) this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
+    const RN = (a, b) => a + Math.random() * (b - a);
+    const mob = window.innerWidth <= 760;
+    const cx = mob ? 50 : 68, cy = mob ? 36 : 50;
+    const asp = window.innerHeight / Math.max(1, window.innerWidth);
+    const NR = 9, a0 = RN(0, 40);
+    const ang = Array.from({ length: NR }, (_, i) => (a0 + i * 360 / NR + RN(-12, 12)) * Math.PI / 180);
+    const r1 = Array.from({ length: NR }, () => RN(26, 44));
+    const P = (t, r) => `${(cx + Math.cos(t) * r * asp).toFixed(2)}% ${(cy + Math.sin(t) * r).toFixed(2)}%`;
+    const Q = (t, r) => `${(cx + Math.cos(t) * r * asp).toFixed(2)} ${(cy + Math.sin(t) * r).toFixed(2)}`;
+    const polys = [];
+    let lines = '';
+    for(let i = 0; i < NR; i++){
+      const j = (i + 1) % NR;
+      polys.push(`${cx}% ${cy}%, ${P(ang[i], r1[i])}, ${P(ang[j], r1[j])}`);
+      polys.push(`${P(ang[i], r1[i])}, ${P(ang[i], 260)}, ${P(ang[j], 260)}, ${P(ang[j], r1[j])}`);
+      lines += `M${cx} ${cy} L${Q(ang[i], r1[i])} L${Q(ang[i], 260)} M${Q(ang[i], r1[i])} L${Q(ang[j], r1[j])} `;
+    }
+    const mir = polys.map((pg, i) => {
+      const t = ang[Math.floor(i / 2)] + Math.PI / NR;
+      const far = i % 2 ? RN(40, 70) : RN(18, 34);
+      return `<i style="--ox:${(Math.cos(t) * far).toFixed(1)}vmin;--oy:${(Math.sin(t) * far).toFixed(1)}vmin;--or:${RN(-25, 25).toFixed(1)}deg;--fx:${(Math.cos(t) * RN(0.3, 1.1)).toFixed(2)}vmin;--fy:${(Math.sin(t) * RN(0.3, 1.1)).toFixed(2)}vmin;--fr:${RN(-1.2, 1.2).toFixed(2)}deg;--dl:${(i % 2 ? RN(0.08, 0.26) : RN(0, 0.08)).toFixed(2)}s"><b style="clip-path:polygon(${pg});--b:${RN(0.85, 1.2).toFixed(2)};--h:${RN(-25, 25).toFixed(0)}deg;--dd:${RN(5, 9).toFixed(1)}s"></b></i>`;
+    }).join('');
+    const eim = gcEntImg(c);
+    const no = gcEntNo(c.id);
+    ui.innerHTML = `<div class="en-rv v3${mob ? ' mob' : ''}" data-end="${Date.now() + 3600}" style="--cx:${cx}%;--cy:${cy}%${eim ? `;--bgimg:url('${gcCssU(eim)}')` : ''}" onclick="if(Date.now() > Number(this.dataset.end)) this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
       <div class="en-rv-void"></div>
+      <div class="en-rv-mir">${mir}<svg class="en-rv-mirl" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${lines}"/></svg></div>
+      <div class="en-rv-holo"></div>
       <div class="en-rv-imp">${Array.from({ length: 44 }, () => `<i style="--a:${RR(0, 360)}deg;--r:${RR(30, 78)}vmax;--d:${RR(0, 0.45)}s;--c:${RR(0, 360)}"></i>`).join('')}</div>
-      <div class="en-rv-rays"></div>
       <div class="en-rv-pillar"></div>
-      <div class="en-rv-word" data-t="ENTROPY">ENTROPY</div>
       <div class="en-rv-rift"><i></i></div>
       <div class="en-rv-rings"><i></i><i></i><i></i><i></i></div>
       <div class="en-rv-crack">${EN_CRACK}</div>
       <div class="en-rv-flare"></div>
+      <div class="en-rv-slash"><i></i><i></i><i></i></div>
       <div class="en-rv-shards">${Array.from({ length: 30 }, () => `<i style="--a:${RR(0, 360)}deg;--r:${RR(28, 75)}vmax;--s:${RR(0.5, 1.8)};--c:${RR(0, 360)};--d:${RR(0.85, 1.4)}s;--sp:${RR(-600, 600)}deg"></i>`).join('')}</div>
       <div class="en-rv-dust">${Array.from({ length: 40 }, () => `<u style="--x:${RR(0, 100)}%;--y:${RR(0, 100)}%;--d:${RR(3, 8)}s;--o:${RR(-8, 0)}s;--c:${RR(0, 360)}"></u>`).join('')}</div>
+      <div class="en-rv-frame"><i></i><i></i><i></i><i></i><em>ENTROPY · SIGNAL 0x${(c.no || 0).toString(16).toUpperCase().padStart(3, '0')}</em><em class="r">CARTE SECRÈTE · N° ${no}</em></div>
       <div class="en-rv-card">${gcCardHtml(c, { ent: true })}</div>
-      <div class="en-rv-txt"><div class="en-rv-k"><i></i><span>CARTE SECRÈTE</span><i></i></div><b class="en-rv-name">${letters}</b><small>${p.dup ? 'Version Entropy déjà obtenue · +' + p.refund + ' cristaux' : 'Nouvelle carte secrète · Entropy'}</small></div>
+      <div class="en-rv-txt">
+        <div class="en-rv-k"><i></i><span>◆ CARTE SECRÈTE ◆</span><i></i></div>
+        <div class="en-rv-ttl" data-t="ENTROPY"><span>ENTROPY</span></div>
+        <h2 class="en-rv-name">${letters}</h2>
+        ${c.sub ? `<p class="en-rv-sub">${esc(c.sub)}</p>` : ''}
+        <div class="en-rv-tag">${p.dup ? `<em>Version Entropy déjà obtenue · +${p.refund} cristaux</em>` : '<em class="nw">✦ Nouvelle carte secrète</em>'}<em>N° ${no}</em></div>
+      </div>
       <div class="en-rv-flash"></div>
       <div class="gc-sp-hint">Touchez pour continuer</div>
     </div>`;
     gcBindTilt(ui);
-    window.setTimeout(() => { if(stage === my) ui.querySelector('.en-rv')?.classList.add('idle'); }, 3400);
+    window.setTimeout(() => { if(stage === my) ui.querySelector('.en-rv')?.classList.add('idle'); }, 3600);
   }
   const quoted = {};
   let stage = 0;
