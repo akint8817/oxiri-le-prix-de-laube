@@ -8491,6 +8491,34 @@ html.lite .ths-spots i, html.lite .ths-beam{ filter:none; }
   .gc-exo-row{ flex-wrap:wrap; max-width:96vw; }
   .gc-exo-k{ width:min(110px, 28vw, 20vh); }
 }
+
+/* ===== v317 : comptes gacha ===== */
+.gc-auth-page{ display:flex; align-items:center; justify-content:center; }
+.gc-auth{ position:relative; width:min(440px, 100%); margin:6vh auto; padding:30px 30px 24px; border:1px solid var(--gb, #2c2a24); background:linear-gradient(180deg, rgba(20,18,16,.94), rgba(10,10,12,.96)); box-shadow:0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(226,194,127,.08); }
+.gc-auth::before{ content:''; position:absolute; left:-1px; right:-1px; top:-1px; height:2px; background:linear-gradient(90deg, transparent, var(--gg2, #e2c27f), transparent); }
+.gc-auth .gc-k{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.34em; color:var(--gg, #c9a25a); }
+.gc-auth h2{ margin:8px 0 6px; font: 600 30px/1.1 'Cormorant Garamond', 'Cinzel', serif; color:var(--gi, #ece6d8); letter-spacing:.02em; }
+.gc-auth h2 em{ font-style:normal; color:var(--gg, #c9a25a); }
+.gc-auth-l{ margin:0 0 18px; color:#a9a59c; font-size:14px; line-height:1.5; }
+.gc-auth-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:0; margin-bottom:16px; border:1px solid var(--gb, #2c2a24); }
+.gc-auth-tabs button{ padding:10px 8px; border:0; background:transparent; color:#8f8b83; font: 600 13px 'Barlow Condensed', sans-serif; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; }
+.gc-auth-tabs button.on{ background:rgba(201,162,90,.14); color:var(--gg2, #e2c27f); box-shadow:inset 0 -2px 0 var(--gg, #c9a25a); }
+.gc-auth-f{ display:flex; flex-direction:column; gap:10px; }
+.gc-auth-f .gc-f{ margin:0; }
+.gc-auth-f input{ width:100%; box-sizing:border-box; }
+.gc-auth-err{ margin:0; min-height:0; color:#ff8a8a; font: 12px 'Share Tech Mono', monospace; }
+.gc-auth-err:empty{ display:none; }
+.gc-auth-go{ width:100%; justify-content:center; margin-top:4px; padding:12px; }
+.gc-auth-n{ margin:2px 0 0; font-size:12px; }
+.gc-m-auth .gc-modal-in{ max-width:460px; }
+
+.gc-modal.gc-ro .gc-dstats, .gc-modal.gc-ro .gc-dinfo > .gc-m-act, .gc-modal.gc-ro .gc-dinfo > label.gc-f, .gc-modal.gc-ro .gc-dinfo > .gc-f, .gc-modal.gc-ro .gc-dinfo > select{ display:none !important; }
+
+.gc-acc-l{ display:flex; flex-direction:column; gap:6px; max-height:52vh; overflow:auto; }
+.gc-acc-r{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 12px; border:1px solid var(--gb, #2c2a24); background:rgba(255,255,255,.02); }
+.gc-acc-r b{ display:block; color:var(--gi, #ece6d8); font: 600 16px 'Barlow Condensed', sans-serif; letter-spacing:.04em; }
+.gc-acc-r small{ font: 11px 'Share Tech Mono', monospace; color:#8f8b83; }
+.gc-acc-r .gc-btn{ padding:6px 10px; font-size:12px; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -9774,6 +9802,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=316"></script>
+<script src="dist/main.js?v=317"></script>
 </body>
 </html>

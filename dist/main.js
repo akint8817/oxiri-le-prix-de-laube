@@ -2586,13 +2586,13 @@ let gcGiftBusy = false;
 
 function gcClaimGifts(st) {
   // les cadeaux attendent dans la boîte à cadeaux : on met juste à jour le badge
-  if(!gcAllowed() || !st) return;
+  if(!gcCanPlay() || !st) return;
   window.setTimeout(gcHubBadges, 0);
 }
 
 // Cadeaux pas encore acceptés par le joueur connecté.
 function gcGiftPending(st) {
-  if(!gcAllowed() || !st) return [];
+  if(!gcCanPlay() || !st) return [];
   const got = st.gotGifts || [];
   const me = gcMe();
   return GC_GIFTS.concat(st.gifts || []).filter((g) => g && g.id && got.indexOf(g.id) < 0 && (g.n > 0 || g.c) && (!g.to || g.to.indexOf(me) >= 0));
@@ -2605,7 +2605,7 @@ function gcGiftAll() {
   const pool = gcPool();
   gcModal(`<h3>Envoyer un cadeau</h3>
     <p class="gc-note" style="margin:0 0 14px">Le cadeau arrive dans la boîte à cadeaux des joueurs choisis : ils n'ont plus qu'à l'accepter.</p>
-    <div class="gc-f"><span>À qui ?</span><div class="gc-gift-to">${GC_PLAYERS.map(u => `<label><input type="checkbox" value="${escAttr(u)}" checked> ${esc(gcName(u))}</label>`).join('')}</div></div>
+    <div class="gc-f"><span>À qui ?</span><div class="gc-gift-to">${gcPlayers().map(u => `<label><input type="checkbox" value="${escAttr(u)}" checked> ${esc(gcName(u))}</label>`).join('')}</div></div>
     <label class="gc-f"><span>Nombre de cristaux (0 pour n'envoyer qu'une carte)</span><input id="gcGiftN" type="number" min="0" step="160" value="3200"></label>
     <label class="gc-f"><span>Carte offerte (facultatif)</span><select id="gcGiftCard"><option value="">Aucune carte</option>${R.map(r => `<optgroup label="${r[1]}">${pool.filter(c => c.r === r[0]).sort((x, y) => x.name.localeCompare(y.name)).map(c => `<option value="${escAttr(c.id)}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <label class="gc-f"><span>Petit mot (facultatif)</span><input id="gcGiftMsg" type="text" maxlength="80" placeholder="Bon tirage !"></label>
@@ -2639,11 +2639,202 @@ const GC_NEW = 1600;
 let gcStateUser = '';
 
 function gcMe() {
-  return getCurrentUser() || '';
+  return gcGuest() || getCurrentUser() || '';
 }
 
+// droits de modification du gacha : comptes du site aki, wingless, pencry (même en jouant avec un compte gacha)
 function gcAllowed() {
-  return GC_PLAYERS.indexOf(gcMe()) >= 0;
+  return GC_PLAYERS.indexOf(getCurrentUser() || '') >= 0;
+}
+
+/* ----- Comptes gacha ouverts : n'importe qui avec le lien crée un compte (pseudo + mot de passe) pour jouer.
+   Ces comptes jouent seulement (invocations, decks, duels, échanges) : modifier les cartes reste réservé aux comptes du site.
+   Les comptes sont rangés dans le document gacha-accounts (un champ u_pseudo par compte, mot de passe haché et salé). ----- */
+const GC_ACC_DOC = 'gacha-accounts';
+const GC_ACC_KEY = 'akiGachaUser';
+const GC_RESERVED = ['cfg', 'notes', 'accounts', 'aki', 'wingless', 'pencry', 'alter', 'admin', 'modo', 'ia', 'bot', 'oxiri', 'systeme'];
+let gcAuthMode = 'new';
+
+function gcAccs() {
+  const d = (cityPagesCache)[GC_ACC_DOC] || {};
+  const o = {};
+  Object.keys(d).forEach(k => { if(k.indexOf('u_') === 0 && d[k] && d[k].h) o[k.slice(2)] = d[k]; });
+  return o;
+}
+
+function gcAccOpen() {
+  const d = (cityPagesCache)[GC_ACC_DOC];
+  return !d || d.open !== false;
+}
+
+// compte gacha connecté dans ce navigateur (vérifié dès que la base est chargée)
+function gcGuest() {
+  let u = '';
+  try { u = localStorage.getItem(GC_ACC_KEY) || ''; } catch(e){ u = ''; }
+  if(!u) return '';
+  if(!gcDbReady()) return u;
+  return gcAccs()[u] ? u : '';
+}
+
+function gcCanPlay() {
+  return gcAllowed() || !!gcGuest();
+}
+
+function gcPlayers() {
+  return GC_PLAYERS.concat(Object.keys(gcAccs()).filter(u => GC_PLAYERS.indexOf(u) < 0).sort());
+}
+
+// documents qu'un compte gacha (sans compte du site) peut écrire
+function gcGuestWriteOk(id) {
+  const u = gcGuest();
+  if(!u) return false;
+  return id === 'gacha-' + u || id === 'gcpres' || id.indexOf('gcpvp-') === 0 || id.indexOf('gctrade-') === 0 || id.indexOf('gcimg-') === 0 || id === 'gcfield-' + u;
+}
+
+async function gcHash(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+function gcAuthForm(modal) {
+  const nw = gcAuthMode === 'new';
+  const closed = nw && !gcAccOpen();
+  return `<div class="gc-auth-tabs"><button type="button" class="${nw ? 'on' : ''}" onclick="gcAuthSet('new', ${modal})">Créer un compte</button><button type="button" class="${nw ? '' : 'on'}" onclick="gcAuthSet('in', ${modal})">Se connecter</button></div>
+    <form class="gc-auth-f" autocomplete="on" onsubmit="event.preventDefault(); gcAuthGo(${modal})">
+      <label class="gc-f"><span>Pseudo</span><input id="gcAuU" name="username" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" placeholder="3 à 16 lettres, chiffres ou _" required></label>
+      <label class="gc-f"><span>Mot de passe</span><input id="gcAuP" name="password" type="password" autocomplete="${nw ? 'new-password' : 'current-password'}" required></label>
+      ${nw ? '<label class="gc-f"><span>Confirme le mot de passe</span><input id="gcAuP2" name="password2" type="password" autocomplete="new-password" required></label>' : ''}
+      ${closed ? '<p class="gc-auth-err">Les inscriptions sont fermées pour le moment.</p>' : ''}
+      <p class="gc-auth-err" id="gcAuErr"></p>
+      <button type="submit" class="gc-btn gc-auth-go"${closed ? ' disabled' : ''}>${nw ? 'Créer mon compte' : 'Entrer dans le portail'}</button>
+      <p class="gc-note gc-auth-n">${nw ? 'Ton navigateur te proposera d’enregistrer tes identifiants. Choisis un mot de passe que tu n’utilises nulle part ailleurs.' : 'Tu restes connecté sur cet appareil jusqu’à ce que tu te déconnectes (Menu).'}</p>
+    </form>`;
+}
+
+// écran d'accueil du gacha pour les visiteurs sans compte
+function gcAuthHtml() {
+  return `<div class="gc-page gc-auth-page" id="gcAuth"><div class="gc-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="gc-auth">
+      <div class="gc-k">PORTAIL D’INVOCATION</div>
+      <h2>OXIRI <em>·</em> Le Prix de l’Aube</h2>
+      <p class="gc-auth-l">Crée ton compte pour invoquer des cartes, construire ton deck et affronter les autres joueurs en duel.</p>
+      <div id="gcAuthBox">${gcAuthForm(false)}</div>
+    </div></div>`;
+}
+
+function gcAuthSet(m, modal) {
+  gcAuthMode = m;
+  const el = document.getElementById('gcAuthBox');
+  if(el) el.innerHTML = gcAuthForm(modal);
+  const u = document.getElementById('gcAuU');
+  if(u) u.focus();
+}
+
+// compte du site connecté (aki…) : jouer avec un compte gacha, sans perdre les droits de modification
+function gcAuthModal() {
+  gcAuthMode = 'in';
+  gcModal(`<h3>Changer de compte gacha</h3>
+    <p class="gc-note" style="margin:0 0 12px">Tu joues avec un compte gacha (collection, cristaux et decks à part). Tes droits de modification du compte ${esc(gcName(getCurrentUser() || ''))} restent actifs.</p>
+    <div id="gcAuthBox">${gcAuthForm(true)}</div>`, 'gc-m-form gc-m-auth');
+}
+
+async function gcAuthGo(modal) {
+  const err = (m) => { const e = document.getElementById('gcAuErr'); if(e) e.textContent = m; };
+  const iv = (id) => { const e = document.getElementById(id); return e ? e.value : ''; };
+  const u = iv('gcAuU').trim().toLowerCase();
+  const p = iv('gcAuP');
+  if(!/^[a-z0-9_]{3,16}$/.test(u)){ err('Pseudo : 3 à 16 caractères (lettres sans accent, chiffres ou _).'); return; }
+  if(p.length < 4){ err('Mot de passe : 4 caractères minimum.'); return; }
+  const db = getFirestoreDb();
+  if(!db || !gcDbReady()){ err('Connexion à la base en cours… réessaie dans un instant.'); return; }
+  const A = gcAccs();
+  if(gcAuthMode === 'new'){
+    if(!gcAccOpen()){ err('Les inscriptions sont fermées pour le moment.'); return; }
+    if(GC_RESERVED.indexOf(u) >= 0 || Object.prototype.hasOwnProperty.call(AUTH_USERS, u) || A[u] || (cityPagesCache)['gacha-' + u]){ err('Ce pseudo est déjà pris.'); return; }
+    if(p !== iv('gcAuP2')){ err('Les deux mots de passe ne sont pas identiques.'); return; }
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x => x.toString(16).padStart(2, '0')).join('');
+    const rec = { h: await gcHash(salt + ':' + p), s: salt, t: Date.now() };
+    const o = { updated: Date.now() };
+    o['u_' + u] = rec;
+    try { await db.collection('cityPages').doc(GC_ACC_DOC).set(o, { merge: true }); }
+    catch(e){ console.error('Compte gacha :', e); err('Création impossible : vérifie ta connexion.'); return; }
+    const cur = { ...((cityPagesCache)[GC_ACC_DOC] || {}) };
+    cur['u_' + u] = rec;
+    (cityPagesCache)[GC_ACC_DOC] = cur;
+  } else {
+    const a = A[u];
+    if(!a || await gcHash(a.s + ':' + p) !== a.h){ err('Pseudo ou mot de passe incorrect.'); return; }
+  }
+  // proposer au navigateur d'enregistrer les identifiants
+  try {
+    const PC = (window).PasswordCredential;
+    if(PC && (navigator).credentials) (navigator).credentials.store(new PC({ id: u, password: p, name: u })).catch(() => { /* refusé */ });
+  } catch(e){ /* navigateur sans gestion des identifiants */ }
+  try { localStorage.setItem(GC_ACC_KEY, u); } catch(e){ /* stockage indisponible */ }
+  gcAccSwitched(gcAuthMode === 'new' ? 'Bienvenue, ' + gcName(u) + ' ! Ton compte est créé.' : 'Connecté : ' + gcName(u));
+}
+
+function gcAccSwitched(msg) {
+  gcCloseModal();
+  gcState = null;
+  gcFromDb = false;
+  gcPv = null;
+  gcCfgLast = '';
+  gcCfgRaw = '';
+  // la page du gacha est reconstruite en entier (en-tête, onglets) pour le nouveau compte
+  const pg = document.getElementById('gcPage');
+  if(pg) pg.remove();
+  if(location.hash !== '#gacha') location.hash = '#gacha';
+  render();
+  window.setTimeout(() => gcToast(msg), 300);
+}
+
+function gcGuestOut() {
+  if(!confirm('Te déconnecter du compte gacha ' + gcName(gcGuest()) + ' ?')) return;
+  try { localStorage.removeItem(GC_ACC_KEY); } catch(e){ /* rien */ }
+  gcAccSwitched(getCurrentUser() ? 'Retour au compte ' + gcName(getCurrentUser() || '') : 'Déconnecté du gacha');
+}
+
+// aki : liste des comptes gacha, inscriptions ouvertes ou fermées, suppression d'un compte
+function gcAccMgr() {
+  if(!isAki()) return;
+  const A = gcAccs();
+  const L = Object.keys(A).sort((a, b) => (A[b].t || 0) - (A[a].t || 0));
+  const row = (u) => {
+    const sv = gcDocState(u);
+    const dt = A[u].t ? new Date(A[u].t).toLocaleDateString('fr-FR') : '';
+    return `<div class="gc-acc-r"><div><b>${esc(gcName(u))}</b><small>créé le ${esc(dt)} · ${sv ? gcFmt(sv.total || 0) + ' invocations' : 'pas encore joué'}</small></div><button type="button" class="gc-btn ghost danger" onclick="gcAccDel('${escAttr(u)}')">Supprimer</button></div>`;
+  };
+  gcModal(`<h3>Comptes joueurs</h3>
+    <label class="gc-ent-adm"><input type="checkbox"${gcAccOpen() ? ' checked' : ''} onchange="gcAccSetOpen(this.checked)"><span>Inscriptions ouvertes : toute personne qui a le lien du gacha peut créer un compte</span></label>
+    <p class="gc-note" style="margin:0 0 10px">${L.length} compte${L.length > 1 ? 's' : ''} gacha. Ces comptes jouent seulement : ils ne peuvent pas modifier les cartes.</p>
+    <div class="gc-acc-l">${L.map(row).join('') || '<p class="gc-note">Aucun compte pour l’instant.</p>'}</div>`, 'gc-m-form');
+}
+
+function gcAccSetOpen(on) {
+  if(!isAki()) return;
+  const cur = { ...((cityPagesCache)[GC_ACC_DOC] || {}) };
+  cur.open = on;
+  (cityPagesCache)[GC_ACC_DOC] = cur;
+  writeCityPatch(GC_ACC_DOC, { open: on }).catch(err => console.error('Comptes gacha :', err));
+  gcToast(on ? 'Inscriptions ouvertes.' : 'Inscriptions fermées.');
+}
+
+function gcAccDel(u) {
+  if(!isAki()) return;
+  if(!confirm('Supprimer le compte gacha ' + gcName(u) + ' ?\n\nSa collection, ses cristaux et ses decks sont effacés définitivement.')) return;
+  const db = getFirestoreDb();
+  const FV = (window).firebase && (window).firebase.firestore ? (window).firebase.firestore.FieldValue : null;
+  if(!db || !FV){ gcToast('Base indisponible.'); return; }
+  const o = { updated: Date.now() };
+  o['u_' + u] = FV.delete();
+  db.collection('cityPages').doc(GC_ACC_DOC).set(o, { merge: true }).catch((e) => console.error('Comptes gacha :', e));
+  db.collection('cityPages').doc('gacha-' + u).delete().catch(() => { /* pas de sauvegarde */ });
+  const cur = { ...((cityPagesCache)[GC_ACC_DOC] || {}) };
+  delete cur['u_' + u];
+  (cityPagesCache)[GC_ACC_DOC] = cur;
+  gcToast('Compte ' + gcName(u) + ' supprimé.');
+  gcAccMgr();
 }
 
 function gcDocOf(u) {
@@ -3041,7 +3232,7 @@ function gcDefaultStar() {
 }
 
 function gcBlank() {
-  return { cur: isAki() ? GC_START : GC_NEW, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0, quotes: {}, stats: {}, duel: { w: 0, l: 0 }, starter: false, diff: 'normal', dmusic: '', dmusicVol: 60, dmusicOff: false, epoch: 0, deck: [], sfxVol: 70, custom: [], story: { cleared: {} } };
+  return { cur: gcMe() === 'aki' ? GC_START : GC_NEW, pO: 0, p4: 0, coll: {}, hist: [], star: gcDefaultStar(), title: "Écho d'Oxiri", bimg: '', rar: {}, daily: '', total: 0, quotes: {}, stats: {}, duel: { w: 0, l: 0 }, starter: false, diff: 'normal', dmusic: '', dmusicVol: 60, dmusicOff: false, epoch: 0, deck: [], sfxVol: 70, custom: [], story: { cleared: {} } };
 }
 
 // La base est-elle déjà chargée ? Tant qu'elle ne l'est pas, on ne réécrit jamais la sauvegarde distante.
@@ -3085,9 +3276,9 @@ function gcSave() {
   if(!st) return;
   try { localStorage.setItem(gcLsKey(), JSON.stringify(st)); } catch(e){ /* stockage local indisponible */ }
   if(!gcFromDb) return;
-  if(!gcAllowed() || gcStateUser !== gcMe()) return;
+  if(!gcCanPlay() || gcStateUser !== gcMe()) return;
   const doc = gcDocOf(gcMe());
-  if(gcCfgLast && gcCfgOf(st) !== gcCfgLast) gcWriteCfg(st);
+  if(gcAllowed() && gcCfgLast && gcCfgOf(st) !== gcCfgLast) gcWriteCfg(st);
   clearTimeout(gcSaveTimer);
   gcSaveTimer = window.setTimeout(() => {
     const data = JSON.parse(JSON.stringify(st));
@@ -3328,7 +3519,7 @@ function renderGachaPage() {
         <button type="button" data-t="shop" onclick="gcSetTab('shop')">Shop</button>
         <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
         <button type="button" data-t="deck" onclick="gcSetTab('deck')">Deck</button>
-        <button type="button" data-t="edit" onclick="gcSetTab('edit')">Modification</button>
+        ${gcAllowed() ? `<button type="button" data-t="edit" onclick="gcSetTab('edit')">Modification</button>` : ''}
       </div>
       <div class="gc-view" id="gcView"></div>
     </div>`;
@@ -3394,6 +3585,7 @@ function gcUpdateHud() {
 }
 
 function gcSetTab(t) {
+  if(t === 'edit' && !gcAllowed()) t = 'banner';
   // l'éditeur de deck repart du deck enregistré quand on arrive sur l'onglet
   if(t === 'deck' && gcTab !== 'deck') gcDeckBegin();
   // cliquer sur « Duel » ramène au choix du mode
@@ -3682,7 +3874,7 @@ function gcOpenCard(id) {
       ${gcCType(c) === 'unit' ? gcProtSelHtml(c) : ''}
       <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
       <div class="gc-m-act"><button type="button" class="gc-btn ghost danger" onclick="${c.id.indexOf('c:') === 0 ? 'gcCustomDelete' : 'gcCardRemove'}('${escAttr(c.id)}')">🗑 Supprimer</button><button type="button" class="gc-btn ghost" onclick="gcCustomForm('${escAttr(c.id)}')">✎ Modifier la carte</button>${c.link ? `<button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button>` : ''}</div>
-    </div></div>`, 'gc-m-card');
+    </div></div>`, 'gc-m-card' + (gcAllowed() ? '' : ' gc-ro'));
 }
 
 function gcSaveQuote(id) {
@@ -8214,7 +8406,7 @@ function gcPvApply(d) {
 // Appelé à chaque synchro de cityPages : défis reçus, réponses, coups de l'adversaire, présence.
 function gcPvSync() {
   try {
-    if(!gcAllowed()) return;
+    if(!gcCanPlay()) return;
     if(!gcPvBeatOn){
       gcPvBeatOn = true;
       gcPvBeat();
@@ -8249,7 +8441,7 @@ function gcPvSync() {
 }
 
 function gcPvBeat() {
-  if(!gcAllowed() || document.visibilityState === 'hidden') return;
+  if(!gcCanPlay() || document.visibilityState === 'hidden') return;
   const o = {};
   o[gcMe()] = Date.now();
   writeCityPatch('gcpres', o).catch(() => { /* présence non critique */ });
@@ -8264,7 +8456,7 @@ function gcPvListHtml() {
   const me = gcMe();
   const st = gcLoad();
   const pv = st.pvp || { w: 0, l: 0 };
-  const others = GC_PLAYERS.filter(u => u !== me);
+  const others = gcPlayers().filter(u => u !== me);
   return others.map(u => {
     const on = gcPvOnline(u);
     const pic = getAvatarOf(u);
@@ -8274,7 +8466,7 @@ function gcPvListHtml() {
 
 function gcPvInvite(opp) {
   const me = gcMe();
-  if(!gcAllowed() || opp === me) return;
+  if(!gcCanPlay() || opp === me) return;
   if(gcPv && !gcPv.done && !gcPv.wait){ gcToast('Un duel en ligne est déjà en cours.'); return; }
   if(!gcDuelDeck()){ gcToast('Il te faut au moins 15 unités dans ta collection (ou un deck valide) pour jouer.'); return; }
   const key = gcPvKey(me, opp);
@@ -8617,7 +8809,7 @@ function gcPlayerStats(u) {
 
 function gcPlayersHtml() {
   const me = gcMe();
-  const order = GC_PLAYERS.filter(u => u !== me).concat([me]);
+  const order = gcPlayers().filter(u => u !== me).concat([me]);
   return `<section class="gc-players">
     <div class="gc-bn-k">MES AMIS · ${order.length - 1} JOUEUR${order.length > 2 ? 'S' : ''}</div>
     <div class="gc-pl-grid">${order.map(u => gcPlayerCardHtml(u, u === me)).join('')}</div>
@@ -9631,12 +9823,17 @@ function gaPickHtml(D) {
 /* ----- Tests (Aki) : débloquer toutes les cartes de la collection (3 exemplaires de chacune), avec retour possible. ----- */
 function gcUnlockAll() {
   if(!isAki()) return;
-  if(!confirm('Débloquer toutes les cartes ?\n\nTa collection reçoit 3 exemplaires de chaque carte du gacha (pour construire des decks de test). Tu pourras revenir à ta collection actuelle avec « Annuler le déblocage ».')) return;
+  if(!confirm('Débloquer toutes les cartes ?\n\nTa collection reçoit 3 exemplaires de chaque carte du gacha et chaque version Entropy (pour construire des decks de test). Tu pourras revenir à ta collection actuelle avec « Annuler le déblocage ».')) return;
   const st = gcLoad();
   if(!st.collBak) st.collBak = { ...st.coll };
-  gcPool().forEach(c => { st.coll[c.id] = Math.max(st.coll[c.id] || 0, 3); });
+  if(!st.entBak) st.entBak = { ...(st.ent || {}) };
+  st.ent = st.ent || {};
+  gcPool().forEach(c => {
+    st.coll[c.id] = Math.max(st.coll[c.id] || 0, 3);
+    if(gcEntOn(c.id)){ st.ent[c.id] = Math.max(st.ent[c.id] || 0, 1); if(st.entOff) delete st.entOff[c.id]; }
+  });
   gcSave();
-  gcToast('Toutes les cartes sont débloquées (3 exemplaires chacune).');
+  gcToast('Toutes les cartes sont débloquées (3 exemplaires chacune, versions Entropy comprises).');
   gcRenderView();
 }
 
@@ -9647,6 +9844,7 @@ function gcUnlockUndo() {
   if(!confirm('Revenir à ta collection d’avant le déblocage ?')) return;
   st.coll = { ...st.collBak };
   delete st.collBak;
+  if(st.entBak){ st.ent = { ...st.entBak }; delete st.entBak; }
   if(st.deck && st.deck.length && gcDeckCheck(st.deck)) st.deck = [];
   gcSave();
   gcToast('Collection rétablie.');
@@ -11628,7 +11826,7 @@ const GC_ICO = {
 };
 
 function gcHubBadges() {
-  if(!document.getElementById('gcPage') || !gcAllowed()) return;
+  if(!document.getElementById('gcPage') || !gcCanPlay()) return;
   const st = gcLoad();
   const set = (id, show, txt) => {
     const e = document.getElementById(id);
@@ -11643,7 +11841,7 @@ function gcHubBadges() {
   set('gcNotesDot', gcNotesUnread(), '');
   const gp = gcGiftPending(st).length;
   set('gcBdgGift', gp > 0, String(gp));
-  const on = GC_PLAYERS.filter(u => u !== gcMe() && gcPvOnline(u)).length;
+  const on = gcPlayers().filter(u => u !== gcMe() && gcPvOnline(u)).length;
   set('gcBdgFr', on > 0, String(on));
   const qr = gcQuestReady();
   set('gcBdgQuest', qr > 0, String(qr));
@@ -11691,7 +11889,7 @@ function gcOpenGifts() {
   if(log.length) h += `<div class="gc-gift-sec"><div class="gc-gift-h"><span>DÉJÀ REÇUS</span></div>${log.map((g) => `<div class="gc-gift-it done">${gcGiftIc(g)}<div><b>${gcGiftWhat(g, true)}</b><small>Accepté le ${esc(gcGiftDate(g.t))}</small>${g.msg ? `<q>${esc(g.msg)}</q>` : ''}</div><span class="gc-gift-ok">✓ Reçu</span></div>`).join('')}</div>`;
   if(isAki() && (st.gifts || []).length){
     const sent = (st.gifts || []).slice().reverse().slice(0, 15);
-    h += `<div class="gc-gift-sec"><div class="gc-gift-h"><span>ENVOYÉS</span></div>${sent.map((g) => `<div class="gc-gift-it sent">${gcGiftIc(g)}<div><b>${gcGiftWhat(g, true)}</b><small>${g.t ? esc(gcGiftDate(g.t)) + ' · ' : ''}${(g.to || GC_PLAYERS).map((u) => {
+    h += `<div class="gc-gift-sec"><div class="gc-gift-h"><span>ENVOYÉS</span></div>${sent.map((g) => `<div class="gc-gift-it sent">${gcGiftIc(g)}<div><b>${gcGiftWhat(g, true)}</b><small>${g.t ? esc(gcGiftDate(g.t)) + ' · ' : ''}${(g.to || gcPlayers()).map((u) => {
       const d = u === gcMe() ? st : gcDocState(u);
       const ok = d && (d.gotGifts || []).indexOf(g.id) >= 0;
       return `<u class="${ok ? 'ok' : ''}">${esc(gcName(u))} ${ok ? '✓' : '…'}</u>`;
@@ -11701,7 +11899,7 @@ function gcOpenGifts() {
 }
 
 function gcAcceptGift(id) {
-  if(!gcAllowed()) return;
+  if(!gcCanPlay()) return;
   if(!gcFromDb){ gcToast('Connexion à la base en cours… réessaie dans un instant.'); return; }
   const st = gcLoad();
   const L = gcGiftPending(st).filter((g) => id === '*' || g.id === id);
@@ -11736,6 +11934,9 @@ function gcOpenMenu() {
   const it = (fn, ic, b, sm) => `<button type="button" onclick="gcCloseModal(); ${fn}"><i>${ic}</i><b>${b}</b><small>${sm}</small></button>`;
   gcModal(`<h3>Menu</h3>
     <div class="gc-menu-g">
+      ${gcGuest() ? it('gcGuestOut()', '⏻', 'Se déconnecter', 'Compte gacha ' + gcName(gcGuest()) + (getCurrentUser() ? ' · retour à ' + gcName(getCurrentUser() || '') : '')) : ''}
+      ${getCurrentUser() ? it('gcAuthModal()', '⇆', gcGuest() ? 'Changer de compte gacha' : 'Jouer avec un compte gacha', 'Une collection à part, en gardant tes droits') : ''}
+      ${isAki() ? it('gcAccMgr()', '☷', 'Comptes joueurs', Object.keys(gcAccs()).length + ' compte(s) · inscriptions ' + (gcAccOpen() ? 'ouvertes' : 'fermées')) : ''}
       ${it('gcOpenProfile()', '◈', 'Édition de profil', 'Photo, citation et cartes mises en avant')}
       ${it('gcOpenQuests()', '◎', 'Défis du jour', 'Trois défis par jour, des cristaux à gagner')}
       ${it('gcOpenTrades()', '⇄', 'Échanges de cartes', 'Échanger des cartes avec un ami')}
@@ -11802,7 +12003,7 @@ function gcDuelHtml() {
   const imgIa = star && star.img ? star.img : '';
   const imgPv = ox.length ? ox[0].img : '';
   const imgSt = next && next.foe ? next.foe.img : '';
-  const on = GC_PLAYERS.filter(u => u !== gcMe() && gcPvOnline(u)).length;
+  const on = gcPlayers().filter(u => u !== gcMe() && gcPvOnline(u)).length;
   const pv = st.pvp || { w: 0, l: 0 };
   const bg = (u) => u ? ` style="--img:url('${gcCssU(u)}')"` : '';
   const sgL = gcSagaList();
@@ -13271,7 +13472,7 @@ function gcVsSet(id) {
 // aperçu : contre un autre joueur du gacha
 function gcVsPreview() {
   gcCloseModal();
-  const opp = GC_PLAYERS.find(u => u !== gcMe()) || gcMe();
+  const opp = gcPlayers().find(u => u !== gcMe()) || gcMe();
   gcVsPlay(gcVsSide(gcMe(), 'DUEL EN LIGNE'), gcVsSide(opp, 'ADVERSAIRE'), null);
 }
 
@@ -13461,7 +13662,7 @@ function gcQState() {
 
 // à appeler depuis le jeu (invocation, duel…) : fait avancer les défis du jour concernés
 function gcQuestEv(ev, n) {
-  if(!gcAllowed() || !(n > 0)) return;
+  if(!gcCanPlay() || !(n > 0)) return;
   if(gcD && gcD.tuto) return;
   const q = gcQState();
   let ch = false;
@@ -13478,7 +13679,7 @@ function gcQuestEv(ev, n) {
 }
 
 function gcQuestReady() {
-  if(!gcAllowed()) return 0;
+  if(!gcCanPlay()) return 0;
   const q = gcQState();
   return q.ids.filter((id) => { const d = gcQDef(id); return d && !q.got[id] && (q.p[id] || 0) >= d.n; }).length;
 }
@@ -13512,7 +13713,7 @@ function gcOpenQuests() {
 }
 
 function gcQuestClaim(id) {
-  if(!gcAllowed()) return;
+  if(!gcCanPlay()) return;
   if(!gcFromDb){ gcToast('Connexion à la base en cours… réessaie dans un instant.'); return; }
   const st = gcLoad();
   const q = gcQState();
@@ -13602,7 +13803,7 @@ function gcTrStrip(m) {
 
 // applique les échanges que j'ai proposés et qui ont reçu une réponse (ou que j'ai annulés)
 function gcTrSync() {
-  if(!gcAllowed() || !gcFromDb || !gcState || gcStateUser !== gcMe()) return;
+  if(!gcCanPlay() || !gcFromDb || !gcState || gcStateUser !== gcMe()) return;
   const st = gcState;
   const done = st.trades || {};
   let ch = false;
@@ -13673,7 +13874,7 @@ function gcOpenTrades(tab = '') {
 
 /* nouvel échange : choix de l'ami, puis de mes cartes (je donne) et des siennes (je demande) */
 function gcTrNewHtml() {
-  const fr = GC_PLAYERS.filter(u => u !== gcMe());
+  const fr = gcPlayers().filter(u => u !== gcMe());
   if(!gcTrTo || fr.indexOf(gcTrTo) < 0) gcTrTo = fr[0] || '';
   const mine = gcLoad().coll || {};
   const os = gcDocState(gcTrTo);
@@ -13757,7 +13958,7 @@ function gcTrFilter(side, q) {
 }
 
 function gcTrSend() {
-  if(!gcAllowed() || !gcTrTo) return;
+  if(!gcCanPlay() || !gcTrTo) return;
   if(!gcFromDb){ gcToast('Connexion à la base en cours… réessaie dans un instant.'); return; }
   if(!gcTrN(gcTrGive) && !gcTrN(gcTrWant)){ gcToast('Choisis au moins une carte.'); return; }
   const st = gcLoad();
@@ -13779,7 +13980,7 @@ function gcTrSend() {
 }
 
 function gcTrAnswer(id, yes) {
-  if(!gcAllowed()) return;
+  if(!gcCanPlay()) return;
   if(!gcFromDb){ gcToast('Connexion à la base en cours… réessaie dans un instant.'); return; }
   const t = gcTrAll().find(x => x.id === id);
   if(!t || t.to !== gcMe() || t.st !== 'open'){ gcToast('Cet échange n’est plus disponible.'); gcOpenTrades(); return; }
@@ -13874,7 +14075,7 @@ function gcFieldSet(img) {
 function gcFieldPick(input) {
   const f = input.files && input.files[0];
   if(!f) return;
-  if(!gcAllowed()) return;
+  if(!gcCanPlay()) return;
   if(f.size > 15 * 1024 * 1024){ gcToast('Image trop lourde (15 Mo maximum).'); return; }
   const reader = new FileReader();
   reader.onload = () => {
@@ -13929,7 +14130,7 @@ const GC_SIRIN_DECK = ["c:mx9cnl6k2k", "c:mx9cnl6k2k", "c:mx9cnl6k2k", "b:autel"
 
 // Deck « Sirin » préparé pour Aki : ajouté une seule fois (il peut ensuite le modifier ou le supprimer librement).
 function gcSeedSirinDeck(st) {
-  if(!st || !isAki() || !gcFromDb || st.dkSirin) return;
+  if(!st || gcMe() !== 'aki' || !gcFromDb || st.dkSirin) return;
   if(!Array.isArray(st.decks)){
     st.decks = [];
     if(st.deck && st.deck.length){ st.decks.push({ id: 'd1', name: 'Mon deck', ids: st.deck.slice() }); st.deckSel = 'd1'; }
@@ -21910,7 +22111,7 @@ function writePoiPatch(poiId, data) {
 }
 function writeCityPatch(entryId, data) {
     const db = getFirestoreDb();
-    if (!db || !isLoggedIn())
+    if (!db || !(isLoggedIn() || gcGuestWriteOk(entryId)))
         return Promise.reject(new Error('Base de données indisponible'));
     return db.collection('cityPages').doc(entryId).set({ ...data, updated: Date.now() }, { merge: true });
 }
@@ -27472,7 +27673,7 @@ function render() {
         content.innerHTML = renderCompte();
     }
     else if (route === 'gacha') {
-        if (!gcAllowed()) { navigate('home'); return; }
+        if (!gcCanPlay()) { content.innerHTML = gcAuthHtml(); return; }
         if (!isNavigation && document.getElementById('gcPage')) gcSoftRefresh();
         else { content.innerHTML = renderGachaPage(); initGachaPage(); }
     }
