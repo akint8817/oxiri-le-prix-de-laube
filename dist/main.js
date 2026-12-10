@@ -2581,7 +2581,10 @@ const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
 const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop', 'saga', 'rule', 'seeds'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
-const GC_GIFTS = [];
+// cadeaux intégrés au jeu ; guest = seulement pour les comptes gacha (les nouveaux joueurs)
+const GC_GIFTS = [
+  { id: 'bienvenue-3200', n: 3200, guest: 1, msg: 'Bienvenue dans le portail d’Oxiri ! Voici de quoi lancer tes premières invocations.', t: 0 },
+];
 let gcGiftBusy = false;
 
 function gcClaimGifts(st) {
@@ -2595,7 +2598,7 @@ function gcGiftPending(st) {
   if(!gcCanPlay() || !st) return [];
   const got = st.gotGifts || [];
   const me = gcMe();
-  return GC_GIFTS.concat(st.gifts || []).filter((g) => g && g.id && got.indexOf(g.id) < 0 && (g.n > 0 || g.c) && (!g.to || g.to.indexOf(me) >= 0));
+  return GC_GIFTS.concat(st.gifts || []).filter((g) => g && g.id && got.indexOf(g.id) < 0 && (g.n > 0 || g.c) && (!g.to || g.to.indexOf(me) >= 0) && (!g.guest || !!gcGuest()));
 }
 
 // Aki donne des cristaux aux joueurs de son choix (ils les reçoivent à leur prochaine ouverture du gacha).
@@ -2949,9 +2952,9 @@ const GC_KINDS = { perso: 'Personnage', artefact: 'Artefact', arme: 'Arme', lieu
 const GC_RLABEL = { '3': '★★★', '4': '★★★★', '5': '★★★★★', 'o': 'OXIRIEN', 'e': 'ENTROPY' };
 
 /* ----- Rareté secrète « Entropy » : une version full art premium de certaines cartes. Jamais montrée sur les portails,
-   mais invocable partout (0,3 % par invocation). Purement visuelle en duel (mêmes stats, même effet).
+   mais invocable partout (0,15 % par invocation). Purement visuelle en duel (mêmes stats, même effet).
    Premier essai : Edne Gehlal. aki active ou retire la version Entropy d'une carte depuis sa fiche. ----- */
-const GC_ENT_RATE = 0.003;
+const GC_ENT_RATE = 0.0015;
 const GC_ENT_BASE = ['p:custom-bxA3IzI0XsRBRitUCwjN', 'p:custom-2sHmVDbRcuhiHSWtXMSI'];
 // illustrations Entropy livrées avec le site (Aelys) ; aki peut en envoyer une autre depuis la fiche
 const GC_ENT_IMG = { 'p:custom-2sHmVDbRcuhiHSWtXMSI': 'assets/entropy/aelys-entropy.webp' };
@@ -3023,7 +3026,7 @@ function gcEntSet(id, on, reopen = false) {
   st.cardOv[id] = co;
   gcEntNoC = null;
   gcSave();
-  gcToast(on ? 'Version Entropy activée : elle peut tomber en invocation (0,3 %).' : 'Version Entropy retirée des invocations.');
+  gcToast(on ? 'Version Entropy activée : elle peut tomber en invocation (0,15 %).' : 'Version Entropy retirée des invocations.');
   if(reopen) gcOpenCard(id);
 }
 
@@ -3083,7 +3086,7 @@ function gcEntMgr() {
   const off = pool.filter(c => !gcEntOn(c.id)).sort((a, b) => a.name.localeCompare(b.name));
   const items = on.map(c => `<div class="gc-ent-mi">${gcCardHtml(c, { ent: true, click: `gcOpenCard('${escAttr(c.id)}')` })}<small>${esc(gcEntPTxt(c.id))}</small><div class="gc-ent-mb"><button type="button" class="gc-btn ghost" onclick="gcOpenCard('${escAttr(c.id)}')">Régler</button><button type="button" class="gc-btn ghost danger" onclick="gcEntSet('${escAttr(c.id)}', false); gcEntMgr()">Retirer</button></div></div>`).join('');
   gcModal(`<h3>✦ Cartes Entropy</h3>
-    <p class="gc-note" style="margin:0 0 14px">Version secrète full art d’une carte : jamais montrée sur les portails, elle tombe à 0,3 % par invocation et garde le même effet en duel. Ouvre une carte pour envoyer son illustration Entropy et choisir ses portails.</p>
+    <p class="gc-note" style="margin:0 0 14px">Version secrète full art d’une carte : jamais montrée sur les portails, elle tombe à 0,15 % par invocation et garde le même effet en duel. Ouvre une carte pour envoyer son illustration Entropy et choisir ses portails.</p>
     <label class="gc-f"><span>Créer une version Entropy</span><select onchange="if(this.value) gcEntSet(this.value, true, true)"><option value="">— choisis une carte —</option>${off.map(c => `<option value="${escAttr(c.id)}">${esc(c.name)} (${esc(GC_RLABEL[c.r] || '')})</option>`).join('')}</select></label>
     <div class="gc-ent-mgr">${items || '<p class="gc-note">Aucune carte Entropy pour l’instant.</p>'}</div>`, 'gc-m-form gc-m-wide1');
 }
@@ -3094,13 +3097,32 @@ function gcEntHtml(id) {
   const n = (st.ent || {})[id] || 0;
   let h = '';
   if(n) h += `<div class="gc-ent-box"><div><b>✦ Version Entropy</b><small>${n} exemplaire${n > 1 ? 's' : ''} secret${n > 1 ? 's' : ''} · même effet en duel</small></div><button type="button" class="gc-btn${gcEntOf(id) ? '' : ' ghost'}" onclick="gcEntToggle('${escAttr(id)}')">${gcEntOf(id) ? '✦ Affichée' : 'Afficher'}</button></div>`;
-  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked, true)"><span>Version secrète Entropy (invocable à 0,3 %, jamais montrée sur les portails)</span></label>`;
+  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked, true)"><span>Version secrète Entropy (invocable à 0,15 %, jamais montrée sur les portails)</span></label>`;
   if(isAki() && gcEntOn(id)){
     const co = (st.cardOv || {})[id] || {};
     h += gcEntPHtml(id);
     h += `<div class="gc-f gc-ent-img"><span>Illustration de la version Entropy (full art)${GC_ENT_IMG[id] ? ' — sinon l’illustration Entropy fournie' : ' — sinon l’image de la carte'}</span>${gcUpHtml('gcEnImg', co.entImg || '', 'Une grande illustration verticale rend mieux.')}<div class="gc-m-act" style="margin-top:6px"><button type="button" class="gc-btn ghost" onclick="gcEntImgSave('${escAttr(id)}')">Enregistrer l’illustration</button></div></div>`;
   }
   return h;
+}
+
+// dos d'une carte Entropy : tout ce que le full art cache (effet, malus, matériaux, stats)
+function gcEntBackHtml(c, k) {
+  const sec = (t, v) => v ? `<div class="enb-s"><span>${t}</span><p>${esc(v)}</p></div>` : '';
+  const nm = gcNorm(c.name);
+  const pas = c.r === 'o' && nm.indexOf('aelys') >= 0 ? GC_AELYS_TXT : c.r === 'o' && nm.indexOf('isolde') >= 0 ? GC_ISOLDE_TXT : '';
+  const unit = k.ct === 'unit' && !k.sv.eq;
+  const stats = unit ? `<div class="enb-st"><div><small>NIVEAU</small><b>${k.sv.lv}</b></div><div><small>ATK</small><b>${gcQ(c.id, 'a') ? '?' : k.sv.atk}</b></div><div><small>DEF</small><b>${gcQ(c.id, 'd') ? '?' : k.sv.def}</b></div></div>`
+    : k.sv.eq ? `<div class="enb-st"><div><small>BONUS ATK</small><b>+${k.sv.atk}</b></div><div><small>BONUS DEF</small><b>+${k.sv.def}</b></div></div>` : '';
+  const body = sec('✦ Passifs', pas) + sec('✦ Effet', k.fx0) + sec('◆ Invocation · malus', k.rtx) + sec(k.ff && k.ff.type === 'aegis' ? '⬡ Matériaux Aegis' : '⟁ Matériaux de fusion', k.fml);
+  return `<div class="en-back"${k.eim ? ` style="--bk:url('${gcCssU(k.eim)}')"` : ''}>
+    <div class="enb-in">
+      <div class="enb-h"><small>${esc(k.typ)}${k.arch ? ' · ' + esc(String(k.arch).toUpperCase()) : ''}</small><b>${esc(c.name)}</b>${c.sub ? `<em>${esc(c.sub)}</em>` : ''}</div>
+      ${stats}
+      <div class="enb-b">${body || '<p class="enb-none">Cette carte n’a pas d’effet : elle se bat avec ses stats.</p>'}</div>
+      <div class="enb-f"><span>${esc(GC_RLABEL[c.r] || '')} · ENTROPY ${gcEntNo(c.id)}</span><span>↻ Touche pour retourner</span></div>
+    </div>
+  </div>`;
 }
 
 // carte Entropy : illustration sur toute la carte, cadre chrome holographique, emblème, bandeau ENTROPY et panneau nacré
@@ -3124,7 +3146,9 @@ function gcEntCardHtml(c, opts) {
     : sv.eq ? `<b>+${sv.atk} <small>ATK</small></b><span>${mid}</span><b>+${sv.def} <small>DEF</small></b>`
     : `<b><small>ATK</small> ${gcQ(c.id, 'a') ? '?' : sv.atk}</b><span>${mid}</span><b><small>DEF</small> ${gcQ(c.id, 'd') ? '?' : sv.def}</b>`;
   const arch = gcArchOf(c.id);
-  return `<div class="gc-card tc ent r-${c.r}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
+  const back = opts.flip ? gcEntBackHtml(c, { typ, arch, fx0, rtx, fml, sv, ct, ff, eim }) : '';
+  const fclick = opts.flip ? ` onclick="this.classList.toggle('flip')" title="Touche la carte pour la retourner"` : click;
+  return `<div class="gc-card tc ent r-${c.r}${opts.flip ? ' en-flipc' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${fclick}>${back}
     <i class="en-aura" aria-hidden="true"></i>
     <div class="gc-cin">
       ${art}
@@ -3144,6 +3168,7 @@ function gcEntCardHtml(c, opts) {
       ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
       ${opts.isNew ? '<em class="gc-new">NOUVEAU</em>' : ''}
       ${opts.dup && opts.refund ? `<em class="gc-ref">+${opts.refund} ◆</em>` : ''}
+      ${opts.flip ? '<em class="en-flipb" aria-hidden="true">↻ EFFET</em>' : ''}
     </div>
   </div>`;
 }
@@ -3891,7 +3916,7 @@ function gcOpenCard(id) {
   if(!c) return;
   const opts = [['', 'Auto'], ['3', '3★'], ['4', '4★'], ['5', '5★'], ['o', 'Oxirien']];
   const cur = st.rar[id] || '';
-  gcModal(`<div class="gc-detail${gcEntOf(id) ? ' ent' : ''}">${gcCardHtml(c, { count: st.coll[id] || 0, ent: gcEntOf(id) })}
+  gcModal(`<div class="gc-detail${gcEntOf(id) ? ' ent' : ''}">${gcCardHtml(c, { count: st.coll[id] || 0, ent: gcEntOf(id), flip: gcEntOf(id) })}
     <div class="gc-dinfo">
       <div class="gc-bn-k">${esc(GC_KINDS[c.kind] || '')} · OX-${String(c.no).padStart(3, '0')}</div>
       <h3>${esc(c.name)}</h3>
