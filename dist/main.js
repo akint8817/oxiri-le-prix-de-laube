@@ -2716,9 +2716,173 @@ function gcWriteCfg(st) {
 const GC_COST = 160;
 const GC_START = 160000;
 const GC_DAILY = 1600;
-const GC_REFUND = { '3': 10, '4': 40, '5': 160, 'o': 480 };
+const GC_REFUND = { '3': 10, '4': 40, '5': 160, 'o': 480, 'e': 960 };
 const GC_KINDS = { perso: 'Personnage', artefact: 'Artefact', arme: 'Arme', lieu: 'Lieu', bete: 'Bestiaire', objet: 'Objet', sort: 'Sortilège', fusion: 'Fracture' };
-const GC_RLABEL = { '3': '★★★', '4': '★★★★', '5': '★★★★★', 'o': 'OXIRIEN' };
+const GC_RLABEL = { '3': '★★★', '4': '★★★★', '5': '★★★★★', 'o': 'OXIRIEN', 'e': 'ENTROPY' };
+
+/* ----- Rareté secrète « Entropy » : une version full art premium de certaines cartes. Jamais montrée sur les portails,
+   mais invocable partout (0,3 % par invocation). Purement visuelle en duel (mêmes stats, même effet).
+   Premier essai : Edne Gehlal. aki active ou retire la version Entropy d'une carte depuis sa fiche. ----- */
+const GC_ENT_RATE = 0.003;
+const GC_ENT_BASE = ['p:custom-bxA3IzI0XsRBRitUCwjN', 'p:custom-2sHmVDbRcuhiHSWtXMSI'];
+// illustrations Entropy livrées avec le site (Aelys) ; aki peut en envoyer une autre depuis la fiche
+const GC_ENT_IMG = { 'p:custom-2sHmVDbRcuhiHSWtXMSI': 'assets/entropy/aelys-entropy.webp' };
+
+function gcEntImg(c) {
+  const co = (gcLoad().cardOv || {})[c.id];
+  const own = co && co.entImg ? gcImgOf(co.entImg) : '';
+  return own || GC_ENT_IMG[c.id] || c.img || '';
+}
+
+function gcEntImgSave(id) {
+  if(!isAki()) return;
+  const st = gcLoad();
+  st.cardOv = st.cardOv || {};
+  const co = { ...(st.cardOv[id] || {}) };
+  const ref = gcUpCommit('gcEnImg', 'ent-' + id);
+  if(co.entImg && co.entImg !== ref) gcUpDelete(co.entImg);
+  if(ref) co.entImg = ref; else delete co.entImg;
+  st.cardOv[id] = co;
+  gcSave();
+  gcToast(ref ? 'Illustration Entropy enregistrée.' : 'Illustration Entropy retirée.');
+  gcOpenCard(id);
+  gcRenderView();
+}
+let gcEntNoC = null;
+
+function gcEntOn(id) {
+  const st = gcLoad();
+  const co = st.cardOv && st.cardOv[id];
+  if(co && typeof co.ent === 'number') return co.ent > 0;
+  return GC_ENT_BASE.indexOf(id) >= 0;
+}
+
+function gcEntOwn(id) {
+  return (gcLoad().ent || {})[id] || 0;
+}
+
+// la carte s'affiche en Entropy si le joueur en possède une et ne l'a pas masquée
+function gcEntOf(id) {
+  const st = gcLoad();
+  return ((st.ent || {})[id] || 0) > 0 && !(st.entOff || {})[id];
+}
+
+// numéro « secret » au-delà de la taille du set, comme les cartes secrètes : 135/134
+function gcEntNo(id) {
+  if(!gcEntNoC || Date.now() - gcEntNoC.t > 3000){
+    const pool = gcPool();
+    gcEntNoC = { t: Date.now(), n: pool.length, L: pool.filter(c => gcEntOn(c.id)).sort((a, b) => a.no - b.no).map(c => c.id) };
+  }
+  const i = Math.max(0, gcEntNoC.L.indexOf(id));
+  return String(gcEntNoC.n + 1 + i).padStart(3, '0') + '/' + String(gcEntNoC.n).padStart(3, '0');
+}
+
+function gcEntToggle(id) {
+  const st = gcLoad();
+  st.entOff = st.entOff || {};
+  if(st.entOff[id]) delete st.entOff[id]; else st.entOff[id] = 1;
+  gcSave();
+  gcOpenCard(id);
+  gcRenderView();
+}
+
+function gcEntSet(id, on) {
+  if(!isAki()) return;
+  const st = gcLoad();
+  st.cardOv = st.cardOv || {};
+  const co = { ...(st.cardOv[id] || {}) };
+  co.ent = on ? 1 : 0;
+  st.cardOv[id] = co;
+  gcEntNoC = null;
+  gcSave();
+  gcToast(on ? 'Version Entropy activée : elle peut tomber en invocation (0,3 %).' : 'Version Entropy retirée des invocations.');
+}
+
+// bloc Entropy de la fiche d'une carte
+function gcEntHtml(id) {
+  const st = gcLoad();
+  const n = (st.ent || {})[id] || 0;
+  let h = '';
+  if(n) h += `<div class="gc-ent-box"><div><b>✦ Version Entropy</b><small>${n} exemplaire${n > 1 ? 's' : ''} secret${n > 1 ? 's' : ''} · même effet en duel</small></div><button type="button" class="gc-btn${gcEntOf(id) ? '' : ' ghost'}" onclick="gcEntToggle('${escAttr(id)}')">${gcEntOf(id) ? '✦ Affichée' : 'Afficher'}</button></div>`;
+  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked)"><span>Version secrète Entropy (invocable à 0,3 %, jamais montrée sur les portails)</span></label>`;
+  if(isAki() && gcEntOn(id)){
+    const co = (st.cardOv || {})[id] || {};
+    h += `<div class="gc-f gc-ent-img"><span>Illustration de la version Entropy (full art)${GC_ENT_IMG[id] ? ' — sinon l’illustration Entropy fournie' : ' — sinon l’image de la carte'}</span>${gcUpHtml('gcEnImg', co.entImg || '', 'Une grande illustration verticale rend mieux.')}<div class="gc-m-act" style="margin-top:6px"><button type="button" class="gc-btn ghost" onclick="gcEntImgSave('${escAttr(id)}')">Enregistrer l’illustration</button></div></div>`;
+  }
+  return h;
+}
+
+// carte Entropy : illustration sur toute la carte, cadre chrome holographique, emblème, bandeau ENTROPY et panneau nacré
+function gcEntCardHtml(c, opts) {
+  const click = opts.click ? ` onclick="${opts.click}"` : '';
+  const sv = gcStats(c);
+  const ct = gcCType(c);
+  const ff = gcFxOf(c.id);
+  const rtx = ct === 'unit' ? gcRuleTxt(c.id) : '';
+  const fx0 = ff && ff.what ? gcFxText(ff) : '';
+  const fxt = rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
+  const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : ff && ff.type === 'aegis' ? gcAegText(c.id, true) : '';
+  const txt = fxt || (fml ? '' : c.sub || '');
+  const tl = txt.length + fml.length;
+  const spk = ct === 'magie' ? 'MAGIE' : ct === 'piege' ? 'PIÈGE' : '';
+  const typ = spk || (sv.eq ? 'ÉQUIPEMENT' : ff && ff.type === 'fusion' ? 'FRACTURE' : ff && ff.type === 'aegis' ? 'AEGIS' : (GC_KINDS[c.kind] || '').toUpperCase());
+  const eim = gcEntImg(c);
+  const art = eim ? `<i class="en-art" style="background-image:url('${gcCssU(eim)}')"></i>` : `<i class="en-art ph"><span>${esc(gcInitials(c.name))}</span></i>`;
+  const mid = c.r === 'o' ? 'OXIRIEN' : c.r === '3' || c.r === '4' || c.r === '5' ? '★'.repeat(Number(c.r)) : 'ENTROPY';
+  const bar = spk ? `<span class="en-sp">CARTE ${spk}</span>`
+    : sv.eq ? `<b>+${sv.atk} <small>ATK</small></b><span>${mid}</span><b>+${sv.def} <small>DEF</small></b>`
+    : `<b><small>ATK</small> ${gcQ(c.id, 'a') ? '?' : sv.atk}</b><span>${mid}</span><b><small>DEF</small> ${gcQ(c.id, 'd') ? '?' : sv.def}</b>`;
+  const arch = gcArchOf(c.id);
+  return `<div class="gc-card tc ent r-${c.r}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
+    <i class="en-aura" aria-hidden="true"></i>
+    <div class="gc-cin">
+      ${art}
+      <b class="en-holo"></b><b class="en-glit"></b><b class="en-sweep"></b><span class="en-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <div class="en-crest" aria-hidden="true"><i></i><i class="in"></i></div>
+      <div class="en-low">
+        <div class="en-tag" data-t="ENTROPY">ENTROPY</div>
+        <small class="en-set">${esc(typ)}${arch ? ' · ' + esc(arch.toUpperCase()) : ''}</small>
+        <b class="en-name" style="--nl:${Math.max(8, String(c.name || '').length)}">${esc(c.name)}</b>
+        <div class="en-dots">${ct === 'unit' && !sv.eq ? '<i></i>'.repeat(Math.min(10, sv.lv)) : '<em>◆</em>'}</div>
+        ${fml ? `<div class="en-mat">${ff && ff.type === 'aegis' ? '⬡' : '⟁'} ${esc(fml)}</div>` : ''}
+        <p class="en-txt${tl > 210 ? ' l3' : tl > 140 ? ' l2' : tl > 80 ? ' l1' : ''}">${txt ? esc(txt) : '— carte d’Oxiri —'}</p>
+        <div class="en-bar">${bar}</div>
+        <div class="en-foot"><em>EN</em><span>${gcEntNo(c.id)}</span><span>OXIRI · LE PRIX DE L'AUBE</span></div>
+      </div>
+      <b class="en-frame"></b><i class="en-gem a"></i><i class="en-gem b"></i><i class="en-gem c"></i><i class="en-gem d"></i>
+      ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
+      ${opts.isNew ? '<em class="gc-new">NOUVEAU</em>' : ''}
+      ${opts.dup && opts.refund ? `<em class="gc-ref">+${opts.refund} ◆</em>` : ''}
+    </div>
+  </div>`;
+}
+
+// À l'invocation d'une Entropy : on ne peut plus passer, et au hasard soit une annonce glitch multicolore dès le début,
+// soit aucun signe (une carte se transforme pendant le défilement).
+function gcEntIntro(ov, res, noAnn = false) {
+  if(!res.some(p => p.r === 'e')) return;
+  ov.classList.add('ent-lock');
+  // le portail de Sirin garde son animation : pas d'annonce, la carte se révèle par le fakeout
+  const ann = !noAnn && Math.random() < 0.5;
+  ov.dataset.ent = ann ? 'a' : 'f';
+  if(!ann) return;
+  ov.classList.add('ent-ann');
+  const g = document.createElement('div');
+  g.className = 'gc-entg';
+  g.setAttribute('aria-hidden', 'true');
+  const R = (a, b) => (a + Math.random() * (b - a)).toFixed(1);
+  g.innerHTML = `<div class="gc-entg-bars">${Array.from({ length: 16 }, () => `<i style="--y:${R(0, 96)}%;--h:${R(0.6, 7)}%;--c:${R(0, 360)};--d:${R(0, 0.5)}s;--x:${R(-30, 30)}%"></i>`).join('')}</div>
+    <div class="gc-entg-noise"></div><div class="gc-entg-frame"></div>
+    <div class="gc-entg-txt"><b data-t="ANOMALIE ENTROPIQUE">ANOMALIE ENTROPIQUE</b><small>SIGNATURE INCONNUE · CARTE SECRÈTE</small></div>`;
+  ov.appendChild(g);
+  [700, 1900, 3200, 4400, 5600].forEach((ms, i) => window.setTimeout(() => {
+    if(!ov.isConnected || ov.classList.contains('reveal')) return;
+    ov.classList.remove('eg-hit');
+    void ov.offsetWidth;
+    ov.classList.add('eg-hit');
+    if(i === 1) ov.classList.add('eg-on');
+  }, ms));
+}
 let gcState = null;
 let gcTab = 'banner';
 let gcFilterK = 'all';
@@ -2946,7 +3110,11 @@ function gcRoll(st, pool) {
   const nF = (st.pF || 0) + 1;
   let c;
   let r = '3';
-  if(fr.length && nF >= GC_FR_PITY){
+  const entL = Math.random() < GC_ENT_RATE ? gcPool().filter(k => !k.nopull && gcEntOn(k.id)) : [];
+  if(entL.length){
+    c = entL[Math.floor(Math.random() * entL.length)];
+    r = 'e';
+  } else if(fr.length && nF >= GC_FR_PITY){
     c = fr[Math.floor(Math.random() * fr.length)];
     r = c.r;
   } else {
@@ -2972,8 +3140,13 @@ function gcRoll(st, pool) {
   st.pO = r === 'o' ? 0 : nO;
   st.p4 = r === '3' ? n4 : 0;
   if(fr.length) st.pF = fr.some(f => f.id === c.id) ? 0 : nF;
-  const dup = (st.coll[c.id] || 0) > 0;
+  const dup = r === 'e' ? ((st.ent || {})[c.id] || 0) > 0 : (st.coll[c.id] || 0) > 0;
   st.coll[c.id] = (st.coll[c.id] || 0) + 1;
+  if(r === 'e'){
+    st.ent = st.ent || {};
+    st.ent[c.id] = (st.ent[c.id] || 0) + 1;
+    if(st.entOff) delete st.entOff[c.id];
+  }
   const refund = dup ? GC_REFUND[r] : 0;
   st.cur += refund;
   st.total += 1;
@@ -3036,6 +3209,7 @@ function gcCardHtml(c, opts) {
   if(opts.hidden){
     return `<div class="gc-card tc hid r-${c.r}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}><div class="gc-cin"><div class="tc-back">${gcCrest()}<b>???</b><small>${no}</small></div></div></div>`;
   }
+  if(opts.ent) return gcEntCardHtml(c, opts);
   const sv = gcStats(c);
   const ct = gcCType(c);
   const ff = gcFxOf(c.id);
@@ -3245,10 +3419,10 @@ function gcCollHtml() {
   const pct = pool.length ? Math.round(owned / pool.length * 100) : 0;
   const archs = gcArchList();
   if(gcFilterA !== 'all' && gcFilterA !== 'none' && archs.indexOf(gcFilterA) < 0) gcFilterA = 'all';
-  const list = pool.filter(c => (gcFilterK === 'all' || c.kind === gcFilterK) && (gcFilterR === 'all' || c.r === gcFilterR) && (gcFilterA === 'all' || (gcFilterA === 'none' ? !gcArchOf(c.id) : gcArchOf(c.id) === gcFilterA)))
-    .sort((a, b) => 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r) || a.no - b.no);
+  const list = pool.filter(c => (gcFilterK === 'all' || c.kind === gcFilterK) && (gcFilterR === 'all' || (gcFilterR === 'e' ? gcEntOwn(c.id) > 0 : c.r === gcFilterR)) && (gcFilterA === 'all' || (gcFilterA === 'none' ? !gcArchOf(c.id) : gcArchOf(c.id) === gcFilterA)))
+    .sort((a, b) => (gcEntOf(b.id) ? 1 : 0) - (gcEntOf(a.id) ? 1 : 0) || 'o543'.indexOf(a.r) - 'o543'.indexOf(b.r) || a.no - b.no);
   const kb = [['all', 'Tout']].concat(Object.keys(GC_KINDS).filter(k => pool.some(c => c.kind === k)).map(k => [k, GC_KINDS[k]]));
-  const rb = [['all', 'Toutes'], ['o', 'Oxirien'], ['5', '5★'], ['4', '4★'], ['3', '3★']];
+  const rb = [['all', 'Toutes']].concat(Object.keys(st.ent || {}).some(k => (st.ent || {})[k] > 0) ? [['e', 'Entropy']] : []).concat([['o', 'Oxirien'], ['5', '5★'], ['4', '4★'], ['3', '3★']]);
   return `<section class="gc-coll">
     <div class="gc-coll-head">
       <div class="gc-prog"><b>${owned}</b> / ${pool.length} cartes <span>${pct} %</span><i style="--p:${pct / 100}"></i></div>
@@ -3258,7 +3432,7 @@ function gcCollHtml() {
       <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcFilterR === k[0] ? 'on' : ''}" onclick="gcFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
       ${archs.length ? `<div class="gc-filt a"><span>ARCHÉTYPE</span>${[['all', 'Tous']].concat(archs.map(a => [a, a])).concat([['none', 'Sans archétype']]).map(k => `<button type="button" class="${gcFilterA === k[0] ? 'on' : ''}" data-v="${escAttr(k[0])}" onclick="gcFilter('a', this.dataset.v)">${esc(k[1])}${k[0] !== 'all' && k[0] !== 'none' ? ` <small>${pool.filter(c => gcArchOf(c.id) === k[0]).length}</small>` : ''}</button>`).join('')}</div>` : ''}
     </div>
-    <div class="gc-grid">${list.map((c, i) => gcCardHtml(c, { hidden: !st.coll[c.id], count: st.coll[c.id] || 0, i: Math.min(i, 30), click: st.coll[c.id] ? `gcOpenCard('${escAttr(c.id)}')` : '' })).join('') || '<p class="gc-empty">Aucune carte dans cette sélection.</p>'}</div>
+    <div class="gc-grid">${list.map((c, i) => gcCardHtml(c, { hidden: !st.coll[c.id], count: st.coll[c.id] || 0, i: Math.min(i, 30), ent: gcEntOf(c.id), click: st.coll[c.id] ? `gcOpenCard('${escAttr(c.id)}')` : '' })).join('') || '<p class="gc-empty">Aucune carte dans cette sélection.</p>'}</div>
   </section>`;
 }
 
@@ -3424,13 +3598,14 @@ function gcOpenCard(id) {
   if(!c) return;
   const opts = [['', 'Auto'], ['3', '3★'], ['4', '4★'], ['5', '5★'], ['o', 'Oxirien']];
   const cur = st.rar[id] || '';
-  gcModal(`<div class="gc-detail">${gcCardHtml(c, { count: st.coll[id] || 0 })}
+  gcModal(`<div class="gc-detail${gcEntOf(id) ? ' ent' : ''}">${gcCardHtml(c, { count: st.coll[id] || 0, ent: gcEntOf(id) })}
     <div class="gc-dinfo">
       <div class="gc-bn-k">${esc(GC_KINDS[c.kind] || '')} · OX-${String(c.no).padStart(3, '0')}</div>
       <h3>${esc(c.name)}</h3>
       <p>${esc(c.sub)}</p>
       <div class="gc-dl"><span>Rareté</span><b class="c${c.r}">${GC_RLABEL[c.r]}</b></div>
       <div class="gc-dl"><span>Exemplaires</span><b>${st.coll[id] || 0}</b></div>
+      ${gcEntHtml(id)}
       ${gcArchOf(id) ? `<div class="gc-dl"><span>Archétype</span><b><button type="button" class="gc-arch-b" data-v="${escAttr(gcArchOf(id))}" onclick="gcCloseModal(); gcFilterA = this.dataset.v; gcSetTab('coll')" title="Voir les cartes de cet archétype">${esc(gcArchOf(id))}</button></b></div>` : ''}
       ${c.r === 'o' && gcNorm(c.name).indexOf('aelys') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Aelys</span><p>${esc(GC_AELYS_TXT)}</p></div>` : ''}
       ${c.r === 'o' && gcNorm(c.name).indexOf('isolde') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Isolde</span><p>${esc(GC_ISOLDE_TXT)}</p></div>` : ''}
@@ -3526,6 +3701,7 @@ function gcPlay2D(res, before) {
   const cv = ov.querySelector('canvas');
   const g = cv.getContext('2d');
   const ui = ov.querySelector('.gc-sum-ui');
+  gcEntIntro(ov, res);
   if(!g){ gcReveal(ov, ui, res, before, top); return; }
   const ctx = g;
   let W = 0;
@@ -3889,14 +4065,32 @@ function gcReveal(ov, ui, res, before, top) {
   if(cv) cv.remove();
   const skip = ov.querySelector('.gc-skip');
   const skipped = ov.classList.contains('skipped');
+  // Entropy : annonce (révélée tout de suite) ou fakeout (déguisée en 3★ au milieu du défilement)
+  const ents = res.filter(p => p.r === 'e');
+  const entMode = ents.length ? (ov.dataset.ent || 'a') : '';
+  const entA = entMode === 'a' ? ents : [];
+  let ei = 0;
+  const eg = ov.querySelector('.gc-entg');
+  if(eg) eg.remove();
+  ov.classList.remove('eg-on', 'eg-hit');
+  if(ents.length && skip) skip.remove();
   const highs = skipped ? [] : res.filter(p => p.r === 'o' || p.r === '5').sort((a, b) => (a.r === 'o' ? -1 : 0) - (b.r === 'o' ? -1 : 0));
   let k = 0;
   // en multi, une fois les cartes rares révélées : les autres une par une (de la plus rare à la moins rare), « Passer » mène au récapitulatif
   const ORDD = 'o543';
-  const rest = skipped || res.length < 2 ? [] : res.map((p, i) => ({ p, i })).filter(x => highs.indexOf(x.p) < 0).sort((a, b) => ORDD.indexOf(a.p.r) - ORDD.indexOf(b.p.r) || a.i - b.i).map(x => x.p);
+  const rest = skipped || res.length < 2 ? [] : res.map((p, i) => ({ p, i })).filter(x => highs.indexOf(x.p) < 0 && x.p.r !== 'e').sort((a, b) => ORDD.indexOf(a.p.r) - ORDD.indexOf(b.p.r) || a.i - b.i).map(x => x.p);
+  if(entMode === 'f'){
+    // la carte déguisée se glisse parmi les 3★ (ou à la fin)
+    ents.forEach(p => {
+      const s3 = rest.findIndex(q => q.r === '3');
+      const lo = s3 < 0 ? rest.length : s3;
+      rest.splice(lo + Math.floor(Math.random() * (rest.length - lo + 1)), 0, p);
+    });
+  }
   let j = 0;
   function one() {
     const p = rest[j++];
+    if(p.r === 'e'){ entFake(p); return; }
     const c = p.c;
     const isNew = !before[c.id] && res.findIndex(q => q.c.id === c.id) === res.indexOf(p);
     if(skip) skip.style.display = '';
@@ -3912,7 +4106,7 @@ function gcReveal(ov, ui, res, before, top) {
     if(skip) skip.style.display = 'none';
     ov.classList.add('grid-on');
     ov.classList.remove('alert');
-    const flat = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-res n${res.length}">${res.map((p, i) => `<div class="gc-slot r-${p.r}" style="--i:${i}"><i class="gc-beam"></i><svg class="gc-trace" viewBox="0 0 100 140" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="138" rx="7" pathLength="100"/></svg><div class="gc-mat">${gcCardHtml({ ...p.c, r: p.r }, { i, dup: p.dup, refund: p.refund, isNew: !before[p.c.id] && res.findIndex(q => q.c.id === p.c.id) === i })}</div><i class="gc-scanl"></i><i class="gc-burst"></i></div>`).join('')}</div>
+    const flat = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-res n${res.length}">${res.map((p, i) => `<div class="gc-slot r-${p.r}" style="--i:${i}"><i class="gc-beam"></i><svg class="gc-trace" viewBox="0 0 100 140" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="138" rx="7" pathLength="100"/></svg><div class="gc-mat">${gcCardHtml(p.r === 'e' ? p.c : { ...p.c, r: p.r }, { i, dup: p.dup, refund: p.refund, ent: p.r === 'e', isNew: p.r === 'e' ? !p.dup : !before[p.c.id] && res.findIndex(q => q.c.id === p.c.id) === i })}</div><i class="gc-scanl"></i><i class="gc-burst"></i></div>`).join('')}</div>
       <div class="gc-res-act" style="--n:${res.length}"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
     const act = `<div class="gc-res-act" style="--n:${res.length}"><button type="button" class="gc-sbtn" onclick="gcCloseSummon(); gcSummon(${res.length})"><span>Invoquer encore ×${res.length}</span><small>${gcCrystal()} ${gcFmt(GC_COST * res.length)}</small></button><button type="button" class="gc-btn ghost" onclick="gcCloseSummon()">Terminer</button></div>`;
     gcSnd('arc');
@@ -3924,21 +4118,125 @@ function gcReveal(ov, ui, res, before, top) {
     const R = 1500;
     const step = (cw + 12) / R * 57.2958;
     const c0 = (n - 1) / 2;
-    const ORD = '345o';
+    const ORD = '345oe';
     const bestI = res.reduce((m, q, i) => ORD.indexOf(q.r) > ORD.indexOf(res[m].r) ? i : m, 0);
     ui.innerHTML = `<div class="gc-stage-fx" aria-hidden="true"><i></i><i></i></div><div class="gc-arc n${n}" style="--cw:${cw.toFixed(1)}px;--ch:${ch.toFixed(1)}px;--R:${R}px"><div class="gc-arc-in">${res.map((q, i) => {
       const c = q.c;
       const isNew = !before[c.id] && res.findIndex(x => x.c.id === c.id) === i;
-      const art = c.img ? `<div class="gc-col-art" style="background-image:url('${gcCssU(c.img)}')"></div>` : `<div class="gc-col-art ph"><span>${esc(gcInitials(c.name))}</span></div>`;
-      const stars = q.r === 'o' ? '<span class="gc-ox">OXIRIEN</span>' : `<span class="gc-col-st">${'★'.repeat(Number(q.r))}</span>`;
-      return `<div class="gc-col r-${q.r}${i === bestI && q.r !== '3' ? ' best' : ''}" style="--a:${(-(i - c0) * step).toFixed(2)}deg;--o:${Math.abs(i - c0).toFixed(1)}" onclick="gcOpenCard('${escAttr(c.id)}')"><i class="gc-col-beam"></i><div class="gc-col-in">${art}<i class="gc-col-sheen"></i><div class="gc-col-info"><small>${esc(GC_KINDS[c.kind] || '')}</small><b>${esc(c.name)}</b>${stars}${isNew ? '<em class="gc-col-tag new">NOUVEAU</em>' : q.dup && q.refund ? `<em class="gc-col-tag">+${q.refund} ◆</em>` : ''}</div></div></div>`;
+      const cim = q.r === 'e' ? gcEntImg(c) : c.img;
+      const art = cim ? `<div class="gc-col-art" style="background-image:url('${gcCssU(cim)}')"></div>` : `<div class="gc-col-art ph"><span>${esc(gcInitials(c.name))}</span></div>`;
+      const stars = q.r === 'e' ? '<span class="gc-col-en">ENTROPY</span>' : q.r === 'o' ? '<span class="gc-ox">OXIRIEN</span>' : `<span class="gc-col-st">${'★'.repeat(Number(q.r))}</span>`;
+      return `<div class="gc-col r-${q.r}${i === bestI && q.r !== '3' ? ' best' : ''}" style="--a:${(-(i - c0) * step).toFixed(2)}deg;--o:${Math.abs(i - c0).toFixed(1)}" onclick="gcOpenCard('${escAttr(c.id)}')"><i class="gc-col-beam"></i><div class="gc-col-in">${art}${q.r === 'e' ? '<i class="gc-col-foil"></i>' : ''}<i class="gc-col-sheen"></i><div class="gc-col-info"><small>${esc(GC_KINDS[c.kind] || '')}</small><b>${esc(c.name)}</b>${stars}${isNew ? '<em class="gc-col-tag new">NOUVEAU</em>' : q.dup && q.refund ? `<em class="gc-col-tag">+${q.refund} ◆</em>` : ''}</div></div></div>`;
     }).join('')}</div></div>${act}`;
     res.forEach((q, i) => window.setTimeout(() => { if(ov.isConnected) gcSnd(i === bestI && q.r !== '3' ? 'best' : 'col'); }, 700 + Math.abs(i - c0) * 110));
     gcBindTilt(ui);
   }
+  // fissures (sur la carte du fakeout et sur l'écran à l'impact)
+  const EN_CRACK = '<svg class="en-crack" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M50 70 L38 52 L41 40 L30 22 L26 6 M50 70 L66 58 L70 44 L86 30 L96 14 M50 70 L58 88 L52 104 L60 126 L56 138 M50 70 L32 80 L20 78 L8 92 L2 90 M50 70 L71 79 L80 96 L94 104 M41 40 L52 30 L54 18 M70 44 L62 34 M32 80 L36 96 L30 112 M58 88 L68 98 M38 52 L24 56"/></svg>';
+  const RR = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+  let entPend = null;
+  // fakeout : une 3★ banale… le signal se corrompt, l'écran se déchire, la carte se fissure et vole en éclats
+  function entFake(p) {
+    const my = ++stage;
+    const pool3 = gcPool().filter(x => x.r === '3' && x.id !== p.c.id && (gcLoad().coll[x.id] || 0) > 0);
+    const d = pool3.length ? pool3[Math.floor(Math.random() * pool3.length)] : p.c;
+    if(skip) skip.style.display = '';
+    ov.classList.remove('quote-on');
+    const im = gcEntImg(p.c) ? ` style="--fkimg:url('${gcCssU(gcEntImg(p.c))}')"` : '';
+    ui.innerHTML = `<div class="gc-one r-3 en-fake">
+      <div class="gc-one-glow" aria-hidden="true"></div>
+      <div class="gc-one-card"${im}>
+        <div class="en-fk-a">${gcCardHtml({ ...d, r: '3' }, {})}</div>
+        <div class="en-fk-b">${gcCardHtml(p.c, { ent: true })}</div>
+        <div class="en-fk-cut" aria-hidden="true">${Array.from({ length: 7 }, (_v, i) => `<i style="--k:${i};--x:${RR(-26, 26)}%;--f:${RR(0, 360)}deg"></i>`).join('')}</div>
+        ${EN_CRACK}
+        <div class="en-fk-sh" aria-hidden="true">${Array.from({ length: 16 }, () => `<i style="--a:${RR(0, 360)}deg;--r:${RR(30, 62)}vmax;--sp:${RR(-420, 420)}deg;--c:${RR(0, 360)}"></i>`).join('')}</div>
+      </div>
+      <div class="gc-one-txt"><span class="gc-one-n">CARTE ${j} / ${rest.length}</span><b class="en-fk-n">${esc(d.name)}</b><em>★★★</em><small>Doublon · +10 cristaux</small></div>
+      <div class="en-fk-tear" aria-hidden="true">${Array.from({ length: 10 }, () => `<i style="--y:${RR(0, 94)}%;--h:${RR(1.5, 9)}%;--x:${RR(-7, 7)}%;--d:${RR(0, 0.4)}s;--f:${RR(40, 320)}deg"></i>`).join('')}</div>
+      <div class="en-fk-err" aria-hidden="true"><b data-t="SIGNAL CORROMPU">SIGNAL CORROMPU</b><small>ERREUR 0xENTR0PY · LECTURE IMPOSSIBLE</small></div>
+    </div>`;
+    const el = ui.querySelector('.en-fake');
+    const nm = ui.querySelector('.en-fk-n');
+    const GL = '█▓▒░#@%&?!/<>';
+    const later = (ms, fn) => window.setTimeout(() => { if(stage === my && ov.isConnected) fn(); }, ms);
+    later(1200, () => el.classList.add('g1'));
+    later(2300, () => {
+      el.classList.add('g2');
+      const name = p.c.name;
+      let n = 0;
+      const iv = window.setInterval(() => {
+        if(stage !== my || !nm.isConnected){ window.clearInterval(iv); return; }
+        n++;
+        nm.textContent = Array.from(n < 12 ? d.name : name).map(ch => ch === ' ' ? ' ' : Math.random() < Math.min(0.9, n / 9) ? GL.charAt(Math.floor(Math.random() * GL.length)) : ch).join('');
+      }, 65);
+    });
+    later(3700, () => el.classList.add('g3'));
+    later(4500, () => el.classList.add('g4'));
+    later(5150, () => entQuote(p));
+  }
+  // citation du personnage, version Entropy (prisme, déchirures), puis apparition de la carte
+  function entQuote(p) {
+    const my = ++stage;
+    entPend = p;
+    if(skip) skip.style.display = 'none';
+    const qc = p.c;
+    const words = gcQuoteOf(qc).split(/\s+/);
+    const ws = Math.min(0.07, 1.3 / Math.max(1, words.length));
+    const full = Math.round(1000 * (0.9 + words.length * ws)) + 300;
+    const qim = gcEntImg(qc);
+    ui.innerHTML = `<div class="gc-quote en-q" data-end="${Date.now() + full}" style="--ws:${ws.toFixed(3)}s" onclick="gcQuoteTap(this)">
+      ${qim ? `<div class="gc-q-bg" style="background-image:url('${gcCssU(qim)}')"></div>` : ''}
+      <div class="en-q-prism" aria-hidden="true"></div>
+      <div class="en-q-tear" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="gc-q-in">
+        <div class="en-q-k"><i></i><span>ENTROPY · CARTE SECRÈTE</span><i></i></div>
+        <span class="gc-q-mark">«</span>
+        <p class="gc-q-txt">${words.map((w, i) => `<span style="--w:${i}" data-t="${escAttr(w)}">${esc(w)}</span>`).join(' ')}</p>
+        <span class="gc-q-mark r" style="--w:${words.length}">»</span>
+        <i class="gc-q-line" style="--w:${words.length}"></i>
+        <div class="gc-q-who" style="--w:${words.length}">— ${esc(qc.name)}</div>
+      </div>
+      <div class="gc-sp-hint">Touchez pour continuer</div>
+    </div>`;
+    ov.classList.add('quote-on');
+    const dur = full + Math.min(5000, Math.max(2800, words.length * 170));
+    window.setTimeout(() => { if(stage === my && ov.isConnected) next(); }, dur);
+  }
+  // apparition : implosion, brèche prismatique, impact (flash, fissures, secousse), éclats, ondes, la carte jaillit de la faille
+  function entSplash(p) {
+    const my = ++stage;
+    const c = p.c;
+    entPend = null;
+    if(skip) skip.style.display = 'none';
+    ov.classList.remove('quote-on');
+    let li = 0;
+    const letters = c.name.split(' ').map(w => `<span class="w">${Array.from(w).map(ch => `<span style="--l:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ');
+    ui.innerHTML = `<div class="en-rv" data-end="${Date.now() + 3400}" onclick="if(Date.now() > Number(this.dataset.end)) this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
+      <div class="en-rv-void"></div>
+      <div class="en-rv-imp">${Array.from({ length: 44 }, () => `<i style="--a:${RR(0, 360)}deg;--r:${RR(30, 78)}vmax;--d:${RR(0, 0.45)}s;--c:${RR(0, 360)}"></i>`).join('')}</div>
+      <div class="en-rv-rays"></div>
+      <div class="en-rv-pillar"></div>
+      <div class="en-rv-word" data-t="ENTROPY">ENTROPY</div>
+      <div class="en-rv-rift"><i></i></div>
+      <div class="en-rv-rings"><i></i><i></i><i></i><i></i></div>
+      <div class="en-rv-crack">${EN_CRACK}</div>
+      <div class="en-rv-flare"></div>
+      <div class="en-rv-shards">${Array.from({ length: 30 }, () => `<i style="--a:${RR(0, 360)}deg;--r:${RR(28, 75)}vmax;--s:${RR(0.5, 1.8)};--c:${RR(0, 360)};--d:${RR(0.85, 1.4)}s;--sp:${RR(-600, 600)}deg"></i>`).join('')}</div>
+      <div class="en-rv-dust">${Array.from({ length: 40 }, () => `<u style="--x:${RR(0, 100)}%;--y:${RR(0, 100)}%;--d:${RR(3, 8)}s;--o:${RR(-8, 0)}s;--c:${RR(0, 360)}"></u>`).join('')}</div>
+      <div class="en-rv-card">${gcCardHtml(c, { ent: true })}</div>
+      <div class="en-rv-txt"><div class="en-rv-k"><i></i><span>CARTE SECRÈTE</span><i></i></div><b class="en-rv-name">${letters}</b><small>${p.dup ? 'Version Entropy déjà obtenue · +' + p.refund + ' cristaux' : 'Nouvelle carte secrète · Entropy'}</small></div>
+      <div class="en-rv-flash"></div>
+      <div class="gc-sp-hint">Touchez pour continuer</div>
+    </div>`;
+    gcBindTilt(ui);
+    window.setTimeout(() => { if(stage === my) ui.querySelector('.en-rv')?.classList.add('idle'); }, 3400);
+  }
   const quoted = {};
   let stage = 0;
   function next() {
+    if(entPend){ entSplash(entPend); return; }
+    if(ei < entA.length){ entQuote(entA[ei++]); return; }
     if(k >= highs.length){ if(j < rest.length) one(); else grid(); return; }
     stage++;
     if(highs[k].r === 'o' && !quoted[k]){
@@ -4477,6 +4775,7 @@ function gcPlay3D(L, res, before) {
   const ui = ov.querySelector('.gc-sum-ui');
   const flash = ov.querySelector('.gc-flash');
   const hud = ov.querySelector('#gcH3');
+  gcEntIntro(ov, res);
   const R = gcRenderer(L, canvas, false, 0.9);
   R.bloom.threshold = 0.12;
   const scene = R.scene;
@@ -6248,8 +6547,9 @@ function gaCardHtml(s, side, i, cls) {
   const bo = gcBonus(side, s);
   const atk = u.atk + bo[0];
   const def = u.def + bo[1];
-  return `<div class="gd3-card r-${c.r} pos-${s.pos}${gcIsAegis(c) ? ' aeg' : ''}${cls}${(s.ndT || 0) >= gcD.turn ? ' ndp' : ''}${(s.imT || 0) >= gcD.turn ? ' imm' : ''}" onmouseenter="gaHover('f', '${side}', ${i})">
-    <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+  const ent = side === 'p' && gcEntOf(c.id);
+  return `<div class="gd3-card r-${c.r} pos-${s.pos}${gcIsAegis(c) ? ' aeg' : ''}${ent ? ' ent' : ''}${cls}${(s.ndT || 0) >= gcD.turn ? ' ndp' : ''}${(s.imT || 0) >= gcD.turn ? ' imm' : ''}" onmouseenter="gaHover('f', '${side}', ${i})">
+    <div class="gd3-art"${(ent ? gcEntImg(c) : c.img) ? ` style="background-image:url('${gcCssU(ent ? gcEntImg(c) : c.img)}')"` : ''}>${(ent ? gcEntImg(c) : c.img) ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>${ent ? '<i class="gd3-ent"></i><em class="gd3-ent-k">ENTROPY</em>' : ''}
     <div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>
     ${u.tok ? '<div class="gd3-sp-k tok">JETON</div>' : ''}
     ${u.xm && u.xm.length ? `<div class="gd3-xm" title="Matériaux Aegis">⬡ ${u.xm.length}</div>` : ''}
@@ -6647,8 +6947,9 @@ function gcDuelRender() {
     gaSeen[u.uid] = true;
     const t = gcNeed('p', u);
     const sp = u.k === 'magie' || u.k === 'piege';
-    return `<div class="gd3-hc r-${c.r}${u.eq ? ' spell' : ''}${sp ? ' ' + u.k : ''}${ok ? ' ok' : ''}${D.sel === i || D.eqSel === i ? ' sel' : ''}${fresh ? ' fresh' : ''}" style="--k:${k.toFixed(2)};--z:${i}" data-i="${i}" onclick="gcDuelHand(${i})" onmouseenter="gaHover('h', 'p', ${i})">
-      <div class="gd3-art"${c.img ? ` style="background-image:url('${gcCssU(c.img)}')"` : ''}>${c.img ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>
+    const ent = gcEntOf(c.id);
+    return `<div class="gd3-hc r-${c.r}${u.eq ? ' spell' : ''}${sp ? ' ' + u.k : ''}${ok ? ' ok' : ''}${ent ? ' ent' : ''}${D.sel === i || D.eqSel === i ? ' sel' : ''}${fresh ? ' fresh' : ''}" style="--k:${k.toFixed(2)};--z:${i}" data-i="${i}" onclick="gcDuelHand(${i})" onmouseenter="gaHover('h', 'p', ${i})">
+      <div class="gd3-art"${(ent ? gcEntImg(c) : c.img) ? ` style="background-image:url('${gcCssU(ent ? gcEntImg(c) : c.img)}')"` : ''}>${(ent ? gcEntImg(c) : c.img) ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>${ent ? '<i class="gd3-ent"></i>' : ''}
       ${sp ? `<div class="gd3-sp-k ${u.k}">${u.k === 'magie' ? 'MAGIE' : 'PIÈGE'}</div>` : u.eq ? '<div class="gd3-sp-k">MAGIE · ÉQUIPEMENT</div>' : `<div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>`}
       <div class="gd3-name">${esc(c.name)}</div>
       ${!u.eq && !sp && t ? `<em class="gd3-trib">${t} SACRIFICE${t > 1 ? 'S' : ''}</em>` : ''}
@@ -13683,7 +13984,7 @@ function gk2RarB(c) {
 
 // carte du deck ou de la liste : la même carte TCG que dans la collection (cadre, nom, type, effet, ATK / DEF), en plus petit
 function gk2Th(c, click, top, bottom, cls) {
-  return `<div class="gk2-c${cls}" data-id="${escAttr(c.id)}" oncontextmenu="return gk2Ctx(event, '${escAttr(c.id)}')" onmouseenter="gk2Peek('${escAttr(c.id)}')" title="${escAttr(c.name)}">${gcCardHtml(c, { click })}${top}${bottom}</div>`;
+  return `<div class="gk2-c${cls}" data-id="${escAttr(c.id)}" oncontextmenu="return gk2Ctx(event, '${escAttr(c.id)}')" onmouseenter="gk2Peek('${escAttr(c.id)}')" title="${escAttr(c.name)}">${gcCardHtml(c, { click, ent: gcEntOf(c.id) })}${top}${bottom}</div>`;
 }
 
 // clic droit sur une carte : la retire du deck (comme le clic dans le deck)
@@ -17103,6 +17404,7 @@ function gcThPlay(res, before) {
   document.body.style.overflow = 'hidden';
   const ui = ov.querySelector('.gc-sum-ui');
   const sc = ov.querySelector('.ths-scene');
+  gcEntIntro(ov, res, true);
   const timers = [];
   let done = false;
   let go = false;
