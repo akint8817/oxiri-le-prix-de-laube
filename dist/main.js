@@ -3197,8 +3197,6 @@ function gcEntCardHtml(c, opts) {
         <small class="en-set">${esc(typ)}${arch ? ' · ' + esc(arch.toUpperCase()) : ''}</small>
         <b class="en-name" style="--nl:${Math.max(8, String(c.name || '').length)}">${esc(c.name)}</b>
         <div class="en-dots">${ct === 'unit' && !sv.eq ? '<i></i>'.repeat(Math.min(10, sv.lv)) : '<em>◆</em>'}</div>
-        ${fml ? `<div class="en-mat">${ff && ff.type === 'aegis' ? '⬡' : '⟁'} ${esc(fml)}</div>` : ''}
-        <p class="en-txt${tl > 210 ? ' l3' : tl > 140 ? ' l2' : tl > 80 ? ' l1' : ''}">${txt ? esc(txt) : '— carte d’Oxiri —'}</p>
         <div class="en-bar">${bar}</div>
         <div class="en-foot"><em>EN</em><span>${gcEntNo(c.id)}</span><span>OXIRI · LE PRIX DE L'AUBE</span></div>
       </div>
