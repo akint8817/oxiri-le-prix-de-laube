@@ -3104,7 +3104,7 @@ interface GcState { cur: number; pO: number; p4: number; coll: Record<string, nu
 
 const GC_PLAYERS = ['aki', 'wingless', 'pencry'];
 // Réglages de la bannière et des cartes : ceux d'Aki s'appliquent à tous les joueurs.
-const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop', 'saga', 'rule', 'seeds'];
+const GC_CFG_KEYS = ['star', 'title', 'bimg', 'rar', 'quotes', 'stats', 'custom', 'cardOv', 'hidden', 'btitles', 'bimgs', 'gifts', 'fx', 'fportal', 'bfeat', 'bexcl', 'prot', 'arch', 'shop', 'saga', 'rule', 'seeds', 'cbOpen'];
 // Cristaux offerts par Aki à certains joueurs : chacun récupère ses dons une seule fois en ouvrant le gacha.
 // cadeaux intégrés au jeu ; guest = seulement pour les comptes gacha (les nouveaux joueurs)
 const GC_GIFTS: any[] = [
@@ -3793,6 +3793,7 @@ function gcOxList(): GcCard[] {
 function gcStarId(): string {
   const st = gcLoad();
   if(st.bsel === GC_TH_ID) return GC_TH_ID;
+  if(st.bsel === GC_CB_ID && gcCbOn()) return GC_CB_ID;
   if(st.bsel === GC_FR_ID && gcFrOn()) return GC_FR_ID;
   if(st.bsel && gcOxList().some(c => c.id === st.bsel)) return st.bsel;
   return gcLegacyStarId();
@@ -3846,7 +3847,7 @@ function gcPortalsHtml(): string {
   const fh = gcFrStars()[0] || gcFeat(GC_FR_ID)[0];
   const fim = gcImgOf(fp.face || '') || gcImgOf(fp.img || '') || (fh ? fh.img : '');
   const frB = fr ? `<button type="button" class="fr${sid === GC_FR_ID ? ' on' : ''}" data-id="${GC_FR_ID}" onclick="gcSetBanner('${GC_FR_ID}')">${fim ? `<i style="background-image:url('${gcCssU(fim)}')"></i>` : '<i class="ph">⟁</i>'}<b>${esc(fp.title || GC_FR_DEF.title)}</b><small>PORTAIL FUSION · NOUVEAU</small></button>` : '';
-  return `<div class="bx-sel"><span>PORTAILS</span><div>${gcThBtnHtml(sid)}${frB}${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
+  return `<div class="bx-sel"><span>PORTAILS</span><div>${gcCbOn() ? gcCbBtnHtml(sid) : ''}${gcThBtnHtml(sid)}${frB}${L.map(c => `<button type="button" class="${c.id === sid ? 'on' : ''}" data-id="${escAttr(c.id)}" onclick="gcSetBanner('${escAttr(c.id)}')">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}<b>${esc(c.name)}</b><small>${esc(gcBannerTitle(c))}</small></button>`).join('')}</div></div>`;
 }
 
 function gcDefaultStar(): string {
@@ -4129,7 +4130,7 @@ function renderGachaPage(): string {
         <div class="gc-wallet gc-hub">
           <div class="gc-cur" title="Cristaux d'Essence">${gcCrystal()}<b id="gcCur">${gcFmt(st.cur)}</b></div>
           <button type="button" class="gc-hb${st.daily === gcToday() ? ' done' : ''}" id="gcHbDaily" onclick="gcDaily()" title="Faveur du jour : 160 à 480 cristaux (1 600 par semaine), une fois par jour">${GC_ICO.star}<span>Faveur</span><em class="gc-bdg" id="gcBdgDaily"${st.daily === gcToday() ? ' hidden' : ''}>!</em></button>
-          <button type="button" class="gc-hb" onclick="gcOpenNotif()" title="Notifications">${GC_ICO.bell}<span>Notifications</span><em class="gc-bdg" id="gcNotesDot"${gcNotesUnread() ? '' : ' hidden'}>!</em></button>
+          <button type="button" class="gc-hb" onclick="gcOpenNotif()" title="Annonces et notes de patch">${GC_ICO.bell}<span>Annonces</span><em class="gc-bdg" id="gcNotesDot"${gcNotesUnread() || gcAnnUnread() ? '' : ' hidden'}>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenGifts()" title="Boîte à cadeaux">${GC_ICO.gift}<span>Cadeaux</span><em class="gc-bdg" id="gcBdgGift" hidden>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenQuests()" title="Défis du jour">${GC_ICO.quest}<span>Défis</span><em class="gc-bdg" id="gcBdgQuest" hidden>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenTrades()" title="Échanges de cartes">${GC_ICO.trade}<span>Échanges</span><em class="gc-bdg" id="gcBdgTrade" hidden>!</em></button>
@@ -4242,6 +4243,7 @@ function gcPitySegs(n: number): string {
 // Bannière « affiche » : illustration du personnage vedette en grand, bande de couleur en diagonale, nom géant en filigrane,
 // panneau d'infos à droite, raccourcis vers les autres cartes 5★ à gauche, boutons d'invocation en bas à droite.
 function gcBannerHtml(): string {
+  if(gcStarId() === GC_CB_ID) return gcCbBannerHtml();
   if(gcStarId() === GC_TH_ID) return gcThBannerHtml();
   if(gcStarId() === GC_FR_ID) return gcFrBannerHtml();
   const st = gcLoad();
@@ -4402,7 +4404,7 @@ function gcOpenRates(v: string = ''): void {
 
 function gcOpenBannerEditor(): void {
   if(!isAki()) return;
-  if(gcStarId() === GC_TH_ID) return;
+  if(gcStarId() === GC_TH_ID || gcStarId() === GC_CB_ID) return;
   if(gcStarId() === GC_FR_ID){ gcFrEditor(); return; }
   const st = gcLoad();
   const pool = gcPool();
@@ -4550,6 +4552,7 @@ function gcBindTilt(root: HTMLElement): void {
 
 function gcSummon(n: number): void {
   if(gcBusy) return;
+  if(gcStarId() === GC_CB_ID){ gcCbSummon(); return; }
   if(gcStarId() === GC_TH_ID){ gcToast('Le Grand Théâtre ouvre bientôt : les invocations sont encore fermées.'); return; }
   const st = gcLoad();
   const cost = n * GC_COST;
@@ -12469,7 +12472,7 @@ function gcHubBadges(): void {
   set('gcBdgDaily', !today, '');
   const hd = document.getElementById('gcHbDaily');
   if(hd) hd.classList.toggle('done', today);
-  set('gcNotesDot', gcNotesUnread(), '');
+  set('gcNotesDot', gcNotesUnread() || gcAnnUnread(), '');
   const gp = gcGiftPending(st).length;
   set('gcBdgGift', gp > 0, String(gp));
   const on = gcPlayers().filter(u => u !== gcMe() && gcPvOnline(u)).length;
@@ -12480,10 +12483,258 @@ function gcHubBadges(): void {
   set('gcBdgTrade', ti > 0, String(ti));
 }
 
-function gcOpenNotif(): void {
-  gcModal(`<h3>Notifications</h3>
-    <div class="gc-filt gc-rv"><button type="button" class="on">Notes de patch</button></div>
-    ${gcNotesHtml()}`, 'gc-m-hub');
+/* ----- Portail Célébration (bêta) : une invocation offerte, une Entropy garantie, une seule fois par compte ;
+   visible tout de suite, invocable quand aki l'ouvre (au lancement de la bêta), puis il disparaît pour ce compte ----- */
+const GC_CB_ID = 'x:celeb';
+
+function gcCbCards(): any[] {
+  return gcPool().filter(k => !k.nopull && gcEntOn(k.id));
+}
+
+// le portail est-il affiché pour ce compte ? (l'admin le garde pour pouvoir l'ouvrir / le fermer)
+function gcCbOn(): boolean {
+  const st = gcLoad();
+  return (!st.cbDone || isAki()) && gcCbCards().length > 0;
+}
+
+function gcCbOpen(): boolean {
+  return !!gcLoad().cbOpen;
+}
+
+function gcCbBtnHtml(sid: string): string {
+  const c = gcCbCards()[0];
+  const im = c ? gcEntImg(c) : '';
+  return `<button type="button" class="cb${sid === GC_CB_ID ? ' on' : ''}" data-id="${GC_CB_ID}" onclick="gcSetBanner('${GC_CB_ID}')">${im ? `<i style="background-image:url('${gcCssU(im)}')"></i>` : '<i class="ph">✦</i>'}<b>Célébration</b><small>${gcCbOpen() ? 'ENTROPY GARANTIE · OUVERT' : 'ENTROPY GARANTIE · BÊTA'}</small></button>`;
+}
+
+function gcCbBannerHtml(): string {
+  const st = gcLoad();
+  const L = gcCbCards();
+  const open = gcCbOpen();
+  const done = !!st.cbDone;
+  const R = (a: number, b: number) => (a + Math.random() * (b - a)).toFixed(2);
+  // éventail : la première carte au centre, les autres de part et d'autre
+  const fan = L.slice(0, 5);
+  const offs = [0, -1, 1, -2, 2];
+  const cards = fan.map((c, i) => {
+    const k = offs[i];
+    return `<div class="cb-c" style="--k:${k};--a:${Math.abs(k)};--z:${10 - Math.abs(k)};--fd:-${R(0, 4)}s" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${gcCardHtml(c, { ent: true, i: 0 })}</div>`;
+  }).join('');
+  const hero = fan[0] ? gcEntImg(fan[0]) : '';
+  const shards = Array.from({ length: 14 }, () => {
+    const x = Number(R(-4, 100));
+    const y = Number(R(-6, 100));
+    const s = Number(R(40, 150));
+    const p = [[R(0, 40), R(0, 30)], [R(60, 100), R(0, 40)], [R(55, 100), R(60, 100)], [R(0, 45), R(70, 100)]].map(q => q[0] + '% ' + q[1] + '%').join(',');
+    return `<i style="--x:${x}%;--y:${y}%;--s:${s}px;--r:${R(0, 360)}deg;--h:${R(0, 360)};--d:${R(5, 11)}s;--o:-${R(0, 10)}s;clip-path:polygon(${p})"></i>`;
+  }).join('');
+  const spk = Array.from({ length: 46 }, () => `<i style="--x:${R(0, 100)}%;--y:${R(0, 100)}%;--s:${R(1.5, 3.4)}px;--d:${R(1.4, 3.6)}s;--o:-${R(0, 3.6)}s;--h:${R(0, 360)}"></i>`).join('');
+  const words = Array.from({ length: 7 }, () => `<span>${'ENTROPY ✦ CÉLÉBRATION ✦ '.repeat(5)}</span>`).join('');
+  const names = L.map(c => c.name);
+  const state = done
+    ? `<div class="cb-state done"><b>✓ INVOCATION UTILISÉE</b><p>Tu as déjà fait ton invocation Célébration. Le portail a disparu pour les joueurs qui l’ont utilisée.</p></div>`
+    : open
+      ? `<div class="cb-state open"><b>✦ PORTAIL OUVERT</b><p>Ton invocation offerte t’attend. Une seule fois : le portail disparaît ensuite.</p></div>`
+      : `<div class="cb-state lock"><b>⛓ OUVRE AU LANCEMENT DE LA BÊTA</b><p>Le portail est déjà visible, les invocations ouvriront le jour du lancement.</p></div>`;
+  const go = !done && open
+    ? `<button type="button" class="bx-go big cb-go" onclick="gcCbSummon()"><span>✦ Invoquer ×1</span><small>OFFERTE · ENTROPY GARANTIE</small></button>`
+    : `<button type="button" class="bx-go big lock cb-lock" disabled aria-disabled="true"><span>⛓ Invoquer ×1</span><small>${done ? 'DÉJÀ UTILISÉE' : 'AU LANCEMENT DE LA BÊTA'}</small></button>`;
+  return `<section class="gc-banner cb" id="gcBanner">
+    <div class="cb-hero">
+      <div class="cb-bg"${hero ? ` style="background-image:url('${gcCssU(hero)}')"` : ''}></div>
+      <div class="cb-rays" aria-hidden="true"></div>
+      <div class="cb-words" aria-hidden="true">${words}</div>
+      <div class="cb-shards" aria-hidden="true">${shards}</div>
+      <div class="cb-spk" aria-hidden="true">${spk}</div>
+      <div class="cb-crack" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M62 0 L58 22 L66 34 L55 52 L63 70 L57 100"/><path d="M58 22 L44 18 L30 26"/><path d="M66 34 L82 30 L100 38"/><path d="M55 52 L40 58 L22 54 L0 62"/><path d="M63 70 L80 76 L100 72"/></svg></div>
+      <div class="cb-fan">${cards}</div>
+      <div class="cb-info">
+        <div class="cb-k"><i></i>PORTAIL SPÉCIAL · BÊTA</div>
+        <h2 class="cb-t" data-t="CÉLÉBRATION">CÉLÉBRATION</h2>
+        <div class="cb-sub"><b data-t="ENTROPY">ENTROPY</b><em>GARANTIE</em></div>
+        <p class="cb-lead">Pour l’ouverture de la bêta, le miroir se brise une seule fois pour toi : une invocation offerte, et une carte Entropy au bout.</p>
+        <ul class="cb-pts"><li><b>×1</b><span>invocation offerte</span></li><li><b>100 %</b><span>Entropy garantie</span></li><li><b>1 fois</b><span>puis le portail disparaît</span></li></ul>
+        ${names.length ? `<div class="cb-names"><small>ENTROPY POSSIBLES</small><span>${names.map(n => `<i>${esc(n)}</i>`).join('')}</span></div>` : ''}
+        ${state}
+      </div>
+    </div>
+    <div class="bx-foot cb-foot">
+      <div class="bx-links"><button type="button" onclick="gcCbDetails()">Cartes possibles</button><button type="button" onclick="gcOpenNotif('ann'); gcOpenAnn('celebration')">Annonce</button>${isAki() ? `<button type="button" onclick="gcCbPreview()">▶ Aperçu de l’animation</button><button type="button" class="cb-adm" onclick="gcCbToggle()">${open ? '⛓ Fermer le portail' : '✦ Ouvrir le portail (lancement bêta)'}</button>` : ''}</div>
+      <div class="bx-btns">${go}</div>
+    </div>
+  </section>`;
+}
+
+function gcCbDetails(): void {
+  const L = gcCbCards();
+  gcModal(`<h3>Portail Célébration</h3>
+    <p class="gc-note">Une invocation offerte, une seule fois par compte. Elle donne à coup sûr une de ces cartes Entropy, avec la même chance pour chacune (${L.length ? (100 / L.length).toFixed(L.length > 3 ? 1 : 0).replace('.', ',') : '0'} % chacune). Si tu l’as déjà, le doublon est converti en ${gcFmt(GC_REFUND.e)} cristaux.</p>
+    <div class="gc-grid cb-grid">${L.map((c, i) => gcCardHtml(c, { ent: true, i, click: `gcOpenCard('${escAttr(c.id)}')` } as any)).join('')}</div>`, 'gc-m-rates');
+}
+
+function gcCbToggle(): void {
+  if(!isAki()) return;
+  const st = gcLoad();
+  const on = !st.cbOpen;
+  if(!confirm(on ? 'Ouvrir le portail Célébration à tous les joueurs ? Chacun pourra faire son invocation offerte une seule fois.' : 'Fermer le portail Célébration ? Les joueurs qui ne l’ont pas encore utilisé ne pourront plus invoquer.')) return;
+  st.cbOpen = on ? 1 : 0;
+  gcSave();
+  gcRenderView();
+  gcToast(on ? 'Portail Célébration ouvert' : 'Portail Célébration fermé');
+}
+
+// aperçu pour l'admin : l'animation avec une Entropy, sans rien dépenser ni rien ajouter à la collection
+function gcCbPreview(): void {
+  if(!isAki() || gcBusy) return;
+  const L = gcCbCards();
+  if(!L.length) return;
+  const c = L[Math.floor(Math.random() * L.length)];
+  const st = gcLoad();
+  gcPlay([{ c, r: 'e', dup: false, refund: 0 }], { ...(st.coll || {}) });
+}
+
+function gcCbSummon(): void {
+  if(gcBusy) return;
+  const st = gcLoad();
+  if(st.cbDone){ gcToast('Tu as déjà utilisé ton invocation Célébration.'); return; }
+  if(!st.cbOpen){ gcToast('Le portail Célébration ouvrira au lancement de la bêta.'); return; }
+  const L = gcCbCards();
+  if(!L.length){ gcToast('Aucune carte Entropy disponible pour l’instant.'); return; }
+  const c = L[Math.floor(Math.random() * L.length)];
+  const before: Record<string, number> = { ...st.coll };
+  st.ent = st.ent || {};
+  const dup = (st.ent[c.id] || 0) > 0;
+  st.coll[c.id] = (st.coll[c.id] || 0) + 1;
+  st.ent[c.id] = (st.ent[c.id] || 0) + 1;
+  if(st.entOff) delete st.entOff[c.id];
+  const refund = dup ? GC_REFUND.e : 0;
+  st.cur += refund;
+  st.total += 1;
+  gcQuestEv('pull', 1);
+  st.hist.unshift(c.id + '|e|' + Date.now());
+  if(st.hist.length > 150) st.hist.length = 150;
+  st.cbDone = Date.now();
+  if(!isAki()) st.bsel = '';
+  gcSave();
+  gcUpdateHud();
+  gcPlay([{ c, r: 'e', dup, refund }], before);
+}
+
+/* ----- Annonces : événements, bêta et guides (onglet prioritaire, à côté des notes de patch) ----- */
+const GC_ANN_T = new Date(2026, 11, 11, 12).getTime();
+
+function gcAnnList(): any[] {
+  const ent = gcCbCards().map(c => c.name);
+  return [
+    { id: 'invocations', t: GC_ANN_T, tag: 'GUIDE', kind: 'inv', title: 'Comment fonctionnent les invocations',
+      sum: 'Cristaux d’Essence, raretés, taux, garanties et portails : tout ce qu’il faut savoir avant d’invoquer.',
+      body: [
+        { h: 'Les cristaux d’Essence', p: [`Une invocation coûte ${GC_COST} cristaux d’Essence (×10 : ${gcFmt(GC_COST * 10)} cristaux).`, 'Tu en gagnes avec la Faveur du jour (160 à 480 cristaux, une fois par jour), les défis du jour, les cadeaux de ta boîte à cadeaux et les doublons.'] },
+        { h: 'Raretés et taux', rows: [['OXIRIEN', '0,3 %', 'Pity doux dès le 68e tirage, garanti au 80e.'], ['★★★★★', '4 %', 'Les cartes les plus puissantes.'], ['★★★★', '13 %', 'Garanti au moins une fois toutes les 10 invocations.'], ['★★★', 'reste', 'Lieux, objets…']] },
+        { h: 'Les portails', p: ['Chaque portail met un Oxirien en vedette : quand un Oxirien tombe, c’est le plus souvent lui. Les compteurs de garantie sont communs à tous les portails.', `Les cartes en vedette d’un portail sont mises en avant quand leur rareté sort, et l’une d’elles est garantie toutes les ${GC_FR_PITY} invocations.`] },
+        { h: 'La rareté secrète Entropy', p: ['Les cartes Entropy sont des versions secrètes en full art, invocables à 0,15 % et jamais montrées sur les portails. En duel, elles ont le même effet que la carte normale.', 'Dans la fiche d’une Entropy, touche la carte pour la retourner et lire son effet.'] },
+        { h: 'Les doublons', p: [`Un doublon est converti en cristaux : 3★ +${GC_REFUND['3']}, 4★ +${GC_REFUND['4']}, 5★ +${GC_REFUND['5']}, Oxirien +${GC_REFUND.o}, Entropy +${GC_REFUND.e}.`] },
+      ] },
+    { id: 'beta', t: GC_ANN_T + 1, tag: 'BÊTA', kind: 'beta', title: 'La première bêta test arrive bientôt',
+      sum: 'Le portail d’Oxiri s’ouvre bientôt à ses premiers joueurs. Prépare ton compte : la date de lancement sera annoncée ici.',
+      body: [
+        { h: 'Le lancement', p: ['La première bêta test du portail d’Oxiri ouvrira prochainement. La date exacte sera annoncée ici, dans l’onglet Annonces.'] },
+        { h: 'Au programme', p: ['• Invocations sur les portails, collection et cartes Entropy', '• Decks et duels contre l’IA ou contre les autres joueurs', '• Mode histoire, défis du jour, amis et échanges de cartes'] },
+        { h: 'Pour participer', p: ['Ouvre le lien du gacha et crée ton compte (pseudo et mot de passe). Chaque nouveau compte reçoit 3 200 cristaux dans sa boîte à cadeaux.'] },
+        { h: 'Pendant la bêta', p: ['Les cartes et l’équilibrage peuvent encore changer : chaque modification apparaît dans l’onglet Notes de patch. Si tu trouves un bug, signale-le à aki.'] },
+      ] },
+    { id: 'celebration', t: GC_ANN_T + 2, tag: 'ÉVÉNEMENT', kind: 'cb', title: 'Portail Célébration : une Entropy garantie',
+      sum: 'Pour fêter la bêta, un portail spécial t’offre une invocation avec une carte Entropy garantie. Une seule fois, puis il disparaît.',
+      body: [
+        { h: 'Détails de l’événement', p: ['Pendant l’événement, le portail Célébration t’offre une invocation unique qui donne à coup sûr une carte Entropy, la rareté secrète en full art.', ent.length ? 'Entropy possibles : ' + ent.join(', ') + '.' : 'Les Entropy possibles sont visibles sur le portail.'] },
+        { h: 'Durée de l’événement', p: ['Le portail est déjà visible dans la liste des portails. Les invocations ouvriront au lancement de la bêta.'] },
+        { h: 'Règles de l’événement', p: ['• Une seule invocation par compte, offerte : elle ne coûte aucun cristal.', '• Une carte Entropy est garantie.', `• Si tu possèdes déjà cette Entropy, le doublon est converti en ${gcFmt(GC_REFUND.e)} cristaux.`, '• Après ton invocation, le portail disparaît.'] },
+      ],
+      cta: ['Voir le portail', 'gcAnnGo()'] },
+  ];
+}
+
+function gcAnnSeen(): string[] {
+  try { return String(localStorage.getItem('gcAnnSeen-' + gcMe()) || '').split(',').filter(x => !!x); } catch(e){ return []; }
+}
+
+function gcAnnRead(id: string): void {
+  const L = gcAnnSeen();
+  if(L.indexOf(id) >= 0) return;
+  L.push(id);
+  try { localStorage.setItem('gcAnnSeen-' + gcMe(), L.join(',')); } catch(e){ /* stockage indisponible */ }
+}
+
+function gcAnnUnread(): boolean {
+  const s = gcAnnSeen();
+  return gcAnnList().some(a => s.indexOf(a.id) < 0);
+}
+
+function gcAnnDate(t: number): string {
+  return new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+// visuel d'une annonce (bannière), construit avec les illustrations des cartes
+function gcAnnBn(a: any, big: boolean): string {
+  const cls = 'gc-annb k-' + a.kind + (big ? ' big' : '');
+  if(a.kind === 'cb'){
+    const L = gcCbCards().slice(0, 3);
+    const arts = L.map((c, i) => { const im = gcEntImg(c); return im ? `<i class="a${i}" style="background-image:url('${gcCssU(im)}')"></i>` : ''; }).join('');
+    return `<div class="${cls}"><div class="ab-bg"></div><div class="ab-arts">${arts}</div><div class="ab-tx"><small>PORTAIL SPÉCIAL · BÊTA</small><b>Célébration</b><em>ENTROPY GARANTIE</em></div></div>`;
+  }
+  if(a.kind === 'beta'){
+    const L = gcFeat(gcLegacyStarId()).slice(0, 3);
+    const arts = L.map((c, i) => c.img ? `<i class="a${i}" style="background-image:url('${gcCssU(c.img)}')"></i>` : '').join('');
+    return `<div class="${cls}"><div class="ab-bg"></div><div class="ab-arts">${arts}</div><div class="ab-tx"><small>OXIRI · LE PRIX DE L’AUBE</small><b>Bêta test</b><em>BIENTÔT</em></div></div>`;
+  }
+  const star = gcPool().find(c => c.id === gcLegacyStarId());
+  const im = star ? star.img : '';
+  return `<div class="${cls}"><div class="ab-bg"></div><div class="ab-ring" aria-hidden="true"><i></i><i></i><i></i></div>${im ? `<div class="ab-one" style="background-image:url('${gcCssU(im)}')"></div>` : ''}<div class="ab-tx"><small>GUIDE DU PORTAIL</small><b>Invocations</b><em>TAUX · GARANTIES</em></div></div>`;
+}
+
+function gcAnnListHtml(): string {
+  const s = gcAnnSeen();
+  return `<section class="gc-ann">${gcAnnList().map(a => `<button type="button" class="gc-ann-it" onclick="gcOpenAnn('${escAttr(a.id)}')">
+      <div class="gc-ann-th">${gcAnnBn(a, false)}</div>
+      <div class="gc-ann-tx"><div class="gc-ann-h"><span class="gc-ann-tag k-${a.kind}">${esc(a.tag)}</span>${s.indexOf(a.id) < 0 ? '<em class="gc-ann-new">NOUVEAU</em>' : ''}</div><b>${esc(a.title)}</b><p>${esc(a.sum)}</p><small>${gcAnnDate(a.t)}</small></div>
+    </button>`).join('')}</section>`;
+}
+
+function gcOpenAnn(id: string): void {
+  const a = gcAnnList().find(x => x.id === id);
+  if(!a) return;
+  gcAnnRead(id);
+  const body = (a.body || []).map((b: any) => `<h4 class="gc-ann-sh">${esc(b.h)}</h4>${(b.p || []).map((p: string) => `<p>${esc(p)}</p>`).join('')}${b.rows ? `<table class="gc-rates gc-ann-rates">${b.rows.map((r: string[], i: number) => `<tr><td class="${i === 0 ? 'ox' : i === 1 ? 'c5' : i === 2 ? 'c4' : 'c3'}">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>` : ''}`).join('');
+  gcModal(`<div class="gc-ann-d">
+      <div class="gc-ann-top"><button type="button" class="gc-ann-back" onclick="gcOpenNotif('ann')">‹ Annonces</button><small>${gcAnnDate(a.t)}</small></div>
+      ${gcAnnBn(a, true)}
+      <span class="gc-ann-tag k-${a.kind}">${esc(a.tag)}</span>
+      <h3>${esc(a.title)}</h3>
+      <div class="gc-ann-body">${body}</div>
+      ${a.cta ? `<div class="gc-m-act"><button type="button" class="gc-btn" onclick="${a.cta[1]}">${esc(a.cta[0])}</button></div>` : ''}
+    </div>`, 'gc-m-hub gc-m-ann');
+  gcHubBadges();
+}
+
+function gcAnnGo(): void {
+  gcCloseModal();
+  if(!gcCbOn()){ gcToast('Tu as déjà utilisé ton invocation Célébration.'); return; }
+  const st = gcLoad();
+  st.bsel = GC_CB_ID;
+  gcSave();
+  gcSetTab('banner');
+  gcRenderView();
+}
+
+let gcNotifTab = 'ann';
+function gcOpenNotif(tab: string = ''): void {
+  gcNotifTab = tab === 'notes' ? 'notes' : 'ann';
+  const an = gcAnnUnread();
+  const nu = gcNotesUnread();
+  const dot = '<i class="gc-ann-dot"></i>';
+  gcModal(`<h3>Annonces</h3>
+    <div class="gc-filt gc-rv gc-ann-tabs"><button type="button" class="${gcNotifTab === 'ann' ? 'on' : ''}" onclick="gcOpenNotif('ann')">Annonces${an ? dot : ''}</button><button type="button" class="${gcNotifTab === 'notes' ? 'on' : ''}" onclick="gcOpenNotif('notes')">Notes de patch${nu && gcNotifTab !== 'notes' ? dot : ''}</button></div>
+    ${gcNotifTab === 'notes' ? gcNotesHtml() : gcAnnListHtml()}`, 'gc-m-hub gc-m-ann');
   gcHubBadges();
 }
 
@@ -14124,7 +14375,13 @@ function gcProfOf(u: string): any {
   const p = (d && d.profile) || {};
   const map: any = {};
   gcPool(true).forEach(c => { map[c.id] = c; });
-  return { quote: typeof p.quote === 'string' ? p.quote : '', cards: (Array.isArray(p.cards) ? p.cards : []).map((id: string) => map[id]).filter((c: any) => !!c).slice(0, GC_PROF_MAX) };
+  // « ent:<id> » : la version Entropy de la carte, seulement si le joueur la possède
+  const ent = (d && d.ent) || {};
+  const pick = (id: string) => {
+    if(String(id).indexOf('ent:') === 0){ const b = String(id).slice(4); return map[b] && ent[b] > 0 ? { ...map[b], pent: true } : null; }
+    return map[id];
+  };
+  return { quote: typeof p.quote === 'string' ? p.quote : '', cards: (Array.isArray(p.cards) ? p.cards : []).map(pick).filter((c: any) => !!c).slice(0, GC_PROF_MAX) };
 }
 
 // cadre HUD de la photo (le même que dans l'arène), en plus grand
@@ -14139,13 +14396,14 @@ function gcProfQuoteHtml(q: string): string {
 
 function gcProfCardsHtml(cards: GcCard[]): string {
   if(!cards.length) return '';
-  return `<div class="gc-pl-sec"><span>Cartes mises en avant</span><div class="gc-prof-cards">${cards.map(c => `<button type="button" class="r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}"><i style="background-image:url('${gcCssU(gcImgOf(c.img))}')"></i><b>${esc(c.name)}</b></button>`).join('')}</div></div>`;
+  return `<div class="gc-pl-sec"><span>Cartes mises en avant</span><div class="gc-prof-cards">${cards.map((c: any) => `<button type="button" class="r-${c.r}${c.pent ? ' ent' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}${c.pent ? ' · Entropy' : ''}"><i style="background-image:url('${gcCssU(c.pent ? gcEntImg(c) : gcImgOf(c.img))}')"></i>${c.pent ? '<em class="gc-prof-ent">✦ ENTROPY</em>' : ''}<b>${esc(c.name)}</b></button>`).join('')}</div></div>`;
 }
 
 function gcOpenProfile(): void {
   const st = gcLoad();
   const P = gcProfOf(gcMe());
-  gcProfSel = P.cards.map((c: GcCard) => c.id);
+  gcProfSel = P.cards.map((c: any) => c.pent ? 'ent:' + c.id : c.id);
+  const ents = gcPool(true).filter(c => ((st.ent || {})[c.id] || 0) > 0);
   const R: any = { o: 4, '5': 3, '4': 2, '3': 1 };
   const own = gcPool(true).filter(c => (st.coll[c.id] || 0) > 0 && !!gcImgOf(c.img));
   own.sort((a, b) => ((R[b.r] || 0) - (R[a.r] || 0)) || ((b.kind === 'perso' ? 1 : 0) - (a.kind === 'perso' ? 1 : 0)) || a.name.localeCompare(b.name));
@@ -14163,7 +14421,7 @@ function gcOpenProfile(): void {
       <label class="gc-f"><span>Citation <em id="gcProfQn">${P.quote.length} / ${GC_PROF_QMAX}</em></span><textarea id="gcProfQ" maxlength="${GC_PROF_QMAX}" rows="3" placeholder="Une phrase qui te ressemble…" oninput="gcProfQn(this)">${esc(P.quote)}</textarea></label>
       <div class="gc-f"><span>Cartes mises en avant <em id="gcProfN">${gcProfSel.length} / ${GC_PROF_MAX}</em></span>
         <input type="text" class="gc-prof-search" placeholder="Chercher une carte de ta collection…" oninput="gcProfFilter(this.value)">
-        <div class="gc-prof-pick" id="gcProfPick">${own.map(c => `<button type="button" class="gvs-pk-c r-${c.r}" data-id="${escAttr(c.id)}" data-n="${escAttr(gcNorm(c.name))}" onclick="gcProfToggle(this)" title="${escAttr(c.name)}"><i style="background-image:url('${gcCssU(gcImgOf(c.img))}')"></i><u></u><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>
+        <div class="gc-prof-pick" id="gcProfPick">${ents.map(c => `<button type="button" class="gvs-pk-c ent r-${c.r}" data-id="ent:${escAttr(c.id)}" data-n="${escAttr(gcNorm(c.name + ' entropy'))}" onclick="gcProfToggle(this)" title="${escAttr(c.name)} · Entropy"><i style="background-image:url('${gcCssU(gcEntImg(c))}')"></i><u></u><small>✦ ${esc(c.name)}</small></button>`).join('')}${own.map(c => `<button type="button" class="gvs-pk-c r-${c.r}" data-id="${escAttr(c.id)}" data-n="${escAttr(gcNorm(c.name))}" onclick="gcProfToggle(this)" title="${escAttr(c.name)}"><i style="background-image:url('${gcCssU(gcImgOf(c.img))}')"></i><u></u><small>${esc(c.name)}</small></button>`).join('') || '<p class="gc-empty">Aucune carte avec image dans ta collection.</p>'}</div>
       </div>
     </div>
     <div class="gc-m-act"><button type="button" class="gc-btn ghost" onclick="gcCloseModal(); gcOpenFriends()">Voir ma fiche</button><button type="button" class="gc-btn" onclick="gcProfSave()">Enregistrer</button></div>`, 'gc-m-form gc-m-prof');
