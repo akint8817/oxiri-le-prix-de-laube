@@ -3311,7 +3311,7 @@ function gcEntToggle(id: string): void {
   gcRenderView();
 }
 
-function gcEntSet(id: string, on: boolean): void {
+function gcEntSet(id: string, on: boolean, reopen: boolean = false): void {
   if(!isAki()) return;
   const st = gcLoad();
   st.cardOv = st.cardOv || {};
@@ -3321,6 +3321,68 @@ function gcEntSet(id: string, on: boolean): void {
   gcEntNoC = null;
   gcSave();
   gcToast(on ? 'Version Entropy activée : elle peut tomber en invocation (0,3 %).' : 'Version Entropy retirée des invocations.');
+  if(reopen) gcOpenCard(id);
+}
+
+// portails où une version Entropy peut tomber (liste vide = tous les portails)
+function gcEntPortals(): any[] {
+  const L: any[] = [[GC_TH_ID, 'Grand Théâtre']];
+  if(gcFrOn()) L.push([GC_FR_ID, (gcLoad().fportal || {}).title || GC_FR_DEF.title]);
+  gcOxList().forEach(c => L.push([c.id, c.name]));
+  return L;
+}
+
+function gcEntPOf(id: string): string[] {
+  const co: any = (gcLoad().cardOv || {})[id];
+  return co && Array.isArray(co.entP) ? co.entP : [];
+}
+
+function gcEntInP(id: string, sid: string): boolean {
+  const L = gcEntPOf(id);
+  return !L.length || L.indexOf(sid) >= 0;
+}
+
+function gcEntPSet(id: string, pid: string, on: boolean): void {
+  if(!isAki()) return;
+  const st = gcLoad();
+  st.cardOv = st.cardOv || {};
+  const co: any = { ...(st.cardOv[id] || {}) };
+  let L: string[] = pid === '*' ? [] : (Array.isArray(co.entP) ? co.entP.slice() : []);
+  if(pid !== '*'){
+    L = L.filter(x => x !== pid);
+    if(on) L.push(pid);
+  }
+  if(L.length) co.entP = L; else delete co.entP;
+  st.cardOv[id] = co;
+  gcSave();
+  const el = document.getElementById('gcEntP');
+  if(el) el.outerHTML = gcEntPHtml(id);
+}
+
+function gcEntPHtml(id: string): string {
+  const L = gcEntPOf(id);
+  const chip = (pid: string, name: string, on: boolean) => `<label class="${on ? 'on' : ''}"><input type="checkbox"${on ? ' checked' : ''} onchange="gcEntPSet('${escAttr(id)}', '${escAttr(pid)}', this.checked)"><b>${esc(name)}</b></label>`;
+  return `<div class="gc-f gc-ent-p" id="gcEntP"><span>Portails où elle peut tomber</span><div class="gc-ent-pl">${chip('*', 'Tous les portails', !L.length)}${gcEntPortals().map(p => chip(p[0], p[1], L.indexOf(p[0]) >= 0)).join('')}</div></div>`;
+}
+
+function gcEntPTxt(id: string): string {
+  const L = gcEntPOf(id);
+  if(!L.length) return 'Tous les portails';
+  const P = gcEntPortals();
+  return L.map(x => { const p = P.find(q => q[0] === x); return p ? p[1] : '?'; }).join(' · ');
+}
+
+// gestionnaire des cartes Entropy (aki) : créer une version Entropy, voir les portails, retirer
+function gcEntMgr(): void {
+  if(!isAki()) return;
+  const pool = gcPool();
+  const on = pool.filter(c => gcEntOn(c.id));
+  const off = pool.filter(c => !gcEntOn(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+  const items = on.map(c => `<div class="gc-ent-mi">${gcCardHtml(c, { ent: true, click: `gcOpenCard('${escAttr(c.id)}')` })}<small>${esc(gcEntPTxt(c.id))}</small><div class="gc-ent-mb"><button type="button" class="gc-btn ghost" onclick="gcOpenCard('${escAttr(c.id)}')">Régler</button><button type="button" class="gc-btn ghost danger" onclick="gcEntSet('${escAttr(c.id)}', false); gcEntMgr()">Retirer</button></div></div>`).join('');
+  gcModal(`<h3>✦ Cartes Entropy</h3>
+    <p class="gc-note" style="margin:0 0 14px">Version secrète full art d’une carte : jamais montrée sur les portails, elle tombe à 0,3 % par invocation et garde le même effet en duel. Ouvre une carte pour envoyer son illustration Entropy et choisir ses portails.</p>
+    <label class="gc-f"><span>Créer une version Entropy</span><select onchange="if(this.value) gcEntSet(this.value, true, true)"><option value="">— choisis une carte —</option>${off.map(c => `<option value="${escAttr(c.id)}">${esc(c.name)} (${esc(GC_RLABEL[c.r] || '')})</option>`).join('')}</select></label>
+    <div class="gc-ent-mgr">${items || '<p class="gc-note">Aucune carte Entropy pour l’instant.</p>'}</div>`, 'gc-m-form gc-m-wide1');
 }
 
 // bloc Entropy de la fiche d'une carte
@@ -3329,9 +3391,10 @@ function gcEntHtml(id: string): string {
   const n = (st.ent || {})[id] || 0;
   let h = '';
   if(n) h += `<div class="gc-ent-box"><div><b>✦ Version Entropy</b><small>${n} exemplaire${n > 1 ? 's' : ''} secret${n > 1 ? 's' : ''} · même effet en duel</small></div><button type="button" class="gc-btn${gcEntOf(id) ? '' : ' ghost'}" onclick="gcEntToggle('${escAttr(id)}')">${gcEntOf(id) ? '✦ Affichée' : 'Afficher'}</button></div>`;
-  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked)"><span>Version secrète Entropy (invocable à 0,3 %, jamais montrée sur les portails)</span></label>`;
+  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked, true)"><span>Version secrète Entropy (invocable à 0,3 %, jamais montrée sur les portails)</span></label>`;
   if(isAki() && gcEntOn(id)){
     const co: any = (st.cardOv || {})[id] || {};
+    h += gcEntPHtml(id);
     h += `<div class="gc-f gc-ent-img"><span>Illustration de la version Entropy (full art)${GC_ENT_IMG[id] ? ' — sinon l’illustration Entropy fournie' : ' — sinon l’image de la carte'}</span>${gcUpHtml('gcEnImg', co.entImg || '', 'Une grande illustration verticale rend mieux.')}<div class="gc-m-act" style="margin-top:6px"><button type="button" class="gc-btn ghost" onclick="gcEntImgSave('${escAttr(id)}')">Enregistrer l’illustration</button></div></div>`;
   }
   return h;
@@ -3344,7 +3407,7 @@ function gcEntCardHtml(c: GcCard, opts: GcOpts): string {
   const ct = gcCType(c);
   const ff = gcFxOf(c.id);
   const rtx = ct === 'unit' ? gcRuleTxt(c.id) : '';
-  const fx0 = ff && ff.what ? gcFxText(ff) : '';
+  const fx0 = gcExoJoin(c.id, ff && ff.what ? gcFxText(ff) : '');
   const fxt = rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
   const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : ff && ff.type === 'aegis' ? gcAegText(c.id, true) : '';
   const txt = fxt || (fml ? '' : c.sub || '');
@@ -3635,7 +3698,7 @@ function gcRoll(st: GcState, pool: GcCard[]): GcPull {
   const nF = (st.pF || 0) + 1;
   let c: GcCard;
   let r = '3';
-  const entL = Math.random() < GC_ENT_RATE ? gcPool().filter(k => !k.nopull && gcEntOn(k.id)) : [];
+  const entL = Math.random() < GC_ENT_RATE ? gcPool().filter(k => !k.nopull && gcEntOn(k.id) && gcEntInP(k.id, sid)) : [];
   if(entL.length){
     c = entL[Math.floor(Math.random() * entL.length)];
     r = 'e';
@@ -3739,7 +3802,7 @@ function gcCardHtml(c: GcCard, opts: GcOpts): string {
   const ct = gcCType(c);
   const ff = gcFxOf(c.id);
   const rtx = ct === 'unit' ? gcRuleTxt(c.id) : '';
-  const fx0 = ff && ff.what ? gcFxText(ff) : '';
+  const fx0 = gcExoJoin(c.id, ff && ff.what ? gcFxText(ff) : '');
   const fxt = rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
   const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : ff && ff.type === 'aegis' ? gcAegText(c.id, true) : '';
   const tl = fxt.length + (fml ? fml.length + 30 : 0);
@@ -3951,7 +4014,7 @@ function gcCollHtml(): string {
   return `<section class="gc-coll">
     <div class="gc-coll-head">
       <div class="gc-prog"><b>${owned}</b> / ${pool.length} cartes <span>${pct} %</span><i style="--p:${pct / 100}"></i></div>
-      <div class="gc-reset"${isAki() ? '' : ' hidden'}>${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length ? `<button type="button" class="gc-btn ghost" onclick="gcOpenHidden()">Cartes retirées (${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length})</button>` : ''}<button type="button" class="gc-btn ghost" onclick="gcUnlockAll()" title="Met 3 exemplaires de chaque carte dans ta collection, pour tester">🔓 Tout débloquer</button>${st.collBak ? '<button type="button" class="gc-btn ghost" onclick="gcUnlockUndo()" title="Rend ta collection d’avant le déblocage">↺ Annuler le déblocage</button>' : ''}<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
+      <div class="gc-reset"${isAki() ? '' : ' hidden'}>${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length ? `<button type="button" class="gc-btn ghost" onclick="gcOpenHidden()">Cartes retirées (${Object.keys(st.hidden || {}).filter(k => (st.hidden || {})[k]).length})</button>` : ''}<button type="button" class="gc-btn ghost" onclick="gcEntMgr()" title="Créer et régler les versions secrètes Entropy">✦ Entropy</button><button type="button" class="gc-btn ghost" onclick="gcUnlockAll()" title="Met 3 exemplaires de chaque carte dans ta collection, pour tester">🔓 Tout débloquer</button>${st.collBak ? '<button type="button" class="gc-btn ghost" onclick="gcUnlockUndo()" title="Rend ta collection d’avant le déblocage">↺ Annuler le déblocage</button>' : ''}<button type="button" class="gc-btn" onclick="gcCustomForm('')">+ Créer une carte</button><button type="button" class="gc-btn ghost" onclick="gcResetAll()">⟲ Repartir de zéro</button></div>
       ${gcAllowed() ? `<div class="gc-arch-bar"><button type="button" class="gc-btn ghost" onclick="gcArchMgr(gcFilterA !== 'all' && gcFilterA !== 'none' ? gcFilterA : (gcArchList()[0] || ''))">🏷 Gérer les archétypes</button></div>` : ''}
       <div class="gc-filt">${kb.map(k => `<button type="button" class="${gcFilterK === k[0] ? 'on' : ''}" onclick="gcFilter('k','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
       <div class="gc-filt r">${rb.map(k => `<button type="button" class="${gcFilterR === k[0] ? 'on' : ''}" onclick="gcFilter('r','${k[0]}')">${esc(k[1])}</button>`).join('')}</div>
@@ -5879,6 +5942,105 @@ function gcDuelDraw(side: string, silent: boolean): boolean {
   return true;
 }
 
+/* ----- Victoire spéciale : une carte peut demander d'autres cartes précises. Le joueur qui les a toutes en main en même
+   temps (avec elle) gagne le duel sur-le-champ, contre l'IA comme en ligne. Réglée dans l'édition de la carte (« ♛ Victoire »). ----- */
+let gcExoDraft: any = null;
+
+function gcExoOf(id: string): string[] {
+  const co: any = (gcLoad().cardOv || {})[id];
+  return co && Array.isArray(co.exo) ? co.exo.filter((x: string) => x && x !== id) : [];
+}
+
+function gcExoCommit(id: string, L: any): void {
+  if(!id || !gcAllowed() || !Array.isArray(L)) return;
+  const st = gcLoad();
+  st.cardOv = st.cardOv || {};
+  const cur: any = st.cardOv[id];
+  const v = L.filter((x: string, i: number) => x && x !== id && L.indexOf(x) === i).slice(0, 9);
+  if(!v.length && !(cur && cur.exo)) return;
+  const fc: any = gcFind(id);
+  const co: any = cur ? { ...cur } : { nopull: !!(fc && fc.nopull) };
+  if(v.length) co.exo = v; else delete co.exo;
+  st.cardOv[id] = co;
+}
+
+function gcExoNames(L: string[]): string {
+  const n = L.map(x => { const c = gcFind(x); return '« ' + (c ? c.name : '?') + ' »'; });
+  return n.length > 1 ? n.slice(0, -1).join(', ') + ' et ' + n[n.length - 1] : n.join('');
+}
+
+// texte de la carte : effet + condition de victoire
+function gcExoJoin(id: string, t: string): string {
+  const L = gcExoOf(id);
+  if(!L.length) return t;
+  const v = 'Victoire : si tu as en main cette carte et ' + gcExoNames(L) + ', tu gagnes le duel.';
+  return t ? t + ' ✦ ' + v : v;
+}
+
+function gcExoUi(): string {
+  const L = gcExoDraft || [];
+  const me = gcFxDraft && gcFxDraft.id ? gcFxDraft.id : '';
+  const pool = gcPool(true).slice().sort((a, b) => a.name.localeCompare(b.name));
+  const nm = (x: string) => { const c = pool.find(k => k.id === x); return c ? c.name : '?'; };
+  return `<p class="gc-note gc-exo-n">Condition de victoire spéciale : le joueur qui a en même temps dans sa <b>main</b> cette carte et <b>toutes</b> les cartes ci-dessous gagne le duel immédiatement (contre l’IA comme en ligne). Laisse vide pour ne pas en avoir.</p>
+    <div class="gc-exo-l"><span class="gc-exo-c me">Cette carte</span>${L.map((x, i) => `<span class="gc-exo-c">${esc(nm(x))}<button type="button" title="Retirer" onclick="gcExoDel(${i})">×</button></span>`).join('')}</div>
+    ${L.length < 9 ? `<label class="gc-f"><span>Ajouter une carte à réunir (${L.length + 1} / 10)</span><select onchange="if(this.value) gcExoAdd(this.value)"><option value="">— choisis une carte —</option>${pool.filter(c => c.id !== me && L.indexOf(c.id) < 0).map(c => `<option value="${escAttr(c.id)}">${esc(c.name)} (${esc(GC_KINDS[c.kind] || '')})</option>`).join('')}</select></label>` : ''}`;
+}
+
+function gcExoAdd(id: string): void {
+  gcExoDraft = (gcExoDraft || []).filter(x => x !== id).concat([id]).slice(0, 9);
+  gcFxTabK = 'exo';
+  gcFxForm();
+}
+
+function gcExoDel(i: number): void {
+  if(gcExoDraft) gcExoDraft.splice(i, 1);
+  gcFxTabK = 'exo';
+  gcFxForm();
+}
+
+// pièces réunies dans la main d'un camp : la liste des cartes, sinon null
+function gcExoFind(side: string): any {
+  const D = gcD;
+  if(!D || !D.hand || !D.hand[side]) return null;
+  const ids = D.hand[side].map((u: any) => u && u.c ? u.c.id : '');
+  for(const id of ids){
+    if(!id) continue;
+    const L = gcExoOf(id);
+    if(L.length && L.every(x => ids.indexOf(x) >= 0)) return [id].concat(L);
+  }
+  return null;
+}
+
+function gcExoCheck(): void {
+  const D = gcD;
+  if(!D || D.over || D.tuto) return;
+  for(const side of ['p', 'e']){
+    const w = gcExoFind(side);
+    if(!w) continue;
+    const who = gcPv ? gcPvN(side) + ' réunit' : side === 'p' ? 'Tu réunis' : 'L’adversaire réunit';
+    gcDuelFinish(side, '♛ ' + who + ' ' + gcExoNames(w) + ' : victoire spéciale !');
+    gcExoFx(side, w);
+    return;
+  }
+}
+
+// mise en scène : les cartes réunies s'alignent dans un halo doré, puis VICTOIRE / DÉFAITE ABSOLUE
+function gcExoFx(side: string, ids: string[]): void {
+  const host = document.getElementById('gd3');
+  if(!host) return;
+  document.querySelectorAll('.gc-exo-fx').forEach(x => x.remove());
+  const cards: any[] = ids.map(x => gcFind(x)).filter((c: any) => !!c);
+  const win = side === 'p';
+  const el = document.createElement('div');
+  el.className = 'gc-exo-fx ' + (win ? 'win' : 'lose');
+  el.innerHTML = `<div class="gc-exo-glow"></div><div class="gc-exo-ray"></div><div class="gc-exo-row" style="--n:${cards.length}">${cards.map((c, i) => `<div class="gc-exo-k" style="--i:${i}">${gcCardHtml(c, { ent: win && gcEntOf(c.id) })}</div>`).join('')}</div><div class="gc-exo-t"><small>${win ? 'LES PIÈCES SONT RÉUNIES' : 'L’ADVERSAIRE A RÉUNI LES PIÈCES'}</small><b>${win ? 'VICTOIRE ABSOLUE' : 'DÉFAITE ABSOLUE'}</b></div>`;
+  el.addEventListener('click', () => el.remove());
+  host.appendChild(el);
+  window.setTimeout(() => el.classList.add('out'), 4600);
+  window.setTimeout(() => el.remove(), 5300);
+}
+
 function gcDuelFinish(winner: string, why: string): void {
   if(gcD.over) return;
   gcD.over = winner;
@@ -7448,6 +7610,7 @@ function gcDuelRender(): void {
   if(!gcD){ gaClose(); return; }
   const D = gcD;
   gcAegSweep();
+  if((!gcPv || D.who === 'p') && !D.over) gcExoCheck();
   if(!gcPv || D.who === 'p') gcFxQRun();
   if(gcPv) gcPvPush(false);
   gaFit();
@@ -7776,6 +7939,7 @@ function gcZeroCur(): void {
 /* ----- Cartes personnalisées : on choisit nom, type, rareté, image et statistiques. ----- */
 function gcCustomForm(id: string): void {
   if(!gcAllowed()) return;
+  gcExoDraft = gcExoOf(id || '').slice();
   const st = gcLoad();
   const cu = id ? (st.custom || []).find((x: any) => x.id === id) : null;
   const base = id && !cu ? gcFind(id) : null;
@@ -8310,7 +8474,7 @@ function gcCardOvSave(id: string): void {
   const img: any = img0 && img0 === gcBaseImgs[id] ? undefined : img0;
   const q = val('gcCfQ');
   const sel = gcCfSel();
-  st.cardOv[id] = { name: val('gcCfName'), sub: val('gcCfSub'), kind: gcCfApplyType(id, sel), img, r: val('gcCfR') || '4', q, nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
+  st.cardOv[id] = { ...((st.cardOv || {})[id] || {}), name: val('gcCfName'), sub: val('gcCfSub'), kind: gcCfApplyType(id, sel), img, r: val('gcCfR') || '4', q, nopull: !(document.getElementById('gcCfPull') as HTMLInputElement | null)?.checked };
   gcCfFxCommit(id, sel);
   gcArchCommit(id);
   delete st.rar[id];
@@ -8546,6 +8710,8 @@ function gcPvApply(d: any): void {
     gcPv.auth = nd.who === 'p' && !nd.over;
     if(nd.over && !gcPv.done){
       gcPv.done = true;
+      const xw = gcExoFind(nd.over);
+      if(xw && !fresh) window.setTimeout(() => gcExoFx(nd.over, xw), 60);
       const st = gcLoad();
       st.pvp = st.pvp || { w: 0, l: 0 };
       if(nd.over === 'p') st.pvp.w++; else st.pvp.l++;
@@ -9703,6 +9869,7 @@ function gcOpenFx(id: string): void {
   gcFxEmb = false;
   const c = gcPool(true).find(x => x.id === id);
   if(!c) return;
+  gcExoDraft = gcExoOf(id).slice();
   const cur = gcFxOf(id) || {};
   gcFxDraft = { id, type: cur.type || 'auto', when: cur.when || '', what: cur.what || '', who: cur.who || 'strong', v: cur.v || '', txt: cur.txt || '', card: cur.card || gcFxTarget(cur) || '', mats: (cur.mats || ['', '']).slice(), arch: cur.arch || '', af: cur.af || '', st: cur.st || '', ax: (cur.ax || []).slice(), lvmin: cur.lvmin || '', sfx: cur.sfx || '', tz: cur.tz || '' };
   gcDraftExt(gcFxDraft, cur);
@@ -9773,6 +9940,7 @@ function gcSaveFx(clear: boolean): void {
   const st = gcLoad();
   const d = gcFxDraft;
   const nb = gcCardSnap(d.id);
+  gcExoCommit(d.id, gcExoDraft);
   if(!st.fx) st.fx = {};
   if(clear || (d.type === 'auto' && !d.what)) delete st.fx[d.id];
   else st.fx[d.id] = { type: d.type, when: d.when, what: d.what, who: d.who, v: Number(d.v) || 0, txt: (d.txt || '').trim(), card: ['search', 'isolde', 'aelys', 'edne'].indexOf(d.what) >= 0 ? (d.card || '') : '', cardName: !d.card && gcFxOf(d.id) ? (gcFxOf(d.id).cardName || '') : '', ...(d.type === 'fusion' ? { mats: (d.mats || []).slice(0, 2) } : {}), ...gcFxArchF(d) };
@@ -10224,6 +10392,7 @@ function gcCfAfter(id: string, sel: string): void {
 
 // Écrit l'effet réglé dans la fiche de la carte (création ou modification).
 function gcCfFxCommit(id: string, sel: string): void {
+  gcExoCommit(id, gcExoDraft);
   const d = gcFxEmb ? gcFxDraft : null;
   if(!d) return;
   gcFxSlotMain();
@@ -10619,7 +10788,7 @@ function gcDeckPeek(id: string): void {
   const sv = gcStats(c);
   const ct = gcCType(c);
   const f = gcFxOf(c.id);
-  const fx = f && f.what ? gcFxText(f) : '';
+  const fx = gcExoJoin(c.id, f && f.what ? gcFxText(f) : '');
   const fake: any = { c, k: ct, eq: ct === 'equip', lv: sv.lv, atk: sv.atk, def: sv.def };
   const type = ct === 'magie' ? (f && f.type === 'magiec' ? 'Magie continue' : f && f.type === 'terrain' ? 'Magie de terrain' : f && f.type === 'rapide' ? 'Magie rapide' : 'Magie') : ct === 'piege' ? 'Piège' : ct === 'equip' ? 'Magie d’équipement' : (GC_KINDS[c.kind] || 'Unité');
   const stats = ct === 'equip' ? `+${sv.atk} ATK · +${sv.def} DEF` : ct === 'unit' ? `Niveau ${sv.lv} · ${sv.atk} ATK · ${sv.def} DEF · ${gcIsAegis(c) ? 'invocation Aegis (extra deck)' : gcIsFusion(c) ? 'invocation par Fusion (extra deck)' : gcIsDivineU(fake) ? '3 sacrifices (divin)' : gcTrib(sv.lv) ? gcTrib(sv.lv) + ' sacrifice' + (gcTrib(sv.lv) > 1 ? 's' : '') : 'sans sacrifice'}` : '';
@@ -15879,10 +16048,11 @@ function gcFxTabsHtml(main: string, cond: string, rule: string, txt: string, pre
   if(cond) T.push(['ac', '◇ Condition, coût & options', !!((d.ac && d.ac.k) || (d.cost && d.cost.k) || d.opt1 || d.ach || d.eot)]);
   if(rule) T.push(['rule', '◆ Invocation & malus', ruleOn]);
   if(txt) T.push(['txt', '✎ Texte', !!d.txt]);
+  if(gcExoDraft) T.push(['exo', '♛ Victoire', gcExoDraft.length > 0]);
   if(!T.some(x => x[0] === gcFxTabK)) gcFxTabK = 'fx';
   const pane = (k: string, h: string) => `<div class="gc-fxpane${gcFxTabK === k ? ' on' : ''}" data-t="${k}"><div class="gc-fxgrid">${h}</div></div>`;
   const bar = T.length > 1 ? `<div class="gc-fxtabs">${T.map(x => `<button type="button" class="gc-fxtab${gcFxTabK === x[0] ? ' on' : ''}" data-t="${x[0]}" onclick="gcFxTab('${x[0]}')">${esc(x[1])}${x[2] ? '<i title="Réglé"></i>' : ''}</button>`).join('')}</div>` : '';
-  return gcSlotBar(d) + bar + prev + pane('fx', main) + (cond ? pane('ac', cond) : '') + (rule ? pane('rule', rule) : '') + (txt ? pane('txt', txt) : '');
+  return gcSlotBar(d) + bar + prev + pane('fx', main) + (cond ? pane('ac', cond) : '') + (rule ? pane('rule', rule) : '') + (txt ? pane('txt', txt) : '') + (gcExoDraft ? pane('exo', gcExoUi()) : '');
 }
 
 function gcFxTab(k: string): void {

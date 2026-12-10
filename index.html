@@ -8443,6 +8443,54 @@ html.lite .ths-spots i, html.lite .ths-beam{ filter:none; }
 .en-rv.v3.mob .en-rv-frame{ inset:12px; }
 .en-rv.v3.mob .en-rv-frame em{ left:56px; top:12px; font-size:8.5px; letter-spacing:.25em; }
 .en-rv.v3.mob .en-rv-frame em.r{ display:none; }
+
+/* ===== v316 : portails Entropy, gestionnaire Entropy, victoire spéciale ===== */
+.gc-ent-pl{ display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.gc-ent-pl label{ display:flex; align-items:center; gap:6px; padding:5px 11px; border:1px solid #2c3b4d; border-radius:999px; font: 12px 'Share Tech Mono', monospace; color:#9fb4c8; cursor:pointer; background:rgba(8,14,22,.5); transition: border-color .15s, background .15s; }
+.gc-ent-pl label b{ font-weight:400; }
+.gc-ent-pl label.on{ border-color:#c08bff; color:#f4eaff; background:linear-gradient(90deg, rgba(255,140,200,.14), rgba(150,200,255,.14), rgba(200,150,255,.16)); }
+.gc-ent-pl input{ accent-color:#c08bff; margin:0; }
+.gc-ent-mgr{ display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:16px; margin-top:14px; }
+.gc-ent-mi{ display:flex; flex-direction:column; align-items:stretch; gap:7px; text-align:center; }
+.gc-ent-mi > .gc-card{ width:100%; cursor:pointer; }
+.gc-ent-mi small{ font: 11px 'Share Tech Mono', monospace; color:#b9a6ff; letter-spacing:.04em; }
+.gc-ent-mb{ display:flex; gap:6px; justify-content:center; }
+.gc-ent-mb .gc-btn{ padding:6px 10px; font-size:12px; }
+
+.gc-exo-n{ grid-column:1 / -1; margin:0; }
+.gc-exo-l{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; }
+.gc-exo-c{ display:inline-flex; align-items:center; gap:6px; padding:5px 6px 5px 12px; border:1px solid rgba(255,206,110,.45); border-radius:999px; background:rgba(255,190,80,.08); color:#ffe6b0; font: 13px 'Barlow Condensed', sans-serif; letter-spacing:.04em; }
+.gc-exo-c.me{ padding-right:12px; border-style:dashed; color:#ffd27a; }
+.gc-exo-c button{ width:20px; height:20px; border-radius:50%; border:0; background:rgba(255,255,255,.08); color:#ffd9a0; cursor:pointer; line-height:20px; padding:0; }
+.gc-exo-c button:hover{ background:rgba(255,90,90,.35); color:#fff; }
+
+.gc-exo-fx{ position:absolute; inset:0; z-index:90; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vh; background:radial-gradient(ellipse at 50% 45%, rgba(40,24,4,.78), rgba(0,0,0,.93) 70%); animation: exoIn .5s ease both; cursor:pointer; overflow:hidden; }
+.gc-exo-fx.out{ animation: exoOut .7s ease both; }
+.gc-exo-fx.lose{ background:radial-gradient(ellipse at 50% 45%, rgba(40,6,10,.8), rgba(0,0,0,.94) 70%); }
+.gc-exo-glow{ position:absolute; left:50%; top:44%; width:120vmax; height:120vmax; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(255,214,120,.34), rgba(255,170,60,.1) 30%, transparent 58%); animation: exoGlow 2.6s ease-in-out .9s infinite alternate; pointer-events:none; }
+.gc-exo-fx.lose .gc-exo-glow{ background:radial-gradient(circle, rgba(255,80,80,.28), rgba(160,20,30,.1) 30%, transparent 58%); }
+.gc-exo-ray{ position:absolute; left:50%; top:44%; width:200vmax; height:200vmax; transform:translate(-50%,-50%); background:repeating-conic-gradient(from 0deg, rgba(255,220,140,.09) 0 4deg, transparent 4deg 14deg); animation: exoSpin 26s linear infinite, exoIn 1.2s ease 1.2s both; -webkit-mask:radial-gradient(circle, #000 8%, transparent 46%); mask:radial-gradient(circle, #000 8%, transparent 46%); pointer-events:none; }
+.gc-exo-fx.lose .gc-exo-ray{ background:repeating-conic-gradient(from 0deg, rgba(255,90,90,.08) 0 4deg, transparent 4deg 14deg); }
+.gc-exo-row{ position:relative; display:flex; gap:min(1.6vw, 14px); justify-content:center; align-items:center; padding:0 2vw; }
+.gc-exo-k{ width:min(150px, calc((92vw - 14px * var(--n)) / var(--n)), 26vh); opacity:0; transform:translateY(34px) scale(.82); animation: exoCard .55s cubic-bezier(.2,1.4,.4,1) calc(.25s + var(--i) * .2s) both; filter:drop-shadow(0 0 0 rgba(255,200,90,0)); }
+.gc-exo-k > .gc-card{ width:100%; }
+.gc-exo-fx.win .gc-exo-k{ animation: exoCard .55s cubic-bezier(.2,1.4,.4,1) calc(.25s + var(--i) * .2s) both, exoHalo 1.8s ease-in-out calc(1.4s + var(--i) * .1s) infinite alternate; }
+.gc-exo-t{ position:relative; text-align:center; opacity:0; animation: exoTitle .7s cubic-bezier(.2,1.3,.4,1) 1.5s both; }
+.gc-exo-t small{ display:block; font: 13px 'Share Tech Mono', monospace; letter-spacing:.42em; color:#ffd98a; margin-bottom:6px; }
+.gc-exo-t b{ display:block; font: 700 clamp(38px, 7vw, 96px) / 1 'Barlow Condensed', sans-serif; letter-spacing:.08em; background:linear-gradient(180deg, #fff8dc 0%, #ffd56a 45%, #c47a12 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 22px rgba(255,190,70,.55)); }
+.gc-exo-fx.lose .gc-exo-t small{ color:#ff9a9a; }
+.gc-exo-fx.lose .gc-exo-t b{ background:linear-gradient(180deg, #ffe0e0 0%, #ff6b6b 50%, #7a0d16 100%); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 0 22px rgba(255,60,60,.5)); }
+@keyframes exoIn{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes exoOut{ to{ opacity:0; } }
+@keyframes exoSpin{ to{ transform:translate(-50%,-50%) rotate(360deg); } }
+@keyframes exoGlow{ from{ opacity:.65; } to{ opacity:1; } }
+@keyframes exoCard{ to{ opacity:1; transform:none; } }
+@keyframes exoHalo{ from{ filter:drop-shadow(0 0 6px rgba(255,200,90,.35)); } to{ filter:drop-shadow(0 0 22px rgba(255,200,90,.85)); } }
+@keyframes exoTitle{ from{ opacity:0; transform:scale(1.6); letter-spacing:.4em; } to{ opacity:1; transform:none; } }
+@media (max-width: 760px){
+  .gc-exo-row{ flex-wrap:wrap; max-width:96vw; }
+  .gc-exo-k{ width:min(110px, 28vw, 20vh); }
+}
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -9726,6 +9774,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=315"></script>
+<script src="dist/main.js?v=316"></script>
 </body>
 </html>
