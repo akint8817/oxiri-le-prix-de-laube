@@ -4050,7 +4050,7 @@ function gcRoll(st: GcState, pool: GcCard[]): GcPull {
     let cands = pool.filter(k => k.r === r);
     if(r === 'o'){
       // vedette Oxirienne : le personnage du portail, ou les Oxiriens Fracture sur le portail Fracture
-      const stars = sid === GC_FR_ID ? cands.filter(k => gcIsFusion(k)) : cands.filter(k => k.id === sid);
+      const stars = sid === GC_FR_ID ? cands.filter(k => gcIsFusion(k)) : sid === GC_TH_ID ? cands.filter(k => k.id === GC_TH_STAR) : cands.filter(k => k.id === sid);
       if(stars.length && (stars.length === cands.length || Math.random() < GC_FEAT)) cands = stars;
       else if(stars.length) cands = cands.filter(k => stars.indexOf(k) < 0);
     } else {
@@ -4596,7 +4596,6 @@ function gcBindTilt(root: HTMLElement): void {
 function gcSummon(n: number): void {
   if(gcBusy) return;
   if(gcStarId() === GC_CB_ID){ gcCbSummon(); return; }
-  if(gcStarId() === GC_TH_ID){ gcToast('Le Grand Théâtre ouvre bientôt : les invocations sont encore fermées.'); return; }
   const st = gcLoad();
   const cost = n * GC_COST;
   if(st.cur < cost){ gcToast('Pas assez de cristaux d’Essence.'); return; }
@@ -11519,7 +11518,8 @@ function gcFeat(sid: string): GcCard[] {
   if(Array.isArray(L)) ids = L;
   else {
     const def = pool.filter(c => c.r === '5').map(c => c.id);
-    ids = sid === GC_FR_ID ? pool.filter(c => gcIsFusion(c) && c.r !== 'o').map(c => c.id).concat(def) : def;
+    ids = sid === GC_FR_ID ? pool.filter(c => gcIsFusion(c) && c.r !== 'o').map(c => c.id).concat(def)
+      : sid === GC_TH_ID ? pool.filter(c => gcArchOf(c.id) === 'reine fantasmagorique' && c.r !== 'o' && !c.nopull).sort((a, b) => Number(b.r) - Number(a.r)).map(c => c.id).concat(def) : def;
   }
   const out: GcCard[] = [];
   ids.forEach(id => { const c = pool.find(x => x.id === id); if(c && !c.nopull && c.r !== 'o' && !gcExcl(sid, c.id) && out.indexOf(c) < 0) out.push(c); });
@@ -18602,7 +18602,7 @@ function gcThCards(): GcCard[] {
 function gcThBtnHtml(sid: string): string {
   const star = gcPool().find(c => c.id === GC_TH_STAR);
   const im = star ? star.img : '';
-  return `<button type="button" class="th${sid === GC_TH_ID ? ' on' : ''}" data-id="${GC_TH_ID}" onclick="gcSetBanner('${GC_TH_ID}')">${im ? `<i style="background-image:url('${gcCssU(im)}')"></i>` : '<i class="ph">⬡</i>'}<b>Grand Théâtre</b><small>BIENTÔT · AEGIS</small></button>`;
+  return `<button type="button" class="th${sid === GC_TH_ID ? ' on' : ''}" data-id="${GC_TH_ID}" onclick="gcSetBanner('${GC_TH_ID}')">${im ? `<i style="background-image:url('${gcCssU(im)}')"></i>` : '<i class="ph">⬡</i>'}<b>Grand Théâtre</b><small>OUVERT · AEGIS</small></button>`;
 }
 
 function gcThSigil(): string {
@@ -18670,7 +18670,7 @@ function gcThBannerHtml(): string {
         <div class="th-bars"><i></i><i></i><i></i></div>
         <div class="th-newb"><i>⬡</i><span>NOUVEAU TYPE DE CARTE</span><b>AEGIS</b></div>
         <div class="th-title"><small>À l'aube de</small><b>la plus grande</b><em>des pièces de théâtre</em></div>
-        <div class="th-soon"><i class="th-bulbs" aria-hidden="true"></i><small>PROCHAINE REPRÉSENTATION</small><b>COMING SOON</b><span>(quand ce connard de aki se bougera le cul)</span></div>
+        <div class="th-soon"><i class="th-bulbs" aria-hidden="true"></i><small>REPRÉSENTATION EN COURS</small><b>RIDEAU LEVÉ</b><span>Les invocations sont ouvertes</span></div>
       </div>
       <div class="th-dust" aria-hidden="true">${dust}</div>
       <div class="th-curt l" aria-hidden="true"></div><div class="th-curt r" aria-hidden="true"></div>
@@ -18683,15 +18683,15 @@ function gcThBannerHtml(): string {
         <div class="th-new"><div class="th-new-h"><i>⬡</i><span><small>NOUVEAU TYPE DE CARTE</small><b>Cartes Aegis</b></span></div><p>Superpose 2 monstres face visible ou plus <em>de même niveau</em> pour invoquer une carte Aegis depuis ton <em>extra deck</em>. Ses matériaux restent sous elle et alimentent ses effets.</p></div>
         <div class="th-name">Reine Fantasmagorique</div>
         <dl><dt>THÈME</dt><dd>Le rideau se lève sur un rêve</dd><dt>MOTS-CLÉS</dt><dd>Aegis · Superposition</dd></dl>
-        <div class="th-lock"><b>⛓ RIDEAU BAISSÉ</b><p>Les invocations ouvriront à la première représentation. Le portail est encore en répétition.</p></div>
+        <div class="th-lock open"><b>✦ RIDEAU LEVÉ</b><p>Sirin, Reine Fantasmagorique, est la vedette Oxirienne du portail ; les cartes « Reine Fantasmagorique » sont mises en avant.</p></div>
       </div>
     </div>
     <aside class="th-feat"><span>EN VEDETTE</span>${feat.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>
     <div class="bx-foot th-foot">
       <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button>${isAki() ? '<button type="button" onclick="gcThPreview()">▶ Aperçu de l’animation</button>' : ''}</div>
       <div class="bx-btns">
-        <button type="button" class="bx-go lock" disabled aria-disabled="true" title="Bientôt disponible"><span>⛓ Invoquer ×1</span><small>BIENTÔT</small></button>
-        <button type="button" class="bx-go big lock" disabled aria-disabled="true" title="Bientôt disponible"><span>⛓ Invoquer ×10</span><small>BIENTÔT</small></button>
+        <button type="button" class="bx-go" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
+        <button type="button" class="bx-go big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
       </div>
     </div>
   </section>`;

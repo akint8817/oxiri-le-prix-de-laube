@@ -8747,6 +8747,12 @@ body.gc-only #authDock, body.gc-only #navLogoBtn, body.gc-only #navBackdrop, bod
 .gc-entfoc i::before, .gc-entfoc i::after{ content:''; position:absolute; left:50%; top:50%; background:#fff; transform: translate(-50%, -50%); }
 .gc-entfoc i::before{ width:2px; height:34px; } .gc-entfoc i::after{ width:34px; height:2px; }
 .gc-entfoc-pv{ flex:none; width:110px; aspect-ratio: 5 / 7; background:#111 center/cover no-repeat; box-shadow: 0 0 0 2px #e2c8ff, 0 0 14px rgba(200,160,255,0.6); }
+
+/* ===== Grand Théâtre ouvert ===== */
+.th-lock.open{ box-shadow: inset 3px 0 0 #d9b25a, inset 0 0 0 1px rgba(217,178,90,0.5); }
+.th-lock.open b{ color:#f3dc9a; }
+.th .bx-go{ background: linear-gradient(180deg, #2a1650, #140a28); box-shadow: inset 0 0 0 1px rgba(205,182,255,0.6); color:#efe4ff; }
+.th .bx-go.big{ color:#1a0f02; background: linear-gradient(180deg, #f3d98a, #d9b25a); box-shadow: 0 0 22px rgba(217,178,90,0.45); }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -10030,6 +10036,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=326"></script>
+<script src="dist/main.js?v=327"></script>
 </body>
 </html>
