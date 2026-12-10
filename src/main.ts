@@ -5544,7 +5544,6 @@ function gcBannerFx(): void {
 /* ----- Invocation 3D : activation → plongée dans l'hélice (portes-anneaux qui défilent, traînées) → convergence vers le cœur
    (teinte de la rareté) → surcharge (gyroscope affolé, implosion, rayons, éclairs) → rupture (éclats, onde de choc, flash) ----- */
 function gcPlay(res: GcPull[], before: Record<string, number>): void {
-  if(gcStarId() === GC_TH_ID){ gcThPlay(res, before); return; }
   gcBusy = true;
   window.setTimeout(gcSumMusicStart, 60);
   gcThree().then(L => {
@@ -18570,7 +18569,7 @@ function gcThPreview(): void {
   const L = gcThCards();
   if(!L.length){ gcToast('Aucune carte « Reine Fantasmagorique » pour l’aperçu.'); return; }
   const res: GcPull[] = [{ c: L[0], r: L[0].r, dup: !!(st.coll && st.coll[L[0].id]), refund: 0 }];
-  gcThPlay(res, { ...(st.coll || {}) });
+  gcPlay(res, { ...(st.coll || {}) });
 }
 
 /* ----- Archétype « Reine Fantasmagorique » : magies rapides, continues et de terrain (effets 06 à 17).
