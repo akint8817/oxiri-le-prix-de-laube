@@ -2987,6 +2987,49 @@ function gcEntImg(c) {
   return own || GC_ENT_IMG[c.id] || c.img || '';
 }
 
+// cadrage de l'illustration Entropy : le point du personnage (visage) à garder visible, en % ; réglable dans la fiche
+const GC_ENT_FOC = { 'p:custom-2sHmVDbRcuhiHSWtXMSI': [30, 46] };
+function gcEntFoc(c) {
+  const co = (gcLoad().cardOv || {})[c.id];
+  if(co && Array.isArray(co.entF) && co.entF.length === 2) return co.entF;
+  if(!(co && co.entImg) && GC_ENT_FOC[c.id]) return GC_ENT_FOC[c.id];
+  return [50, 24];
+}
+
+function gcEntPos(c) {
+  const f = gcEntFoc(c);
+  return f[0] + '% ' + f[1] + '%';
+}
+
+function gcEntFocHtml(id) {
+  const c = gcCardById(id);
+  if(!c) return '';
+  const im = gcEntImg(c);
+  if(!im) return '';
+  const f = gcEntFoc(c);
+  return `<div class="gc-f gc-ent-foc"><span>Cadrage du personnage — touche l’image à l’endroit du visage (carte, miroir du portail, invocation)</span>
+    <div class="gc-entfoc-row"><div class="gc-entfoc"><img src="${escAttr(im)}" alt="" onclick="gcEntFocSet(event, '${escAttr(id)}')"><i id="gcEntFocM" style="left:${f[0]}%;top:${f[1]}%"></i></div>
+    <div class="gc-entfoc-pv" id="gcEntFocPv" style="background-image:url('${gcCssU(im)}');background-position:${f[0]}% ${f[1]}%"></div></div></div>`;
+}
+
+function gcEntFocSet(ev, id) {
+  if(!isAki()) return;
+  const img = ev.currentTarget;
+  const r = img.getBoundingClientRect();
+  const x = Math.round(Math.min(100, Math.max(0, (ev.clientX - r.left) / r.width * 100)));
+  const y = Math.round(Math.min(100, Math.max(0, (ev.clientY - r.top) / r.height * 100)));
+  const st = gcLoad();
+  st.cardOv = st.cardOv || {};
+  st.cardOv[id] = { ...(st.cardOv[id] || {}), entF: [x, y] };
+  gcSave();
+  const m = document.getElementById('gcEntFocM');
+  if(m){ m.style.left = x + '%'; m.style.top = y + '%'; }
+  const pv = document.getElementById('gcEntFocPv');
+  if(pv) pv.style.backgroundPosition = x + '% ' + y + '%';
+  document.querySelectorAll('.gc-detail .en-art').forEach(e => { e.style.backgroundPosition = x + '% ' + y + '%'; });
+  gcToast('Cadrage enregistré');
+}
+
 function gcEntImgSave(id) {
   if(!isAki()) return;
   const st = gcLoad();
@@ -3139,7 +3182,7 @@ function gcEntHtml(id) {
   if(isAki() && gcEntOn(id)){
     const co = (st.cardOv || {})[id] || {};
     h += gcEntPHtml(id);
-    h += `<div class="gc-f gc-ent-img"><span>Illustration de la version Entropy (full art)${GC_ENT_IMG[id] ? ' — sinon l’illustration Entropy fournie' : ' — sinon l’image de la carte'}</span>${gcUpHtml('gcEnImg', co.entImg || '', 'Une grande illustration verticale rend mieux.')}<div class="gc-m-act" style="margin-top:6px"><button type="button" class="gc-btn ghost" onclick="gcEntImgSave('${escAttr(id)}')">Enregistrer l’illustration</button></div></div>`;
+    h += `<div class="gc-f gc-ent-img"><span>Illustration de la version Entropy (full art)${GC_ENT_IMG[id] ? ' — sinon l’illustration Entropy fournie' : ' — sinon l’image de la carte'}</span>${gcUpHtml('gcEnImg', co.entImg || '', 'Une grande illustration verticale rend mieux.')}<div class="gc-m-act" style="margin-top:6px"><button type="button" class="gc-btn ghost" onclick="gcEntImgSave('${escAttr(id)}')">Enregistrer l’illustration</button></div></div>` + gcEntFocHtml(id);
   }
   return h;
 }
@@ -3178,7 +3221,7 @@ function gcEntCardHtml(c, opts) {
   const spk = ct === 'magie' ? 'MAGIE' : ct === 'piege' ? 'PIÈGE' : '';
   const typ = spk || (sv.eq ? 'ÉQUIPEMENT' : ff && ff.type === 'fusion' ? 'FRACTURE' : ff && ff.type === 'aegis' ? 'AEGIS' : (GC_KINDS[c.kind] || '').toUpperCase());
   const eim = gcEntImg(c);
-  const art = eim ? `<i class="en-art" style="background-image:url('${gcCssU(eim)}')"></i>` : `<i class="en-art ph"><span>${esc(gcInitials(c.name))}</span></i>`;
+  const art = eim ? `<i class="en-art" style="background-image:url('${gcCssU(eim)}');background-position:${gcEntPos(c)}"></i>` : `<i class="en-art ph"><span>${esc(gcInitials(c.name))}</span></i>`;
   const mid = c.r === 'o' ? 'OXIRIEN' : c.r === '3' || c.r === '4' || c.r === '5' ? '★'.repeat(Number(c.r)) : 'ENTROPY';
   const bar = spk ? `<span class="en-sp">CARTE ${spk}</span>`
     : sv.eq ? `<b>+${sv.atk} <small>ATK</small></b><span>${mid}</span><b>+${sv.def} <small>DEF</small></b>`
@@ -4481,7 +4524,7 @@ function gcReveal(ov, ui, res, before, top) {
       const c = q.c;
       const isNew = !before[c.id] && res.findIndex(x => x.c.id === c.id) === i;
       const cim = q.r === 'e' ? gcEntImg(c) : c.img;
-      const art = cim ? `<div class="gc-col-art" style="background-image:url('${gcCssU(cim)}')"></div>` : `<div class="gc-col-art ph"><span>${esc(gcInitials(c.name))}</span></div>`;
+      const art = cim ? `<div class="gc-col-art" style="background-image:url('${gcCssU(cim)}')${q.r === 'e' ? ';background-position:' + gcEntPos(c) : ''}"></div>` : `<div class="gc-col-art ph"><span>${esc(gcInitials(c.name))}</span></div>`;
       const stars = q.r === 'e' ? '<span class="gc-col-en">ENTROPY</span>' : q.r === 'o' ? '<span class="gc-ox">OXIRIEN</span>' : `<span class="gc-col-st">${'★'.repeat(Number(q.r))}</span>`;
       return `<div class="gc-col r-${q.r}${i === bestI && q.r !== '3' ? ' best' : ''}" style="--a:${(-(i - c0) * step).toFixed(2)}deg;--o:${Math.abs(i - c0).toFixed(1)}" onclick="gcOpenCard('${escAttr(c.id)}')"><i class="gc-col-beam"></i><div class="gc-col-in">${art}${q.r === 'e' ? '<i class="gc-col-foil"></i>' : ''}<i class="gc-col-sheen"></i><div class="gc-col-info"><small>${esc(GC_KINDS[c.kind] || '')}</small><b>${esc(c.name)}</b>${stars}${isNew ? '<em class="gc-col-tag new">NOUVEAU</em>' : q.dup && q.refund ? `<em class="gc-col-tag">+${q.refund} ◆</em>` : ''}</div></div></div>`;
     }).join('')}</div></div>${act}`;
@@ -4543,7 +4586,7 @@ function gcReveal(ov, ui, res, before, top) {
     const full = Math.round(1000 * (0.9 + words.length * ws)) + 300;
     const qim = gcEntImg(qc);
     ui.innerHTML = `<div class="gc-quote en-q" data-end="${Date.now() + full}" style="--ws:${ws.toFixed(3)}s" onclick="gcQuoteTap(this)">
-      ${qim ? `<div class="gc-q-bg" style="background-image:url('${gcCssU(qim)}')"></div>` : ''}
+      ${qim ? `<div class="gc-q-bg" style="background-image:url('${gcCssU(qim)}');background-position:${gcEntPos(qc)}"></div>` : ''}
       <div class="en-q-prism" aria-hidden="true"></div>
       <div class="en-q-tear" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="gc-q-in">
@@ -4593,7 +4636,7 @@ function gcReveal(ov, ui, res, before, top) {
     }).join('');
     const eim = gcEntImg(c);
     const no = gcEntNo(c.id);
-    ui.innerHTML = `<div class="en-rv v3${mob ? ' mob' : ''}" data-end="${Date.now() + 3600}" style="--cx:${cx}%;--cy:${cy}%${eim ? `;--bgimg:url('${gcCssU(eim)}')` : ''}" onclick="if(Date.now() > Number(this.dataset.end)) this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
+    ui.innerHTML = `<div class="en-rv v3${mob ? ' mob' : ''}" data-end="${Date.now() + 3600}" style="--cx:${cx}%;--cy:${cy}%${eim ? `;--bgimg:url('${gcCssU(eim)}');--bgpos:${gcEntPos(c)}` : ''}" onclick="if(Date.now() > Number(this.dataset.end)) this.dispatchEvent(new CustomEvent('gcnext', {bubbles:true}))">
       <div class="en-rv-void"></div>
       <div class="en-rv-mir">${mir}<svg class="en-rv-mirl" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${lines}"/></svg></div>
       <div class="en-rv-holo"></div>
@@ -7039,7 +7082,7 @@ function gaCardHtml(s, side, i, cls) {
   const def = u.def + bo[1];
   const ent = gcEntSideOn(c.id, side);
   return `<div class="gd3-card r-${c.r} pos-${s.pos}${gcIsAegis(c) ? ' aeg' : ''}${ent ? ' ent' : ''}${cls}${(s.ndT || 0) >= gcD.turn ? ' ndp' : ''}${(s.imT || 0) >= gcD.turn ? ' imm' : ''}" onmouseenter="gaHover('f', '${side}', ${i})">
-    <div class="gd3-art"${(ent ? gcEntImg(c) : c.img) ? ` style="background-image:url('${gcCssU(ent ? gcEntImg(c) : c.img)}')"` : ''}>${(ent ? gcEntImg(c) : c.img) ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>${ent ? '<i class="gd3-ent"></i><em class="gd3-ent-k">ENTROPY</em>' : ''}
+    <div class="gd3-art"${(ent ? gcEntImg(c) : c.img) ? ` style="background-image:url('${gcCssU(ent ? gcEntImg(c) : c.img)}')${ent ? ';background-position:' + gcEntPos(c) : ''}"` : ''}>${(ent ? gcEntImg(c) : c.img) ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>${ent ? '<i class="gd3-ent"></i><em class="gd3-ent-k">ENTROPY</em>' : ''}
     <div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>
     ${u.tok ? '<div class="gd3-sp-k tok">JETON</div>' : ''}
     ${u.xm && u.xm.length ? `<div class="gd3-xm" title="Matériaux Aegis">⬡ ${u.xm.length}</div>` : ''}
@@ -7444,7 +7487,7 @@ function gcDuelRender() {
     const sp = u.k === 'magie' || u.k === 'piege';
     const ent = gcEntOf(c.id);
     return `<div class="gd3-hc r-${c.r}${u.eq ? ' spell' : ''}${sp ? ' ' + u.k : ''}${ok ? ' ok' : ''}${ent ? ' ent' : ''}${D.sel === i || D.eqSel === i ? ' sel' : ''}${fresh ? ' fresh' : ''}" style="--k:${k.toFixed(2)};--z:${i}" data-i="${i}" onclick="gcDuelHand(${i})" onmouseenter="gaHover('h', 'p', ${i})">
-      <div class="gd3-art"${(ent ? gcEntImg(c) : c.img) ? ` style="background-image:url('${gcCssU(ent ? gcEntImg(c) : c.img)}')"` : ''}>${(ent ? gcEntImg(c) : c.img) ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>${ent ? '<i class="gd3-ent"></i>' : ''}
+      <div class="gd3-art"${(ent ? gcEntImg(c) : c.img) ? ` style="background-image:url('${gcCssU(ent ? gcEntImg(c) : c.img)}')${ent ? ';background-position:' + gcEntPos(c) : ''}"` : ''}>${(ent ? gcEntImg(c) : c.img) ? '' : `<span>${esc(gcInitials(c.name))}</span>`}</div>${ent ? '<i class="gd3-ent"></i>' : ''}
       ${sp ? `<div class="gd3-sp-k ${u.k}">${u.k === 'magie' ? 'MAGIE' : 'PIÈGE'}</div>` : u.eq ? '<div class="gd3-sp-k">MAGIE · ÉQUIPEMENT</div>' : `<div class="gd3-lv">${'<i></i>'.repeat(Math.min(10, u.lv))}</div>`}
       <div class="gd3-name">${esc(c.name)}</div>
       ${!u.eq && !sp && t ? `<em class="gd3-trib">${t} SACRIFICE${t > 1 ? 'S' : ''}</em>` : ''}
@@ -11981,62 +12024,178 @@ function gcCbBtnHtml(sid) {
   return `<button type="button" class="cb${sid === GC_CB_ID ? ' on' : ''}" data-id="${GC_CB_ID}" onclick="gcSetBanner('${GC_CB_ID}')">${im ? `<i style="background-image:url('${gcCssU(im)}')"></i>` : '<i class="ph">✦</i>'}<b>Célébration</b><small>${gcCbOpen() ? 'ENTROPY GARANTIE · OUVERT' : 'ENTROPY GARANTIE · BÊTA'}</small></button>`;
 }
 
+// Miroir brisé : impact au centre, fissures en étoile et deux anneaux ; chaque éclat montre un morceau d'illustration Entropy,
+// légèrement décalé (comme un vrai miroir cassé) ; les éclats extérieurs reflètent d'autres Entropy.
+const GC_CB_C = [500, 330];
+const GC_CB_RAYS = [-104, -66, -31, 4, 38, 72, 108, 146, 188, 226];
+const GC_CB_R1 = [150, 196, 132, 178, 158, 204, 138, 188, 150, 172];
+const GC_CB_R2 = [360, 330, 410, 300, 380, 340, 420, 310, 390, 350];
+let gcCbF = 0;
+// le visage de la vedette se place en haut à gauche du point d'impact (pas sous la lueur)
+const GC_CB_FX = 405;
+const GC_CB_FY = 210;
+let gcCbTimer = 0;
+
+function gcCbPt(i, r) {
+  const a = GC_CB_RAYS[i % GC_CB_RAYS.length] * Math.PI / 180;
+  return (GC_CB_C[0] + Math.cos(a) * r).toFixed(1) + ',' + (GC_CB_C[1] + Math.sin(a) * r).toFixed(1);
+}
+
+// place l'illustration pour que le point du personnage tombe en (cx, cy)
+function gcCbXY(c, cx, cy, w, h) {
+  const f = c ? gcEntFoc(c) : [50, 24];
+  return [Math.round(cx - f[0] / 100 * w), Math.round(cy - f[1] / 100 * h)];
+}
+
+function gcCbMirror(L) {
+  const n = GC_CB_RAYS.length;
+  const R = (a, b) => a + Math.random() * (b - a);
+  const arts = L.map(c => gcEntImg(c) || c.img || '');
+  const nA = Math.max(1, arts.length);
+  const cur = arts[gcCbF % nA] || '';
+  const sh = [];
+  const oth = [];
+  const ring = (k, r0, r1, lvl) => {
+    for(let i = 0; i < n; i++){
+      const j = (i + 1) % n;
+      const a0 = r0 ? r0[i] : 0;
+      const b0 = r0 ? r0[j] : 0;
+      const pts = [gcCbPt(i, a0), gcCbPt(i, r1[i]), gcCbPt(j, r1[j]), gcCbPt(j, b0)].join(' ');
+      const m = lvl === 0 ? 3 : lvl === 1 ? 7 : 14;
+      const aj = GC_CB_RAYS[j] < GC_CB_RAYS[i] ? GC_CB_RAYS[j] + 360 : GC_CB_RAYS[j];
+      const ang = (GC_CB_RAYS[i] + aj) / 2 * Math.PI / 180;
+      const fly = 60 + lvl * 50;
+      // un éclat extérieur sur deux reflète une autre Entropy, centrée sur cet éclat
+      const other = lvl === 2 && i % 2 === 1 && arts.length > 1;
+      let fill = 'url(#cbF)';
+      let tag = 'data-f="1"';
+      if(other){
+        const o = i >> 1;
+        const rr = (r0 ? r0[i] : 300) + 170;
+        const cx = Math.min(900, Math.max(100, GC_CB_C[0] + Math.cos(ang) * rr));
+        const cy = Math.min(640, Math.max(80, GC_CB_C[1] + Math.sin(ang) * rr));
+        const oc = L[(gcCbF + 1 + o) % nA];
+        const oxy = gcCbXY(oc, cx, cy - 20, 380, 532);
+        oth.push(`<pattern id="cbO${o}" patternUnits="userSpaceOnUse" x="0" y="0" width="1000" height="720"><rect width="1000" height="720" fill="#100818"/><image class="cbO-im" data-o="${o}" data-cx="${cx.toFixed(0)}" data-cy="${(cy - 20).toFixed(0)}" href="${escAttr(arts[(gcCbF + 1 + o) % nA] || '')}" x="${oxy[0]}" y="${oxy[1]}" width="380" height="532" preserveAspectRatio="xMidYMid slice" mask="url(#cbFadeR)"/></pattern>`);
+        fill = `url(#cbO${o})`;
+        tag = '';
+      }
+      sh.push(`<g class="cbm-in" style="--ox:${(Math.cos(ang) * fly).toFixed(0)}px;--oy:${(Math.sin(ang) * fly).toFixed(0)}px;--dl:${(0.05 + lvl * 0.12 + R(0, 0.12)).toFixed(2)}s"><g transform="translate(${R(-m, m).toFixed(1)} ${R(-m, m).toFixed(1)})"><polygon class="cbm-im" ${tag} points="${pts}" fill="${fill}"/><polygon class="cbm-sh" points="${pts}" style="opacity:${R(0, lvl === 2 ? 0.3 : 0.18).toFixed(2)}"/><polygon class="cbm-ed" points="${pts}"/></g></g>`);
+    }
+  };
+  ring(0, null, GC_CB_R1, 0);
+  ring(1, GC_CB_R1, GC_CB_R2, 1);
+  ring(2, GC_CB_R2, GC_CB_R2.map(() => 1500), 2);
+  // vedette : le personnage en grand, centré sur le point d'impact, sur un fond flouté de la même illustration
+  const fxy = gcCbXY(L[gcCbF % nA], GC_CB_FX, GC_CB_FY, 600, 840);
+  const feat = `<pattern id="cbF" patternUnits="userSpaceOnUse" x="0" y="0" width="1000" height="720"><rect width="1000" height="720" fill="#120a20"/><image class="cbF-bg" href="${escAttr(cur)}" x="-80" y="-80" width="1160" height="880" preserveAspectRatio="xMidYMid slice" filter="url(#cbBlur)" opacity=".6"/><image class="cbF-fg" href="${escAttr(cur)}" x="${fxy[0]}" y="${fxy[1]}" width="600" height="840" preserveAspectRatio="xMidYMid slice" mask="url(#cbFadeX)"/></pattern>`;
+  return `<svg class="cbm" id="cbMirror" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <filter id="cbBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="22"/></filter>
+      <linearGradient id="cbFadeXG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="cbFadeX" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#cbFadeXG)"/></mask>
+      <radialGradient id="cbFadeRG" cx=".5" cy=".42" r=".62"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <mask id="cbFadeR" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#cbFadeRG)"/></mask>
+      ${feat}${oth.join('')}
+      <linearGradient id="cbSheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffd0ea" stop-opacity=".4"/><stop offset=".6" stop-color="#9fe6ff" stop-opacity=".1"/><stop offset="1" stop-color="#d1b0ff" stop-opacity=".7"/></linearGradient>
+      <linearGradient id="cbEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ccf"/><stop offset=".33" stop-color="#ffe08f"/><stop offset=".66" stop-color="#8fe9ff"/><stop offset="1" stop-color="#c9a6ff"/></linearGradient>
+      <radialGradient id="cbHit"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff" stop-opacity=".85"/><stop offset=".6" stop-color="#d9c2ff" stop-opacity=".25"/><stop offset="1" stop-color="#d9c2ff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g class="cbm-all">${sh.join('')}</g>
+  </svg>`;
+}
+
 function gcCbBannerHtml() {
   const st = gcLoad();
   const L = gcCbCards();
   const open = gcCbOpen();
   const done = !!st.cbDone;
+  if(gcCbF >= L.length) gcCbF = 0;
   const R = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
-  // éventail : la première carte au centre, les autres de part et d'autre
-  const fan = L.slice(0, 5);
-  const offs = [0, -1, 1, -2, 2];
-  const cards = fan.map((c, i) => {
-    const k = offs[i];
-    return `<div class="cb-c" style="--k:${k};--a:${Math.abs(k)};--z:${10 - Math.abs(k)};--fd:-${R(0, 4)}s" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${gcCardHtml(c, { ent: true, i: 0 })}</div>`;
-  }).join('');
-  const hero = fan[0] ? gcEntImg(fan[0]) : '';
-  const shards = Array.from({ length: 14 }, () => {
-    const x = Number(R(-4, 100));
-    const y = Number(R(-6, 100));
-    const s = Number(R(40, 150));
+  const spk = Array.from({ length: 40 }, () => `<i style="--x:${R(0, 100)}%;--y:${R(0, 100)}%;--s:${R(1.5, 3.6)}px;--d:${R(1.4, 3.6)}s;--o:-${R(0, 3.6)}s;--h:${R(0, 360)}"></i>`).join('');
+  const shards = Array.from({ length: 16 }, () => {
     const p = [[R(0, 40), R(0, 30)], [R(60, 100), R(0, 40)], [R(55, 100), R(60, 100)], [R(0, 45), R(70, 100)]].map(q => q[0] + '% ' + q[1] + '%').join(',');
-    return `<i style="--x:${x}%;--y:${y}%;--s:${s}px;--r:${R(0, 360)}deg;--h:${R(0, 360)};--d:${R(5, 11)}s;--o:-${R(0, 10)}s;clip-path:polygon(${p})"></i>`;
+    return `<i style="--x:${R(30, 104)}%;--y:${R(-8, 100)}%;--s:${R(16, 70)}px;--r:${R(0, 360)}deg;--h:${R(0, 360)};--d:${R(4, 9)}s;--o:-${R(0, 9)}s;clip-path:polygon(${p})"></i>`;
   }).join('');
-  const spk = Array.from({ length: 46 }, () => `<i style="--x:${R(0, 100)}%;--y:${R(0, 100)}%;--s:${R(1.5, 3.4)}px;--d:${R(1.4, 3.6)}s;--o:-${R(0, 3.6)}s;--h:${R(0, 360)}"></i>`).join('');
-  const words = Array.from({ length: 7 }, () => `<span>${'ENTROPY ✦ CÉLÉBRATION ✦ '.repeat(5)}</span>`).join('');
-  const names = L.map(c => c.name);
+  const cur = L[gcCbF];
   const state = done
-    ? `<div class="cb-state done"><b>✓ INVOCATION UTILISÉE</b><p>Tu as déjà fait ton invocation Célébration. Le portail a disparu pour les joueurs qui l’ont utilisée.</p></div>`
+    ? `<div class="cb2-state done"><b>✓ INVOCATION UTILISÉE</b><span>Le portail a disparu pour les joueurs qui l’ont utilisée.</span></div>`
     : open
-      ? `<div class="cb-state open"><b>✦ PORTAIL OUVERT</b><p>Ton invocation offerte t’attend. Une seule fois : le portail disparaît ensuite.</p></div>`
-      : `<div class="cb-state lock"><b>⛓ OUVRE AU LANCEMENT DE LA BÊTA</b><p>Le portail est déjà visible, les invocations ouvriront le jour du lancement.</p></div>`;
+      ? `<div class="cb2-state open"><b>✦ PORTAIL OUVERT</b><span>Ton invocation offerte t’attend. Une seule fois.</span></div>`
+      : `<div class="cb2-state lock"><b>⛓ OUVRE AU LANCEMENT DE LA BÊTA</b><span>Le portail est visible, les invocations ouvriront le jour du lancement.</span></div>`;
   const go = !done && open
     ? `<button type="button" class="bx-go big cb-go" onclick="gcCbSummon()"><span>✦ Invoquer ×1</span><small>OFFERTE · ENTROPY GARANTIE</small></button>`
     : `<button type="button" class="bx-go big lock cb-lock" disabled aria-disabled="true"><span>⛓ Invoquer ×1</span><small>${done ? 'DÉJÀ UTILISÉE' : 'AU LANCEMENT DE LA BÊTA'}</small></button>`;
-  return `<section class="gc-banner cb" id="gcBanner">
-    <div class="cb-hero">
-      <div class="cb-bg"${hero ? ` style="background-image:url('${gcCssU(hero)}')"` : ''}></div>
-      <div class="cb-rays" aria-hidden="true"></div>
-      <div class="cb-words" aria-hidden="true">${words}</div>
-      <div class="cb-shards" aria-hidden="true">${shards}</div>
-      <div class="cb-spk" aria-hidden="true">${spk}</div>
-      <div class="cb-crack" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M62 0 L58 22 L66 34 L55 52 L63 70 L57 100"/><path d="M58 22 L44 18 L30 26"/><path d="M66 34 L82 30 L100 38"/><path d="M55 52 L40 58 L22 54 L0 62"/><path d="M63 70 L80 76 L100 72"/></svg></div>
-      <div class="cb-fan">${cards}</div>
-      <div class="cb-info">
-        <div class="cb-k"><i></i>PORTAIL SPÉCIAL · BÊTA</div>
-        <h2 class="cb-t" data-t="CÉLÉBRATION">CÉLÉBRATION</h2>
-        <div class="cb-sub"><b data-t="ENTROPY">ENTROPY</b><em>GARANTIE</em></div>
-        <p class="cb-lead">Pour l’ouverture de la bêta, le miroir se brise une seule fois pour toi : une invocation offerte, et une carte Entropy au bout.</p>
-        <ul class="cb-pts"><li><b>×1</b><span>invocation offerte</span></li><li><b>100 %</b><span>Entropy garantie</span></li><li><b>1 fois</b><span>puis le portail disparaît</span></li></ul>
-        ${names.length ? `<div class="cb-names"><small>ENTROPY POSSIBLES</small><span>${names.map(n => `<i>${esc(n)}</i>`).join('')}</span></div>` : ''}
-        ${state}
-      </div>
+  window.setTimeout(gcCbStart, 0);
+  return `<section class="gc-banner cb cb2" id="gcBanner">
+    <div class="cb2-bg" aria-hidden="true"></div>
+    <div class="cb2-rays" aria-hidden="true"></div>
+    <div class="cb2-mir" onclick="gcCbOpenCur()" title="Voir la carte">${gcCbMirror(L)}<i class="cb2-flash" aria-hidden="true"></i></div>
+    <div class="cb2-big" aria-hidden="true">ENTROPY</div>
+    <div class="cb2-shards" aria-hidden="true">${shards}</div>
+    <div class="cb2-spk" aria-hidden="true">${spk}</div>
+    <div class="cb2-veil" aria-hidden="true"></div>
+    <div class="cb2-info">
+      <div class="cb2-k"><i></i>PORTAIL SPÉCIAL · BÊTA<i></i></div>
+      <div class="cb2-pre">CÉLÉBRATION</div>
+      <h2 class="cb2-t" data-t="ENTROPY">ENTROPY</h2>
+      <div class="cb2-g"><b>1</b><span>CARTE ENTROPY<br>GARANTIE</span><em>×1 INVOCATION OFFERTE</em></div>
+      <p class="cb2-lead">Le miroir se brise une seule fois pour toi. Une invocation, une Entropy, puis le portail disparaît.</p>
+      ${state}
     </div>
+    <div class="cb2-name" id="cbName"><small>REFLET <b id="cbNo">${String(gcCbF + 1).padStart(2, '0')}</b> / ${String(L.length).padStart(2, '0')}</small><b id="cbNm" data-t="${escAttr(cur ? cur.name : '')}">${esc(cur ? cur.name : '')}</b></div>
+    <div class="cb2-rail" id="cbRail">${L.map((c, i) => `<button type="button" class="cb2-mini${i === gcCbF ? ' on' : ''}" onclick="gcCbFeat(${i}, true)" title="${escAttr(c.name)}">${gcCardHtml(c, { ent: true, i: 0 })}</button>`).join('')}</div>
     <div class="bx-foot cb-foot">
       <div class="bx-links"><button type="button" onclick="gcCbDetails()">Cartes possibles</button><button type="button" onclick="gcOpenNotif('ann'); gcOpenAnn('celebration')">Annonce</button>${isAki() ? `<button type="button" onclick="gcCbPreview()">▶ Aperçu de l’animation</button><button type="button" class="cb-adm" onclick="gcCbToggle()">${open ? '⛓ Fermer le portail' : '✦ Ouvrir le portail (lancement bêta)'}</button>` : ''}</div>
       <div class="bx-btns">${go}</div>
     </div>
   </section>`;
+}
+
+// la vedette du miroir change toute seule (glitch), ou au clic sur une mini-carte
+function gcCbStart() {
+  if(gcCbTimer) window.clearInterval(gcCbTimer);
+  gcCbTimer = 0;
+  if(!document.getElementById('cbMirror') || gcCbCards().length < 2) return;
+  gcCbTimer = window.setInterval(() => {
+    if(!document.getElementById('cbMirror')){ window.clearInterval(gcCbTimer); gcCbTimer = 0; return; }
+    if(document.hidden) return;
+    gcCbFeat(gcCbF + 1, false);
+  }, 5200);
+}
+
+function gcCbFeat(k, user) {
+  const L = gcCbCards();
+  const mir = document.getElementById('cbMirror');
+  if(!L.length || !mir) return;
+  gcCbF = ((k % L.length) + L.length) % L.length;
+  const host = mir.parentElement;
+  if(host){ host.classList.remove('gl'); void host.offsetWidth; host.classList.add('gl'); }
+  window.setTimeout(() => {
+    const art = (c) => gcEntImg(c) || c.img || '';
+    mir.querySelectorAll('.cbF-bg, .cbF-fg').forEach(im => im.setAttribute('href', art(L[gcCbF])));
+    const fg = mir.querySelector('.cbF-fg');
+    if(fg){ const xy = gcCbXY(L[gcCbF], GC_CB_FX, GC_CB_FY, 600, 840); fg.setAttribute('x', String(xy[0])); fg.setAttribute('y', String(xy[1])); }
+    mir.querySelectorAll('.cbO-im').forEach(im => {
+      const o = Number(im.getAttribute('data-o')) || 0;
+      const oc = L[(gcCbF + 1 + o) % L.length];
+      im.setAttribute('href', art(oc));
+      const xy = gcCbXY(oc, Number(im.getAttribute('data-cx')) || 500, Number(im.getAttribute('data-cy')) || 330, 380, 532);
+      im.setAttribute('x', String(xy[0])); im.setAttribute('y', String(xy[1]));
+    });
+    const c = L[gcCbF];
+    const nm = document.getElementById('cbNm');
+    if(nm){ nm.textContent = c.name; nm.setAttribute('data-t', c.name); }
+    const no = document.getElementById('cbNo');
+    if(no) no.textContent = String(gcCbF + 1).padStart(2, '0');
+    document.querySelectorAll('#cbRail .cb2-mini').forEach((b, i) => b.classList.toggle('on', i === gcCbF));
+  }, 170);
+  if(user) gcCbStart();
+}
+
+function gcCbOpenCur() {
+  const c = gcCbCards()[gcCbF];
+  if(c) gcOpenCard(c.id);
 }
 
 function gcCbDetails() {
@@ -12153,7 +12312,7 @@ function gcAnnBn(a, big) {
   const cls = 'gc-annb k-' + a.kind + (big ? ' big' : '');
   if(a.kind === 'cb'){
     const L = gcCbCards().slice(0, 3);
-    const arts = L.map((c, i) => { const im = gcEntImg(c); return im ? `<i class="a${i}" style="background-image:url('${gcCssU(im)}')"></i>` : ''; }).join('');
+    const arts = L.map((c, i) => { const im = gcEntImg(c); return im ? `<i class="a${i}" style="background-image:url('${gcCssU(im)}');background-position:${gcEntPos(c)}"></i>` : ''; }).join('');
     return `<div class="${cls}"><div class="ab-bg"></div><div class="ab-arts">${arts}</div><div class="ab-tx"><small>PORTAIL SPÉCIAL · BÊTA</small><b>Célébration</b><em>ENTROPY GARANTIE</em></div></div>`;
   }
   if(a.kind === 'beta'){
@@ -13870,7 +14029,7 @@ function gcProfQuoteHtml(q) {
 
 function gcProfCardsHtml(cards) {
   if(!cards.length) return '';
-  return `<div class="gc-pl-sec"><span>Cartes mises en avant</span><div class="gc-prof-cards">${cards.map((c) => `<button type="button" class="r-${c.r}${c.pent ? ' ent' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}${c.pent ? ' · Entropy' : ''}"><i style="background-image:url('${gcCssU(c.pent ? gcEntImg(c) : gcImgOf(c.img))}')"></i>${c.pent ? '<em class="gc-prof-ent">✦ ENTROPY</em>' : ''}<b>${esc(c.name)}</b></button>`).join('')}</div></div>`;
+  return `<div class="gc-pl-sec"><span>Cartes mises en avant</span><div class="gc-prof-cards">${cards.map((c) => `<button type="button" class="r-${c.r}${c.pent ? ' ent' : ''}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}${c.pent ? ' · Entropy' : ''}"><i style="background-image:url('${gcCssU(c.pent ? gcEntImg(c) : gcImgOf(c.img))}')${c.pent ? ';background-position:' + gcEntPos(c) : ''}"></i>${c.pent ? '<em class="gc-prof-ent">✦ ENTROPY</em>' : ''}<b>${esc(c.name)}</b></button>`).join('')}</div></div>`;
 }
 
 function gcOpenProfile() {
