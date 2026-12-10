@@ -1026,7 +1026,7 @@ function updateAuthUI() {
     if (inn) inn.style.display = loggedIn ? '' : 'none';
     if (ecritureLink) ecritureLink.style.display = loggedIn ? '' : 'none';
     if (compteLink) compteLink.style.display = loggedIn ? '' : 'none';
-    if (gachaLink) gachaLink.style.display = gcAllowed() ? '' : 'none';
+    if (gachaLink) gachaLink.style.display = gcCanPlay() ? '' : 'none';
 }
 function toggleAuthPanel() {
     document.getElementById('authPanel')?.classList.toggle('open');
@@ -2642,9 +2642,26 @@ function gcMe() {
   return gcGuest() || getCurrentUser() || '';
 }
 
-// droits de modification du gacha : comptes du site aki, wingless, pencry (même en jouant avec un compte gacha)
+// rôles du gacha : 'admin' (aki, et ceux à qui aki le donne), 'edit' (modifier les cartes), 'none' (jeu de base)
+const GC_ROLE_DEF = { wingless: 'edit', pencry: 'edit' };
+
+function gcRole(u) {
+  if(!u) return 'none';
+  if(u === 'aki') return 'admin';
+  const d = (cityPagesCache)['gacha-accounts'];
+  const p = d && d.perm ? d.perm[u] : '';
+  if(p === 'admin' || p === 'edit' || p === 'none') return p;
+  return GC_ROLE_DEF[u] || 'none';
+}
+
+// droit de modifier les cartes : suit le compte avec lequel on joue
 function gcAllowed() {
-  return GC_PLAYERS.indexOf(getCurrentUser() || '') >= 0;
+  return gcRole(gcMe()) !== 'none';
+}
+
+// le vrai compte aki (sans compte gacha) : gère les comptes et les rôles
+function gcOwner() {
+  return getCurrentUser() === 'aki' && gcMe() === 'aki';
 }
 
 /* ----- Comptes gacha ouverts : n'importe qui avec le lien crée un compte (pseudo + mot de passe) pour jouer.
@@ -2676,8 +2693,9 @@ function gcGuest() {
   return gcAccs()[u] ? u : '';
 }
 
+// accès au jeu : comptes du site du gacha (aki, wingless, pencry) ou compte gacha, quel que soit le rôle
 function gcCanPlay() {
-  return gcAllowed() || !!gcGuest();
+  return GC_PLAYERS.indexOf(getCurrentUser() || '') >= 0 || !!gcGuest();
 }
 
 function gcPlayers() {
@@ -2688,6 +2706,7 @@ function gcPlayers() {
 function gcGuestWriteOk(id) {
   const u = gcGuest();
   if(!u) return false;
+  if(gcRole(u) !== 'none' && (id === 'gacha-cfg' || id === 'gacha-notes')) return true;
   return id === 'gacha-' + u || id === 'gcpres' || id.indexOf('gcpvp-') === 0 || id.indexOf('gctrade-') === 0 || id.indexOf('gcimg-') === 0 || id === 'gcfield-' + u;
 }
 
@@ -2734,7 +2753,7 @@ function gcAuthSet(m, modal) {
 function gcAuthModal() {
   gcAuthMode = 'in';
   gcModal(`<h3>Changer de compte gacha</h3>
-    <p class="gc-note" style="margin:0 0 12px">Tu joues avec un compte gacha (collection, cristaux et decks à part). Tes droits de modification du compte ${esc(gcName(getCurrentUser() || ''))} restent actifs.</p>
+    <p class="gc-note" style="margin:0 0 12px">Tu joues avec un compte gacha : collection, cristaux et decks à part, avec les droits de ce compte (un simple joueur n’a pas les outils admin). Pour modérer, reviens sur ${esc(gcName(getCurrentUser() || ''))} avec « Se déconnecter » dans le Menu.</p>
     <div id="gcAuthBox">${gcAuthForm(true)}</div>`, 'gc-m-form gc-m-auth');
 }
 
@@ -2796,23 +2815,41 @@ function gcGuestOut() {
 }
 
 // aki : liste des comptes gacha, inscriptions ouvertes ou fermées, suppression d'un compte
+const GC_ROLES = [['none', 'Joueur — jeu de base'], ['edit', 'Éditeur — modifier les cartes'], ['admin', 'Admin — outils admin']];
+
 function gcAccMgr() {
-  if(!isAki()) return;
+  if(!gcOwner()) return;
   const A = gcAccs();
   const L = Object.keys(A).sort((a, b) => (A[b].t || 0) - (A[a].t || 0));
+  const sel = (u) => `<select class="gc-acc-role" onchange="gcAccRole('${escAttr(u)}', this.value)">${GC_ROLES.map((r) => `<option value="${r[0]}"${gcRole(u) === r[0] ? ' selected' : ''}>${esc(r[1])}</option>`).join('')}</select>`;
+  const site = ['wingless', 'pencry'].map(u => {
+    const sv = gcDocState(u);
+    return `<div class="gc-acc-r"><div><b>${esc(gcName(u))}</b><small>compte du site · ${sv ? gcFmt(sv.total || 0) + ' invocations' : 'pas encore joué'}</small></div><div class="gc-acc-a">${sel(u)}</div></div>`;
+  }).join('');
   const row = (u) => {
     const sv = gcDocState(u);
     const dt = A[u].t ? new Date(A[u].t).toLocaleDateString('fr-FR') : '';
-    return `<div class="gc-acc-r"><div><b>${esc(gcName(u))}</b><small>créé le ${esc(dt)} · ${sv ? gcFmt(sv.total || 0) + ' invocations' : 'pas encore joué'}</small></div><button type="button" class="gc-btn ghost danger" onclick="gcAccDel('${escAttr(u)}')">Supprimer</button></div>`;
+    return `<div class="gc-acc-r"><div><b>${esc(gcName(u))}</b><small>créé le ${esc(dt)} · ${sv ? gcFmt(sv.total || 0) + ' invocations' : 'pas encore joué'}</small></div><div class="gc-acc-a">${sel(u)}<button type="button" class="gc-btn ghost danger" onclick="gcAccDel('${escAttr(u)}')">Supprimer</button></div></div>`;
   };
   gcModal(`<h3>Comptes joueurs</h3>
     <label class="gc-ent-adm"><input type="checkbox"${gcAccOpen() ? ' checked' : ''} onchange="gcAccSetOpen(this.checked)"><span>Inscriptions ouvertes : toute personne qui a le lien du gacha peut créer un compte</span></label>
-    <p class="gc-note" style="margin:0 0 10px">${L.length} compte${L.length > 1 ? 's' : ''} gacha. Ces comptes jouent seulement : ils ne peuvent pas modifier les cartes.</p>
-    <div class="gc-acc-l">${L.map(row).join('') || '<p class="gc-note">Aucun compte pour l’instant.</p>'}</div>`, 'gc-m-form');
+    <p class="gc-note" style="margin:0 0 10px">Rôles : <b>Joueur</b> = invocations, histoire, decks, duels, échanges. <b>Éditeur</b> = en plus, modifier les cartes (onglet Modification, fiches, effets). <b>Admin</b> = en plus, les outils admin (tout débloquer, repartir de zéro, créer une carte, Entropy, cadeaux, bannières). Toi seul gères les comptes et les rôles.</p>
+    <div class="gc-acc-l">${site}${L.map(row).join('')}${L.length ? '' : '<p class="gc-note">Aucun compte gacha pour l’instant.</p>'}</div>`, 'gc-m-form gc-m-wide1');
+}
+
+function gcAccRole(u, r) {
+  if(!gcOwner() || !u || u === 'aki') return;
+  const cur = { ...((cityPagesCache)['gacha-accounts'] || {}) };
+  const perm = { ...(cur.perm || {}) };
+  perm[u] = r;
+  cur.perm = perm;
+  (cityPagesCache)['gacha-accounts'] = cur;
+  writeCityPatch('gacha-accounts', { perm }).catch(err => { console.error('Rôles gacha :', err); gcToast('Rôle non enregistré : vérifie ta connexion.'); });
+  gcToast(gcName(u) + ' : ' + (r === 'admin' ? 'Admin' : r === 'edit' ? 'Éditeur' : 'Joueur'));
 }
 
 function gcAccSetOpen(on) {
-  if(!isAki()) return;
+  if(!gcOwner()) return;
   const cur = { ...((cityPagesCache)[GC_ACC_DOC] || {}) };
   cur.open = on;
   (cityPagesCache)[GC_ACC_DOC] = cur;
@@ -2821,7 +2858,7 @@ function gcAccSetOpen(on) {
 }
 
 function gcAccDel(u) {
-  if(!isAki()) return;
+  if(!gcOwner()) return;
   if(!confirm('Supprimer le compte gacha ' + gcName(u) + ' ?\n\nSa collection, ses cristaux et ses decks sont effacés définitivement.')) return;
   const db = getFirestoreDb();
   const FV = (window).firebase && (window).firebase.firestore ? (window).firebase.firestore.FieldValue : null;
@@ -3145,8 +3182,9 @@ let gcFilterR = 'all';
 let gcSaveTimer = 0;
 let gcBusy = false;
 
+// outils admin du gacha : rôle admin du compte avec lequel on joue (aki sur un compte gacha = simple joueur)
 function isAki() {
-  return getCurrentUser() === 'aki';
+  return gcRole(gcMe()) === 'admin';
 }
 
 function gcNorm(s) {
@@ -11935,8 +11973,8 @@ function gcOpenMenu() {
   gcModal(`<h3>Menu</h3>
     <div class="gc-menu-g">
       ${gcGuest() ? it('gcGuestOut()', '⏻', 'Se déconnecter', 'Compte gacha ' + gcName(gcGuest()) + (getCurrentUser() ? ' · retour à ' + gcName(getCurrentUser() || '') : '')) : ''}
-      ${getCurrentUser() ? it('gcAuthModal()', '⇆', gcGuest() ? 'Changer de compte gacha' : 'Jouer avec un compte gacha', 'Une collection à part, en gardant tes droits') : ''}
-      ${isAki() ? it('gcAccMgr()', '☷', 'Comptes joueurs', Object.keys(gcAccs()).length + ' compte(s) · inscriptions ' + (gcAccOpen() ? 'ouvertes' : 'fermées')) : ''}
+      ${getCurrentUser() ? it('gcAuthModal()', '⇆', gcGuest() ? 'Changer de compte gacha' : 'Jouer avec un compte gacha', 'Une collection à part, avec les droits de ce compte') : ''}
+      ${gcOwner() ? it('gcAccMgr()', '☷', 'Comptes joueurs et rôles', Object.keys(gcAccs()).length + ' compte(s) · inscriptions ' + (gcAccOpen() ? 'ouvertes' : 'fermées')) : ''}
       ${it('gcOpenProfile()', '◈', 'Édition de profil', 'Photo, citation et cartes mises en avant')}
       ${it('gcOpenQuests()', '◎', 'Défis du jour', 'Trois défis par jour, des cristaux à gagner')}
       ${it('gcOpenTrades()', '⇄', 'Échanges de cartes', 'Échanger des cartes avec un ami')}
