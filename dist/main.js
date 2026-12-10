@@ -2701,6 +2701,28 @@ function gcCanPlay() {
   return GC_PLAYERS.indexOf(getCurrentUser() || '') >= 0 || !!gcGuest();
 }
 
+// Ouvert avec le lien du gacha (#gacha) : un visiteur sans compte du site ne voit que le gacha (ni menu du site, ni autres pages).
+// Le lien du site (sans #gacha) donne le site normalement.
+const GC_ONLY_LOAD = (window.location.hash || '') === '#gacha';
+
+function gcOnlyMode() {
+  return GC_ONLY_LOAD && !isLoggedIn();
+}
+
+// appelé au début de chaque affichage de page : true si on a été renvoyé vers le gacha
+function gcOnlyGuard(route) {
+  const on = gcOnlyMode();
+  document.body.classList.toggle('gc-only', on);
+  if(!on) return false;
+  const ov = document.getElementById('introOverlay');
+  if(ov) ov.remove();
+  if(route !== 'gacha'){
+    window.location.hash = 'gacha';
+    return true;
+  }
+  return false;
+}
+
 function gcPlayers() {
   return GC_PLAYERS.concat(Object.keys(gcAccs()).filter(u => GC_PLAYERS.indexOf(u) < 0).sort());
 }
@@ -2710,7 +2732,7 @@ function gcGuestWriteOk(id) {
   const u = gcGuest();
   if(!u) return false;
   if(gcRole(u) !== 'none' && (id === 'gacha-cfg' || id === 'gacha-notes')) return true;
-  return id === 'gacha-' + u || id === 'gcpres' || id.indexOf('gcpvp-') === 0 || id.indexOf('gctrade-') === 0 || id.indexOf('gcimg-') === 0 || id === 'gcfield-' + u;
+  return id === 'gacha-' + u || id === avatarDocId(u) || id === 'gcpres' || id.indexOf('gcpvp-') === 0 || id.indexOf('gctrade-') === 0 || id.indexOf('gcimg-') === 0 || id === 'gcfield-' + u;
 }
 
 async function gcHash(t) {
@@ -13642,9 +13664,12 @@ function gcProfPhoto(input) {
   const reader = new FileReader();
   reader.onload = () => {
     avatarShrink(String(reader.result)).then(img => {
-      try { localStorage.setItem(avatarKey(), img); } catch(e){ /* stockage local plein */ }
-      avatarPublish(img);
-      updateAuthUI();
+      if(gcGuest()) gcAvPublish(img);
+      else {
+        try { localStorage.setItem(avatarKey(), img); } catch(e){ /* stockage local plein */ }
+        avatarPublish(img);
+        updateAuthUI();
+      }
       const p2 = document.getElementById('gcProfPh');
       if(p2) p2.innerHTML = gcProfAv(gcMe(), 'big');
       gcToast('Photo de profil mise à jour');
@@ -13653,10 +13678,24 @@ function gcProfPhoto(input) {
   reader.readAsDataURL(f);
 }
 
+// photo d'un compte gacha (pas de compte du site) : visible par tous, comme celles des comptes du site
+function gcAvPublish(img) {
+  const u = gcGuest();
+  if(!u) return;
+  const data = { img, updated: Date.now() };
+  (cityPagesCache)[avatarDocId(u)] = data;
+  writeCityPatch(avatarDocId(u), data).catch(err => { console.error('Photo de profil non envoyée', err); gcToast('La photo n’a pas pu être enregistrée en ligne.'); });
+}
+
 function gcProfPhotoDel() {
   if(!getAvatarOf(gcMe())) return;
   if(!confirm('Retirer ta photo de profil ?')) return;
-  removeAvatar();
+  if(gcGuest()){
+    const id = avatarDocId(gcMe());
+    delete (cityPagesCache)[id];
+    const db = getFirestoreDb();
+    if(db) db.collection('cityPages').doc(id).delete().catch(() => { /* déjà supprimée */ });
+  } else removeAvatar();
   const ph = document.getElementById('gcProfPh');
   if(ph) ph.innerHTML = gcProfAv(gcMe(), 'big');
 }
@@ -27578,6 +27617,8 @@ function closeStoryBook() {
 let lastRenderedRoute = null;
 function render() {
     const route = (window.location.hash || '#home').slice(1);
+    if (gcOnlyGuard(route))
+        return;
     const isNavigation = route !== lastRenderedRoute;
     lastRenderedRoute = route;
     if (isNavigation) {
