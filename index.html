@@ -8905,6 +8905,85 @@ body.dj-on{ overflow:hidden; }
   .dj-tb{ bottom:12px; grid-template-columns: repeat(3, 46px); gap:6px; }
   .dj-tb button{ width:46px; height:46px; font-size:11px; }
 }
+/* ===== Donjon v332 : stats, salon multijoueur, attaques spéciales ===== */
+.dj-hero{ display:flex; gap:16px; align-items:flex-start; margin-top:14px; }
+.dj-hero-c{ width:150px; flex:none; }
+.dj-hero-c .gc-card{ width:100%; }
+.dj-hero-i{ flex:1; min-width:0; }
+.dj-hero-i > b{ display:block; font: 800 22px 'Barlow Condensed', sans-serif; text-transform:uppercase; letter-spacing:.04em; color:#fff; margin-bottom:6px; }
+.dj-stats{ display:grid; gap:5px; }
+.dj-st{ display:grid; grid-template-columns: 74px 1fr 82px; gap:8px; align-items:center; font: 11px 'Share Tech Mono', monospace; color:#cfc8ee; }
+.dj-st i{ height:8px; border-radius:4px; background: rgba(255,255,255,0.08); overflow:hidden; }
+.dj-st i b{ display:block; height:100%; border-radius:4px; background: linear-gradient(90deg, #6d5cc4, #9feaff); box-shadow: 0 0 8px rgba(159,234,255,0.5); }
+.dj-st:nth-child(1) i b{ background: linear-gradient(90deg, #a0283c, #ff4d6d); }
+.dj-st:nth-child(2) i b{ background: linear-gradient(90deg, #2a6fb0, #59c9ff); }
+.dj-st:nth-child(3) i b{ background: linear-gradient(90deg, #b05a2a, #ffb347); }
+.dj-st:nth-child(5) i b{ background: linear-gradient(90deg, #b08a2a, #ffe08f); }
+.dj-st em{ font-style:normal; color:#fff; text-align:right; }
+.dj-spec{ margin-top:10px; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,59,92,0.35); background: linear-gradient(100deg, rgba(255,59,92,0.16), rgba(20,10,40,0.4)); }
+.dj-spec small{ display:block; font: 10px 'Share Tech Mono', monospace; letter-spacing:.3em; color:#ff8aa0; }
+.dj-spec b{ display:block; font: 900 17px 'Orbitron', sans-serif; letter-spacing:.06em; color:#fff; margin:3px 0; }
+.dj-spec p{ margin:0; font: italic 15px 'EB Garamond', Georgia, serif; color:#e0d6ff; }
+.dj-lob{ padding:12px 14px; border-radius:12px; border:1px solid rgba(159,234,255,0.25); background: rgba(8,6,18,0.55); margin-bottom:12px; }
+.dj-lob-k{ font: 10px 'Share Tech Mono', monospace; letter-spacing:.3em; color:#9feaff; margin-bottom:8px; }
+.dj-lob-l{ display:grid; gap:6px; max-height:220px; overflow:auto; }
+.dj-lob-p{ display:grid; grid-template-columns: 10px 1fr auto; grid-template-rows:auto auto; column-gap:8px; align-items:center; padding:6px 8px; border-radius:8px; background: rgba(255,255,255,0.04); }
+.dj-lob-p > i{ grid-row: span 2; width:8px; height:8px; border-radius:50%; background:#555; }
+.dj-lob-p.live > i{ background:#ffc85a; }
+.dj-lob-p.on > i{ background:#7dffb0; box-shadow: 0 0 8px #7dffb0; }
+.dj-lob-p b{ font: 700 15px 'Barlow Condensed', sans-serif; color:#fff; text-transform:uppercase; letter-spacing:.04em; }
+.dj-lob-p small{ grid-column:2; font: 10px 'Share Tech Mono', monospace; color:#a99fd0; }
+.dj-lob-p button{ grid-column:3; grid-row: 1 / span 2; padding:5px 12px; border-radius:8px; border:1px solid rgba(159,234,255,0.5); background: rgba(159,234,255,0.12); color:#fff; font: 700 12px 'Barlow Condensed', sans-serif; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
+.dj-lob-p button:hover{ background: rgba(159,234,255,0.25); }
+.dj-lob-n{ margin:8px 0 6px; font: italic 14px 'EB Garamond', Georgia, serif; color:#cfc8ee; }
+/* jauge d'énergie de l'attaque spéciale */
+.dj-en{ width:120px; height:6px; border-radius:3px; background: rgba(255,255,255,0.1); margin:4px 0 3px; overflow:hidden; }
+.dj-en i{ display:block; height:100%; width:0; background: linear-gradient(90deg, #ff3b5c, #ffe08f); transition: width .15s; }
+.dj-en.full i{ background: linear-gradient(90deg, #fff, #ff3b5c, #fff); background-size:200% 100%; animation: djEn 1s linear infinite; }
+@keyframes djEn{ to{ background-position: -200% 0; } }
+.dj-me.alice .dj-pt{ box-shadow: 0 0 0 2px #fff, 0 0 0 4px #b4243a, 0 0 18px rgba(255,59,92,0.7); }
+.dj-slot.sk{ width:74px; }
+.dj-slot.sk em{ max-width:96px; white-space:normal; text-align:center; line-height:1.15; }
+.dj-slot.sk.alice b{ background: radial-gradient(circle at 40% 35%, #ffffff, #ffd6de 30%, #b4243a 75%, #3a0612); color:#3a0612; }
+.dj-slot.sk.rd b{ animation: djReady 1s ease-in-out infinite alternate; }
+@keyframes djReady{ to{ box-shadow: 0 0 26px #ff3b5c, 0 0 0 3px rgba(255,255,255,0.7); } }
+.dj-party{ position:absolute; left:16px; top:112px; display:grid; gap:6px; }
+.dj-party > div{ display:grid; grid-template-columns: 30px 1fr; column-gap:8px; align-items:center; padding:4px 10px 4px 4px; border-radius:10px; background: rgba(8,6,18,0.6); min-width:150px; }
+.dj-party > div i{ grid-row: span 2; width:30px; height:30px; border-radius:50%; background-size:cover; background-position:center 18%; }
+.dj-party > div b{ font: 700 13px 'Barlow Condensed', sans-serif; color:#fff; text-transform:uppercase; }
+.dj-party > div em{ height:5px; border-radius:3px; background: rgba(255,255,255,0.12); overflow:hidden; }
+.dj-party > div em u{ display:block; height:100%; background:#ff4d6d; }
+.dj-party > div.down{ opacity:.6; } .dj-party > div.down b::after{ content:' · À TERRE'; color:#ff8aa0; font-size:11px; }
+.dj-party > div.gone{ opacity:.3; }
+/* bandeau d'attaque spéciale */
+.dj-cuts{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.dj-cut{ position:absolute; left:0; right:0; top:24%; height:0; }
+.dj-slot em{ max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.dj-cut-band{ position:absolute; left:-10%; right:-10%; top:-75px; height:150px; transform: skewY(-6deg); overflow:hidden;
+  background: linear-gradient(90deg, rgba(8,4,16,0.0), rgba(8,4,16,0.92) 18%, rgba(8,4,16,0.92) 82%, rgba(8,4,16,0));
+  box-shadow: 0 -2px 0 var(--c2), 0 2px 0 var(--c2); animation: djCutBand 1.2s cubic-bezier(.2,.8,.2,1) both; }
+.dj-cut-art{ position:absolute; left:18%; top:-40px; width:46%; height:230px; background-size:cover; transform: skewY(6deg);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 70%, transparent); mask-image: linear-gradient(90deg, transparent, #000 25%, #000 70%, transparent);
+  animation: djCutArt 1.2s cubic-bezier(.2,.8,.2,1) both; }
+.dj-cut-t{ position:absolute; right:16%; top:50%; transform: translateY(-50%) skewY(6deg); text-align:right; animation: djCutTxt 1.2s cubic-bezier(.2,.8,.2,1) both; }
+.dj-cut-t small{ display:block; font: 12px 'Share Tech Mono', monospace; letter-spacing:.3em; color: var(--c2); text-transform:uppercase; }
+.dj-cut-t b{ display:block; font: 900 clamp(24px, 4.2vw, 52px)/1.05 'Orbitron', sans-serif; letter-spacing:.06em; color:#fff; text-shadow: 0 0 22px var(--c2), 0 2px 0 rgba(0,0,0,0.6); max-width:52vw; }
+.dj-cut.meute .dj-cut-band{ background: linear-gradient(90deg, rgba(30,4,12,0), rgba(20,4,10,0.94) 16%, rgba(36,6,16,0.94) 84%, rgba(30,4,12,0)); box-shadow: 0 -3px 0 #fff, 0 3px 0 #ff3b5c, 0 0 60px rgba(255,59,92,0.5); }
+.dj-cut.meute .dj-cut-t b{ color:#fff; text-shadow: 0 0 18px #ff3b5c, 0 0 2px #fff; font-style:italic; }
+.dj-cut.ally{ top:15%; }
+.dj-cut.ally .dj-cut-band{ top:-50px; height:100px; }
+.dj-cut.ally .dj-cut-t b{ font-size: clamp(18px, 2.6vw, 32px); }
+@keyframes djCutBand{ 0%{ clip-path: inset(48% 0 48% 0); opacity:0; } 14%{ clip-path: inset(0 0 0 0); opacity:1; } 80%{ clip-path: inset(0 0 0 0); opacity:1; } 100%{ clip-path: inset(50% 0 50% 0); opacity:0; } }
+@keyframes djCutArt{ 0%{ transform: skewY(6deg) translateX(-12%); opacity:0; } 16%{ opacity:1; } 100%{ transform: skewY(6deg) translateX(6%); opacity:1; } }
+@keyframes djCutTxt{ 0%{ transform: translateY(-50%) skewY(6deg) translateX(18%); opacity:0; } 20%{ transform: translateY(-50%) skewY(6deg); opacity:1; } 100%{ transform: translateY(-50%) skewY(6deg) translateX(-3%); opacity:1; } }
+@media (max-width: 760px){
+  .dj-hero{ flex-direction:column; } .dj-hero-c{ width:120px; }
+  .dj-st{ grid-template-columns: 66px 1fr 70px; }
+  .dj-party{ top:96px; transform: scale(.85); transform-origin:0 0; }
+  .dj-cut-band{ height:130px; top:-65px; } .dj-cut-art{ left:0; width:60%; } .dj-cut-t{ right:6%; }
+  .dj-slot.sk{ width:52px; }
+}
+@media (max-height: 520px){ .dj-party{ top:84px; transform: scale(.75); transform-origin:0 0; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -10188,6 +10267,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=331"></script>
+<script src="dist/main.js?v=332"></script>
 </body>
 </html>
