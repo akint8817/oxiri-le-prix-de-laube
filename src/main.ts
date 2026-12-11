@@ -8249,6 +8249,87 @@ function gcDjIce(): any[] {
   }
   return L;
 }
+
+// ===== Relais par Firebase (Realtime Database) quand la connexion directe est impossible =====
+const GC_DJ_RTDB = 'https://aki-wingless-roleplay-default-rtdb.europe-west1.firebasedatabase.app';
+let gcDjRtP: any = null;
+function gcDjRtdb(): Promise<any> {
+  if(gcDjRtP) return gcDjRtP;
+  const W: any = window;
+  gcDjRtP = new Promise((res, rej) => {
+    const go = () => { try { res(W.firebase.app().database(GC_DJ_RTDB)); } catch(e){ rej(e); } };
+    if(W.firebase && W.firebase.database){ go(); return; }
+    const sc = document.createElement('script');
+    sc.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
+    sc.onload = go;
+    sc.onerror = () => rej(new Error('relais indisponible'));
+    document.head.appendChild(sc);
+  });
+  gcDjRtP.catch(() => { gcDjRtP = null; });
+  return gcDjRtP;
+}
+// accès à la base, isolés pour pouvoir être remplacés pendant les tests
+function gcDjRtPush(path: string, v: string): void { gcDjRtdb().then((db: any) => db.ref(path).push(v)).catch(() => { /* rien */ }); }
+function gcDjRtBye(path: string): void { gcDjRtdb().then((db: any) => db.ref(path).push().onDisconnect().set('bye')).catch(() => { /* rien */ }); }
+function gcDjRtListen(path: string, cb: any): Promise<any> {
+  return gcDjRtdb().then((db: any) => { const r = db.ref(path); r.on('child_added', (sn: any) => { const v = sn.val(); sn.ref.remove(); cb(v); }); return () => r.off(); });
+}
+function gcDjRtDrop(path: string): void { gcDjRtdb().then((db: any) => db.ref(path).remove()).catch(() => { /* rien */ }); }
+function gcDjRoom(mid: string, u: string, n: number): string { return 'dj/' + String(mid + '-' + u + '-' + (n || 1)).replace(/[.#$\[\]\/]/g, '_'); }
+// canal qui imite une connexion directe : mêmes send / onopen / onmessage / onclose
+function gcDjRelayChan(room: string, side: string): any {
+  const out = room + (side === 'h' ? '/h2g' : '/g2h'), inn = room + (side === 'h' ? '/g2h' : '/h2g');
+  const ch: any = { relay: true, readyState: 'connecting', onopen: null, onclose: null, onmessage: null, pend: null, inp: null, off: null, iv: 0 };
+  const open = () => { if(ch.readyState !== 'connecting') return; ch.readyState = 'open'; if(ch.onopen) ch.onopen(); };
+  ch.flush = () => {
+    if(ch.readyState !== 'open') return;
+    if(ch.pend){ gcDjRtPush(out, JSON.stringify(ch.pend)); ch.pend = null; }
+    if(ch.inp){ gcDjRtPush(out, ch.inp); ch.inp = null; }
+  };
+  // l'état de la partie part 10 fois par seconde (les effets ne sont pas perdus), les commandes de l'invité aussi
+  ch.send = (s: string) => {
+    if(ch.readyState !== 'open') return;
+    if(s.indexOf('{"t":"s"') === 0){ const m = JSON.parse(s); if(ch.pend) m.ev = (ch.pend.ev || []).concat(m.ev || []); ch.pend = m; return; }
+    if(s.indexOf('{"t":"in"') === 0){ ch.inp = s; return; }
+    ch.flush();
+    gcDjRtPush(out, s);
+  };
+  ch.close = () => {
+    if(ch.readyState === 'closed') return;
+    ch.readyState = 'closed';
+    window.clearInterval(ch.iv);
+    gcDjRtPush(out, 'bye');
+    if(ch.off) ch.off();
+    window.setTimeout(() => gcDjRtDrop(room), 2000);
+    if(ch.onclose) ch.onclose();
+  };
+  gcDjRtListen(inn, (v: any) => {
+    if(ch.readyState === 'closed') return;
+    if(v === 'hi'){ open(); return; }
+    if(v === 'bye'){ ch.close(); return; }
+    open();
+    if(ch.onmessage) ch.onmessage({ data: v });
+  }).then((off: any) => {
+    ch.off = off;
+    if(ch.readyState === 'closed'){ off(); return; }
+    gcDjRtBye(out);
+    gcDjRtPush(out, 'hi');
+    ch.iv = window.setInterval(ch.flush, 100);
+  }).catch(() => { ch.close(); });
+  return ch;
+}
+// l'invité bascule sur le relais (son navigateur ou son réseau bloque la connexion directe)
+function gcDjRelayGo(N: any, why: string): void {
+  if(gcDjNet !== N || N.host || N.relay || N.st === 'on') return;
+  try { if(N.pc) N.pc.close(); } catch(e){ /* rien */ }
+  N.pc = null; N.relay = true; N.why = why; N.st = 'relay'; N.t0 = Date.now();
+  writeCityPatch(N.key, { st: 'dj', host: N.hostU, guest: N.me, mid: N.mid, ph: 'relay', n: N.n || 1, t: Date.now() }).catch(() => { /* rien */ });
+  const ch = gcDjRelayChan(gcDjRoom(N.mid, N.me, N.n || 1), 'g');
+  N.dc = ch;
+  gcDjBindDc(ch, N.hostU);
+  window.setTimeout(() => { if(gcDjNet === N && N.dc === ch && N.st !== 'on'){ N.st = 'fail'; N.why = 'relay'; try { ch.onclose = null; ch.close(); } catch(e){ /* rien */ } if(gcTab === 'dj' && !gcDjG) gcRenderView(); } }, 20000);
+  if(gcTab === 'dj' && !gcDjG) gcRenderView();
+}
 function gcDjHasTurn(): boolean { return gcDjIce().length > GC_DJ_ICE.length; }
 function gcDjCandTypes(sdp: string): string {
   const m = String(sdp || '').match(/ typ (host|srflx|prflx|relay)/g) || [];
@@ -8417,7 +8498,7 @@ function gcDjLobbyHtml(): string {
   if(N && !N.host){
     const L: any[] = N.lobby || [];
     return `<div class="dj-lob"><div class="dj-lob-k">SALON · PARTIE DE ${esc(gcName(N.hostU).toUpperCase())}</div>
-      <div class="dj-lob-l">${L.length ? L.map((p: any) => `<div class="dj-lob-p on"><i></i><b>${esc(p.name)}</b><small>${esc(p.heroN || '')}</small></div>`).join('') : `<div class="dj-lob-p${N.st === 'fail' ? ' fail' : ''}"><i></i><b>${N.st === 'on' ? 'Connecté' : N.st === 'fail' ? 'Connexion impossible' : 'Connexion à la partie…'}</b><small>${N.st === 'on' ? '' : N.st === 'fail' ? '' : gcDjStepTxt(N)}</small></div>`}</div>
+      <div class="dj-lob-l">${L.length ? L.map((p: any) => `<div class="dj-lob-p on"><i></i><b>${esc(p.name)}</b><small>${esc(p.heroN || '')}</small></div>`).join('') : `<div class="dj-lob-p${N.st === 'fail' ? ' fail' : ''}"><i></i><b>${N.st === 'on' ? (N.relay ? 'Connecté (par le relais)' : 'Connecté') : N.st === 'fail' ? 'Connexion impossible' : 'Connexion à la partie…'}</b><small>${N.st === 'on' ? '' : N.st === 'fail' ? '' : gcDjStepTxt(N)}</small></div>`}</div>
       <p class="dj-lob-n">${N.st === 'on' ? 'Choisis ton héros et tes cartes : ' + esc(gcName(N.hostU)) + ' lance la partie.' : N.st === 'fail' ? gcDjFailTxt(N) : 'Établissement de la connexion directe…'}</p>
       ${N.st === 'fail' ? '<button type="button" class="gc-btn" onclick="gcDjRetry()">Réessayer</button>' : ''}
       <button type="button" class="gc-btn ghost" onclick="gcDjNetQuit()">Quitter le salon</button></div>`;
@@ -8425,12 +8506,12 @@ function gcDjLobbyHtml(): string {
   if(!gcDjOk()) return '';
   const others = gcPlayers().filter(u => u !== me);
   const P = N ? N.peers : {};
-  const lab: Record<string, string> = { inv: 'invitation envoyée…', join: 'connexion…', offer: 'connexion…', conn: 'connexion…', on: 'connecté', off: 'déconnecté', fail: 'échec de connexion · nouvel essai…' };
+  const lab: Record<string, string> = { inv: 'invitation envoyée…', join: 'connexion…', offer: 'connexion…', conn: 'connexion…', on: 'connecté', off: 'déconnecté', fail: 'échec de connexion', relay: 'connexion par le relais…' };
   return `<div class="dj-lob"><div class="dj-lob-k">MULTIJOUEUR · JOUER AVEC DES AMIS</div>
     <div class="dj-lob-l">${others.map(u => {
       const p = P[u];
       const on = gcPvOnline(u);
-      return `<div class="dj-lob-p${p && p.st === 'on' ? ' on' : ''}${on ? ' live' : ''}"><i></i><b>${esc(gcName(u))}</b><small>${p ? lab[p.st] || '' : on ? 'en ligne' : 'hors ligne'}${p && p.load && p.load.hero ? ' · ' + esc((gcDjCard(p.load.hero) || { name: '' }).name) : ''}</small>${p ? (p.st === 'on' ? '' : '') : `<button type="button" onclick="gcDjInvite('${escAttr(u)}')">Inviter</button>`}</div>`;
+      return `<div class="dj-lob-p${p && p.st === 'on' ? ' on' : ''}${on ? ' live' : ''}"><i></i><b>${esc(gcName(u))}</b><small>${p ? (p.st === 'on' && p.relay ? 'connecté (relais)' : lab[p.st] || '') : on ? 'en ligne' : 'hors ligne'}${p && p.load && p.load.hero ? ' · ' + esc((gcDjCard(p.load.hero) || { name: '' }).name) : ''}</small>${p ? (p.st === 'on' ? '' : '') : `<button type="button" onclick="gcDjInvite('${escAttr(u)}')">Inviter</button>`}</div>`;
     }).join('')}</div>
     ${N ? '<button type="button" class="gc-btn ghost" onclick="gcDjNetQuit()">Fermer le salon</button>' : '<p class="dj-lob-n">Tes amis reçoivent l’invitation s’ils ont le site ouvert.</p>'}</div>`;
 }
@@ -8473,8 +8554,19 @@ function gcDjNetSync(): void {
       if(!p) return;
       if(d.ph === 'join' && (p.st === 'inv' || ((d.n || 1) !== (p.n || 1) && p.st !== 'on'))){
         try { if(p.pc) p.pc.close(); } catch(e){ /* rien */ }
+        const od = p.dc;
+        p.dc = null; p.relay = false;
+        try { if(od && od.relay) od.close(); } catch(e){ /* rien */ }
         p.n = d.n || 1;
         gcDjOffer(d.guest);
+      }
+      if(d.ph === 'relay' && (d.n || 1) === (p.n || 1) && !p.relay && p.st !== 'on'){
+        try { if(p.pc) p.pc.close(); } catch(e){ /* rien */ }
+        p.pc = null; p.relay = true; p.st = 'conn';
+        const ch = gcDjRelayChan(gcDjRoom(N.mid, d.guest, d.n || 1), 'h');
+        p.dc = ch;
+        gcDjBindDc(ch, d.guest);
+        if(gcTab === 'dj' && !gcDjG) gcRenderView();
       }
       if(d.ph === 'answer' && d.a && p.st === 'offer' && p.pc && (d.n || 1) === (p.n || 1)){
         p.st = 'conn';
@@ -8509,10 +8601,11 @@ function gcDjJoinTimer(N: any): void {
 }
 function gcDjStepTxt(N: any): string {
   const s = Math.max(0, Math.round((Date.now() - (N.t0 || Date.now())) / 1000));
-  return (N.st === 'join' ? 'en attente de ' + gcName(N.hostU) : 'connexion directe') + (N.n > 1 ? ' · essai ' + N.n : '') + (s > 2 ? ' · ' + s + ' s' : '');
+  return (N.st === 'join' ? 'en attente de ' + gcName(N.hostU) : N.st === 'relay' ? 'passage par le relais' : 'connexion directe') + (N.n > 1 ? ' · essai ' + N.n : '') + (s > 2 ? ' · ' + s + ' s' : '');
 }
 function gcDjFailTxt(N: any): string {
-  if(N.why === 'host') return esc(gcName(N.hostU)) + ' ne répond pas : son site doit être ouvert, sur l’onglet de son choix.';
+  if(N.why === 'host' && !N.relay) return esc(gcName(N.hostU)) + ' ne répond pas : son site doit être ouvert, sur l’onglet de son choix.';
+  if(N.why === 'relay') return 'Même le relais n’a pas pu relier vos deux navigateurs. Recharge la page (Ctrl+F5) et réessaie.';
   const relay = gcDjHasTurn();
   return 'Vos deux réseaux ne parviennent pas à se relier directement (fréquent en 4G/5G ou sur un wifi d’école ou d’entreprise).' + (relay ? ' Le relais a aussi échoué.' : ' Essaie avec un autre réseau (wifi de la maison), ou demande à aki d’activer le relais du multijoueur.') + '<br><small>Ton réseau : ' + esc(N.lc || '?') + ' · réseau de ' + esc(gcName(N.hostU)) + ' : ' + esc(N.rc || '?') + '</small>';
 }
@@ -8552,12 +8645,17 @@ async function gcDjOffer(u: string) {
     await gcDjIceDone(pc);
     if(gcDjNet !== N) return;
     await writeCityPatch(gcDjKey(N.me, u), { st: 'dj', host: N.me, guest: u, mid: N.mid, ph: 'offer', n: p.n || 1, o: JSON.stringify(pc.localDescription), t: Date.now() });
-  } catch(e){ console.error('Donjon : offre', e); p.st = 'off'; }
+  } catch(e){
+    console.error('Donjon : offre', e);
+    p.st = 'offer';
+    writeCityPatch(gcDjKey(N.me, u), { st: 'dj', host: N.me, guest: u, mid: N.mid, ph: 'offer', n: p.n || 1, o: 'none', t: Date.now() }).catch(() => { /* rien */ });
+  }
   if(gcTab === 'dj') gcRenderView();
 }
 async function gcDjAnswer(o: string) {
   const N = gcDjNet;
   N.answered = true;
+  if(o === 'none'){ N.rc = 'aucun'; gcDjRelayGo(N, 'host'); return; }
   try {
     const pc = new RTCPeerConnection({ iceServers: gcDjIce() });
     N.pc = pc;
@@ -8566,9 +8664,7 @@ async function gcDjAnswer(o: string) {
     gcDjWatch(pc, () => {
       if(gcDjNet !== N || N.pc !== pc || N.st === 'on') return;
       N.lc = gcDjCandTypes(pc.localDescription ? pc.localDescription.sdp : '');
-      // un nouvel essai automatique, puis on explique
-      if((N.n || 1) < 2) gcDjRetry();
-      else { N.st = 'fail'; N.why = 'net'; if(gcTab === 'dj' && !gcDjG) gcRenderView(); }
+      gcDjRelayGo(N, 'net');
     });
     if(gcTab === 'dj' && !gcDjG) gcRenderView();
     pc.ondatachannel = (e: any) => { N.dc = e.channel; gcDjBindDc(e.channel, N.hostU); };
@@ -8576,8 +8672,11 @@ async function gcDjAnswer(o: string) {
     await pc.setLocalDescription(await pc.createAnswer());
     await gcDjIceDone(pc);
     if(gcDjNet !== N) return;
+    N.lc = gcDjCandTypes(pc.localDescription ? pc.localDescription.sdp : '');
+    // un des deux navigateurs n'a aucune adresse : la connexion directe est impossible, relais tout de suite
+    if(N.lc === 'aucun' || N.rc === 'aucun'){ gcDjRelayGo(N, N.lc === 'aucun' ? 'me' : 'host'); return; }
     await writeCityPatch(N.key, { st: 'dj', host: N.hostU, guest: N.me, mid: N.mid, ph: 'answer', n: N.n || 1, a: JSON.stringify(pc.localDescription), t: Date.now() });
-  } catch(e){ console.error('Donjon : réponse', e); }
+  } catch(e){ console.error('Donjon : réponse', e); gcDjRelayGo(N, 'me'); }
 }
 function gcDjSend(o: any, msg: any): void {
   const dc = o && o.dc;
@@ -8640,7 +8739,8 @@ function gcDjNetEnd(): void {
   gcDjNet = null;
   if(N){
     try { if(N.pc) N.pc.close(); } catch(e){ /* rien */ }
-    if(N.peers) Object.keys(N.peers).forEach(u => { try { if(N.peers[u].pc) N.peers[u].pc.close(); } catch(e){ /* rien */ } });
+    try { if(N.dc && N.dc.relay){ N.dc.onclose = null; N.dc.close(); } } catch(e){ /* rien */ }
+    if(N.peers) Object.keys(N.peers).forEach(u => { const q = N.peers[u]; try { if(q.pc) q.pc.close(); } catch(e){ /* rien */ } try { if(q.dc && q.dc.relay){ q.dc.onclose = null; q.dc.close(); } } catch(e){ /* rien */ } });
   }
   if(gcDjG && !gcDjG.host) gcDjStop();
   if(gcTab === 'dj') gcRenderView();
