@@ -3922,7 +3922,7 @@ function gcOpenRates(v = '') {
 
 function gcOpenBannerEditor() {
   if(!isAki()) return;
-  if(gcStarId() === GC_TH_ID || gcStarId() === GC_CB_ID) return;
+  if(gcStarId() === GC_CB_ID) return;
   if(gcStarId() === GC_FR_ID){ gcFrEditor(); return; }
   const st = gcLoad();
   const pool = gcPool();
@@ -3932,8 +3932,9 @@ function gcOpenBannerEditor() {
   const ch = ENTRIES.filter(e => e.cat === 'personnages' || e.cat === 'hybrides');
   const persos = pool.filter(c => c.kind === 'perso' && c.r !== 'o');
   const own = (st.bimgs && st.bimgs[sid]) || (main ? st.bimg : '');
-  gcModal(`<h3>Portail · ${esc(star ? star.name : "?")}</h3>
-    <label class="gc-f"><span>Titre de ce portail</span><input id="gcBnTitle" type="text" value="${escAttr(gcBannerTitle(star))}"></label>
+  const th = sid === GC_TH_ID;
+  gcModal(`<h3>Portail · ${esc(th ? 'Grand Théâtre' : star ? star.name : "?")}</h3>
+    <label class="gc-f"><span>Titre de ce portail${th ? ' (le nom en grand dans le panneau de droite)' : ''}</span><input id="gcBnTitle" type="text" value="${escAttr(th ? ((st.btitles || {})[GC_TH_ID] || 'Reine Fantasmagorique') : gcBannerTitle(star))}"></label>
     <div class="gc-f"><span>Image de ce portail (facultatif — sinon l'image du personnage)</span>${gcUpHtml('gcBnImg', own, 'Une grande illustration rend mieux. Compressée automatiquement.')}</div>
     ${main ? `<label class="gc-f"><span>Personnage du portail principal</span><select id="gcBnStar"><optgroup label="Personnages du site">${ch.map(e => `<option value="${escAttr(e.id)}"${e.id === st.star ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>${(st.custom || []).filter((c) => c.kind === 'perso').length ? `<optgroup label="Mes cartes créées">${(st.custom || []).filter((c) => c.kind === 'perso').map((c) => `<option value="${escAttr(c.id)}"${c.id === st.star ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''}</select></label>` : `<div class="gc-m-act" style="justify-content:flex-start;margin:-4px 0 14px"><button type="button" class="gc-btn ghost danger" onclick="gcCloseBanner('${escAttr(sid)}')">Fermer ce portail</button></div>`}
     ${gcFeatPickHtml(sid)}
@@ -6977,8 +6978,66 @@ function gaSummonFx(side, i) {
 // Invocation Oxirienne : le plateau tremble et s'assombrit, alerte glitchée, une fente rouge s'ouvre en diagonale sur
 // l'illustration (aberration chromatique, lent zoom), nom en lettres qui tombent, citation, puis éclair et ondes de choc
 // sur la zone ; l'hologramme du personnage se dresse ensuite sur le terrain.
+// Invocation Oxirienne avec le skin Entropy : version longue et lumineuse, centrée sur l'illustration.
+function gaOxEntSummon(s, side, i) {
+  const c = s.u.c;
+  const ca = gaArt(c, side);
+  const p = gaZonePos(side, i, 'm');
+  const foe = side === 'e';
+  const l = document.getElementById('gaCut');
+  const ar = document.querySelector('.gd3-arena');
+  function shake() { if(ar){ ar.classList.remove('shake'); void (ar).offsetWidth; ar.classList.add('shake'); } }
+  gaSfx('summonBig');
+  if(gaEnvCtl) gaEnvCtl.pulse('#ff2850', 1.6);
+  if(l){
+    let li = 0;
+    const letters = c.name.split(' ').map((w) => `<span class="w">${Array.from(w).map(ch => `<span style="--l:${li++}">${esc(ch)}</span>`).join('')}</span>`).join(' ');
+    const q = gcQuoteOf(c);
+    const qs = q.length > 120 ? q.slice(0, 117) + '…' : q;
+    const R = (a, b) => a + Math.random() * (b - a);
+    const orbs = Array.from({ length: 14 }, () => `<u style="--x:${R(0, 100).toFixed(1)}%;--y:${R(15, 100).toFixed(1)}%;--s:${R(6, 24).toFixed(0)}px;--d:${R(6, 11).toFixed(1)}s;--o:-${R(0, 10).toFixed(1)}s;--c:${Math.round(R(0, 360))}"></u>`).join('');
+    const pos = gcEntPos(c);
+    const e = document.createElement('div');
+    e.className = 'gd3-eox' + (foe ? ' foe' : '');
+    e.innerHTML = `<div class="gd3-eox-dim"></div>
+      <div class="gd3-eox-words"><b class="o">OXIRIEN</b><b class="e">ENTROPY</b><small>${foe ? 'SIGNATURE ADVERSE · CARTE SECRÈTE' : 'SIGNATURE DIVINE · CARTE SECRÈTE'}</small></div>
+      <div class="gd3-eox-bloom"></div>
+      ${ca ? `<div class="gd3-eox-art" style="--img:url('${gcCssU(ca)}');--pos:${pos}"><i class="bg"></i><div class="box"><i class="im"></i><i class="sh"></i></div></div>` : ''}
+      <div class="gd3-eox-orbs">${orbs}</div>
+      <div class="gd3-eox-txt"><em>${foe ? 'INVOCATION OXIRIENNE ADVERSE' : 'INVOCATION OXIRIENNE'}</em><div class="gd3-eox-ttl"><span class="o">OXIRIEN</span><i>×</i><span class="e">ENTROPY</span></div><h3>${letters}</h3>${qs ? `<p>« ${esc(qs)} »</p>` : ''}</div>
+      <div class="gd3-eox-flash"></div>`;
+    l.appendChild(e);
+    window.setTimeout(() => { if(e.isConnected) gaSfx('summonBig'); }, 1500);
+    window.setTimeout(() => e.remove(), 5000);
+  }
+  // impact : lumière rouge puis irisée sur la zone, l'hologramme se dresse
+  window.setTimeout(() => {
+    if(!document.getElementById('gd3')) return;
+    gaSfx('hit');
+    shake();
+    if(gaEnvCtl){ gaEnvCtl.pulse('#ff2850', 2); window.setTimeout(() => { if(gaEnvCtl) gaEnvCtl.pulse('#c9a6ff', 1.6); }, 260); }
+    const w = gaFxAt('gd3-oxring', p[0], p[1], 1800);
+    if(w){ w.classList.add('ent'); w.innerHTML = '<i></i><i></i><i></i>'; }
+    const pil = gaFxAt('gd3-pillar', p[0], p[1], 1500);
+    if(pil) pil.style.setProperty('--rc', '#ffb8e6');
+    const ring = gaFxAt('gd3-ring', p[0], p[1], 1100);
+    if(ring) ring.style.setProperty('--rc', '#ff2850');
+    const ring2 = gaFxAt('gd3-ring', p[0], p[1], 1300);
+    if(ring2){ ring2.style.setProperty('--rc', '#9feaff'); ring2.style.animationDelay = '.18s'; }
+    gaFxAt('gd3-eoxglow', p[0], p[1], 2200);
+    if(ca){
+      const fig = gaFxAt('gd3-fig ent' + (foe ? ' e' : ''), p[0], p[1], 2800);
+      if(fig){
+        fig.style.setProperty('--rc', '#e7b8ff');
+        fig.innerHTML = `<div class="gd3-fig-in"><i style="background-image:url('${gcCssU(ca)}');background-position:${gcEntPos(c)}"></i><b>${esc(c.name)}</b></div>`;
+      }
+    }
+  }, 4300);
+}
+
 function gaOxSummon(s, side, i) {
   const c = s.u.c;
+  if(gcEntSideOn(c.id, side)){ gaOxEntSummon(s, side, i); return; }
   const ca = gaArt(c, side);
   const p = gaZonePos(side, i, 'm');
   const l = document.getElementById('gaCut');
@@ -18109,8 +18168,9 @@ function gcThBannerHtml() {
   const pool = gcPool();
   const star = pool.find(c => c.id === GC_TH_STAR);
   const duo = pool.find(c => c.id === GC_TH_DUO);
-  const feat = gcThCards();
-  const img = star ? star.img : '';
+  const thst = gcLoad();
+  const feat = (thst.bfeat || {})[GC_TH_ID] ? (star ? [star] : []).concat(gcFeat(GC_TH_ID)) : gcThCards();
+  const img = gcImgOf((thst.bimgs || {})[GC_TH_ID] || '') || (star ? star.img : '');
   const dim = duo ? duo.img : img;
   const open = star ? ` onclick="gcOpenCard('${escAttr(star.id)}')"` : '';
   const openD = duo ? ` onclick="gcOpenCard('${escAttr(duo.id)}')"` : open;
@@ -18155,14 +18215,14 @@ function gcThBannerHtml() {
       <div class="th-info">
         <div class="th-tag"><b>AEGIS</b><i>${esc(names.join(' · '))}</i></div>
         <div class="th-new"><div class="th-new-h"><i>⬡</i><span><small>NOUVEAU TYPE DE CARTE</small><b>Cartes Aegis</b></span></div><p>Superpose 2 monstres face visible ou plus <em>de même niveau</em> pour invoquer une carte Aegis depuis ton <em>extra deck</em>. Ses matériaux restent sous elle et alimentent ses effets.</p></div>
-        <div class="th-name">Reine Fantasmagorique</div>
+        <div class="th-name">${esc((thst.btitles || {})[GC_TH_ID] || 'Reine Fantasmagorique')}</div>
         <dl><dt>THÈME</dt><dd>Le rideau se lève sur un rêve</dd><dt>MOTS-CLÉS</dt><dd>Aegis · Superposition</dd></dl>
         <div class="th-lock open"><b>✦ RIDEAU LEVÉ</b><p>Sirin, Reine Fantasmagorique, est la vedette Oxirienne du portail ; les cartes « Reine Fantasmagorique » sont mises en avant.</p></div>
       </div>
     </div>
     <aside class="th-feat"><span>EN VEDETTE</span>${feat.map(c => `<button type="button" class="bx-th r-${c.r}" onclick="gcOpenCard('${escAttr(c.id)}')" title="${escAttr(c.name)}">${c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph">${esc(gcInitials(c.name))}</i>`}</button>`).join('')}</aside>
     <div class="bx-foot th-foot">
-      <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button>${isAki() ? '<button type="button" onclick="gcThPreview()">▶ Aperçu de l’animation</button>' : ''}</div>
+      <div class="bx-links"><button type="button" onclick="gcOpenRates()">Taux et détails</button>${isAki() ? '<button type="button" onclick="gcOpenBannerEditor()">⚙ Modifier le portail</button><button type="button" onclick="gcThPreview()">▶ Aperçu de l’animation</button>' : ''}</div>
       <div class="bx-btns">
         <button type="button" class="bx-go" onclick="gcSummon(1)"><span>Invoquer ×1</span><small>${gcCrystal()} ${GC_COST}</small></button>
         <button type="button" class="bx-go big" onclick="gcSummon(10)"><span>Invoquer ×10</span><small>${gcCrystal()} ${gcFmt(GC_COST * 10)}</small></button>
