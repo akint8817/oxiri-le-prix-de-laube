@@ -8425,10 +8425,24 @@ function gcDjSpell(c: any): any {
   const CD: Record<string, number> = { nova: 6, soin: 14, bouclier: 12, foudre: 7, gel: 10, meteore: 8, tourelle: 15 };
   return { id: c.id, c, t, cd: CD[t] * (1 - R * 0.08), pw: 1 + R * 0.25, left: 0 };
 }
+// skin du héros dans le donjon : Entropy si on possède la carte Entropy (on peut repasser en Oxirien)
+function gcDjHasEnt(c: any): boolean { return !!c && gcEntOwn(c.id) > 0 && !!gcEntImg(c); }
+function gcDjSkinMap(): any { try { return JSON.parse(localStorage.getItem('djSkin') || '{}') || {}; } catch(e){ return {}; } }
+function gcDjEntSel(c: any): boolean { return gcDjHasEnt(c) && gcDjSkinMap()[c.id] !== 'o'; }
+function gcDjSkin(k: string): void {
+  const c = gcDjCard(gcDjHero);
+  if(!c || !gcDjHasEnt(c)) return;
+  const m = gcDjSkinMap();
+  m[c.id] = k;
+  try { localStorage.setItem('djSkin', JSON.stringify(m)); } catch(e){ /* rien */ }
+  if(gcDjNet && !gcDjNet.host) gcDjSend(gcDjNet, { t: 'load', load: gcDjMyLoad() });
+  if(gcDjNet && gcDjNet.host) gcDjLobbyPush();
+  gcRenderView();
+}
 // Chargement du joueur local : héros, armes, sorts et cartes possédées (pour les coffres).
 function gcDjMyLoad(): any {
   const hero = gcDjCard(gcDjHero);
-  return { u: gcMe(), name: gcName(gcMe()), hero: gcDjHero, eq: gcDjEq.slice(), sp: gcDjSp.slice(), ent: !!(hero && gcEntOf(hero.id) && gcEntImg(hero)),
+  return { u: gcMe(), name: gcName(gcMe()), hero: gcDjHero, eq: gcDjEq.slice(), sp: gcDjSp.slice(), ent: gcDjEntSel(hero),
     own: { e: gcDjOwned('equip').map(c => c.id), s: gcDjOwned('magie').map(c => c.id) } };
 }
 
@@ -8462,14 +8476,15 @@ function gcDjHtml(): string {
   if(!gcDjEq.length && E.length) gcDjEq = [E[0].id];
   if(!gcDjSp.length && S.length) gcDjSp = S.slice(0, 2).map(c => c.id);
   const hero = gcDjCard(gcDjHero);
-  const grid = (L: GcCard[], k: string, sel: string[]) => L.length ? `<div class="dj-grid">${L.map(c => `<div class="dj-c${sel.indexOf(c.id) >= 0 ? ' on' : ''}">${gcCardHtml(c, { click: `gcDjPick('${k}', '${escAttr(c.id)}')` })}</div>`).join('')}</div>` : '<p class="gc-note">Aucune carte de ce type dans ta collection.</p>';
+  const grid = (L: GcCard[], k: string, sel: string[]) => L.length ? `<div class="dj-grid">${L.map(c => `<div class="dj-c${sel.indexOf(c.id) >= 0 ? ' on' : ''}${k === 'h' && gcDjHasEnt(c) ? ' has-ent' : ''}">${gcCardHtml(c, { click: `gcDjPick('${k}', '${escAttr(c.id)}')`, ent: k === 'h' && gcDjEntSel(c) })}${k === 'h' && gcDjHasEnt(c) ? '<em class="dj-ent-pin">✦ Entropy</em>' : ''}</div>`).join('')}</div>` : '<p class="gc-note">Aucune carte de ce type dans ta collection.</p>';
   const wl = gcDjEq.map(id => gcDjCard(id)).filter(c => c).map(c => gcDjWeapon(c));
   const sl = gcDjSp.map(id => gcDjCard(id)).filter(c => c).map(c => gcDjSpell(c));
   const guest = gcDjNet && !gcDjNet.host;
   const go = guest ? '' : `<button type="button" class="gc-sbtn dj-start" onclick="gcDjStart()"${hero && wl.length ? '' : ' disabled'}><span>${gcDjNet ? 'Lancer la partie à ' + gcDjParty().length : 'Entrer dans le donjon'}</span><small>${wl.length ? (gcDjNet ? 'Tous les joueurs connectés entrent ensemble' : 'Seul · étage 1') : 'Choisis au moins une arme'}</small></button>`;
+  window.setTimeout(gcDjShowStart, 0);
   return `<section class="dj-hub">
     <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON</h2><p>Choisis un héros, jusqu’à 2 cartes d’équipement (tes armes) et 2 cartes de sort (tes pouvoirs). Chaque héros a ses stats et son attaque spéciale.</p>
-      ${hero ? `<div class="dj-hero"><div class="dj-hero-c">${gcCardHtml(hero, {})}</div><div class="dj-hero-i"><b>${esc(hero.name)}</b>${gcDjStatBars(hero)}</div></div>` : ''}</div>
+      ${hero ? `<div class="dj-hero${gcDjMyLoad().ent ? ' ent' : ''}"><div class="dj-show"><canvas id="djShow" width="300" height="300"></canvas><span class="dj-show-w" id="djShowW"></span>${gcDjMyLoad().ent ? '<em class="dj-show-e">✦ ENTROPY</em>' : ''}</div><div class="dj-hero-i"><b>${esc(hero.name)}</b><small class="dj-hero-k">${esc(hero.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(hero.r) || 3))}${gcDjMyLoad().ent ? ' · <em>VERSION ENTROPY</em>' : ''}</small>${gcDjHasEnt(hero) ? `<div class="dj-skin"><span>Skin</span><button type="button" class="${gcDjEntSel(hero) ? '' : 'on'}" onclick="gcDjSkin('o')">${hero.r === 'o' ? 'Oxirien' : 'Normal'}</button><button type="button" class="e${gcDjEntSel(hero) ? ' on' : ''}" onclick="gcDjSkin('e')">✦ Entropy</button></div>` : ''}${gcDjStatBars(hero)}</div></div>` : ''}</div>
       <div class="dj-go">
         ${gcDjLobbyHtml()}
         ${wl.length || sl.length ? `<div class="dj-sum">${wl.map(w => `<em class="w">⚔ ${esc(w.c.name)} · ${GC_DJ_WNAME[w.t]}</em>`).join('')}${sl.map(s => `<em class="s">✦ ${esc(s.c.name)} · ${GC_DJ_SNAME[s.t]}</em>`).join('')}</div>` : ''}
@@ -8801,9 +8816,20 @@ function gcDjGen(floor: number, seed: number): any {
   const tiles = new Uint8Array(W * H);
   const rooms: any[] = [];
   cells.forEach(c => {
-    const x0 = c.x * (DJ_RW + DJ_GAP) + 2, y0 = c.y * (DJ_RH + DJ_GAP) + 2;
-    for(let y = 0; y < DJ_RH; y++) for(let x = 0; x < DJ_RW; x++) tiles[(y0 + y) * W + x0 + x] = 1;
-    const room: any = { cell: c, x0, y0, w: DJ_RW, h: DJ_RH, k: c.k, done: c.k === 'start' || c.k === 'chest', seen: c.k === 'start', doors: [], wave: 0 };
+    // chaque salle a sa taille et sa forme (coins coupés, octogone, croix), centrée dans sa case
+    const big = c.k === 'boss';
+    const w = big ? DJ_RW : DJ_RW - 2 * Math.floor(rnd() * 4), h = big ? DJ_RH : DJ_RH - 2 * Math.floor(rnd() * 3);
+    const x0 = c.x * (DJ_RW + DJ_GAP) + 2 + (DJ_RW - w) / 2, y0 = c.y * (DJ_RH + DJ_GAP) + 2 + (DJ_RH - h) / 2;
+    const shp = c.k === 'start' || c.k === 'chest' ? 0 : Math.floor(rnd() * 4);
+    const cut = 2 + Math.floor(rnd() * 2);
+    for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+      const ex = Math.min(x, w - 1 - x), ey = Math.min(y, h - 1 - y);
+      if(shp === 1 && ex + ey < cut) continue;
+      if(shp === 2 && ex < cut && ey < cut) continue;
+      if(shp === 3 && ex + ey < cut + 1 && (ex < 2 || ey < 2)) continue;
+      tiles[(y0 + y) * W + x0 + x] = 1;
+    }
+    const room: any = { cell: c, x0, y0, w, h, k: c.k, done: c.k === 'start' || c.k === 'chest', seen: c.k === 'start', doors: [], wave: 0 };
     c.room = room;
     rooms.push(room);
   });
@@ -8811,15 +8837,36 @@ function gcDjGen(floor: number, seed: number): any {
     if(n.x < c.x || n.y < c.y) return;
     const a = c.room, b = n.room;
     if(n.x > c.x){
-      const my = a.y0 + Math.floor(DJ_RH / 2);
-      for(let x = a.x0 + DJ_RW; x < b.x0; x++) for(let k = -1; k <= 1; k++) tiles[(my + k) * W + x] = 1;
-      for(let k = -1; k <= 1; k++){ a.doors.push((my + k) * W + a.x0 + DJ_RW); b.doors.push((my + k) * W + b.x0 - 1); }
+      const my = a.y0 + Math.floor(a.h / 2);
+      for(let x = a.x0 + a.w; x < b.x0; x++) for(let k = -1; k <= 1; k++) tiles[(my + k) * W + x] = 1;
+      for(let k = -1; k <= 1; k++){ a.doors.push((my + k) * W + a.x0 + a.w); b.doors.push((my + k) * W + b.x0 - 1); }
     } else {
-      const mx = a.x0 + Math.floor(DJ_RW / 2);
-      for(let y = a.y0 + DJ_RH; y < b.y0; y++) for(let k = -1; k <= 1; k++) tiles[y * W + mx + k] = 1;
-      for(let k = -1; k <= 1; k++){ a.doors.push((a.y0 + DJ_RH) * W + mx + k); b.doors.push((b.y0 - 1) * W + mx + k); }
+      const mx = a.x0 + Math.floor(a.w / 2);
+      for(let y = a.y0 + a.h; y < b.y0; y++) for(let k = -1; k <= 1; k++) tiles[y * W + mx + k] = 1;
+      for(let k = -1; k <= 1; k++){ a.doors.push((a.y0 + a.h) * W + mx + k); b.doors.push((b.y0 - 1) * W + mx + k); }
     }
   }));
+  // obstacles (piliers, blocs) dans les salles de combat : jamais collés à un mur ni entre eux, la salle reste ouverte
+  rooms.forEach((r: any) => {
+    if(r.k !== 'fight' && r.k !== 'boss') return;
+    const cx = r.x0 + Math.floor(r.w / 2), cy = r.y0 + Math.floor(r.h / 2);
+    const lay = r.k === 'boss' ? 1 : Math.floor(rnd() * 4);
+    const put: number[][] = [];
+    if(lay === 1){ const dx = Math.floor(r.w / 4), dy = Math.floor(r.h / 4); put.push([cx - dx, cy - dy], [cx + dx, cy - dy], [cx - dx, cy + dy], [cx + dx, cy + dy]); }
+    if(lay === 2){ const n = 3 + Math.floor(rnd() * 4); for(let i = 0; i < n; i++) put.push([r.x0 + 3 + Math.floor(rnd() * (r.w - 6)), r.y0 + 3 + Math.floor(rnd() * (r.h - 6))]); }
+    if(lay === 3){ for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2 + Math.PI / 6; put.push([cx + Math.round(Math.cos(a) * r.w * 0.3), cy + Math.round(Math.sin(a) * r.h * 0.3)]); } }
+    const ok = (tx: number, ty: number) => {
+      if(Math.abs(tx - cx) < 2 || Math.abs(ty - cy) < 2) return false;
+      for(let dy = -2; dy <= 2; dy++) for(let dx = -2; dx <= 2; dx++){ const v = tiles[(ty + dy) * W + tx + dx]; if(v !== 1) return false; }
+      return true;
+    };
+    put.forEach(q => {
+      const big2 = rnd() < 0.35;
+      const cellsB = big2 ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0]];
+      if(!cellsB.every(d => ok(q[0] + d[0], q[1] + d[1]))) return;
+      cellsB.forEach(d => { tiles[(q[1] + d[1]) * W + q[0] + d[0]] = 0; });
+    });
+  });
   // pièges du monde dans les salles de combat
   const B = gcDjBio(floor);
   const sp = B.hz === 'spikes' ? 1 : 0;
@@ -8834,6 +8881,7 @@ function gcDjGen(floor: number, seed: number): any {
       for(let dy = -rad; dy <= rad + sp; dy++) for(let dx = -rad; dx <= rad + sp; dx++){
         if(!sp && Math.abs(dx) + Math.abs(dy) > rad + (rnd() < 0.5 ? 1 : 0)) continue;
         const tx = bx + dx, ty = by + dy;
+        if(tiles[ty * W + tx] !== 1) continue;
         if(tx < r.x0 + 1 || ty < r.y0 + 1 || tx > r.x0 + r.w - 2 || ty > r.y0 + r.h - 2) continue;
         if(Math.abs(tx - cx) < 2 && Math.abs(ty - cy) < 2) continue;
         tiles[ty * W + tx] = 2;
@@ -8879,6 +8927,7 @@ function gcDjStartClient(m: any): void {
 
 function gcDjBoot(party: any[], me: number, host: boolean, seed: number): void {
   gcDjStop();
+  gcDjWorldOrder(seed);
   const ov = document.createElement('div');
   ov.className = 'dj-ov';
   ov.id = 'djOv';
@@ -9111,7 +9160,7 @@ function gcDjEvApply(ev: any[]): void {
   if(k === 'tp'){ const p = g.P[ev[1]]; if(p && (ev[1] === g.me || g.host)){ p.x = ev[2]; p.y = ev[3]; } }
   if(k === 'gh') g.ghosts.push({ x: ev[1], y: ev[2], pi: ev[3], face: ev[4], life: 0.45, max: 0.45 });
   if(k === 'zn') g.zones.push({ k: ev[1], pi: ev[2], x: ev[3], y: ev[4], a: ev[5], life: ev[6], max: ev[6], t0: g.t });
-  if(k === 'pl') g.pillars.push({ x: ev[1], y: ev[2], h: ev[3], t0: g.t, life: 0.6, max: 0.6, lean: (Math.random() - 0.5) * 0.18 });
+  if(k === 'pl') g.pillars.push({ x: ev[1], y: ev[2], h: ev[3], t0: g.t, life: 0.6, max: 0.6, lean: (Math.random() - 0.5) * 0.18, en: ev[5] });
   if(k === 'cres') g.fx.push({ cres: true, x: ev[1], y: ev[2], r: ev[3], life: 0.6, max: 0.6 });
   if(k === 'fl' && !g.host){ gcDjFloor(ev[1], ev[2]); }
   if(k === 'end') gcDjEndUi(!!ev[1]);
@@ -9231,7 +9280,7 @@ function gcDjFire(p: any): void {
   // Alice lance des cristaux, Isolde de la lumière, Juliette des cartes : à mains nues
   const pk = p.pk;
   const shot = (ang: number, sp: number, o: any) => g.bul.push(Object.assign({ x: p.x + Math.cos(ang) * 18, y: p.y - (pk ? 14 : 0) + Math.sin(ang) * 18, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, d, r: 6, life: 1.1, col, hit: [], o: pi, pk }, o || {}));
-  if(pk) p.cast = 0.16;
+  p.cast = 0.16;
   if(w.t === 'blaster') shot(a + (Math.random() - 0.5) * 0.08, 720, null);
   if(w.t === 'spread') [-0.22, 0, 0.22].forEach(k => shot(a + k, 640, null));
   if(w.t === 'burst'){ shot(a, 760, null); p.burst = 2; p.burstT = 0.07; }
@@ -9373,7 +9422,7 @@ function gcDjLogic(dt: number): void {
       if(!L.st){
         L.st = 1;
         L.t = 0.55;
-        gcDjE(['pl', Math.round(L.x), Math.round(L.y), Math.round(L.h), L.last ? 1 : 0]);
+        gcDjE(['pl', Math.round(L.x), Math.round(L.y), Math.round(L.h), L.last ? 1 : 0, p.ent ? 1 : 0]);
         g.en.forEach((e: any) => { const dx = e.x - L.x, dy = e.y - L.y, d = Math.hypot(dx, dy) || 1; if(d < 46 + e.r) gcDjHurt(e, L.d * 0.6, dx / d * 360, dy / d * 360, p); });
         if(L.first) gcDjE(['sh', 8]);
         return true;
@@ -9465,7 +9514,7 @@ function gcDjSpawnRoom(room: any): void {
   const n = Math.round((4 + Math.floor(Math.random() * 3) + g.floor) * (1 + (np - 1) * 0.5));
   for(let i = 0; i < n; i++){
     let x = 0, y = 0, k = 0;
-    do { x = (room.x0 + 1.5 + Math.random() * (room.w - 3)) * DJ_T; y = (room.y0 + 1.5 + Math.random() * (room.h - 3)) * DJ_T; k++; } while((gcDjAlive().some((p: any) => Math.hypot(x - p.x, y - p.y) < 220) || !!gcDjHzAt(x, y)) && k < 30);
+    do { x = (room.x0 + 1.5 + Math.random() * (room.w - 3)) * DJ_T; y = (room.y0 + 1.5 + Math.random() * (room.h - 3)) * DJ_T; k++; } while((gcDjAlive().some((p: any) => Math.hypot(x - p.x, y - p.y) < 220) || !!gcDjHzAt(x, y) || !gcDjFree(x, y, 20)) && k < 40);
     const mix = g.bio.mix;
     let r = Math.random() * mix.reduce((s: number, q: any) => s + q[1], 0);
     let kk = mix[0][0];
@@ -9550,6 +9599,7 @@ function gcDjStepFx(dt: number): void {
   g.zones = g.zones.filter((z: any) => { z.life -= dt; return z.life > 0; });
   g.pillars = g.pillars.filter((q: any) => { q.life -= dt; return q.life > 0; });
   g.shake = Math.max(0, g.shake - dt * 40);
+  g.entFl = Math.max(0, (g.entFl || 0) - dt);
   gcDjAmbStep(dt);
 }
 
@@ -10119,7 +10169,15 @@ const GC_DJ_W: any[] = [
     mus: { bpm: 120, root: 53, sc: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 5, 6], lead: 'square', bass: 'sawtooth', perc: 2, cut: 2000 } },
 ];
 const GC_DJ_KN: Record<string, string> = { ch: 'chaser', cg: 'charger', sh: 'shooter', se: 'sentinel' };
-function gcDjBio(n: number): any { return GC_DJ_W[Math.max(0, Math.min(GC_DJ_W.length - 1, n - 1))]; }
+// l'ordre des mondes change à chaque partie (même ordre pour tous les joueurs : il vient de la graine de la partie)
+let gcDjWO: number[] = GC_DJ_W.map((_b: any, i: number) => i);
+function gcDjWorldOrder(seed: number): void {
+  const r = tmSeeded((seed ^ 0x5bd1e995) >>> 0);
+  const o = GC_DJ_W.map((_b: any, i: number) => i);
+  for(let i = o.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); const t = o[i]; o[i] = o[j]; o[j] = t; }
+  gcDjWO = o;
+}
+function gcDjBio(n: number): any { return GC_DJ_W[gcDjWO[Math.max(0, Math.min(GC_DJ_W.length - 1, n - 1))]]; }
 // couleur principale (et des tirs) d'un monstre selon le monde
 function gcDjECol(b: any, k: string): string {
   const E = b.ec;
@@ -10641,9 +10699,9 @@ function gcDjTurnSave(): void {
 }
 function gcDjWorldsHtml(): string {
   const cfg = gcDjMusCfg();
-  return `<section class="dj-worlds"><h3 class="dj-h">Les mondes <small>chaque monde est plus dur que le précédent</small>
+  return `<section class="dj-worlds"><h3 class="dj-h">Les mondes <small>l’ordre change à chaque partie · plus tu traverses de mondes, plus c’est dur</small>
       <button type="button" class="dj-mu-t${gcDjMusicOn() ? '' : ' off'}" onclick="gcDjMusicToggle()">♪ Musique ${gcDjMusicOn() ? 'activée' : 'coupée'}</button></h3>
-    <div class="dj-wl">${GC_DJ_W.map((b: any, i: number) => `<div class="dj-w w-${b.id}"><i>${i + 1}</i><b>${esc(b.n)}</b><small>${esc(b.s)}</small><em>⚠ ${esc(b.hzN)}</em><em>☠ ${esc(b.bn)}</em>${cfg[b.id] ? '<em>♪ musique personnalisée</em>' : ''}</div>`).join('')}</div>
+    <div class="dj-wl">${GC_DJ_W.map((b: any, i: number) => `<div class="dj-w w-${b.id}"><i>${['🌲', '🗝', '☀', '❄', '🔥', '✦'][i] || '?'}</i><b>${esc(b.n)}</b><small>${esc(b.s)}</small><em>⚠ ${esc(b.hzN)}</em><em>☠ ${esc(b.bn)}</em>${cfg[b.id] ? '<em>♪ musique personnalisée</em>' : ''}</div>`).join('')}</div>
     ${isAki() ? `<details class="dj-mus"><summary>♪ Choisir la musique de chaque monde</summary><p>Colle le lien d’une piste <b>SoundCloud</b> (la page du morceau), d’une vidéo <b>YouTube</b>, ou d’un fichier audio (par exemple <b>ost/mon-morceau.mp3</b>). Laisse vide pour la musique composée par le jeu.</p>
       ${GC_DJ_W.map((b: any) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="https://soundcloud.com/… (vide = musique du jeu)"></label>`).join('')}
       <button type="button" class="gc-btn" onclick="gcDjMusSave()">Enregistrer</button></details>
@@ -10658,35 +10716,49 @@ function gcDjWorldsHtml(): string {
 
 // Héros en pixel art (Alice, Isolde, Juliette), prérendus par pose
 let gcDjSprC: Record<string, any> = {};
-function gcDjSpr(key: string): any {
-  if(gcDjSprC[key]) return gcDjSprC[key];
+// palettes Entropy : cheveux irisés, tenue nuit profonde, liserés prisme, yeux qui brillent
+const GC_DJ_ENTP: Record<string, any> = {
+  alice: { w: '#f6f2ff', h: '#c9b6ff', H: '#7f74e8', b: '#120a24', B: '#2a1850', r: '#ff4fd8', R: '#7a1fb0', t: '#5ef0ff', m: '#ff4fd8', y: '#9ff5ff', E: '#241a5c', G: '#7ff7ff', f: '#8f7cff', F: '#5a3fb0', n: '#1c1238', l: '#dcd2ff', g: '#0c0818' },
+  isolde: { y: '#fff6ff', Y: '#ffc9f2', O: '#b88cff', L: '#9fe8ff', v: '#9ff5ff', E: '#4a2a9a', G: '#ff9cf0', g: '#7ff7ff', r: '#ff9cf0', R: '#b07cff', n: '#5a3c8c', W: '#c8c4ff' },
+  juliette: { h: '#f4ecff', H: '#c8b4ff', D: '#8a74c8', e: '#ff9cf0', E: '#241a5c', G: '#7ff7ff', b: '#120a24', B: '#2a1850', c: '#ff5ee0', C: '#9a2fd0', x: '#3a0f5e', t: '#7ff7ff', y: '#9ff5ff', p: '#3a2a5c', n: '#1c1238', g: '#0c0818' },
+};
+function gcDjSpr(key: string, ent: boolean): any {
+  const ck = key + (ent ? '#e' : '');
+  if(gcDjSprC[ck]) return gcDjSprC[ck];
   const D = GC_DJ_SPRD[key];
-  const mk = (legs: string, white: boolean) => {
+  const EP = ent ? GC_DJ_ENTP[key] || {} : {};
+  const mk = (legs: string, white: any) => {
     const c = document.createElement('canvas');
     c.width = 20; c.height = 30;
     const x = c.getContext('2d');
     D.h.concat(D.b, D.l[legs]).forEach((r: string, y: number) => {
       for(let i = 0; i < r.length; i++){
         const ch = r.charAt(i);
-        const col = D.p[ch];
+        const col = EP[ch] || D.p[ch];
         if(!col) continue;
-        x.fillStyle = white ? (ch === 'k' ? (key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : '#2fb5b0') : '#ffffff') : col;
+        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : '#2fb5b0') : '#ffffff') : col;
         x.fillRect(i, y, 1, 1);
       }
     });
     return c;
   };
-  gcDjSprC[key] = { st: mk('st', false), w1: mk('w1', false), w2: mk('w2', false), wh: mk('st', true), wh1: mk('w1', true) };
-  return gcDjSprC[key];
+  const S: any = { st: mk('st', false), w1: mk('w1', false), w2: mk('w2', false), wh: mk('st', true), wh1: mk('w1', true) };
+  if(ent){
+    S.r = { st: mk('st', '#ff2a6a'), w1: mk('w1', '#ff2a6a'), w2: mk('w2', '#ff2a6a') };
+    S.c = { st: mk('st', '#2af0ff'), w1: mk('w1', '#2af0ff'), w2: mk('w2', '#2af0ff') };
+  }
+  gcDjSprC[ck] = S;
+  return S;
 }
 // couleurs du pan qui flotte (cape d'Alice, rubans d'Isolde, cape à damier de Juliette)
 const GC_DJ_FLAP: Record<string, string[]> = { alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
 const GC_DJ_GLOW: Record<string, string[]> = { alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
 
 function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: number, alpha: number): void {
-  const S = gcDjSpr(p.spr);
+  const S = gcDjSpr(p.spr, !!p.ent);
   const ph = (((Math.floor(g.t * 9) % 4) + 4) % 4) || 0;
-  const fr = (p.down ? S.st : p.moving ? [S.st, S.w1, S.st, S.w2][ph] : S.st) || S.st;
+  const fk = p.down ? 'st' : p.moving ? ['st', 'w1', 'st', 'w2'][ph] : 'st';
+  const fr = S[fk] || S.st;
   const bob = p.moving ? (ph % 2 ? 2 : 0) : (Math.sin(g.t * 3) > 0.3 ? 2 : 0);
   x.save();
   x.globalAlpha = alpha;
@@ -10701,9 +10773,96 @@ function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: numbe
     x.fillStyle = F[1]; x.fillRect(-20 - fl, -34, 2, 14);
     if(p.spr === 'juliette'){ x.fillStyle = '#0d0b14'; x.fillRect(16, -22 + fl, 8, 4); x.fillStyle = '#eae0ce'; x.fillRect(17, -21 + fl, 6, 2); }
   }
-  x.drawImage(fr, -20, -60, 40, 60);
+  if(p.ent && S.r){
+    // dédoublement rouge / cyan qui respire
+    const d = 2 + Math.round(Math.sin(g.t * 5) * 1);
+    x.globalAlpha = alpha * 0.45;
+    x.drawImage(S.r[fk], -20 - d, -60, 40, 60);
+    x.drawImage(S.c[fk], -20 + d, -60, 40, 60);
+    x.globalAlpha = alpha;
+  }
+  const gl = p.ent && gcDjMod(g.t, 1.9) < 0.09;
+  if(gl){
+    // glitch : la silhouette se découpe en bandes décalées
+    for(let i = 0; i < 5; i++){ const o = (i % 2 ? 1 : -1) * (2 + (i * 3) % 4) * 2; x.drawImage(fr, 0, i * 6, 20, 6, -20 + o, -60 + i * 12, 40, 12); }
+  } else x.drawImage(fr, -20, -60, 40, 60);
+  if(p.ent){
+    // reflet holographique qui glisse sur le personnage
+    const H = gcDjHoloLayer(fr, g.t);
+    x.globalAlpha = alpha * 0.32;
+    x.drawImage(H, -20, -60, 40, 60);
+    x.globalAlpha = alpha;
+  }
   if(p.inv > 0 && p.dashT <= 0 && Math.floor(g.t * 20) % 2){ x.globalAlpha = alpha * 0.7; x.drawImage(S.wh, -20, -60, 40, 60); }
   x.restore();
+}
+let gcDjHoloC: any = null;
+function gcDjHoloLayer(fr: any, t: number): any {
+  if(!gcDjHoloC){ gcDjHoloC = document.createElement('canvas'); gcDjHoloC.width = 20; gcDjHoloC.height = 30; }
+  const c = gcDjHoloC.getContext('2d');
+  c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, 20, 30);
+  c.drawImage(fr, 0, 0);
+  c.globalCompositeOperation = 'source-atop';
+  const o = (t * 24) % 60;
+  const gr = c.createLinearGradient(-30 + o, 0, o, 30);
+  ['#ff4fd8', '#ffe27a', '#7ff7ff', '#8f7cff', '#ff4fd8'].forEach((s, i) => gr.addColorStop(i / 4, s));
+  c.fillStyle = gr;
+  c.fillRect(0, 0, 20, 30);
+  c.fillStyle = 'rgba(255,255,255,0.9)';
+  const sw = ((t * 30) % 70) - 20;
+  for(let y = 0; y < 30; y++) c.fillRect(Math.round(sw - y * 0.6), y, 2, 1);
+  return gcDjHoloC;
+}
+// couronne de prismes, anneau irisé au sol, particules : la version Entropy d'un héros
+function gcDjEntBack(x: any, g: any, p: any, fx: number, fy: number): void {
+  const h = (g.t * 90) % 360;
+  gcDjAdd(x, 'hsla(' + Math.floor(h) + ',100%,70%,0.55)', fx, fy - 22, 46);
+  x.lineWidth = 2;
+  for(let i = 0; i < 12; i++){
+    const a0 = g.t * 1.8 + i * Math.PI / 6;
+    x.strokeStyle = 'hsl(' + Math.floor((h + i * 30) % 360) + ',100%,68%)';
+    x.beginPath(); x.ellipse(fx, fy, 24, 8, 0, a0, a0 + 0.32); x.stroke();
+  }
+  if(Math.random() < 0.35) g.fx.push({ x: fx + (Math.random() - 0.5) * 28, y: fy - Math.random() * 10, vx: (Math.random() - 0.5) * 10, vy: -40 - Math.random() * 40, life: 0.8, max: 0.8, col: 'hsl(' + Math.floor(Math.random() * 360) + ',100%,75%)', sz: 2 });
+}
+function gcDjEntFront(x: any, g: any, p: any, fx: number, fy: number): void {
+  const h = (g.t * 90) % 360;
+  for(let i = 0; i < 3; i++){
+    const a = g.t * 2.2 + i * Math.PI * 2 / 3;
+    const cx = fx + Math.cos(a) * 16, cy = fy - 66 + Math.sin(a) * 4;
+    const c = 'hsl(' + Math.floor((h + i * 120) % 360) + ',100%,72%)';
+    gcDjAdd(x, c, cx, cy, 10);
+    x.fillStyle = c;
+    x.beginPath(); x.moveTo(cx, cy - 5); x.lineTo(cx + 3, cy); x.lineTo(cx, cy + 5); x.lineTo(cx - 3, cy); x.fill();
+    x.fillStyle = '#fff'; x.fillRect(cx - 1, cy - 2, 1, 2);
+  }
+  // éclat au tir
+  if(p.cast > 0){
+    const k = Math.max(0, Math.min(1, 1 - p.cast / 0.16));
+    const hx = fx + p.aimX * 22, hy = fy - 27 + p.aimY * 16;
+    x.globalAlpha = 1 - k;
+    x.strokeStyle = 'hsl(' + Math.floor(h) + ',100%,75%)'; x.lineWidth = 2;
+    x.beginPath(); x.arc(hx, hy, 4 + k * 16, 0, Math.PI * 2); x.stroke();
+    x.globalAlpha = 1;
+  }
+  // pendant l'attaque spéciale : anneaux prismatiques et rayons de fracture
+  if(p.spT > 0){
+    for(let i = 0; i < 3; i++){
+      const k = gcDjMod(g.t * 1.4 + i / 3, 1);
+      if(!(k >= 0 && k < 1)) continue;
+      x.globalAlpha = (1 - k) * 0.9;
+      x.strokeStyle = 'hsl(' + Math.floor((h + i * 120) % 360) + ',100%,70%)'; x.lineWidth = 3;
+      x.beginPath(); x.ellipse(fx, fy - 10, 30 + k * 130, (30 + k * 130) * 0.55, 0, 0, Math.PI * 2); x.stroke();
+    }
+    x.globalAlpha = 0.5;
+    for(let i = 0; i < 8; i++){
+      const a = g.t * 0.9 + i * Math.PI / 4;
+      const L = 90 + Math.sin(g.t * 6 + i) * 20;
+      for(let d = 34; d < L; d += 14) x.drawImage(gcDjGlow('hsla(' + Math.floor((h + i * 45) % 360) + ',100%,70%,0.9)'), fx + Math.cos(a) * d - 7, fy - 24 + Math.sin(a) * d * 0.6 - 7, 14, 14);
+    }
+    x.globalAlpha = 1;
+  }
 }
 
 function gcDjDrawHero(x: any, g: any, p: any): void {
@@ -10725,7 +10884,7 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
   const GL = GC_DJ_GLOW[p.spr] || ['rgba(255,60,92,0.7)', 'rgba(255,224,143,0.6)'];
   if(p.spT > 0) gcDjAdd(x, GL[0], fx, fy - 24, 50);
   else if(full) { x.globalAlpha = 0.6 + Math.sin(g.t * 8) * 0.3; gcDjAdd(x, GL[1], fx, fy - 24, 44); x.globalAlpha = 1; }
-  else if(p.ent) gcDjAdd(x, 'rgba(210,170,255,0.45)', fx, fy - 18, 38);
+  if(p.ent) gcDjEntBack(x, g, p, fx, fy);
   if(p.spr){
     if(p.aimY < -0.35) gcDjDrawHand(x, g, p);
     gcDjDrawSpr(x, g, p, fx, fy, face, 1);
@@ -10764,10 +10923,18 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
       x.restore();
     }
     x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(-13, -50, 26, 2);
+    if(p.ent){
+      // contour irisé et bande de reflet sur le portrait
+      x.strokeStyle = 'hsl(' + Math.floor((g.t * 120) % 360) + ',100%,70%)'; x.lineWidth = 2; x.strokeRect(-14, -51, 28, 28);
+      const sw = ((g.t * 40) % 60) - 20;
+      x.fillStyle = 'rgba(255,255,255,0.35)'; x.save(); x.beginPath(); x.rect(-13, -50, 26, 26); x.clip(); x.fillRect(sw - 13, -50, 5, 26); x.restore();
+      if(gcDjMod(g.t, 1.9) < 0.09){ x.fillStyle = 'rgba(255,42,106,0.5)'; x.fillRect(-17, -44, 34, 3); x.fillStyle = 'rgba(42,240,255,0.5)'; x.fillRect(-13, -33, 30, 3); }
+    }
     if(p.inv > 0 && p.dashT <= 0 && Math.floor(g.t * 20) % 2){ x.fillStyle = 'rgba(255,255,255,0.6)'; x.fillRect(-15, -52, 30, 45); }
     x.restore();
     if(p.aimY >= -0.35) gcDjDrawWeapon(x, p, 0);
   }
+  if(p.ent) gcDjEntFront(x, g, p, fx, fy);
   if(p.shield > 0){ x.strokeStyle = 'rgba(159,234,255,' + (0.5 + Math.sin(g.t * 10) * 0.3) + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y - 12, 26, 34, 0, 0, Math.PI * 2); x.stroke(); }
 }
 
@@ -10806,19 +10973,22 @@ function gcDjDrawPillar(x: any, g: any, q: any): void {
   x.translate(Math.round(q.x), Math.round(q.y));
   x.rotate(q.lean);
   const flash = q.life < 0.12;
+  // version Entropy : piliers irisés, chaque pilier d'une teinte qui tourne
+  const hh = Math.floor((g.t * 200 + q.x * 0.5) % 360);
+  const cA = q.en ? 'hsl(' + hh + ',90%,62%)' : '#7fb0e8', cB = q.en ? 'hsl(' + ((hh + 40) % 360) + ',100%,88%)' : '#e6f4ff', cC = q.en ? 'hsl(' + ((hh + 200) % 360) + ',100%,75%)' : '#bfe0ff';
   x.fillStyle = '#0d0b14';
   x.beginPath(); x.moveTo(-W - 3, 2); x.lineTo(-W * 0.8 - 3, -H * 0.55); x.lineTo(0, -H - 5); x.lineTo(W * 0.8 + 3, -H * 0.55); x.lineTo(W + 3, 2); x.fill();
-  x.fillStyle = flash ? '#ffffff' : '#7fb0e8';
+  x.fillStyle = flash ? '#ffffff' : cA;
   x.beginPath(); x.moveTo(-W, 0); x.lineTo(-W * 0.8, -H * 0.55); x.lineTo(0, -H); x.lineTo(0, 0); x.fill();
-  x.fillStyle = flash ? '#ffffff' : '#e6f4ff';
+  x.fillStyle = flash ? '#ffffff' : cB;
   x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -H); x.lineTo(W * 0.8, -H * 0.55); x.lineTo(W, 0); x.fill();
-  x.fillStyle = flash ? '#ffffff' : '#bfe0ff';
+  x.fillStyle = flash ? '#ffffff' : cC;
   x.beginPath(); x.moveTo(-W * 0.35, 0); x.lineTo(0, -H * 0.92); x.lineTo(W * 0.2, -H * 0.5); x.lineTo(W * 0.15, 0); x.fill();
   x.fillStyle = '#ffffff'; x.fillRect(W * 0.3, -H * 0.5, 3, H * 0.35);
-  x.fillStyle = 'rgba(255,59,92,0.75)'; x.fillRect(-W * 0.7, -10, W * 0.5, 6);
+  x.fillStyle = q.en ? 'rgba(42,240,255,0.8)' : 'rgba(255,59,92,0.75)'; x.fillRect(-W * 0.7, -10, W * 0.5, 6);
   x.restore();
   x.globalAlpha = 0.5 + (flash ? 0.5 : 0);
-  gcDjAdd(x, 'rgba(160,210,255,0.8)', q.x, q.y - H * 0.5, 30 + H * 0.25);
+  gcDjAdd(x, q.en ? 'hsla(' + hh + ',100%,70%,0.85)' : 'rgba(160,210,255,0.8)', q.x, q.y - H * 0.5, 30 + H * 0.25);
   gcDjAdd(x, 'rgba(255,255,255,0.9)', q.x, q.y - H, 14);
   x.globalAlpha = 1;
   if(age < 0.1) gcDjAdd(x, 'rgba(255,255,255,0.9)', q.x, q.y, 40);
@@ -10846,7 +11016,7 @@ function gcDjDrawGhost(x: any, g: any, q: any): void {
   if(!p) return;
   const a = q.life / q.max;
   if(p.spr){
-    const S = gcDjSpr(p.spr);
+    const S = gcDjSpr(p.spr, !!p.ent);
     x.save();
     x.globalAlpha = a * 0.75;
     x.translate(Math.round(q.x / 2) * 2, Math.round((q.y + 13) / 2) * 2);
@@ -11084,6 +11254,8 @@ function gcDjDraw(): void {
   g.P.forEach((p: any) => { if(!p.gone) D.push({ y: p.y + 13, f: () => gcDjDrawHero(x, g, p) }); });
   D.sort((a, b) => a.y - b.y).forEach(d => d.f());
   g.bul.forEach((b: any) => {
+    const ow = g.P[b.o];
+    if(ow && ow.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), Math.max(4, b.r * 0.9), b.col); if(Math.random() < 0.35) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: '#dff0ff', sz: 2 }); return; }
     if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, Math.max(5, b.r), g.t * 6 + b.x * 0.01); if(Math.random() < 0.5) g.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.3, max: 0.3, col: Math.random() < 0.5 ? '#fff3c4' : '#ffcf6e', sz: 2 }); return; }
     if(b.pk === 'ca'){ gcDjAdd(x, b.col === '#ffffff' ? 'rgba(201,166,255,0.5)' : b.col, b.x, b.y, b.r * 2.2); gcDjCard2(x, b.x, b.y, g.t * 16 + b.x * 0.05, 1.1, Math.floor(b.x + b.y) % 3); return; }
@@ -11164,6 +11336,19 @@ function gcDjDraw(): void {
     x.globalAlpha = 1;
   });
   if(g.bio.tint){ x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = g.bio.tint; x.fillRect(0, 0, bw, bh); }
+  if(g.entFl > 0){
+    // l'attaque spéciale Entropy fait vibrer l'image : voile irisé et bords rouge / cyan
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    const k = Math.min(1, g.entFl / 0.6);
+    const gr = x.createLinearGradient(0, 0, bw, bh);
+    ['#ff4fd8', '#ffe27a', '#7ff7ff', '#8f7cff'].forEach((s, i) => gr.addColorStop(i / 3, s));
+    x.globalAlpha = 0.22 * k * (0.6 + Math.random() * 0.4);
+    x.fillStyle = gr; x.fillRect(0, 0, bw, bh);
+    x.globalAlpha = 0.35 * k;
+    x.fillStyle = '#ff2a6a'; x.fillRect(0, 0, 6 * DJ_BS * k, bh);
+    x.fillStyle = '#2af0ff'; x.fillRect(bw - 6 * DJ_BS * k, 0, 6 * DJ_BS * k, bh);
+    x.globalAlpha = 1;
+  }
   M.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
   M.imageSmoothingEnabled = false;
   M.fillStyle = g.bio.bg;
@@ -11229,12 +11414,13 @@ function gcDjCutIn(pi: number): void {
   if(!p || !box) return;
   const sp = GC_DJ_SPEC[p.spec];
   const el = document.createElement('div');
-  el.className = 'dj-cut ' + p.spec + (pi === g.me ? ' me' : ' ally');
+  el.className = 'dj-cut ' + p.spec + (pi === g.me ? ' me' : ' ally') + (p.ent ? ' ent' : '');
+  if(p.ent) g.entFl = 0.9;
   el.style.setProperty('--c1', sp.c1);
   el.style.setProperty('--c2', sp.c2);
   const pos = p.ent ? gcEntPos(p.hero) : (p.hero.pos || 'center 20%');
   el.innerHTML = `<div class="dj-cut-band"><i class="dj-cut-art" style="background-image:url('${gcCssU(p.im.src)}');background-position:${escAttr(String(pos))}"></i>
-    <div class="dj-cut-t"><small>${esc(p.name)} · ${esc(p.hero.name)}</small><b>${esc(sp.n)}</b></div></div>`;
+    <div class="dj-cut-t"><small>${esc(p.name)} · ${esc(p.hero.name)}${p.ent ? ' · <em>ENTROPY</em>' : ''}</small><b data-t="${escAttr(sp.n)}">${esc(sp.n)}</b></div>${p.ent ? '<i class="dj-cut-holo"></i><i class="dj-cut-gl"></i>' : ''}</div>`;
   box.appendChild(el);
   window.setTimeout(() => el.remove(), 1200);
 }
@@ -11267,6 +11453,119 @@ function gcDjHud(): void {
   const en = h.querySelector<HTMLElement>('.dj-en i');
   if(en){ en.style.width = Math.round(k * 100) + '%'; en.parentElement.classList.toggle('full', k >= 1); }
 }
+
+// tir d'un héros Entropy : éclat prismatique dédoublé rouge / cyan, traînée irisée
+function gcDjEntBullet(x: any, g: any, b: any): void {
+  const a = Math.atan2(b.vy, b.vx);
+  const h = Math.floor((g.t * 360 + b.x * 0.7) % 360);
+  const c = 'hsl(' + h + ',100%,70%)';
+  const r = Math.max(5, b.r);
+  gcDjAdd(x, 'hsla(' + h + ',100%,65%,0.75)', b.x, b.y, r * 3);
+  const shard = (ox: number, oy: number, col: string, al: number) => {
+    x.save(); x.globalAlpha = al; x.translate(b.x + ox, b.y + oy); x.rotate(a);
+    if(b.pk === 'ca'){ x.restore(); gcDjCard2(x, b.x + ox, b.y + oy, g.t * 16 + b.x * 0.05, 1.15, Math.floor(b.x + b.y) % 3); return; }
+    x.fillStyle = col;
+    x.beginPath(); x.moveTo(r * 1.9, 0); x.lineTo(0, r * 0.75); x.lineTo(-r * 1.2, 0); x.lineTo(0, -r * 0.75); x.fill();
+    x.restore();
+  };
+  const px = -Math.sin(a) * 2.5, py = Math.cos(a) * 2.5;
+  shard(px, py, '#ff2a6a', 0.55);
+  shard(-px, -py, '#2af0ff', 0.55);
+  shard(0, 0, c, 1);
+  x.save(); x.translate(b.x, b.y); x.rotate(a); x.fillStyle = '#fff'; x.fillRect(-r * 0.4, -1, r * 1.2, 2); x.restore();
+  if(b.pk === 'li') gcDjSpark(x, b.x, b.y, r * 0.8, g.t * 6);
+  if(b.pk === 'ca'){ x.globalAlpha = 0.5; x.fillStyle = c; x.fillRect(b.x - 4, b.y - 5, 8, 10); x.globalAlpha = 1; }
+  if(Math.random() < 0.6) g.fx.push({ x: b.x - b.vx * 0.012, y: b.y - b.vy * 0.012, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, life: 0.35, max: 0.35, col: 'hsl(' + ((h + 40) % 360) + ',100%,75%)', sz: 2 });
+}
+
+/* ----- Aperçu du héros dans l'écran du donjon : son sprite en jeu, animé (repos, marche, tirs, attaque spéciale) ----- */
+let gcDjShow: any = null;
+function gcDjShowStart(): void {
+  const cv: any = document.getElementById('djShow');
+  if(!cv) return;
+  const ld = gcDjMyLoad();
+  const key = ld.hero + '|' + ld.eq.join(',') + '|' + (ld.ent ? 1 : 0);
+  if(gcDjShow && gcDjShow.key === key && gcDjShow.raf){ gcDjShow.cv = cv; return; }
+  if(gcDjShow && gcDjShow.raf) cancelAnimationFrame(gcDjShow.raf);
+  const p = gcDjMkPlayer(ld);
+  p.x = 0; p.y = 0;
+  gcDjShow = { key, cv, p, g: { t: 0, fx: [], P: [p], bul: [] }, raf: 0, last: 0, fireT: 0, cyc: -1 };
+  gcDjShow.raf = requestAnimationFrame(gcDjShowFrame);
+}
+function gcDjShowFrame(ts: number): void {
+  const S = gcDjShow;
+  if(!S) return;
+  const cv: any = document.getElementById('djShow');
+  if(!cv || gcDjG){ S.raf = 0; return; }
+  S.raf = requestAnimationFrame(gcDjShowFrame);
+  const dt = Math.min(0.05, S.last ? (ts - S.last) / 1000 : 0.016);
+  S.last = ts;
+  const g = S.g, p = S.p;
+  g.t += dt;
+  // un cycle de 8 s : repos, marche, tirs, attaque spéciale ; le décor change de monde à chaque cycle
+  const T = 8, ct = g.t % T, cyc = Math.floor(g.t / T);
+  if(cyc !== S.cyc){
+    S.cyc = cyc;
+    S.bio = GC_DJ_W[cyc % GC_DJ_W.length];
+    const lab = document.getElementById('djShowW');
+    if(lab) lab.textContent = S.bio.n;
+  }
+  const B = S.bio;
+  p.moving = ct > 2.2 && ct < 4.6;
+  p.down = false;
+  const fire = ct > 4.6 && ct < 6.6;
+  const spec = ct >= 6.6;
+  const aim = fire || spec ? -0.35 + Math.sin(g.t * 2) * 0.35 : Math.sin(g.t * 0.8) * 0.5;
+  p.aimX = Math.cos(aim) * (ct < 1.1 ? -1 : 1); p.aimY = Math.sin(aim);
+  p.cast = Math.max(0, (p.cast || 0) - dt);
+  p.spT = spec ? 1 : 0;
+  p.en = spec ? 0 : Math.min(p.st.chg, (ct / 6.6) * p.st.chg);
+  if(fire){
+    S.fireT -= dt;
+    if(S.fireT <= 0){
+      S.fireT = 0.2;
+      p.cast = 0.16;
+      const a = Math.atan2(p.aimY, p.aimX) + (Math.random() - 0.5) * 0.1;
+      const w = p.wl[p.wi] || { col: '#9feaff' };
+      g.bul.push({ x: p.x + Math.cos(a) * 18, y: p.y - (p.pk ? 14 : 4) + Math.sin(a) * 18, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, r: 6, life: 0.7, o: 0, pk: p.pk, col: p.pk ? gcDjBulCol(p) : w.col });
+    }
+  }
+  g.bul = g.bul.filter((b: any) => { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; return b.life > 0; });
+  g.fx = g.fx.filter((q: any) => { q.life -= dt; if(q.x !== undefined && q.vx !== undefined){ q.x += q.vx * dt; q.y += q.vy * dt; } return q.life > 0 && q.sz; });
+  // dessin
+  const W = cv.width, H = cv.height;
+  const x = cv.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = B.bg; x.fillRect(0, 0, W, H);
+  const Z = 2.7, cx = W / 2, cy = H * 0.72;
+  x.setTransform(Z, 0, 0, Z, cx, cy);
+  const scroll = p.moving ? (g.t * 60) % 40 : 0;
+  const t0 = Math.floor(-cx / Z / 40) - 2, t1 = Math.ceil(cx / Z / 40) + 2;
+  for(let ty = -4; ty <= 2; ty++) for(let tx = t0; tx <= t1; tx++){
+    const wx = tx * 40 - scroll, wy = ty * 40;
+    if(ty <= -3){ x.fillStyle = ty === -4 ? B.wt : B.wf; x.fillRect(wx, wy, 40, 40); x.fillStyle = B.cap; if(ty === -4) x.fillRect(wx, wy + 34, 40, 6); continue; }
+    x.fillStyle = (tx + ty) % 2 ? B.f1 : B.f2; x.fillRect(wx, wy, 40, 40);
+    x.fillStyle = B.gl; x.fillRect(wx, wy, 40, 2); x.fillRect(wx, wy, 2, 40);
+  }
+  g.fx.forEach((q: any) => { x.globalAlpha = Math.max(0, q.life / q.max); x.fillStyle = q.col; x.fillRect(q.x - q.sz / 2, q.y - q.sz / 2, q.sz, q.sz); });
+  x.globalAlpha = 1;
+  gcDjDrawHero(x, g, p);
+  g.bul.forEach((b: any) => {
+    if(p.ent){ gcDjEntBullet(x, g, b); return; }
+    if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), 5, b.col); return; }
+    if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, 6, g.t * 6); return; }
+    if(b.pk === 'ca'){ gcDjAdd(x, 'rgba(201,166,255,0.5)', b.x, b.y, b.r * 2.2); gcDjCard2(x, b.x, b.y, g.t * 16 + b.x * 0.05, 1.1, Math.floor(b.x + 400) % 3); return; }
+    gcDjAdd(x, b.col, b.x, b.y, b.r * 2.6); x.fillStyle = '#fff'; x.fillRect(b.x - 3, b.y - 3, 6, 6);
+  });
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  // vignette
+  const vg = x.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.7)');
+  x.fillStyle = vg; x.fillRect(0, 0, W, H);
+}
+
+function gcDjMod(a: number, b: number): number { const r = a % b; return r < 0 ? r + b : r; }
 
 function gcSnd(_name: string): void { /* silencieux */ }
 
