@@ -7711,7 +7711,33 @@ let gcDjNet = null;
 let gcDjPrompted = '';
 const GC_DJ_ORD = 'o543';
 const GC_DJ_ALICE = 'p:alice-alfreya';
-const GC_DJ_ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+const GC_DJ_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
+// serveurs de connexion : STUN publics + relais TURN réglé par aki (pour les réseaux qui bloquent la connexion directe)
+function gcDjIce() {
+  const L = GC_DJ_ICE.slice();
+  const d = cityPagesCache;
+  const t = (d['gcdj-cfg'] || {}).turn;
+  if(t && t.urls){
+    const urls = String(t.urls).split(/[\s,]+/).filter((u) => /^turns?:/.test(u));
+    if(urls.length) L.push({ urls, username: t.u || '', credential: t.c || '' });
+  }
+  return L;
+}
+function gcDjHasTurn() { return gcDjIce().length > GC_DJ_ICE.length; }
+function gcDjCandTypes(sdp) {
+  const m = String(sdp || '').match(/ typ (host|srflx|prflx|relay)/g) || [];
+  const c = {};
+  m.forEach((x) => { const k = x.slice(5); c[k] = (c[k] || 0) + 1; });
+  return Object.keys(c).map(k => k + ' ' + c[k]).join(', ') || 'aucun';
+}
+// surveille la connexion directe : échec détecté vite au lieu d'attendre indéfiniment
+function gcDjWatch(pc, fail) {
+  let done = false;
+  const f = () => { if(done) return; done = true; fail(); };
+  pc.addEventListener('connectionstatechange', () => { if(pc.connectionState === 'failed') f(); if(pc.connectionState === 'connected') done = true; });
+  pc.addEventListener('iceconnectionstatechange', () => { if(pc.iceConnectionState === 'failed') f(); if(pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') done = true; });
+  window.setTimeout(() => { if(!done && pc.connectionState !== 'connected') f(); }, 16000);
+}
 const GC_DJ_WNAME = { blaster: 'Tir rapide', spread: 'Éventail', burst: 'Rafale', rail: 'Lance perçante', orb: 'Orbe explosif', homing: 'Traque', slash: 'Taillade', shotgun: 'Dispersion', boomerang: 'Retour' };
 const GC_DJ_WDESC = { blaster: 'Tirs rapides en ligne droite.', spread: 'Trois projectiles en éventail.', burst: 'Rafales de trois tirs.', rail: 'Un trait lent qui traverse tous les ennemis.', orb: 'Un gros orbe qui explose en zone.', homing: 'Des tirs qui suivent les ennemis.', slash: 'Coup au corps à corps en arc, détruit les tirs ennemis.', shotgun: 'Gerbe de plombs à courte portée.', boomerang: 'Part et revient en traversant tout.' };
 const GC_DJ_SNAME = { nova: 'Nova', soin: 'Soin', bouclier: 'Bouclier', foudre: 'Foudre en chaîne', gel: 'Gel', meteore: 'Météore', tourelle: 'Tourelle' };
@@ -7865,14 +7891,15 @@ function gcDjLobbyHtml() {
   if(N && !N.host){
     const L = N.lobby || [];
     return `<div class="dj-lob"><div class="dj-lob-k">SALON · PARTIE DE ${esc(gcName(N.hostU).toUpperCase())}</div>
-      <div class="dj-lob-l">${L.length ? L.map((p) => `<div class="dj-lob-p on"><i></i><b>${esc(p.name)}</b><small>${esc(p.heroN || '')}</small></div>`).join('') : `<div class="dj-lob-p"><i></i><b>${N.st === 'on' ? 'Connecté' : 'Connexion à la partie…'}</b><small>${N.st === 'on' ? '' : 'quelques secondes'}</small></div>`}</div>
-      <p class="dj-lob-n">${N.st === 'on' ? 'Choisis ton héros et tes cartes : ' + esc(gcName(N.hostU)) + ' lance la partie.' : 'Établissement de la connexion directe…'}</p>
+      <div class="dj-lob-l">${L.length ? L.map((p) => `<div class="dj-lob-p on"><i></i><b>${esc(p.name)}</b><small>${esc(p.heroN || '')}</small></div>`).join('') : `<div class="dj-lob-p${N.st === 'fail' ? ' fail' : ''}"><i></i><b>${N.st === 'on' ? 'Connecté' : N.st === 'fail' ? 'Connexion impossible' : 'Connexion à la partie…'}</b><small>${N.st === 'on' ? '' : N.st === 'fail' ? '' : gcDjStepTxt(N)}</small></div>`}</div>
+      <p class="dj-lob-n">${N.st === 'on' ? 'Choisis ton héros et tes cartes : ' + esc(gcName(N.hostU)) + ' lance la partie.' : N.st === 'fail' ? gcDjFailTxt(N) : 'Établissement de la connexion directe…'}</p>
+      ${N.st === 'fail' ? '<button type="button" class="gc-btn" onclick="gcDjRetry()">Réessayer</button>' : ''}
       <button type="button" class="gc-btn ghost" onclick="gcDjNetQuit()">Quitter le salon</button></div>`;
   }
   if(!gcDjOk()) return '';
   const others = gcPlayers().filter(u => u !== me);
   const P = N ? N.peers : {};
-  const lab = { inv: 'invitation envoyée…', join: 'connexion…', offer: 'connexion…', conn: 'connexion…', on: 'connecté', off: 'déconnecté' };
+  const lab = { inv: 'invitation envoyée…', join: 'connexion…', offer: 'connexion…', conn: 'connexion…', on: 'connecté', off: 'déconnecté', fail: 'échec de connexion · nouvel essai…' };
   return `<div class="dj-lob"><div class="dj-lob-k">MULTIJOUEUR · JOUER AVEC DES AMIS</div>
     <div class="dj-lob-l">${others.map(u => {
       const p = P[u];
@@ -7912,14 +7939,18 @@ function gcDjNetSync() {
         gcDjPrompted = d.mid;
         gcModal(`<div class="gd-pvp-wait"><div class="gc-bn-k">DONJON</div><h3>${esc(gcName(d.host))} t’invite dans le donjon !</h3><p>Rejoins sa partie pour explorer les salles ensemble.</p><div class="gc-m-act"><button type="button" class="gc-btn" onclick="gcDjAccept('${escAttr(id)}')">Rejoindre</button><button type="button" class="gc-btn ghost" onclick="gcDjRefuse('${escAttr(id)}')">Refuser</button></div></div>`, 'gc-m-pvp');
       }
-      if(N && !N.host && N.mid === d.mid && d.ph === 'offer' && d.o && !N.answered) gcDjAnswer(d.o);
+      if(N && !N.host && N.mid === d.mid && d.ph === 'offer' && d.o && !N.answered && (d.n || 1) === (N.n || 1)) gcDjAnswer(d.o);
       if(N && !N.host && N.mid === d.mid && d.ph === 'quit'){ gcToast(gcName(d.host) + ' a fermé la partie.'); gcDjNetEnd(); }
     }
     if(d.host === me && N && N.host && N.mid === d.mid){
       const p = N.peers[d.guest];
       if(!p) return;
-      if(d.ph === 'join' && p.st === 'inv') gcDjOffer(d.guest);
-      if(d.ph === 'answer' && d.a && p.st === 'offer' && p.pc){
+      if(d.ph === 'join' && (p.st === 'inv' || ((d.n || 1) !== (p.n || 1) && p.st !== 'on'))){
+        try { if(p.pc) p.pc.close(); } catch(e){ /* rien */ }
+        p.n = d.n || 1;
+        gcDjOffer(d.guest);
+      }
+      if(d.ph === 'answer' && d.a && p.st === 'offer' && p.pc && (d.n || 1) === (p.n || 1)){
         p.st = 'conn';
         try { p.pc.setRemoteDescription(JSON.parse(d.a)).catch(() => { p.st = 'off'; }); } catch(e){ p.st = 'off'; }
       }
@@ -7932,8 +7963,8 @@ function gcDjAccept(id) {
   const d = gcDjDoc(id);
   gcCloseModal();
   if(!d || d.ph !== 'inv'){ gcToast('Cette invitation n’est plus valable.'); return; }
-  gcDjNet = { host: false, me: gcMe(), hostU: d.host, key: id, mid: d.mid, st: 'join', lobby: [] };
-  writeCityPatch(id, { st: 'dj', host: d.host, guest: gcMe(), mid: d.mid, ph: 'join', t: Date.now() }).catch(() => { gcToast('Impossible de rejoindre.'); gcDjNet = null; });
+  gcDjNet = { host: false, me: gcMe(), hostU: d.host, key: id, mid: d.mid, st: 'join', lobby: [], n: 1, t0: Date.now() };
+  writeCityPatch(id, { st: 'dj', host: d.host, guest: gcMe(), mid: d.mid, ph: 'join', n: 1, t: Date.now() }).catch(() => { gcToast('Impossible de rejoindre.'); gcDjNet = null; });
   // l'onglet Donjon apparaît pour l'invité le temps de la partie
   const tabs = document.querySelector('.gc-tabs');
   if(tabs && !tabs.querySelector('[data-t="dj"]')){
@@ -7943,7 +7974,30 @@ function gcDjAccept(id) {
     tabs.appendChild(b);
   }
   gcSetTab('dj');
-  window.setTimeout(() => { if(gcDjNet && !gcDjNet.host && gcDjNet.st !== 'on'){ gcToast('La connexion directe n’a pas pu s’établir (réseau trop restrictif).'); } }, 25000);
+  gcDjJoinTimer(gcDjNet);
+}
+// si l'hôte ne répond pas du tout (page fermée, hors ligne)
+function gcDjJoinTimer(N) {
+  const n = N.n;
+  window.setTimeout(() => { if(gcDjNet === N && N.n === n && N.st === 'join'){ N.st = 'fail'; N.why = 'host'; if(gcTab === 'dj' && !gcDjG) gcRenderView(); } }, 20000);
+}
+function gcDjStepTxt(N) {
+  const s = Math.max(0, Math.round((Date.now() - (N.t0 || Date.now())) / 1000));
+  return (N.st === 'join' ? 'en attente de ' + gcName(N.hostU) : 'connexion directe') + (N.n > 1 ? ' · essai ' + N.n : '') + (s > 2 ? ' · ' + s + ' s' : '');
+}
+function gcDjFailTxt(N) {
+  if(N.why === 'host') return esc(gcName(N.hostU)) + ' ne répond pas : son site doit être ouvert, sur l’onglet de son choix.';
+  const relay = gcDjHasTurn();
+  return 'Vos deux réseaux ne parviennent pas à se relier directement (fréquent en 4G/5G ou sur un wifi d’école ou d’entreprise).' + (relay ? ' Le relais a aussi échoué.' : ' Essaie avec un autre réseau (wifi de la maison), ou demande à aki d’activer le relais du multijoueur.') + '<br><small>Ton réseau : ' + esc(N.lc || '?') + ' · réseau de ' + esc(gcName(N.hostU)) + ' : ' + esc(N.rc || '?') + '</small>';
+}
+function gcDjRetry() {
+  const N = gcDjNet;
+  if(!N || N.host) return;
+  try { if(N.pc) N.pc.close(); } catch(e){ /* rien */ }
+  N.pc = null; N.dc = null; N.answered = false; N.n = (N.n || 1) + 1; N.st = 'join'; N.why = ''; N.t0 = Date.now();
+  writeCityPatch(N.key, { st: 'dj', host: N.hostU, guest: N.me, mid: N.mid, ph: 'join', n: N.n, t: Date.now() }).catch(() => { gcToast('Impossible de rejoindre.'); });
+  gcDjJoinTimer(N);
+  if(gcTab === 'dj' && !gcDjG) gcRenderView();
 }
 function gcDjRefuse(id) {
   const d = gcDjDoc(id) || {};
@@ -7963,14 +8017,15 @@ async function gcDjOffer(u) {
   const p = N.peers[u];
   p.st = 'offer';
   try {
-    const pc = new RTCPeerConnection({ iceServers: GC_DJ_ICE });
+    const pc = new RTCPeerConnection({ iceServers: gcDjIce() });
     const dc = pc.createDataChannel('dj');
     p.pc = pc; p.dc = dc;
+    gcDjWatch(pc, () => { if(gcDjNet === N && N.peers[u] === p && p.pc === pc && p.st !== 'on'){ p.st = 'fail'; if(gcTab === 'dj' && !gcDjG) gcRenderView(); } });
     gcDjBindDc(dc, u);
     await pc.setLocalDescription(await pc.createOffer());
     await gcDjIceDone(pc);
     if(gcDjNet !== N) return;
-    await writeCityPatch(gcDjKey(N.me, u), { st: 'dj', host: N.me, guest: u, mid: N.mid, ph: 'offer', o: JSON.stringify(pc.localDescription), t: Date.now() });
+    await writeCityPatch(gcDjKey(N.me, u), { st: 'dj', host: N.me, guest: u, mid: N.mid, ph: 'offer', n: p.n || 1, o: JSON.stringify(pc.localDescription), t: Date.now() });
   } catch(e){ console.error('Donjon : offre', e); p.st = 'off'; }
   if(gcTab === 'dj') gcRenderView();
 }
@@ -7978,14 +8033,24 @@ async function gcDjAnswer(o) {
   const N = gcDjNet;
   N.answered = true;
   try {
-    const pc = new RTCPeerConnection({ iceServers: GC_DJ_ICE });
+    const pc = new RTCPeerConnection({ iceServers: gcDjIce() });
     N.pc = pc;
+    N.st = 'conn';
+    try { N.rc = gcDjCandTypes(JSON.parse(o).sdp); } catch(e){ N.rc = '?'; }
+    gcDjWatch(pc, () => {
+      if(gcDjNet !== N || N.pc !== pc || N.st === 'on') return;
+      N.lc = gcDjCandTypes(pc.localDescription ? pc.localDescription.sdp : '');
+      // un nouvel essai automatique, puis on explique
+      if((N.n || 1) < 2) gcDjRetry();
+      else { N.st = 'fail'; N.why = 'net'; if(gcTab === 'dj' && !gcDjG) gcRenderView(); }
+    });
+    if(gcTab === 'dj' && !gcDjG) gcRenderView();
     pc.ondatachannel = (e) => { N.dc = e.channel; gcDjBindDc(e.channel, N.hostU); };
     await pc.setRemoteDescription(JSON.parse(o));
     await pc.setLocalDescription(await pc.createAnswer());
     await gcDjIceDone(pc);
     if(gcDjNet !== N) return;
-    await writeCityPatch(N.key, { st: 'dj', host: N.hostU, guest: N.me, mid: N.mid, ph: 'answer', a: JSON.stringify(pc.localDescription), t: Date.now() });
+    await writeCityPatch(N.key, { st: 'dj', host: N.hostU, guest: N.me, mid: N.mid, ph: 'answer', n: N.n || 1, a: JSON.stringify(pc.localDescription), t: Date.now() });
   } catch(e){ console.error('Donjon : réponse', e); }
 }
 function gcDjSend(o, msg) {
@@ -8001,7 +8066,7 @@ function gcDjBindDc(dc, u) {
   dc.onopen = () => {
     const N = gcDjNet;
     if(!N) return;
-    if(N.host){ N.peers[u].st = 'on'; gcDjLobbyPush(); }
+    if(N.host){ if(N.peers[u]) N.peers[u].st = 'on'; gcDjLobbyPush(); }
     else { N.st = 'on'; gcDjSend(N, { t: 'load', load: gcDjMyLoad() }); }
     if(gcTab === 'dj' && !gcDjG) gcRenderView();
   };
@@ -8009,11 +8074,12 @@ function gcDjBindDc(dc, u) {
     const N = gcDjNet;
     if(!N) return;
     if(N.host){
-      if(N.peers[u]) N.peers[u].st = 'off';
+      if(!N.peers[u] || N.peers[u].dc !== dc) return;
+      N.peers[u].st = 'off';
       const g = gcDjG;
       if(g){ const p = g.P.find((q) => q.u === u); if(p){ p.gone = true; p.down = true; gcDjE(['m', gcName(u) + ' a quitté la partie', '']); } }
       gcDjLobbyPush();
-    } else { gcToast('Connexion avec ' + gcName(N.hostU) + ' perdue.'); gcDjNetEnd(); }
+    } else { if(N.dc !== dc) return; gcToast('Connexion avec ' + gcName(N.hostU) + ' perdue.'); gcDjNetEnd(); }
     if(gcTab === 'dj' && !gcDjG) gcRenderView();
   };
   dc.onmessage = (e) => { let m = null; try { m = JSON.parse(e.data); } catch(x){ return; } gcDjMsgIn(u, m); };
@@ -9869,11 +9935,10 @@ function gcDjMusicPlay(bio, boss) {
     M.lp.frequency.value = bio.mus.cut * (boss ? 1.4 : 1);
     if(url){
       if(!M.au || M.src !== url){
-        if(M.au) M.au.pause();
-        M.au = new Audio(url); M.au.loop = true; M.au.volume = 0.5; M.src = url;
-        M.au.play().catch(() => { /* attend un geste */ });
-      } else if(M.au.paused) M.au.play().catch(() => { /* rien */ });
-    } else if(M.au){ M.au.pause(); M.au = null; M.src = ''; }
+        gcDjExtKill(M.au);
+        M.au = gcDjExtNew(url); M.src = url;
+      } else gcDjExtResume(M.au);
+    } else if(M.au){ gcDjExtKill(M.au); M.au = null; M.src = ''; }
     if(!M.iv) M.iv = window.setInterval(gcDjMusStep, 60);
   } catch(e){ console.error('Donjon : musique', e); }
 }
@@ -9881,14 +9946,53 @@ function gcDjMusicStop() {
   const M = gcDjMus;
   if(!M) return;
   if(M.iv){ window.clearInterval(M.iv); M.iv = 0; }
-  if(M.au){ M.au.pause(); M.au = null; M.src = ''; }
+  if(M.au){ gcDjExtKill(M.au); M.au = null; M.src = ''; }
   M.bio = null;
 }
 function gcDjMusicPoke() {
   const M = gcDjMus;
   if(!M) return;
   if(M.ctx.state === 'suspended') M.ctx.resume().catch(() => { /* rien */ });
-  if(M.au && M.au.paused) M.au.play().catch(() => { /* rien */ });
+  if(M.au) gcDjExtResume(M.au);
+}
+// musique choisie par aki : piste SoundCloud, vidéo YouTube ou fichier audio
+function gcDjExtNew(url) {
+  const W = window;
+  const yt = url.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/);
+  if(yt || /soundcloud\.com/i.test(url)){
+    const host = document.createElement('div');
+    host.className = 'gd3-music';
+    document.body.appendChild(host);
+    if(yt){
+      host.innerHTML = `<iframe allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1&loop=1&playlist=${yt[1]}&controls=0&enablejsapi=1"></iframe>`;
+      return { kind: 'yt', host, fr: host.querySelector('iframe') };
+    }
+    host.innerHTML = `<iframe allow="autoplay" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=true&show_artwork=false"></iframe>`;
+    const o = { kind: 'sc', host, fr: host.querySelector('iframe'), w: null, ready: false };
+    if(W.SC && W.SC.Widget && o.fr){
+      const w = W.SC.Widget(o.fr);
+      o.w = w;
+      w.bind(W.SC.Widget.Events.READY, () => { o.ready = true; w.setVolume(55); if(!o.dead) w.play(); });
+      w.bind(W.SC.Widget.Events.FINISH, () => { if(!o.dead){ w.seekTo(0); w.play(); } });
+    }
+    return o;
+  }
+  const a = new Audio(url);
+  a.loop = true; a.volume = 0.5;
+  a.play().catch(() => { /* attend un geste */ });
+  return { kind: 'audio', audio: a };
+}
+function gcDjExtResume(o) {
+  if(!o) return;
+  if(o.audio && o.audio.paused) o.audio.play().catch(() => { /* rien */ });
+  if(o.w && o.ready) o.w.isPaused((p) => { if(p && !o.dead) o.w.play(); });
+}
+function gcDjExtKill(o) {
+  if(!o) return;
+  o.dead = true;
+  if(o.audio){ o.audio.pause(); o.audio.src = ''; }
+  if(o.w){ try { o.w.pause(); } catch(e){ /* rien */ } }
+  if(o.host) o.host.remove();
 }
 // Aki choisit une musique (fichier audio) pour chaque monde ; vide = musique composée par le jeu
 function gcDjMusSave() {
@@ -9899,14 +10003,29 @@ function gcDjMusSave() {
   const d = cityPagesCache;
   d['gcdj-cfg'] = Object.assign({}, d['gcdj-cfg'] || {}, { mus });
 }
+function gcDjCfg() { const d = cityPagesCache; return d['gcdj-cfg'] || {}; }
+function gcDjTurnSave() {
+  if(!isAki()) return;
+  const v = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  const turn = { urls: v('djTurnU'), u: v('djTurnN'), c: v('djTurnC') };
+  writeCityPatch('gcdj-cfg', { turn }).then(() => { gcToast('Relais du multijoueur enregistré'); }).catch(() => gcToast('Impossible d’enregistrer.'));
+  const d = cityPagesCache;
+  d['gcdj-cfg'] = Object.assign({}, d['gcdj-cfg'] || {}, { turn });
+  gcRenderView();
+}
 function gcDjWorldsHtml() {
   const cfg = gcDjMusCfg();
   return `<section class="dj-worlds"><h3 class="dj-h">Les mondes <small>chaque monde est plus dur que le précédent</small>
       <button type="button" class="dj-mu-t${gcDjMusicOn() ? '' : ' off'}" onclick="gcDjMusicToggle()">♪ Musique ${gcDjMusicOn() ? 'activée' : 'coupée'}</button></h3>
     <div class="dj-wl">${GC_DJ_W.map((b, i) => `<div class="dj-w w-${b.id}"><i>${i + 1}</i><b>${esc(b.n)}</b><small>${esc(b.s)}</small><em>⚠ ${esc(b.hzN)}</em><em>☠ ${esc(b.bn)}</em>${cfg[b.id] ? '<em>♪ musique personnalisée</em>' : ''}</div>`).join('')}</div>
-    ${isAki() ? `<details class="dj-mus"><summary>♪ Choisir la musique de chaque monde</summary><p>Lien vers un fichier audio (par exemple <b>ost/mon-morceau.mp3</b> déposé dans le dossier « ost » du site). Laisse vide pour la musique composée par le jeu.</p>
-      ${GC_DJ_W.map((b) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="musique du jeu"></label>`).join('')}
-      <button type="button" class="gc-btn" onclick="gcDjMusSave()">Enregistrer</button></details>` : ''}
+    ${isAki() ? `<details class="dj-mus"><summary>♪ Choisir la musique de chaque monde</summary><p>Colle le lien d’une piste <b>SoundCloud</b> (la page du morceau), d’une vidéo <b>YouTube</b>, ou d’un fichier audio (par exemple <b>ost/mon-morceau.mp3</b>). Laisse vide pour la musique composée par le jeu.</p>
+      ${GC_DJ_W.map((b) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="https://soundcloud.com/… (vide = musique du jeu)"></label>`).join('')}
+      <button type="button" class="gc-btn" onclick="gcDjMusSave()">Enregistrer</button></details>
+    <details class="dj-mus"><summary>⇄ Relais du multijoueur (si des amis n’arrivent pas à se connecter)</summary><p>Certains réseaux (4G/5G, wifi d’école ou d’entreprise) bloquent la connexion directe entre deux joueurs. Un serveur relais « TURN » règle ça. ${gcDjHasTurn() ? '<b>Relais activé.</b>' : '<b>Aucun relais pour l’instant.</b>'}</p>
+      <label><span>Adresses (urls)</span><input id="djTurnU" type="text" value="${escAttr((gcDjCfg().turn || {}).urls || '')}" placeholder="turn:… turns:…"></label>
+      <label><span>Nom d’utilisateur</span><input id="djTurnN" type="text" value="${escAttr((gcDjCfg().turn || {}).u || '')}"></label>
+      <label><span>Mot de passe</span><input id="djTurnC" type="text" value="${escAttr((gcDjCfg().turn || {}).c || '')}"></label>
+      <button type="button" class="gc-btn" onclick="gcDjTurnSave()">Enregistrer le relais</button></details>` : ''}
   </section>`;
 }
 
