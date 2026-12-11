@@ -8984,6 +8984,37 @@ body.dj-on{ overflow:hidden; }
   .dj-slot.sk{ width:52px; }
 }
 @media (max-height: 520px){ .dj-party{ top:84px; transform: scale(.75); transform-origin:0 0; } }
+/* ===== Donjon v333 : mondes, musique, Isolde et Juliette ===== */
+.dj-worlds{ margin-top:18px; }
+.dj-worlds .dj-h{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.dj-mu-t{ margin-left:auto; padding:6px 14px; border-radius:20px; border:1px solid rgba(159,234,255,0.5); background: rgba(159,234,255,0.12); color:#fff; font: 700 12px 'Barlow Condensed', sans-serif; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+.dj-mu-t.off{ opacity:.55; border-color: rgba(255,255,255,0.25); background:none; }
+.dj-wl{ display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
+.dj-w{ position:relative; padding:12px 12px 10px 46px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background: var(--wb, rgba(20,16,40,0.6)); overflow:hidden; }
+.dj-w i{ position:absolute; left:10px; top:12px; width:26px; height:26px; display:grid; place-items:center; border-radius:50%; background: rgba(0,0,0,0.45); font: 900 13px 'Orbitron', sans-serif; font-style:normal; color:#fff; }
+.dj-w b{ display:block; font: 800 15px 'Barlow Condensed', sans-serif; text-transform:uppercase; letter-spacing:.04em; color:#fff; }
+.dj-w small{ display:block; font: italic 13px 'EB Garamond', Georgia, serif; color:#e6e0ff; margin-bottom:4px; }
+.dj-w em{ display:block; font: normal 10px 'Share Tech Mono', monospace; color: rgba(255,255,255,0.75); }
+.dj-w.w-foret{ --wb: linear-gradient(120deg, rgba(60,100,40,0.55), rgba(20,30,14,0.8)); }
+.dj-w.w-donjon{ --wb: linear-gradient(120deg, rgba(70,74,100,0.55), rgba(14,14,24,0.8)); }
+.dj-w.w-sable{ --wb: linear-gradient(120deg, rgba(190,150,90,0.55), rgba(40,28,12,0.8)); }
+.dj-w.w-glace{ --wb: linear-gradient(120deg, rgba(120,180,230,0.5), rgba(12,22,40,0.8)); }
+.dj-w.w-lave{ --wb: linear-gradient(120deg, rgba(200,60,20,0.55), rgba(30,8,6,0.85)); }
+.dj-w.w-fracture{ --wb: linear-gradient(120deg, rgba(120,70,220,0.55), rgba(10,6,24,0.85)); }
+.dj-mus{ margin-top:10px; padding:10px 14px; border-radius:10px; background: rgba(8,6,18,0.55); border:1px solid rgba(159,234,255,0.2); color:#e0d6ff; }
+.dj-mus summary{ cursor:pointer; font: 700 13px 'Barlow Condensed', sans-serif; letter-spacing:.06em; text-transform:uppercase; }
+.dj-mus p{ font: italic 14px 'EB Garamond', Georgia, serif; }
+.dj-mus label{ display:grid; grid-template-columns: 170px 1fr; gap:10px; align-items:center; margin:6px 0; font: 12px 'Share Tech Mono', monospace; }
+.dj-mus input{ padding:6px 8px; border-radius:6px; border:1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.35); color:#fff; font: 12px 'Share Tech Mono', monospace; }
+.dj-mu{ position:absolute; right:64px; top:14px; pointer-events:auto; width:40px; height:40px; border-radius:10px; border:1px solid rgba(255,255,255,0.3); background: rgba(8,6,18,0.7); color:#fff; font: 900 16px 'Orbitron', sans-serif; cursor:pointer; }
+.dj-mu.off{ opacity:.45; text-decoration: line-through; }
+.dj-me.isolde .dj-pt{ box-shadow: 0 0 0 2px #fff3c4, 0 0 0 4px #c9942e, 0 0 18px rgba(255,207,110,0.8); }
+.dj-me.juliette .dj-pt{ box-shadow: 0 0 0 2px #9ff5ef, 0 0 0 4px #8a4dff, 0 0 18px rgba(47,181,176,0.7); }
+.dj-slot.sk.isolde b{ background: radial-gradient(circle at 40% 35%, #ffffff, #fff3c4 30%, #c9942e 75%, #3a2608); color:#3a2608; }
+.dj-slot.sk.juliette b{ background: radial-gradient(circle at 40% 35%, #ffffff, #9ff5ef 30%, #8a4dff 75%, #1a0a3a); color:#1a0a3a; }
+.dj-cut.aube .dj-cut-band{ box-shadow: 0 -3px 0 #fff3c4, 0 3px 0 #ffcf6e, 0 0 60px rgba(255,207,110,0.5); }
+.dj-cut.tour .dj-cut-band{ box-shadow: 0 -3px 0 #9ff5ef, 0 3px 0 #8a4dff, 0 0 60px rgba(138,77,255,0.5); }
+@media (max-width: 760px){ .dj-mus label{ grid-template-columns: 1fr; } .dj-mu{ right:60px; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -10267,6 +10298,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=332"></script>
+<script src="dist/main.js?v=333"></script>
 </body>
 </html>

@@ -4187,7 +4187,7 @@ function renderGachaPage(): string {
         <button type="button" data-t="shop" onclick="gcSetTab('shop')">Shop</button>
         <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
         <button type="button" data-t="deck" onclick="gcSetTab('deck')">Deck</button>
-        ${isAki() || gcDjNet ? `<button type="button" data-t="dj" onclick="gcSetTab('dj')">Donjon</button>` : ''}
+        ${gcDjOk() || gcDjNet ? `<button type="button" data-t="dj" onclick="gcSetTab('dj')">Donjon</button>` : ''}
         ${gcAllowed() ? `<button type="button" data-t="edit" onclick="gcSetTab('edit')">Modification</button>` : ''}
       </div>
       <div class="gc-view" id="gcView"></div>
@@ -4255,7 +4255,7 @@ function gcUpdateHud(): void {
 
 function gcSetTab(t: string): void {
   if(t === 'edit' && !gcAllowed()) t = 'banner';
-  if(t === 'dj' && !isAki() && !gcDjNet) t = 'banner';
+  if(t === 'dj' && !gcDjOk() && !gcDjNet) t = 'banner';
   // l'éditeur de deck repart du deck enregistré quand on arrive sur l'onglet
   if(t === 'deck' && gcTab !== 'deck') gcDeckBegin();
   // cliquer sur « Duel » ramène au choix du mode
@@ -8251,12 +8251,27 @@ const GC_DJ_SPEC: Record<string, any> = {
   etoiles: { n: 'Pluie d’étoiles', d: 'Des étoiles s’écrasent sur tous les ennemis de la salle.', c1: '#ffe08f', c2: '#7fd8ff' },
   jugement: { n: 'Jugement', d: 'Un immense rayon de lumière dans la direction visée.', c1: '#fff3c4', c2: '#ffb347' },
   sanctuaire: { n: 'Sanctuaire', d: 'Une zone sacrée soigne les alliés et brûle les ennemis.', c1: '#7dffb0', c2: '#ffe08f' },
+  aube: { n: 'Miroirs de l’Aube', d: 'Huit miroirs de lumière l’entourent et foudroient les ennemis de rayons dorés, puis un soleil éclate et soigne l’équipe.', c1: '#fff3c4', c2: '#ffcf6e' },
+  tour: { n: 'Le Grand Tour de Cartes', d: 'Un tourbillon de cartes l’entoure puis fond sur les ennemis ; pour finir, un Joker géant tombe du ciel et explose en confettis.', c1: '#9ff5ef', c2: '#c9a6ff' },
   orage: { n: 'Orage', d: 'La foudre s’abat sur les ennemis encore et encore.', c1: '#9feaff', c2: '#b878ff' },
 };
 
 function gcDjIsAlice(c: any): boolean { return !!c && (c.id === GC_DJ_ALICE || /alice/i.test(c.name || '')); }
+// héros dessinés en pixel art : Alice (cristal), Isolde (lumière), Juliette (cartes)
+function gcDjSprOf(c: any): string {
+  if(!c) return '';
+  if(gcDjIsAlice(c)) return 'alice';
+  if(/isolde/i.test(c.id + ' ' + (c.name || ''))) return 'isolde';
+  if(/juliette/i.test(c.id + ' ' + (c.name || ''))) return 'juliette';
+  return '';
+}
+// accès au donjon : Aki et Pencry (et les amis qu'ils invitent)
+function gcDjOk(): boolean { return isAki() || gcMe() === 'pencry'; }
 function gcDjSpecOf(c: any): string {
-  if(gcDjIsAlice(c)) return 'meute';
+  const sp = gcDjSprOf(c);
+  if(sp === 'alice') return 'meute';
+  if(sp === 'isolde') return 'aube';
+  if(sp === 'juliette') return 'tour';
   if(c.id === GC_TH_STAR || /sirin/i.test(c.name || '')) return 'rideau';
   const L = ['prisme', 'etoiles', 'jugement', 'sanctuaire', 'orage'];
   return L[Math.floor(tmSeeded(tmHash('dj-x-' + c.id))() * L.length)];
@@ -8272,13 +8287,16 @@ function gcDjStats(c: any): any {
   let spd = Math.round(215 + r() * 40 + (c.kind === 'bete' ? 15 : 0));
   let crit = Math.round(6 + R * 3 + r() * 6);
   let chg = 100 - R * 8;
-  if(gcDjIsAlice(c)){ spd += 30; crit += 8; chg -= 10; hp = Math.max(hp, 7); }
+  const sp = gcDjSprOf(c);
+  if(sp === 'alice'){ spd += 30; crit += 8; chg -= 10; hp = Math.max(hp, 7); }
+  if(sp === 'isolde'){ hp = Math.max(hp, 8) + 1; ar += 1; chg -= 6; pw = Math.round((pw + 0.08) * 100) / 100; }
+  if(sp === 'juliette'){ spd += 22; crit += 12; chg -= 8; hp = Math.max(hp, 6); }
   return { hp, ar, pw, spd, crit, chg };
 }
 function gcDjOwned(t: string): GcCard[] {
   const st = gcLoad();
   return gcPool().filter(c => (st.coll[c.id] || 0) > 0 && (t === 'unit' ? gcCType(c) === 'unit' : t === 'equip' ? gcIsEquip(c) : gcCType(c) === 'magie'))
-    .sort((a, b) => GC_DJ_ORD.indexOf(a.r) - GC_DJ_ORD.indexOf(b.r) || (gcDjIsAlice(b) ? 1 : 0) - (gcDjIsAlice(a) ? 1 : 0) || (a.kind === 'perso' ? -1 : 0) - (b.kind === 'perso' ? -1 : 0) || a.name.localeCompare(b.name));
+    .sort((a, b) => GC_DJ_ORD.indexOf(a.r) - GC_DJ_ORD.indexOf(b.r) || (gcDjSprOf(b) ? 1 : 0) - (gcDjSprOf(a) ? 1 : 0) || (a.kind === 'perso' ? -1 : 0) - (b.kind === 'perso' ? -1 : 0) || a.name.localeCompare(b.name));
 }
 function gcDjCard(id: string): any { return id ? gcCardById(id) : null; }
 function gcDjWeapon(c: any): any {
@@ -8329,7 +8347,7 @@ function gcDjStatBars(c: any): string {
 }
 
 function gcDjHtml(): string {
-  if(!isAki() && !gcDjNet) return '<p class="gc-note">Le donjon n’est pas encore ouvert.</p>';
+  if(!gcDjOk() && !gcDjNet) return '<p class="gc-note">Le donjon n’est pas encore ouvert.</p>';
   const H = gcDjOwned('unit');
   const E = gcDjOwned('equip');
   const S = gcDjOwned('magie');
@@ -8343,7 +8361,7 @@ function gcDjHtml(): string {
   const guest = gcDjNet && !gcDjNet.host;
   const go = guest ? '' : `<button type="button" class="gc-sbtn dj-start" onclick="gcDjStart()"${hero && wl.length ? '' : ' disabled'}><span>${gcDjNet ? 'Lancer la partie à ' + gcDjParty().length : 'Entrer dans le donjon'}</span><small>${wl.length ? (gcDjNet ? 'Tous les joueurs connectés entrent ensemble' : 'Seul · étage 1') : 'Choisis au moins une arme'}</small></button>`;
   return `<section class="dj-hub">
-    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'PROTOTYPE · OUVERT PAR AKI'}</span><h2>DONJON</h2><p>Choisis un héros, jusqu’à 2 cartes d’équipement (tes armes) et 2 cartes de sort (tes pouvoirs). Chaque héros a ses stats et son attaque spéciale.</p>
+    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON</h2><p>Choisis un héros, jusqu’à 2 cartes d’équipement (tes armes) et 2 cartes de sort (tes pouvoirs). Chaque héros a ses stats et son attaque spéciale.</p>
       ${hero ? `<div class="dj-hero"><div class="dj-hero-c">${gcCardHtml(hero, {})}</div><div class="dj-hero-i"><b>${esc(hero.name)}</b>${gcDjStatBars(hero)}</div></div>` : ''}</div>
       <div class="dj-go">
         ${gcDjLobbyHtml()}
@@ -8352,6 +8370,7 @@ function gcDjHtml(): string {
         <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · A / E sorts · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · Échap pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
       </div>
     </header>
+    ${gcDjWorldsHtml()}
     <h3 class="dj-h">Héros</h3>${grid(H, 'h', [gcDjHero])}
     <h3 class="dj-h">Équipements · armes <small>${gcDjEq.length} / 2</small></h3>${grid(E, 'e', gcDjEq)}
     <h3 class="dj-h">Sorts · pouvoirs <small>${gcDjSp.length} / 2</small></h3>${grid(S, 's', gcDjSp)}
@@ -8376,7 +8395,7 @@ function gcDjLobbyHtml(): string {
       <p class="dj-lob-n">${N.st === 'on' ? 'Choisis ton héros et tes cartes : ' + esc(gcName(N.hostU)) + ' lance la partie.' : 'Établissement de la connexion directe…'}</p>
       <button type="button" class="gc-btn ghost" onclick="gcDjNetQuit()">Quitter le salon</button></div>`;
   }
-  if(!isAki()) return '';
+  if(!gcDjOk()) return '';
   const others = gcPlayers().filter(u => u !== me);
   const P = N ? N.peers : {};
   const lab: Record<string, string> = { inv: 'invitation envoyée…', join: 'connexion…', offer: 'connexion…', conn: 'connexion…', on: 'connecté', off: 'déconnecté' };
@@ -8394,7 +8413,7 @@ function gcDjKey(h: string, g: string): string { return 'gcpvp-dj-' + h + '-' + 
 function gcDjNewId(): string { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
 function gcDjInvite(u: string): void {
-  if(!isAki()) return;
+  if(!gcDjOk()) return;
   const me = gcMe();
   if(!gcDjNet) gcDjNet = { host: true, me, mid: gcDjNewId(), peers: {} };
   gcDjNet.peers[u] = { st: 'inv', t: Date.now() };
@@ -8567,10 +8586,20 @@ function gcDjNetQuit(): void {
   gcDjNetEnd();
 }
 
-const GC_DJ_APAL: Record<string, string> = { 'k': '#0d0b14', 'w': '#f0ecf8', 'h': '#b8b2ce', 'H': '#8c86a8', 'e': '#463450', 's': '#f8e4da', 'S': '#debeb4', 'E': '#3c4260', 'G': '#cddcff', 'm': '#a0283c', 'b': '#1c1824', 'B': '#342e40', 'r': '#b4243a', 'R': '#761428', 't': '#d8324a', 'y': '#f2c14e', 'l': '#e8e4f0', 'f': '#9691a2', 'F': '#6e687c', 'g': '#16141c', 'n': '#282434' };
-const GC_DJ_AHEAD = ['....k.........k.....', '...kwk.......kwk....', '...kwek.....kewk....', '..kwweekkkkkkeewk...', '..kwwwwwwwwwwwwwk...', '.kwwwhwwwwwwwwwwwk..', '.kwwhwwwwwwwwwhwwk..', 'kwwhwwhwwwwhwwhwhwk.', 'kwwhwsswsssswsswhwk.', 'kwhksssssssssssskhwk', 'kwhksEEGssssEEGskhwk', 'kwhksEEEssssEEEskhwk', 'kwhksSssssmlsssSkhwk'];
-const GC_DJ_ABODY = ['kwhkkSssssssssSkkhwk', 'kwhRkkbbblttlbbkkRhw', 'kwhRkbBBblttlbbbkRhw', 'kwRrkbBybltlbbbbffkw', 'kwRrkbbyyltlbbffFfk.', 'kwRrkbbbyytbbbbfFk..', 'kwRrkbbbbyybbbbbk...', '.kRrkkbbbbbybbbbk...', '.kRrkgkbbbbbbbbkgk..', '.kRrkgkbBbbbbBbkgk..', '..kRrkkbbbbbbbbkk...', '..kRrrkbbbbbbbbk....'];
-const GC_DJ_ALEGS: Record<string, string[]> = { st: ['...kRrkbbbbbbbbk....', '....kkkllklllkkk....', '.....knnk..knnk.....', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['...kRrkbbbbbbbbk....', '....kkkllklllkkk....', '....knnk....knnk....', '...knnk......kkk....', '...kkk..............'], w2: ['...kRrkbbbbbbbbk....', '....kkkllklllkkk....', '.....knnk..knnk.....', '......kkk...knnk....', '.............kkk....'] };
+const GC_DJ_SPRD: Record<string, any> = {
+  alice: { p: { 'k': '#0d0b14', 'w': '#f0ecf8', 'h': '#b8b2ce', 'H': '#8c86a8', 'e': '#463450', 's': '#f8e4da', 'S': '#debeb4', 'E': '#3c4260', 'G': '#cddcff', 'm': '#a0283c', 'b': '#1c1824', 'B': '#342e40', 'r': '#b4243a', 'R': '#761428', 't': '#d8324a', 'y': '#f2c14e', 'l': '#e8e4f0', 'f': '#9691a2', 'F': '#6e687c', 'g': '#16141c', 'n': '#282434' },
+    h: ['....k.........k.....', '...kwk.......kwk....', '...kwek.....kewk....', '..kwweekkkkkkeewk...', '..kwwwwwwwwwwwwwk...', '.kwwwhwwwwwwwwwwwk..', '.kwwhwwwwwwwwwhwwk..', 'kwwhwwhwwwwhwwhwhwk.', 'kwwhwsswsssswsswhwk.', 'kwhksssssssssssskhwk', 'kwhksEEGssssEEGskhwk', 'kwhksEEEssssEEEskhwk', 'kwhksSssssmlsssSkhwk'],
+    b: ['kwhkkSssssssssSkkhwk', 'kwhRkkbbblttlbbkkRhw', 'kwhRkbBBblttlbbbkRhw', 'kwRrkbBybltlbbbbffkw', 'kwRrkbbyyltlbbffFfk.', 'kwRrkbbbyytbbbbfFk..', 'kwRrkbbbbyybbbbbk...', '.kRrkkbbbbbybbbbk...', '.kRrkgkbbbbbbbbkgk..', '.kRrkgkbBbbbbBbkgk..', '..kRrkkbbbbbbbbkk...', '..kRrrkbbbbbbbbk....'],
+    l: { st: ['...kRrkbbbbbbbbk....', '....kkkllklllkkk....', '.....knnk..knnk.....', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['...kRrkbbbbbbbbk....', '....kkkllklllkkk....', '....knnk....knnk....', '...knnk......kkk....', '...kkk..............'], w2: ['...kRrkbbbbbbbbk....', '....kkkllklllkkk....', '.....knnk..knnk.....', '......kkk...knnk....', '.............kkk....'] } },
+  isolde: { p: { 'k': '#0d0b14', 'y': '#ffe7a0', 'Y': '#f2c14e', 'O': '#c08a2a', 'L': '#ffd45e', 'v': '#96aa46', 's': '#f8e4da', 'S': '#debeb4', 'E': '#286446', 'G': '#a0f0be', 'm': '#c0485a', 'w': '#f8f4ec', 'W': '#d6cec0', 'g': '#e0a83a', 'r': '#ffcf6e', 'R': '#c9942e', 'n': '#8c6834', 'l': '#ffffff' },
+    h: ['....................', '.....kkkkkkkkkk.....', '...kkLvLvLLvLvLkk...', '..kLvyyyyyyyyyyvLk..', '..kyyyyyyyyyyyyyyyk.', '.kyyYyyyyyyyyyyYyyk.', '.kyYyyYyyyyyYyyyYyk.', 'kyyYyyYyyyyyYyyYyyk.', 'kyYyssysssssyssyYyk.', 'kyYksssssssssssskYyk', 'kyYksEEGssssEEGskYyk', 'kyYksEEEssssEEEskYyk', 'kyOksSssssmmsssSkOyk'],
+    b: ['kyOkkSssssssssSkkOyk', '.kOksssggggggsssskO.', '.kkssSsgllllgsSsskk.', 'krRkssswwwwwwssskRrk', 'krRkskwwwwwwwwkskRrk', 'krRksgkwwgwwwwksgRrk', '.kRkskggggggggksRrk.', '.kRrkkwwgwwgwwkkRk..', '..kRrkwwwgwgwwwkrk..', '..kRrkwwwWgWwwwkRk..', '...kRkwwwwgwwwWkk...', '...krkwwwwgwwwwWk...'],
+    l: { st: ['...kwwwwwgwwwwwWk...', '...kWwwwwwwwwwWWk...', '....kkkkkkkkkkkk....', '.....ksgk..kgsk.....', '.....kkkk..kkkk.....'], w1: ['...kwwwwwgwwwwwWk...', '...kWwwwwwwwwwWWk...', '....kkkkkkkkkkkk....', '....ksgk....kkkk....', '....kkk.............'], w2: ['...kwwwwwgwwwwwWk...', '...kWwwwwwwwwwWWk...', '....kkkkkkkkkkkk....', '.....kkkk...ksgk....', '.............kkk....'] } },
+  juliette: { p: { 'k': '#0d0b14', 'h': '#eae0ce', 'H': '#c4b6a0', 'D': '#90806c', 'e': '#dca0a0', 's': '#f8e4da', 'S': '#debeb4', 'E': '#4a2e78', 'G': '#c9a6ff', 'm': '#c0485a', 'w': '#f4f4f8', 'W': '#c4c6d6', 'b': '#1a1622', 'B': '#302a3a', 'c': '#2fb5b0', 'C': '#166e74', 'x': '#0c464e', 'y': '#f2c14e', 'g': '#121018', 'p': '#463a38', 'n': '#1a1422', 't': '#78dcd2' },
+    h: ['...k..........k.....', '..khk........khk....', '..khek......kehk....', '..khhekkkkkkkehhk...', '..khhhhhhhhhhhhhk...', '.khhHhhhhhhhhhHhhk..', '.khHhhhHhhhhHhhHhk..', 'khhHhhHhhhhhHhhHhhk.', 'khHhsshsssssshsshHk.', 'khHksssssssssssskHhk', 'khHksEEGssssEEGskHhk', 'kDHksEEEssssEEEskHDk', 'kDhksSsssmmsssSkkhDk'],
+    b: ['kDhkkSssssssssSkkhDk', 'kDkcckwwwttwwwkccCkD', '.kcCxkwwbttbwwkxcCk.', 'kcCxcwwbbybbbwwcxCck', 'kCxcCkwbbbbbbwkcCxCk', 'kxcCkwkbbybbbkwkCcxk', '.kCkgkkbbbbbbkkgkCk.', '.kxkggkbBbbBbkggkck.', '..k.kkkbbbbbbkkk.k..', '....kcxcxcxcxcxck...', '....kxcxcxcxcxcxk...', '.....kkkkkkkkkkk....'],
+    l: { st: ['......kppkkppk......', '......kppkkppk......', '......kppkkppk......', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['......kppkkppk......', '.....kppk..kppk.....', '....kppk....kppk....', '....knnk.....kkk....', '....kkk.............'], w2: ['......kppkkppk......', '.....kppk..kppk.....', '....kppk....kppk....', '....kkk.....knnk....', '............kkkk....'] } },
+};
 
 /* ----- Partie ----- */
 const DJ_T = 40;
@@ -8625,9 +8654,30 @@ function gcDjGen(floor: number, seed: number): any {
       for(let k = -1; k <= 1; k++){ a.doors.push((a.y0 + DJ_RH) * W + mx + k); b.doors.push((b.y0 - 1) * W + mx + k); }
     }
   }));
+  // pièges du monde dans les salles de combat
+  const B = gcDjBio(floor);
+  const sp = B.hz === 'spikes' ? 1 : 0;
+  rooms.forEach((r: any) => {
+    if(r.k !== 'fight' && r.k !== 'boss') return;
+    const nb = r.k === 'boss' ? 2 : 2 + Math.floor(rnd() * 3);
+    const cx = r.x0 + Math.floor(r.w / 2), cy = r.y0 + Math.floor(r.h / 2);
+    for(let b = 0; b < nb; b++){
+      const bx = r.x0 + 2 + Math.floor(rnd() * (r.w - 4)), by = r.y0 + 2 + Math.floor(rnd() * (r.h - 4));
+      if(Math.abs(bx - cx) < 3 && Math.abs(by - cy) < 3) continue;
+      const rad = sp ? 0 : 1 + Math.floor(rnd() * 2);
+      for(let dy = -rad; dy <= rad + sp; dy++) for(let dx = -rad; dx <= rad + sp; dx++){
+        if(!sp && Math.abs(dx) + Math.abs(dy) > rad + (rnd() < 0.5 ? 1 : 0)) continue;
+        const tx = bx + dx, ty = by + dy;
+        if(tx < r.x0 + 1 || ty < r.y0 + 1 || tx > r.x0 + r.w - 2 || ty > r.y0 + r.h - 2) continue;
+        if(Math.abs(tx - cx) < 2 && Math.abs(ty - cy) < 2) continue;
+        tiles[ty * W + tx] = 2;
+      }
+    }
+  });
   return { W, H, tiles, rooms, start: cells[0].room };
 }
 
+const GC_DJ_PK: Record<string, string> = { alice: 'cr', isolde: 'li', juliette: 'ca' };
 // Un joueur de la partie à partir de son chargement (héros, armes, sorts).
 function gcDjMkPlayer(l: any): any {
   const hero = gcDjCard(l.hero) || gcPool()[0];
@@ -8638,13 +8688,13 @@ function gcDjMkPlayer(l: any): any {
   const wl = (l.eq || []).map((id: string) => gcDjCard(id)).filter((c: any) => c).map((c: any) => gcDjWeapon(c));
   if(!wl.length){ const c = gcPool().find(x => gcIsEquip(x)); if(c) wl.push(gcDjWeapon(c)); }
   const sl = (l.sp || []).map((id: string) => gcDjCard(id)).filter((c: any) => c).map((c: any) => gcDjSpell(c));
-  return { u: l.u, name: l.name || gcName(l.u), hero, st, ent, im, foc: ent ? gcEntFoc(hero) : [50, 20], alice: gcDjIsAlice(hero), spec: gcDjSpecOf(hero),
+  return { u: l.u, name: l.name || gcName(l.u), hero, st, ent, im, foc: ent ? gcEntFoc(hero) : [50, 20], spr: gcDjSprOf(hero), alice: gcDjSprOf(hero) === 'alice', pk: GC_DJ_PK[gcDjSprOf(hero)] || '', spec: gcDjSpecOf(hero),
     x: 0, y: 0, hp: st.hp, hpMax: st.hp, ar: st.ar, arMax: st.ar, arT: 0, wl, wi: 0, sl, fireT: 0, burst: 0, burstT: 0, dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
-    inv: 0, shield: 0, cast: 0, en: 0, spT: 0, lockPos: 0, aimX: 1, aimY: 0, moving: false, down: false, rev: 0, inp: null, own: l.own || { e: [], s: [] }, kills: 0 };
+    inv: 0, shield: 0, cast: 0, slowT: 0, en: 0, spT: 0, lockPos: 0, aimX: 1, aimY: 0, moving: false, down: false, rev: 0, inp: null, own: l.own || { e: [], s: [] }, kills: 0 };
 }
 
 function gcDjStart(): void {
-  if(!isAki()) return;
+  if(!gcDjOk()) return;
   if(!gcDjCard(gcDjHero) || !gcDjEq.length) return;
   const party = gcDjParty();
   const seed = Math.floor(Math.random() * 1e9);
@@ -8674,13 +8724,14 @@ function gcDjBoot(party: any[], me: number, host: boolean, seed: number): void {
   gcDjG = {
     P: party.map(l => gcDjMkPlayer(l)), me, host, net: !!gcDjNet, floor: 1, seed, t: 0, kills: 0, rooms: 0,
     keys: {}, mx: 0, my: 0, mdown: false, touch: { mv: null, am: null },
-    bul: [], eb: [], en: [], fx: [], lg: [], txt: [], items: [], turrets: [], clones: [], zones: [], ghosts: [], pillars: [], evq: [], eid: 1,
+    bul: [], eb: [], en: [], fx: [], lg: [], txt: [], items: [], turrets: [], clones: [], zones: [], ghosts: [], pillars: [], pools: [], amb: [], evq: [], eid: 1,
     shake: 0, pause: false, over: '', raf: 0, last: 0, hudT: 0, snapT: 0, inT: 0, cam: { x: 0, y: 0 }
   };
   gcDjFloor(1, seed);
   gcDjBind();
   gcDjResize();
-  gcDjMsg('ÉTAGE 1', party.length > 1 ? party.length + ' aventuriers · les ruines de la Fracture' : 'Les ruines de la Fracture');
+  gcDjAmbInit();
+  gcDjMsg('MONDE 1 · ' + gcDjG.bio.n.toUpperCase(), party.length > 1 ? party.length + ' aventuriers · ' + gcDjG.bio.s : gcDjG.bio.s);
   gcDjG.last = performance.now();
   gcDjG.raf = requestAnimationFrame(gcDjLoop);
 }
@@ -8689,13 +8740,16 @@ function gcDjFloor(n: number, seed: number): void {
   const g = gcDjG;
   g.floor = n;
   g.seed = seed;
+  g.bio = gcDjBio(n);
   g.map = gcDjGen(n, seed);
   const s = g.map.start;
   const cx = (s.x0 + s.w / 2) * DJ_T, cy = (s.y0 + s.h / 2) * DJ_T;
   g.P.forEach((p: any, i: number) => { p.x = cx + (i - (g.P.length - 1) / 2) * 44; p.y = cy; });
   const me = g.P[g.me];
   g.cam.x = me.x; g.cam.y = me.y;
-  g.bul = []; g.eb = []; g.en = []; g.items = []; g.turrets = []; g.clones = []; g.zones = []; g.pillars = []; g.lg = []; g.portal = null; g.cur = s; g.lock = null;
+  g.bul = []; g.eb = []; g.en = []; g.items = []; g.turrets = []; g.clones = []; g.zones = []; g.pillars = []; g.pools = []; g.lg = []; g.portal = null; g.cur = s; g.lock = null;
+  if(g.vw) gcDjAmbInit();
+  gcDjMusicPlay(g.bio, false);
 }
 
 function gcDjStop(): void {
@@ -8704,6 +8758,7 @@ function gcDjStop(): void {
     if(gcDjG.unbind) gcDjG.unbind();
   }
   gcDjG = null;
+  gcDjMusicStop();
   document.getElementById('djOv')?.remove();
   document.body.classList.remove('dj-on');
 }
@@ -8894,6 +8949,10 @@ function gcDjEvApply(ev: any[]): void {
   if(k === 'cres') g.fx.push({ cres: true, x: ev[1], y: ev[2], r: ev[3], life: 0.6, max: 0.6 });
   if(k === 'fl' && !g.host){ gcDjFloor(ev[1], ev[2]); }
   if(k === 'end') gcDjEndUi(!!ev[1]);
+  if(k === 'mu') gcDjMusicPlay(g.bio, !!ev[1]);
+  if(k === 'ray') g.fx.push({ ray: true, x: ev[1], y: ev[2], x2: ev[3], y2: ev[4], life: 0.22, max: 0.22 });
+  if(k === 'sun') g.fx.push({ sun: true, x: ev[1], y: ev[2], life: 1.1, max: 1.1 });
+  if(k === 'jk') g.fx.push({ jk: true, x: ev[1], y: ev[2], life: 0.75, max: 0.75 });
 }
 
 // Actions du joueur local : l'hôte les applique, un invité les envoie à l'hôte.
@@ -8989,7 +9048,9 @@ function gcDjNearE(x: number, y: number, max: number, skip: any[]): any {
   return best;
 }
 function gcDjBulCol(p: any): string {
-  if(p.alice) return ['#bfe4ff', '#ffffff', '#ffc2cf'][Math.floor(Math.random() * 3)];
+  if(p.spr === 'alice') return ['#bfe4ff', '#ffffff', '#ffc2cf'][Math.floor(Math.random() * 3)];
+  if(p.spr === 'isolde') return ['#fff3c4', '#ffe08f', '#ffffff'][Math.floor(Math.random() * 3)];
+  if(p.spr === 'juliette') return ['#ffffff', '#9ff5ef', '#c9a6ff'][Math.floor(Math.random() * 3)];
   return p.ent ? 'hsl(' + Math.floor((gcDjG.t * 240) % 360) + ',100%,72%)' : p.wl[p.wi].col;
 }
 
@@ -9001,10 +9062,10 @@ function gcDjFire(p: any): void {
   const a = Math.atan2(p.aimY, p.aimX);
   const d = w.dmg * p.st.pw;
   const col = gcDjBulCol(p);
-  // Alice lance des cristaux à mains nues
-  const cr = p.alice ? 1 : 0;
-  const shot = (ang: number, sp: number, o: any) => g.bul.push(Object.assign({ x: p.x + Math.cos(ang) * 18, y: p.y - (cr ? 14 : 0) + Math.sin(ang) * 18, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, d, r: 6, life: 1.1, col, hit: [], o: pi, cr }, o || {}));
-  if(cr) p.cast = 0.16;
+  // Alice lance des cristaux, Isolde de la lumière, Juliette des cartes : à mains nues
+  const pk = p.pk;
+  const shot = (ang: number, sp: number, o: any) => g.bul.push(Object.assign({ x: p.x + Math.cos(ang) * 18, y: p.y - (pk ? 14 : 0) + Math.sin(ang) * 18, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, d, r: 6, life: 1.1, col, hit: [], o: pi, pk }, o || {}));
+  if(pk) p.cast = 0.16;
   if(w.t === 'blaster') shot(a + (Math.random() - 0.5) * 0.08, 720, null);
   if(w.t === 'spread') [-0.22, 0, 0.22].forEach(k => shot(a + k, 640, null));
   if(w.t === 'burst'){ shot(a, 760, null); p.burst = 2; p.burstT = 0.07; }
@@ -9110,12 +9171,23 @@ function gcDjSpecial(p: any): void {
     g.lg.push({ k: 'san', p, x: p.x, y: p.y, life: 5.5, tick: 0, d: 10 * pw, t0: g.t + 0.4 });
     gcDjE(['zn', 'san', pi, Math.round(p.x), Math.round(p.y), 0, 5.9]);
   }
+  if(p.spec === 'aube'){
+    p.spT = 3.8;
+    g.lg.push({ k: 'aube', p, life: 3.3, tick: 0.5, n: 0, d: 11 * pw, t0: g.t });
+    gcDjE(['zn', 'aube', pi, 0, 0, 0, 3.8]);
+  }
+  if(p.spec === 'tour'){
+    p.spT = 3.4;
+    g.lg.push({ k: 'tour', p, n: 28, t: 0.85, d: 12 * pw, jk: 2.5, t0: g.t });
+    gcDjE(['zn', 'tour', pi, 0, 0, 0, 1.5]);
+  }
   if(p.spec === 'orage'){ p.spT = 2.8; g.lg.push({ k: 'orage', p, life: 2.8, tick: 0.5, d: 30 * pw }); }
 }
 
 function gcDjLogic(dt: number): void {
   const g = gcDjG;
   g.lg = g.lg.filter((L: any) => {
+    if(L.k === 'aube' || L.k === 'tour') return true;
     const p = L.p;
     if(L.k === 'tele'){ L.t -= dt; if(L.t <= 0){ gcDjAddEnemy(L.x, L.y, L.ek, L.f); return false; } return true; }
     if(L.k === 'met'){
@@ -9196,6 +9268,7 @@ function gcDjLogic(dt: number): void {
     }
     return false;
   });
+  g.lg = g.lg.filter((L: any) => L.k !== 'aube' && L.k !== 'tour' || gcDjLogic2(L, dt));
   // illusions de Sirin
   g.clones = g.clones.filter((c: any) => {
     c.life -= dt; c.t -= dt;
@@ -9214,19 +9287,24 @@ function gcDjLogic(dt: number): void {
 function gcDjSpawnRoom(room: any): void {
   const g = gcDjG;
   const np = g.P.length;
-  const f = (1 + (g.floor - 1) * 0.35) * (1 + (np - 1) * 0.35);
+  const f = (1 + (g.floor - 1) * 0.45) * (1 + (np - 1) * 0.35);
   const cx = (room.x0 + room.w / 2) * DJ_T, cy = (room.y0 + room.h / 2) * DJ_T;
   if(room.k === 'boss'){
     gcDjTele(cx, cy - 60, 'boss', f);
-    gcDjE(['m', 'GARDIEN DE LA FRACTURE', 'Étage ' + g.floor]);
+    gcDjE(['m', g.bio.bn.toUpperCase(), 'Monde ' + g.floor + ' · ' + g.bio.n]);
+    gcDjMusicPlay(g.bio, true);
+    if(g.net) g.evq.push(['mu', 1]);
     return;
   }
   const n = Math.round((4 + Math.floor(Math.random() * 3) + g.floor) * (1 + (np - 1) * 0.5));
   for(let i = 0; i < n; i++){
     let x = 0, y = 0, k = 0;
-    do { x = (room.x0 + 1.5 + Math.random() * (room.w - 3)) * DJ_T; y = (room.y0 + 1.5 + Math.random() * (room.h - 3)) * DJ_T; k++; } while(gcDjAlive().some((p: any) => Math.hypot(x - p.x, y - p.y) < 220) && k < 30);
-    const r = Math.random();
-    gcDjTele(x, y, r < 0.45 ? 'chaser' : r < 0.8 ? 'shooter' : 'sentinel', f);
+    do { x = (room.x0 + 1.5 + Math.random() * (room.w - 3)) * DJ_T; y = (room.y0 + 1.5 + Math.random() * (room.h - 3)) * DJ_T; k++; } while((gcDjAlive().some((p: any) => Math.hypot(x - p.x, y - p.y) < 220) || !!gcDjHzAt(x, y)) && k < 30);
+    const mix = g.bio.mix;
+    let r = Math.random() * mix.reduce((s: number, q: any) => s + q[1], 0);
+    let kk = mix[0][0];
+    for(const q of mix){ r -= q[1]; if(r <= 0){ kk = q[0]; break; } }
+    gcDjTele(x, y, GC_DJ_KN[kk], f);
   }
 }
 function gcDjTele(x: number, y: number, k: string, f: number): void {
@@ -9236,10 +9314,13 @@ function gcDjTele(x: number, y: number, k: string, f: number): void {
   if(g.net) g.evq.push(['tl', Math.round(x), Math.round(y), k]);
 }
 function gcDjAddEnemy(x: number, y: number, k: string, f: number): void {
-  const D: any = { chaser: [30, 16, 135, '#ff4d6d'], shooter: [26, 15, 95, '#b878ff'], sentinel: [55, 19, 40, '#ffb347'], boss: [900, 46, 70, '#ff2a4a'] };
+  const D: any = { chaser: [30, 16, 135], charger: [40, 17, 95], shooter: [26, 15, 95], sentinel: [55, 19, 40], boss: [900, 46, 70] };
   const d = D[k];
   const g = gcDjG;
-  g.en.push({ id: g.eid++, k, x, y, hp: d[0] * f, max: d[0] * f, r: d[1], sp: d[2], col: d[3], t: Math.random() * 2, fl: 0, frz: 0, vx: 0, vy: 0, ph: 0, f, spin: 0, slow: 0 });
+  // plus on avance dans les mondes, plus il y a de monstres d'élite (plus gros, plus résistants)
+  const el = k !== 'boss' && Math.random() < Math.min(0.3, 0.06 * (g.floor - 1)) ? 1 : 0;
+  const hp = d[0] * f * (el ? 2.2 : 1);
+  g.en.push({ id: g.eid++, k, x, y, hp, max: hp, r: d[1] * (el ? 1.25 : 1), sp: d[2] * (1 + (g.floor - 1) * 0.04), col: gcDjECol(g.bio, k), t: Math.random() * 2, fl: 0, frz: 0, vx: 0, vy: 0, ph: 0, f, spin: 0, slow: 0, el, wu: 0, ch: 0 });
 }
 function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
   const g = gcDjG;
@@ -9259,8 +9340,9 @@ function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
     if(Math.random() < 0.18) g.items.push({ k: 'h', x: e.x, y: e.y });
   }
 }
-function gcDjEShoot(e: any, a: number, sp: number, r: number): void {
-  gcDjG.eb.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, life: 4, col: e.col });
+function gcDjEShoot(e: any, a: number, sp: number, r: number, o: any): void {
+  const k = sp * (1 + (gcDjG.floor - 1) * 0.07);
+  gcDjG.eb.push(Object.assign({ x: e.x, y: e.y, vx: Math.cos(a) * k, vy: Math.sin(a) * k, r, life: 4, col: e.col }, o || {}));
 }
 function gcDjHit(p: any, n: number): void {
   const g = gcDjG;
@@ -9296,12 +9378,13 @@ function gcDjLoop(now: number): void {
 
 function gcDjStepFx(dt: number): void {
   const g = gcDjG;
-  g.fx = g.fx.filter((p: any) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.cres){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
+  g.fx = g.fx.filter((p: any) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.cres && !p.ray && !p.sun && !p.jk){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
   g.txt = g.txt.filter((t: any) => { t.life -= dt; t.y -= 40 * dt; return t.life > 0; });
   g.ghosts = g.ghosts.filter((q: any) => { q.life -= dt; return q.life > 0; });
   g.zones = g.zones.filter((z: any) => { z.life -= dt; return z.life > 0; });
   g.pillars = g.pillars.filter((q: any) => { q.life -= dt; return q.life > 0; });
   g.shake = Math.max(0, g.shake - dt * 40);
+  gcDjAmbStep(dt);
 }
 
 function gcDjAimLocal(p: any): void {
@@ -9326,16 +9409,25 @@ function gcDjMoveP(p: any, mv: number[], dt: number): void {
   const L = Math.hypot(dx, dy);
   if(L > 1){ dx /= L; dy /= L; }
   if(p.lockPos > 0){ p.moving = false; return; }
-  if(p.dashT > 0){ gcDjSlide(p, p.dashX * 900 * dt, p.dashY * 900 * dt, 13); }
-  else gcDjSlide(p, dx * p.st.spd * dt, dy * p.st.spd * dt, 13);
-  p.moving = Math.hypot(dx, dy) > 0.1 || p.dashT > 0;
+  let spd = p.st.spd * (p.slowT > 0 ? 0.6 : 1);
+  const hz = gcDjHzAt(p.x, p.y + 6);
+  if(hz === 'quick') spd *= 0.5;
+  if(hz === 'mud') spd *= 0.65;
+  if(p.dashT > 0){ gcDjSlide(p, p.dashX * 900 * dt, p.dashY * 900 * dt, 13); p.ivx = p.dashX * spd; p.ivy = p.dashY * spd; }
+  else if(hz === 'ice'){
+    // sur la glace on glisse
+    const k = Math.min(1, dt * 2.2);
+    p.ivx = (p.ivx || 0) + (dx * spd - (p.ivx || 0)) * k; p.ivy = (p.ivy || 0) + (dy * spd - (p.ivy || 0)) * k;
+    gcDjSlide(p, p.ivx * dt, p.ivy * dt, 13);
+  } else { p.ivx = dx * spd; p.ivy = dy * spd; gcDjSlide(p, p.ivx * dt, p.ivy * dt, 13); }
+  p.moving = Math.hypot(dx, dy) > 0.1 || p.dashT > 0 || (hz === 'ice' && Math.hypot(p.ivx, p.ivy) > 30);
 }
 
 function gcDjStep(dt: number): void {
   const g = gcDjG;
   g.t += dt;
   g.P.forEach((p: any, i: number) => {
-    ['dashCd', 'inv', 'shield', 'fireT', 'spT', 'lockPos', 'dashT', 'cast'].forEach(k => { p[k] = Math.max(0, p[k] - dt); });
+    ['dashCd', 'inv', 'shield', 'fireT', 'spT', 'lockPos', 'dashT', 'cast', 'slowT'].forEach(k => { p[k] = Math.max(0, p[k] - dt); });
     p.sl.forEach((s: any) => { s.left = Math.max(0, s.left - dt); });
     if(p.down){
       // relevé par un allié proche
@@ -9346,6 +9438,11 @@ function gcDjStep(dt: number): void {
     }
     p.arT -= dt;
     if(p.arT <= 0 && p.ar < p.arMax){ p.ar++; p.arT = 1.1; }
+    // pièges qui blessent : lave, failles, pics sortis
+    const hz = gcDjHzAt(p.x, p.y + 6);
+    if(p.dashT <= 0 && (hz === 'lava' || hz === 'void' || (hz === 'spikes' && gcDjSpikesUp(g.t)))) gcDjHit(p, 1);
+    // flaques de lave du boss
+    g.pools.forEach((q: any) => { if(q.arm <= 0 && p.dashT <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < q.r) gcDjHit(p, 1); });
     let fire = false;
     if(i === g.me){
       gcDjAimLocal(p);
@@ -9359,7 +9456,7 @@ function gcDjStep(dt: number): void {
       fire = !!p.inp.fire;
     }
     if(fire && p.fireT <= 0 && p.spT <= 0.01 + (p.spec === 'rideau' || p.spec === 'sanctuaire' ? 99 : 0) - (p.spec === 'rideau' || p.spec === 'sanctuaire' ? 99 : 0)) gcDjFire(p);
-    if(p.burst > 0){ p.burstT -= dt; if(p.burstT <= 0){ const a = Math.atan2(p.aimY, p.aimX); const w = p.wl[p.wi]; g.bul.push({ x: p.x, y: p.y - (p.alice ? 14 : 0), vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, d: w.dmg * p.st.pw, r: 6, life: 1.1, col: gcDjBulCol(p), hit: [], o: i, cr: p.alice ? 1 : 0 }); p.burst--; p.burstT = 0.07; } }
+    if(p.burst > 0){ p.burstT -= dt; if(p.burstT <= 0){ const a = Math.atan2(p.aimY, p.aimX); const w = p.wl[p.wi]; g.bul.push({ x: p.x, y: p.y - (p.pk ? 14 : 0), vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, d: w.dmg * p.st.pw, r: 6, life: 1.1, col: gcDjBulCol(p), hit: [], o: i, pk: p.pk }); p.burst--; p.burstT = 0.07; } }
   });
   // salle : verrouillage quand un joueur entre, les autres sont ramenés dedans
   g.P.forEach((p: any) => {
@@ -9400,7 +9497,9 @@ function gcDjStep(dt: number): void {
       if(r.k === 'boss'){
         g.portal = { x: cx, y: cy + 40 };
         g.items.push({ k: 'chest', x: cx, y: cy - 70 });
-        gcDjE(['m', 'GARDIEN VAINCU', 'Un portail s’ouvre vers l’étage ' + (g.floor + 1)]);
+        gcDjE(['m', g.bio.bn.toUpperCase() + ' VAINCU', g.floor < GC_DJ_W.length ? 'Un portail s’ouvre vers ' + gcDjBio(g.floor + 1).n : 'Le dernier portail s’ouvre']);
+        gcDjMusicPlay(g.bio, false);
+        if(g.net) g.evq.push(['mu', 0]);
       } else {
         if(Math.random() < 0.35) g.items.push({ k: 'chest', x: cx, y: cy });
         gcDjE(['m', 'SALLE NETTOYÉE', '']);
@@ -9409,12 +9508,12 @@ function gcDjStep(dt: number): void {
   }
   // portail
   if(g.portal && gcDjAlive().some((p: any) => Math.hypot(g.portal.x - p.x, g.portal.y - p.y) < 34)){
-    if(g.floor >= 3){ gcDjE(['end', 1]); return; }
+    if(g.floor >= GC_DJ_W.length){ gcDjE(['end', 1]); return; }
     const seed = Math.floor(Math.random() * 1e9);
     gcDjFloor(g.floor + 1, seed);
     if(g.net) g.evq.push(['fl', g.floor, seed]);
     g.P.forEach((p: any, i: number) => { if(p.down && !p.gone){ p.down = false; p.hp = Math.ceil(p.hpMax / 2); } if(i !== g.me) gcDjE(['tp', i, Math.round(p.x), Math.round(p.y)]); });
-    gcDjE(['m', 'ÉTAGE ' + g.floor, g.floor === 2 ? 'Les galeries brisées' : 'Le cœur de la Fracture']);
+    gcDjE(['m', 'MONDE ' + g.floor + ' · ' + g.bio.n.toUpperCase(), g.bio.s + ' · ' + g.bio.hzN]);
   }
   // objets au sol
   g.items = g.items.filter((it: any) => {
@@ -9464,14 +9563,16 @@ function gcDjStep(dt: number): void {
   g.en.forEach((e: any) => gcDjEnemy(e, dt));
   g.en = g.en.filter((e: any) => e.hp > 0);
   // tirs ennemis
+  g.pools = g.pools.filter((q: any) => { q.life -= dt; q.arm -= dt; return q.life > 0; });
   g.eb = g.eb.filter((b: any) => {
     b.life -= dt;
+    if(b.hm){ const q = gcDjNearP(b.x, b.y); if(q){ const sp = Math.hypot(b.vx, b.vy); const a0 = Math.atan2(b.vy, b.vx); let da = Math.atan2(q.y - b.y, q.x - b.x) - a0; while(da > Math.PI) da -= Math.PI * 2; while(da < -Math.PI) da += Math.PI * 2; const a1 = a0 + Math.max(-1.6 * dt, Math.min(1.6 * dt, da)); b.vx = Math.cos(a1) * sp; b.vy = Math.sin(a1) * sp; } }
     b.x += b.vx * dt; b.y += b.vy * dt;
     if(gcDjSolid(b.x, b.y)) return false;
     for(const p of gcDjAlive()){
       if(Math.hypot(b.x - p.x, b.y - (p.y - 8)) < b.r + 12){
         if(p.shield > 0 || p.spT > 0 && p.spec === 'meute'){ return false; }
-        if(p.inv <= 0 && p.dashT <= 0){ gcDjHit(p, 1); return false; }
+        if(p.inv <= 0 && p.dashT <= 0){ if(b.fz) p.slowT = 1.6; gcDjHit(p, 1); return false; }
       }
     }
     return b.life > 0;
@@ -9504,7 +9605,8 @@ function gcDjOpenChest(it: any, p: any): void {
   const L = pickW ? E : S;
   gcDjBurst(it.x, it.y, '#ffe08f', 220, 0.6, 3, 30);
   if(!L.length){ g.items.push({ k: 'h', x: it.x, y: it.y }); return; }
-  const wt = (c: any) => [6, 3, 1.4, 0.6][GC_DJ_RK[c.r] || 0];
+  const R = (g.floor - 1) * 0.5;
+  const wt = (c: any) => [6, 3, 1.4, 0.6][GC_DJ_RK[c.r] || 0] * (1 + (GC_DJ_RK[c.r] || 0) * R * 0.4);
   let r = Math.random() * L.reduce((s: number, c: any) => s + wt(c), 0);
   let c = L[0];
   for(const x of L){ r -= wt(x); if(r <= 0){ c = x; break; } }
@@ -9525,6 +9627,13 @@ function gcDjEnemy(e: any, dt: number): void {
   e.t -= dt;
   let mx = 0, my = 0;
   if(e.k === 'chaser'){ mx = dx / L; my = dy / L; }
+  let spx = 0;
+  if(e.k === 'charger'){
+    // s'arrête, tremble, puis fonce tout droit
+    if(e.ch > 0){ e.ch -= dt; mx = e.dx; my = e.dy; spx = 560; if(!gcDjFree(e.x + e.dx * 20, e.y + e.dy * 20, e.r * 0.8)) e.ch = 0; }
+    else if(e.wu > 0){ e.wu -= dt; if(e.wu <= 0){ e.ch = 0.45; e.dx = dx / L; e.dy = dy / L; } }
+    else { mx = dx / L * 0.6; my = dy / L * 0.6; if(e.t <= 0 && L < 400){ e.wu = 0.55; e.t = 2.2 / Math.sqrt(e.f) + 0.8; } }
+  }
   if(e.k === 'shooter'){
     const want = 260;
     const s = L > want + 40 ? 1 : L < want - 40 ? -1 : 0;
@@ -9542,15 +9651,15 @@ function gcDjEnemy(e: any, dt: number): void {
     if(e.dash > 0){ e.dash -= dt; mx = e.dx; my = e.dy; e.sp2 = 520; }
     else { mx = dx / L * 0.5; my = dy / L * 0.5; e.sp2 = e.sp; }
     if(e.t <= 0){
-      const pat = Math.floor(Math.random() * (2 + e.ph));
+      const pat = Math.floor(Math.random() * 4);
       if(pat === 0){ for(let k = 0; k < 3; k++) window.setTimeout(() => { if(e.hp > 0 && gcDjG === g) for(let i = 0; i < 14; i++) gcDjEShoot(e, i / 14 * Math.PI * 2 + e.spin + k * 0.12, 210, 9); }, k * 220); e.t = 1.9; }
       if(pat === 1){ for(let i = -3; i <= 3; i++) gcDjEShoot(e, a + i * 0.13, 300, 8); e.t = 1.3; }
       if(pat === 2){ e.dash = 0.5; e.dx = dx / L; e.dy = dy / L; gcDjE(['r', Math.round(e.x), Math.round(e.y), 70, '#ff2a4a', 0.3]); e.t = 1.6; }
-      if(pat === 3){ for(let k = 0; k < 2; k++) gcDjTele(e.x + (Math.random() - 0.5) * 300, e.y + (Math.random() - 0.5) * 200, 'chaser', e.f); e.t = 2; }
+      if(pat === 3) gcDjBossBio(e, a);
     }
     if(e.ph >= 1 && Math.random() < dt * 2.2) gcDjEShoot(e, e.spin * 2, 180, 7);
   }
-  const sp = (e.k === 'boss' ? e.sp2 : e.sp) * (e.slow > 0 ? 0.45 : 1);
+  const sp = (spx || (e.k === 'boss' ? e.sp2 : e.sp)) * (e.slow > 0 ? 0.45 : 1);
   gcDjSlide(e, (mx * sp + e.vx) * dt, (my * sp + e.vy) * dt, e.r * 0.8);
   g.en.forEach((o: any) => { if(o === e) return; const ox = e.x - o.x, oy = e.y - o.y, d = Math.hypot(ox, oy); if(d > 0 && d < e.r + o.r){ const pp = (e.r + o.r - d) / d * 0.5; gcDjSlide(e, ox * pp, oy * pp, e.r * 0.8); } });
   gcDjAlive().forEach((p: any) => { if(Math.hypot(p.x - e.x, p.y - e.y) < e.r + 12) gcDjHit(p, e.k === 'boss' ? 2 : 1); });
@@ -9564,10 +9673,11 @@ function gcDjSnap(): any {
   const ev = g.evq;
   g.evq = [];
   return { t: 's', f: g.floor, sd: g.seed, l: g.lock ? g.map.rooms.indexOf(g.lock) : -1, rs: g.map.rooms.map((r: any) => (r.seen ? 1 : 0) + (r.done ? 2 : 0) + (r.opened ? 4 : 0)).join(''), tt: DJ_R2(g.t), k: g.kills, rm: g.rooms,
-    P: g.P.map((p: any) => [DJ_R(p.x), DJ_R(p.y), p.hp, p.hpMax, p.ar, p.arMax, p.wi, DJ_R2(p.aimX), DJ_R2(p.aimY), p.moving ? 1 : 0, p.inv > 0 ? 1 : 0, p.shield > 0 ? 1 : 0, DJ_R(p.en), p.down ? 1 : 0, DJ_R2(p.rev), p.wl.map((w: any) => w.id).join('|'), p.sl.map((s: any) => s.id + '~' + DJ_R2(s.left)).join('|'), p.dashT > 0 ? 1 : 0, DJ_R2(p.spT), p.dashCd > 0 ? 1 : 0, p.gone ? 1 : 0]),
-    E: g.en.map((e: any) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t)]),
-    B: g.bul.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col, b.cr ? 1 : 0]),
+    P: g.P.map((p: any) => [DJ_R(p.x), DJ_R(p.y), p.hp, p.hpMax, p.ar, p.arMax, p.wi, DJ_R2(p.aimX), DJ_R2(p.aimY), p.moving ? 1 : 0, p.inv > 0 ? 1 : 0, p.shield > 0 ? 1 : 0, DJ_R(p.en), p.down ? 1 : 0, DJ_R2(p.rev), p.wl.map((w: any) => w.id).join('|'), p.sl.map((s: any) => s.id + '~' + DJ_R2(s.left)).join('|'), p.dashT > 0 ? 1 : 0, DJ_R2(p.spT), p.dashCd > 0 ? 1 : 0, p.gone ? 1 : 0, DJ_R2(p.slowT)]),
+    E: g.en.map((e: any) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t), e.el, e.wu > 0 ? 1 : 0, e.ch > 0 ? 1 : 0]),
+    B: g.bul.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col, b.pk || '']),
     EB: g.eb.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col]),
+    PL: g.pools.map((q: any) => [DJ_R(q.x), DJ_R(q.y), q.r, DJ_R2(q.life), q.arm > 0 ? 1 : 0]),
     I: g.items.map((it: any) => [it.k, DJ_R(it.x), DJ_R(it.y), it.k === 'w' ? it.w.id : it.k === 's' ? it.s.id : '']),
     T: g.turrets.map((t: any) => [DJ_R(t.x), DJ_R(t.y)]),
     C: g.clones.map((c: any) => [c.pi, DJ_R(c.x), DJ_R(c.y)]),
@@ -9581,11 +9691,13 @@ function gcDjApply(s: any): void {
   g.lock = s.l >= 0 ? R[s.l] : null;
   for(let i = 0; i < R.length && i < s.rs.length; i++){ const v = Number(s.rs.charAt(i)); R[i].seen = !!(v & 1); R[i].done = !!(v & 2); R[i].opened = !!(v & 4); }
   g.kills = s.k; g.rooms = s.rm;
+  if(typeof s.tt === 'number' && !(Math.abs(g.t - s.tt) <= 0.25)) g.t = s.tt;
   s.P.forEach((a: any, i: number) => {
     const p = g.P[i];
     if(!p) return;
     if(i !== g.me){ p.tx = a[0]; p.ty = a[1]; if(p.x === 0 && p.y === 0){ p.x = a[0]; p.y = a[1]; } p.aimX = a[7]; p.aimY = a[8]; p.moving = !!a[9]; }
     p.hp = a[2]; p.hpMax = a[3]; p.ar = a[4]; p.arMax = a[5]; p.wi = a[6]; p.inv = a[10] ? 0.3 : 0; p.shield = a[11] ? 0.3 : 0; p.en = a[12]; p.down = !!a[13]; p.rev = a[14]; p.spT = a[18]; p.gone = !!a[20];
+    if(i === g.me && a[21] > p.slowT) p.slowT = a[21];
     if(i !== g.me) p.dashT = a[17] ? 0.1 : 0;
     const wk = a[15];
     if(p.wk !== wk){ p.wk = wk; p.wl = String(wk).split('|').filter((x: string) => x).map((id: string) => gcDjCard(id)).filter((c: any) => c).map((c: any) => gcDjWeapon(c)); }
@@ -9598,14 +9710,15 @@ function gcDjApply(s: any): void {
   g.en.forEach((e: any) => { old[e.id] = e; });
   g.en = s.E.map((a: any) => {
     const o = old[a[0]] || { x: a[2], y: a[3] };
-    return { id: a[0], k: a[1], x: o.x, y: o.y, tx: a[2], ty: a[3], hp: a[4], max: a[5], r: a[6], fl: a[7] ? 0.1 : 0, frz: a[8] ? 1 : 0, ph: a[9], spin: a[10], t: a[11], col: GC_DJ_ECOL[a[1]] || '#ff4d6d' };
+    return { id: a[0], k: a[1], x: o.x, y: o.y, tx: a[2], ty: a[3], hp: a[4], max: a[5], r: a[6], fl: a[7] ? 0.1 : 0, frz: a[8] ? 1 : 0, ph: a[9], spin: a[10], t: a[11], el: a[12], wu: a[13], ch: a[14], col: gcDjECol(g.bio, a[1]) };
   });
-  g.bul = s.B.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5], cr: b[6] }));
+  g.bul = s.B.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5], pk: b[6] }));
   g.eb = s.EB.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5] }));
   g.items = s.I.map((a: any) => { const c = a[3] ? gcDjCard(a[3]) : null; return { k: a[0], x: a[1], y: a[2], w: a[0] === 'w' && c ? gcDjWeapon(c) : null, s: a[0] === 's' && c ? gcDjSpell(c) : null }; });
   g.turrets = s.T.map((t: any) => ({ x: t[0], y: t[1] }));
   g.clones = s.C.map((c: any) => ({ pi: c[0], x: c[1], y: c[2] }));
   g.portal = s.po ? { x: s.po[0], y: s.po[1] } : null;
+  g.pools = (s.PL || []).map((q: any) => ({ x: q[0], y: q[1], r: q[2], life: q[3], arm: q[4] ? 1 : 0 }));
   (s.ev || []).forEach((ev: any) => gcDjEvApply(ev));
 }
 function gcDjClientStep(dt: number): void {
@@ -9614,6 +9727,7 @@ function gcDjClientStep(dt: number): void {
   const me = g.P[g.me];
   me.dashCd = Math.max(0, me.dashCd - dt);
   me.dashT = Math.max(0, me.dashT - dt);
+  me.slowT = Math.max(0, (me.slowT || 0) - dt);
   if(!me.down && !g.over){
     gcDjAimLocal(me);
     gcDjMoveP(me, gcDjMove(), dt);
@@ -9634,6 +9748,90 @@ function gcDjClientStep(dt: number): void {
   }
   gcDjStepFx(dt);
   gcDjCam(dt);
+}
+
+// motif spécial du boss selon le monde
+function gcDjBossBio(e: any, a: number): void {
+  const g = gcDjG;
+  const id = g.bio.id;
+  if(id === 'lave'){
+    gcDjAlive().forEach((q: any) => { for(let k = 0; k < 2; k++) g.pools.push({ x: q.x + (Math.random() - 0.5) * 140, y: q.y + (Math.random() - 0.5) * 100, r: 50, life: 4.2, arm: 0.8 }); });
+    gcDjE(['sh', 6]);
+  } else if(id === 'glace'){
+    for(let i = 0; i < 16; i++) gcDjEShoot(e, i / 16 * Math.PI * 2 + e.spin, 230, 9, { fz: 1, col: '#bfefff' });
+  } else if(id === 'sable'){
+    for(let i = 0; i < 6; i++) gcDjEShoot(e, a + (i - 2.5) * 0.5, 170, 10, { hm: 1, life: 3.2, col: '#ffd27a' });
+  } else if(id === 'foret'){
+    for(let k = 0; k < 3; k++) window.setTimeout(() => { if(e.hp > 0 && gcDjG === g) for(let i = 0; i < 10; i++) gcDjEShoot(e, i / 10 * Math.PI * 2 + k * 0.3, 150, 10, { col: '#b8ff6a' }); }, k * 320);
+  } else if(id === 'donjon'){
+    for(let k = 0; k < 4; k++) window.setTimeout(() => { if(e.hp > 0 && gcDjG === g){ const q = gcDjNearP(e.x, e.y); if(q){ const b = Math.atan2(q.y - e.y, q.x - e.x); [-0.12, 0, 0.12].forEach(o => gcDjEShoot(e, b + o, 330, 8, null)); } } }, k * 160);
+  } else {
+    for(let k = 0; k < 2; k++) gcDjTele(e.x + (Math.random() - 0.5) * 300, e.y + (Math.random() - 0.5) * 200, 'chaser', e.f);
+  }
+  e.t = 2;
+}
+// attaques spéciales d'Isolde (miroirs de lumière) et de Juliette (cartes)
+function gcDjLogic2(L: any, dt: number): boolean {
+  const g = gcDjG;
+  const p = L.p;
+  const pi = g.P.indexOf(p);
+  if(L.k === 'aube'){
+    L.life -= dt; L.tick -= dt;
+    if(L.tick <= 0 && L.life > 0.3){
+      L.tick = 0.22; L.n++;
+      const base = (g.t - L.t0) * 1.6;
+      const live = g.en.filter((e: any) => e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 480);
+      for(let i = L.n % 2; i < 8 && live.length; i += 2){
+        const a = base + i * Math.PI / 4;
+        const mx = p.x + Math.cos(a) * 74, my = p.y - 14 + Math.sin(a) * 56;
+        const e = live[(i + L.n) % live.length];
+        gcDjE(['ray', DJ_R(mx), DJ_R(my), DJ_R(e.x), DJ_R(e.y - e.r * 0.6)]);
+        gcDjHurt(e, L.d, 0, 0, p);
+      }
+    }
+    if(L.life <= 0){
+      gcDjE(['sun', DJ_R(p.x), DJ_R(p.y)]);
+      gcDjE(['sh', 16]);
+      g.en.forEach((e: any) => { if(Math.hypot(e.x - p.x, e.y - p.y) < 360 + e.r) gcDjHurt(e, L.d * 3, 0, 0, p); });
+      g.eb = g.eb.filter((b: any) => Math.hypot(b.x - p.x, b.y - p.y) > 360);
+      gcDjAlive().forEach((q: any) => { if(Math.hypot(q.x - p.x, q.y - p.y) < 320 && q.hp < q.hpMax){ q.hp++; gcDjText(q.x, q.y - 30, '+1 PV', '#ffe08f'); } });
+      gcDjBurst(p.x, p.y - 20, '#fff3c4', 380, 0.8, 3, 40);
+      return false;
+    }
+    return true;
+  }
+  if(L.k === 'tour'){
+    L.t -= dt; L.jk -= dt;
+    if(L.t <= 0 && L.n > 0){
+      L.t = 0.05; L.n--;
+      const a = (g.t - L.t0) * 6 + L.n * 0.7;
+      const sx = p.x + Math.cos(a) * 60, sy = p.y - 14 + Math.sin(a) * 44;
+      const live = g.en.filter((e: any) => e.hp > 0);
+      const e = live.length ? live[L.n % live.length] : null;
+      const ang = e ? Math.atan2(e.y - sy, e.x - sx) : a;
+      g.bul.push({ x: sx, y: sy, vx: Math.cos(ang) * 620, vy: Math.sin(ang) * 620, d: L.d, r: 7, life: 1.5, col: ['#ffffff', '#9ff5ef', '#c9a6ff'][L.n % 3], hit: [], home: true, o: pi, pk: 'ca' });
+    }
+    if(L.jk <= 0 && !L.done){
+      L.done = true;
+      const live = g.en.filter((e: any) => e.hp > 0).sort((u: any, v: any) => v.hp - u.hp);
+      const tg = live[0] || { x: p.x + p.aimX * 200, y: p.y + p.aimY * 200 };
+      L.jx = tg.x; L.jy = tg.y; L.boom = 0.7;
+      gcDjE(['jk', DJ_R(tg.x), DJ_R(tg.y)]);
+    }
+    if(L.done){
+      L.boom -= dt;
+      if(L.boom <= 0){
+        g.en.forEach((e: any) => { if(Math.hypot(e.x - L.jx, e.y - L.jy) < 170 + e.r) gcDjHurt(e, L.d * 4, 0, 0, p); });
+        gcDjBurst(L.jx, L.jy, 'prism', 420, 1.0, 4, 70);
+        gcDjBurst(L.jx, L.jy, '#ffe08f', 260, 0.6, 3, 20);
+        gcDjE(['r', DJ_R(L.jx), DJ_R(L.jy), 170, '#c9a6ff', 0.45]);
+        gcDjE(['sh', 16]);
+        return false;
+      }
+    }
+    return true;
+  }
+  return false;
 }
 
 const DJ_BS = 0.5;
@@ -9667,67 +9865,6 @@ function gcDjAdd(x: any, col: string, cx: number, cy: number, r: number): void {
   x.globalCompositeOperation = 'source-over';
 }
 
-function gcDjTiles(x: any, g: any, t0x: number, t1x: number, t0y: number, t1y: number): void {
-  const m = g.map, W = m.W, T = DJ_T;
-  for(let ty = t0y; ty <= t1y; ty++){
-    for(let tx = t0x; tx <= t1x; tx++){
-      const i = ty * W + tx;
-      const px = tx * T, py = ty * T;
-      const h = gcDjH(tx, ty);
-      if(m.tiles[i]){
-        x.fillStyle = h < 0.5 ? '#2c2f40' : '#303346';
-        x.fillRect(px, py, T, T);
-        x.fillStyle = '#22242f';
-        x.fillRect(px, py + T - 2, T, 2);
-        x.fillRect(px + T - 2, py, 2, T);
-        x.fillStyle = 'rgba(255,255,255,0.05)';
-        x.fillRect(px, py, T - 2, 2);
-        if(h > 0.86){ x.fillStyle = '#272a3a'; const o = Math.floor(h * 100) % 14; x.fillRect(px + 8 + o, py + 12, 6, 2); x.fillRect(px + 12 + o, py + 14, 2, 4); x.fillRect(px + 14 + o, py + 18, 4, 2); }
-        if(h < 0.05){ x.fillStyle = '#2d4536'; x.fillRect(px + 6, py + 24, 10, 4); x.fillRect(px + 10, py + 20, 4, 4); }
-        // ombre portée par le mur du dessus
-        if(ty > 0 && !m.tiles[i - W]){ x.fillStyle = 'rgba(0,0,0,0.38)'; x.fillRect(px, py, T, 12); }
-        if(tx > 0 && !m.tiles[i - 1]){ x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(px, py, 6, T); }
-      } else {
-        const below = ty + 1 < m.H && m.tiles[i + W];
-        const near = below || (ty > 0 && m.tiles[i - W]) || m.tiles[i + 1] || m.tiles[i - 1] || (ty + 1 < m.H && (m.tiles[i + W + 1] || m.tiles[i + W - 1])) || (ty > 0 && (m.tiles[i - W + 1] || m.tiles[i - W - 1]));
-        if(!near) continue;
-        if(below){
-          // face avant en briques + dessus du mur
-          x.fillStyle = '#3b4058'; x.fillRect(px, py, T, T - 20);
-          x.fillStyle = '#4c5272'; x.fillRect(px, py, T, 3);
-          x.fillStyle = '#4a4f6e'; x.fillRect(px, py + T - 20, T, 20);
-          x.fillStyle = '#353a54';
-          x.fillRect(px, py + T - 11, T, 2);
-          x.fillRect(px + (tx % 2 ? 12 : 26), py + T - 20, 2, 9);
-          x.fillRect(px + (tx % 2 ? 30 : 6), py + T - 9, 2, 9);
-          x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(px, py + T - 3, T, 3);
-          // torche
-          if(gcDjH(tx + 91, ty + 37) < 0.13 && tx % 3 === 1){
-            const fl = 0.75 + Math.sin(g.t * 13 + tx) * 0.15 + Math.random() * 0.1;
-            x.fillStyle = '#2a1c10'; x.fillRect(px + T / 2 - 3, py + T - 16, 6, 8);
-            x.fillStyle = '#ffb347'; x.fillRect(px + T / 2 - 3, py + T - 24, 6, 7);
-            x.fillStyle = '#fff1b0'; x.fillRect(px + T / 2 - 1, py + T - 22, 2, 4);
-            x.globalAlpha = fl; gcDjAdd(x, 'rgba(255,170,70,0.5)', px + T / 2, py + T - 18, 70); x.globalAlpha = 1;
-          }
-        } else {
-          x.fillStyle = '#30344a'; x.fillRect(px, py, T, T);
-          x.fillStyle = '#3b4058'; x.fillRect(px + 2, py + 2, T - 4, T - 4);
-          if(h > 0.7){ x.fillStyle = '#363a52'; x.fillRect(px + 10, py + 12, 12, 10); }
-        }
-      }
-    }
-  }
-  // portes fermées : barrière d'énergie
-  if(g.lock){
-    g.lock.doors.forEach((i: number) => {
-      const px = (i % W) * T, py = Math.floor(i / W) * T;
-      x.fillStyle = 'rgba(60,10,20,0.85)'; x.fillRect(px, py, T, T);
-      for(let k = 0; k < 4; k++){ x.fillStyle = (Math.floor(g.t * 10) + k) % 2 ? '#ff3b5c' : '#ff8aa0'; x.fillRect(px + 4 + k * 9, py + 2, 4, T - 4); }
-      gcDjAdd(x, 'rgba(255,59,92,0.35)', px + T / 2, py + T / 2, 34);
-    });
-  }
-}
-
 function gcDjDrawWeapon(x: any, g: any, yo: number): void {
   const w = g.wl[g.wi];
   const a = Math.atan2(g.aimY, g.aimX);
@@ -9753,79 +9890,6 @@ function gcDjDrawWeapon(x: any, g: any, yo: number): void {
     x.fillStyle = '#0b0912'; x.fillRect(4, 3, 5, 6);
   }
   x.restore();
-}
-
-
-function gcDjDrawEnemy(x: any, g: any, e: any): void {
-  const fl = e.fl > 0;
-  const fz = e.frz > 0;
-  const tp = gcDjNearP(e.x, e.y) || g.P[g.me];
-  const look = tp.x < e.x ? -1 : 1;
-  const fy = e.y + e.r * 0.7;
-  const bob = Math.sin(g.t * 6 + e.x * 0.1) * (e.k === 'boss' ? 3 : 1.5);
-  x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, e.x, fy, e.r * 0.95, e.r * 0.35);
-  const C = (c: string) => fl ? '#ffffff' : fz ? '#bfefff' : c;
-  x.save();
-  x.translate(Math.round(e.x), Math.round(fy));
-  if(e.k === 'chaser'){
-    // Rôdeur : masse rouge à pointes
-    const s = 1 + Math.sin(g.t * 10 + e.x) * 0.06;
-    x.fillStyle = '#0b0912'; gcDjEll(x, 0, -e.r * 0.8, e.r * 1.05 / s, e.r * 0.85 * s);
-    x.fillStyle = C('#d63a55'); gcDjEll(x, 0, -e.r * 0.8, e.r * 0.92 / s, e.r * 0.74 * s);
-    x.fillStyle = C('#ff6a82'); gcDjEll(x, -e.r * 0.3, -e.r * 1.1, e.r * 0.3, e.r * 0.18);
-    x.fillStyle = C('#8e1c33');
-    [-0.5, 0, 0.5].forEach(k => { x.beginPath(); x.moveTo(k * e.r - 4, -e.r * 1.4); x.lineTo(k * e.r, -e.r * 1.95 - (k ? 0 : 4)); x.lineTo(k * e.r + 4, -e.r * 1.4); x.fill(); });
-    x.fillStyle = '#fff'; x.fillRect(look * 3 - 7, -e.r - 2, 5, 5); x.fillRect(look * 3 + 3, -e.r - 2, 5, 5);
-    x.fillStyle = '#0b0912'; x.fillRect(look * 3 - 6 + look, -e.r - 1, 3, 3); x.fillRect(look * 3 + 4 + look, -e.r - 1, 3, 3);
-  }
-  if(e.k === 'shooter'){
-    // Mage : robe à capuche, yeux luisants, orbe qui flotte
-    x.translate(0, -bob);
-    x.fillStyle = '#0b0912';
-    x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.lineTo(9, -30); x.lineTo(-9, -30); x.fill();
-    x.fillStyle = C('#5b3a9e');
-    x.beginPath(); x.moveTo(-12, -2); x.lineTo(12, -2); x.lineTo(8, -28); x.lineTo(-8, -28); x.fill();
-    x.fillStyle = '#0b0912'; x.fillRect(-11, -44, 22, 18);
-    x.fillStyle = C('#432a78'); x.fillRect(-9, -42, 18, 15);
-    x.fillStyle = '#0b0912'; x.fillRect(-6, -36, 12, 8);
-    x.fillStyle = fl ? '#fff' : '#f0d4ff'; x.fillRect(-4 + look * 2, -34, 3, 3); x.fillRect(2 + look * 2, -34, 3, 3);
-    const oy = -38 + Math.sin(g.t * 4 + e.y) * 3;
-    x.fillStyle = '#e2b8ff'; x.fillRect(look * 18 - 4, oy - 4, 8, 8);
-    gcDjAdd(x, 'rgba(190,120,255,0.8)', look * 18, oy, 16);
-  }
-  if(e.k === 'sentinel'){
-    // Totem de pierre à l'œil unique
-    x.fillStyle = '#0b0912'; x.fillRect(-17, -44, 34, 44);
-    x.fillStyle = C('#7a6048'); x.fillRect(-15, -42, 30, 40);
-    x.fillStyle = C('#93775a'); x.fillRect(-15, -42, 30, 6);
-    x.fillStyle = C('#5c4634'); x.fillRect(-15, -14, 30, 3);
-    x.fillStyle = '#0b0912'; x.fillRect(-8, -32, 16, 12);
-    const pulse = 0.5 + Math.max(0, 1 - e.t) * 0.5;
-    x.fillStyle = fl ? '#fff' : '#ffb347'; x.fillRect(-6 + look * 2, -30, 8, 8);
-    x.globalAlpha = pulse; gcDjAdd(x, 'rgba(255,170,70,0.9)', look * 2 - 2, -26, 22); x.globalAlpha = 1;
-  }
-  if(e.k === 'boss'){
-    // Gardien de la Fracture : colosse sombre aux cristaux rouges
-    x.translate(0, -bob);
-    const R = e.r;
-    x.fillStyle = '#0b0912'; x.fillRect(-R * 0.95, -R * 1.9, R * 1.9, R * 1.9);
-    x.fillStyle = C('#2c2238'); x.fillRect(-R * 0.88, -R * 1.83, R * 1.76, R * 1.76);
-    x.fillStyle = C('#3b2e4c'); x.fillRect(-R * 0.88, -R * 1.83, R * 1.76, R * 0.25);
-    x.fillStyle = C('#1d1626'); x.fillRect(-R * 0.6, -R * 0.35, R * 0.4, R * 0.35); x.fillRect(R * 0.2, -R * 0.35, R * 0.4, R * 0.35);
-    const cr = e.ph === 2 ? '#ff5c7a' : '#e8324e';
-    [[-1, 1], [1, 1]].forEach(s => {
-      x.fillStyle = '#0b0912';
-      x.beginPath(); x.moveTo(s[0] * R * 0.55, -R * 1.8); x.lineTo(s[0] * R * 1.15, -R * 2.6); x.lineTo(s[0] * R * 0.95, -R * 1.6); x.fill();
-      x.fillStyle = C(cr);
-      x.beginPath(); x.moveTo(s[0] * R * 0.6, -R * 1.78); x.lineTo(s[0] * R * 1.08, -R * 2.45); x.lineTo(s[0] * R * 0.9, -R * 1.65); x.fill();
-    });
-    x.fillStyle = '#0b0912'; x.fillRect(-R * 0.4, -R * 1.35, R * 0.8, R * 0.55);
-    x.fillStyle = fl ? '#fff' : cr; x.fillRect(-R * 0.3 + look * 4, -R * 1.27, R * 0.6, R * 0.38);
-    x.fillStyle = '#fff'; x.fillRect(-R * 0.08 + look * 8, -R * 1.18, R * 0.16, R * 0.18);
-    gcDjAdd(x, 'rgba(255,42,74,0.7)', look * 4, -R * 1.1, R * 0.9);
-  }
-  x.restore();
-  if(e.k !== 'boss' && e.hp < e.max){ const top = e.k === 'chaser' ? e.r * 2.1 : 52; x.fillStyle = '#0b0912'; x.fillRect(e.x - 15, fy - top - 8, 30, 5); x.fillStyle = '#ff3b5c'; x.fillRect(e.x - 14, fy - top - 7, 28 * Math.max(0, e.hp / e.max), 3); }
 }
 
 function gcDjDrawItem(x: any, g: any, it: any): void {
@@ -9855,45 +9919,568 @@ function gcDjDrawItem(x: any, g: any, it: any): void {
   x.fillStyle = '#fff'; x.fillRect(it.x - 7, it.y + 1 + b, 14, 2);
 }
 
-// Sprite d'Alice en pixel art (oreilles de loup, cheveux blancs, manteau noir, cape rouge, chaîne dorée), prérendu par pose
-let gcDjASpr: any = null;
-function gcDjAliceSpr(): any {
-  if(gcDjASpr) return gcDjASpr;
+/* ----- Mondes du donjon : décor, pièges, monstres et musique propres à chaque monde ; chaque monde est plus dur que le précédent ----- */
+const GC_DJ_W: any[] = [
+  { id: 'foret', n: 'La Forêt Sylvestre', s: 'Les bois anciens s’éveillent', hz: 'mud', hzN: 'Ronces : ralentissent', bn: 'Ancien Sylvestre',
+    f1: '#33452a', f2: '#384b2e', gl: '#26351f', wt: '#1f3519', wt2: '#2b4a23', wf: '#4a3524', wl: '#35251a', cap: '#4f7a3a', bg: '#0b1208', tc: 'rgba(255,220,120,0.45)', tf: '#ffe08f', amb: 'leaf', tint: '',
+    ec: { ch: ['#6aa84f', '#9ad46f', '#3d6b2c', '#e8f5a0'], cg: ['#7a5236', '#9c6c48', '#4e321f', '#f4ead2'], sh: ['#2f6b3a', '#245030', '#d4ff9a'], se: ['#6b4f32', '#4f7a3a', '#4a3522', '#b8ff6a'], bo: ['#4a3a26', '#4f7a3a', '#2e2216', '#9ad46f'] },
+    mix: [['ch', 4], ['cg', 3], ['sh', 2], ['se', 1]],
+    mus: { bpm: 104, root: 55, sc: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], lead: 'sine', bass: 'triangle', perc: 1, cut: 2600 } },
+  { id: 'donjon', n: 'Les Oubliettes', s: 'Un donjon de pierre oublié', hz: 'spikes', hzN: 'Pics : sortent par intermittence', bn: 'Geôlier de Pierre',
+    f1: '#2c2f40', f2: '#303346', gl: '#22242f', wt: '#30344a', wt2: '#3b4058', wf: '#4a4f6e', wl: '#353a54', cap: '#4c5272', bg: '#0b0a12', tc: 'rgba(255,170,70,0.5)', tf: '#ffb347', amb: 'dust', tint: '',
+    ec: { ch: ['#d63a55', '#ff6a82', '#8e1c33', '#8e1c33'], cg: ['#6a6a7a', '#8a8a9c', '#44444f', '#dcdce6'], sh: ['#5b3a9e', '#432a78', '#f0d4ff'], se: ['#7a6048', '#93775a', '#5c4634', '#ffb347'], bo: ['#2c2238', '#3b2e4c', '#1d1626', '#ff7a2a'] },
+    mix: [['ch', 4], ['cg', 2], ['sh', 3], ['se', 2]],
+    mus: { bpm: 92, root: 50, sc: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 4], lead: 'triangle', bass: 'triangle', perc: 1, cut: 2200 } },
+  { id: 'sable', n: 'Les Dunes Brûlantes', s: 'Le désert garde ses tombeaux', hz: 'quick', hzN: 'Sables mouvants : ralentissent fort', bn: 'Colosse des Dunes',
+    f1: '#9a7a4a', f2: '#a28252', gl: '#86663c', wt: '#b08c58', wt2: '#c4a06a', wf: '#9c7a4a', wl: '#86663c', cap: '#d8b884', bg: '#1a1208', tc: 'rgba(255,190,90,0.45)', tf: '#ffd27a', amb: 'sand', tint: 'rgba(255,190,90,0.05)',
+    ec: { ch: ['#c89a3a', '#e8c060', '#7a5a1a', '#3a2a10'], cg: ['#b07a3a', '#d49a50', '#6a4520', '#f4ead2'], sh: ['#c8a878', '#e8d4a8', '#4ad0ff'], se: ['#c4a06a', '#d8b884', '#9c7a4a', '#4ad0ff'], bo: ['#a07840', '#c4a06a', '#6a4c24', '#4ad0ff'] },
+    mix: [['ch', 4], ['cg', 3], ['sh', 3], ['se', 2]],
+    mus: { bpm: 98, root: 52, sc: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'sawtooth', bass: 'triangle', perc: 2, cut: 1800 } },
+  { id: 'glace', n: 'Le Glacier Éternel', s: 'Le froid mord jusqu’aux os', hz: 'ice', hzN: 'Glace : on glisse', bn: 'Titan de Givre',
+    f1: '#4f6f8c', f2: '#567896', gl: '#3e5a74', wt: '#8fb4d4', wt2: '#b8d8f0', wf: '#5f88ae', wl: '#4c7298', cap: '#f4fbff', bg: '#070d16', tc: 'rgba(160,220,255,0.45)', tf: '#bfefff', amb: 'snow', tint: 'rgba(160,210,255,0.05)',
+    ec: { ch: ['#9fd8ff', '#e6f7ff', '#5a9ac8', '#ffffff'], cg: ['#e6eef6', '#ffffff', '#9aa8b8', '#7fd8ff'], sh: ['#4a78a8', '#355a86', '#bfefff'], se: ['#8ec8f0', '#e6f7ff', '#5a8cb8', '#bfefff'], bo: ['#5a86b0', '#dff0ff', '#3a5a80', '#9feaff'] },
+    mix: [['ch', 3], ['cg', 4], ['sh', 3], ['se', 2]],
+    mus: { bpm: 80, root: 57, sc: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], lead: 'triangle', bass: 'sine', perc: 0, cut: 3400 } },
+  { id: 'lave', n: 'Le Cœur de Lave', s: 'La roche fond sous tes pas', hz: 'lava', hzN: 'Lave : brûle', bn: 'Seigneur des Braises',
+    f1: '#2a1c1c', f2: '#301f1e', gl: '#1c1212', wt: '#2e2020', wt2: '#3a2a2a', wf: '#2a1a1a', wl: '#1a0f0f', cap: '#5a3a32', bg: '#120606', tc: 'rgba(255,120,40,0.5)', tf: '#ff9a3a', amb: 'ember', tint: 'rgba(255,80,20,0.06)',
+    ec: { ch: ['#e8502a', '#ffb347', '#8a2410', '#ffe08f'], cg: ['#2a1a1a', '#4a2a22', '#120808', '#ff7a2a'], sh: ['#4a1a14', '#2e100c', '#ffb347'], se: ['#2a1c1c', '#3a2828', '#140c0c', '#ff7a2a'], bo: ['#2a1414', '#4a2018', '#140808', '#ff7a2a'] },
+    mix: [['ch', 4], ['cg', 3], ['sh', 3], ['se', 3]],
+    mus: { bpm: 132, root: 48, sc: [0, 2, 3, 5, 7, 8, 11], prog: [0, 0, 5, 4], lead: 'square', bass: 'sawtooth', perc: 2, cut: 1600 } },
+  { id: 'fracture', n: 'La Fracture', s: 'Là où le monde se déchire', hz: 'void', hzN: 'Failles : blessent', bn: 'Gardien de la Fracture',
+    f1: '#221a33', f2: '#271e3a', gl: '#170f24', wt: '#2a1f45', wt2: '#3a2a5a', wf: '#2a1f45', wl: '#1c1433', cap: '#6d5cc4', bg: '#06040c', tc: 'rgba(190,120,255,0.45)', tf: '#d6b8ff', amb: 'void', tint: 'rgba(140,80,255,0.05)',
+    ec: { ch: ['#8a4dff', '#c9a6ff', '#4a2690', '#ffffff'], cg: ['#2c2238', '#4a3a66', '#140e20', '#ff3b5c'], sh: ['#2a1f45', '#1c1433', '#ff9ccf'], se: ['#3a2a5a', '#6d5cc4', '#1c1433', '#ff3b5c'], bo: ['#2c2238', '#3b2e4c', '#1d1626', '#e8324e'] },
+    mix: [['ch', 3], ['cg', 3], ['sh', 3], ['se', 3]],
+    mus: { bpm: 120, root: 53, sc: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 5, 6], lead: 'square', bass: 'sawtooth', perc: 2, cut: 2000 } },
+];
+const GC_DJ_KN: Record<string, string> = { ch: 'chaser', cg: 'charger', sh: 'shooter', se: 'sentinel' };
+function gcDjBio(n: number): any { return GC_DJ_W[Math.max(0, Math.min(GC_DJ_W.length - 1, n - 1))]; }
+// couleur principale (et des tirs) d'un monstre selon le monde
+function gcDjECol(b: any, k: string): string {
+  const E = b.ec;
+  if(k === 'chaser') return E.ch[0];
+  if(k === 'charger') return E.cg[3];
+  if(k === 'shooter') return E.sh[2];
+  if(k === 'sentinel') return E.se[3];
+  return E.bo[3];
+}
+// case de piège sous une position (null s'il n'y en a pas)
+function gcDjHzAt(x: number, y: number): string {
+  const g = gcDjG;
+  const m = g.map;
+  const tx = Math.floor(x / DJ_T), ty = Math.floor(y / DJ_T);
+  if(tx < 0 || ty < 0 || tx >= m.W || ty >= m.H) return '';
+  return m.tiles[ty * m.W + tx] === 2 ? g.bio.hz : '';
+}
+function gcDjSpikesUp(t: number): boolean { return (t % 2.4) > 1.4; }
+
+// Sol, murs et pièges, dessinés avec la palette du monde
+function gcDjTiles(x: any, g: any, t0x: number, t1x: number, t0y: number, t1y: number): void {
+  const m = g.map, W = m.W, T = DJ_T, B = g.bio;
+  for(let ty = t0y; ty <= t1y; ty++){
+    for(let tx = t0x; tx <= t1x; tx++){
+      const i = ty * W + tx;
+      const px = tx * T, py = ty * T;
+      const h = gcDjH(tx, ty);
+      const v = m.tiles[i];
+      if(v){
+        x.fillStyle = h < 0.5 ? B.f1 : B.f2;
+        x.fillRect(px, py, T, T);
+        x.fillStyle = B.gl;
+        x.fillRect(px, py + T - 2, T, 2);
+        x.fillRect(px + T - 2, py, 2, T);
+        x.fillStyle = 'rgba(255,255,255,0.05)';
+        x.fillRect(px, py, T - 2, 2);
+        gcDjDeco(x, g, B, px, py, h, tx, ty);
+        if(v === 2) gcDjHzTile(x, g, B, px, py, h, i);
+        if(ty > 0 && !m.tiles[i - W]){ x.fillStyle = 'rgba(0,0,0,0.38)'; x.fillRect(px, py, T, 12); }
+        if(tx > 0 && !m.tiles[i - 1]){ x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(px, py, 6, T); }
+      } else {
+        const below = ty + 1 < m.H && m.tiles[i + W];
+        const near = below || (ty > 0 && m.tiles[i - W]) || m.tiles[i + 1] || m.tiles[i - 1] || (ty + 1 < m.H && (m.tiles[i + W + 1] || m.tiles[i + W - 1])) || (ty > 0 && (m.tiles[i - W + 1] || m.tiles[i - W - 1]));
+        if(!near) continue;
+        if(below){
+          x.fillStyle = B.wt2; x.fillRect(px, py, T, T - 20);
+          x.fillStyle = B.cap; x.fillRect(px, py, T, 3);
+          x.fillStyle = B.wf; x.fillRect(px, py + T - 20, T, 20);
+          x.fillStyle = B.wl;
+          x.fillRect(px, py + T - 11, T, 2);
+          x.fillRect(px + (tx % 2 ? 12 : 26), py + T - 20, 2, 9);
+          x.fillRect(px + (tx % 2 ? 30 : 6), py + T - 9, 2, 9);
+          x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(px, py + T - 3, T, 3);
+          gcDjWallDeco(x, g, B, px, py, h, tx);
+          if(gcDjH(tx + 91, ty + 37) < 0.13 && tx % 3 === 1){
+            const fl = 0.75 + Math.sin(g.t * 13 + tx) * 0.15 + Math.random() * 0.1;
+            x.fillStyle = '#2a1c10'; x.fillRect(px + T / 2 - 3, py + T - 16, 6, 8);
+            x.fillStyle = B.tf; x.fillRect(px + T / 2 - 3, py + T - 24, 6, 7);
+            x.fillStyle = '#fff6d0'; x.fillRect(px + T / 2 - 1, py + T - 22, 2, 4);
+            x.globalAlpha = fl; gcDjAdd(x, B.tc, px + T / 2, py + T - 18, 70); x.globalAlpha = 1;
+          }
+        } else {
+          x.fillStyle = B.wt; x.fillRect(px, py, T, T);
+          x.fillStyle = B.wt2; x.fillRect(px + 2, py + 2, T - 4, T - 4);
+          if(h > 0.7){ x.fillStyle = B.wt; x.fillRect(px + 10, py + 12, 12, 10); }
+          if(B.id === 'glace' && h < 0.4){ x.fillStyle = '#f4fbff'; x.fillRect(px + 4, py + 4, 14, 4); }
+          if(B.id === 'foret'){ x.fillStyle = '#335a2a'; x.fillRect(px + 6 + Math.floor(h * 20), py + 8, 6, 6); x.fillRect(px + 22 - Math.floor(h * 10), py + 22, 6, 6); }
+          if(B.id === 'lave' && h < 0.25){ x.fillStyle = '#ff7a2a'; x.fillRect(px + 8, py + 18, 16, 2); }
+        }
+      }
+    }
+  }
+  if(g.lock){
+    g.lock.doors.forEach((i: number) => {
+      const px = (i % W) * T, py = Math.floor(i / W) * T;
+      x.fillStyle = 'rgba(60,10,20,0.85)'; x.fillRect(px, py, T, T);
+      for(let k = 0; k < 4; k++){ x.fillStyle = (Math.floor(g.t * 10) + k) % 2 ? '#ff3b5c' : '#ff8aa0'; x.fillRect(px + 4 + k * 9, py + 2, 4, T - 4); }
+      gcDjAdd(x, 'rgba(255,59,92,0.35)', px + T / 2, py + T / 2, 34);
+    });
+  }
+}
+// petits détails du sol
+function gcDjDeco(x: any, g: any, B: any, px: number, py: number, h: number, tx: number, ty: number): void {
+  const id = B.id;
+  if(id === 'foret'){
+    if(h > 0.72){ x.fillStyle = '#4f7a3a'; x.fillRect(px + 10, py + 20, 2, 8); x.fillRect(px + 14, py + 16, 2, 12); x.fillRect(px + 18, py + 22, 2, 6); }
+    if(h < 0.08){ x.fillStyle = h < 0.04 ? '#ffffff' : '#ffe08f'; x.fillRect(px + 24, py + 10, 4, 4); x.fillStyle = '#f2c14e'; x.fillRect(px + 25, py + 11, 2, 2); }
+    if(h > 0.45 && h < 0.5){ x.fillStyle = '#2c3b22'; x.fillRect(px + 4, py + 30, 10, 4); }
+  } else if(id === 'donjon' || id === 'fracture'){
+    if(h > 0.86){ x.fillStyle = id === 'donjon' ? '#272a3a' : '#3a2a5a'; const o = Math.floor(h * 100) % 14; x.fillRect(px + 8 + o, py + 12, 6, 2); x.fillRect(px + 12 + o, py + 14, 2, 4); x.fillRect(px + 14 + o, py + 18, 4, 2); }
+    if(h < 0.05){
+      if(id === 'donjon'){ x.fillStyle = '#2d4536'; x.fillRect(px + 6, py + 24, 10, 4); x.fillRect(px + 10, py + 20, 4, 4); }
+      else { x.fillStyle = '#8a4dff'; x.fillRect(px + 16, py + 14, 4, 10); x.fillStyle = '#c9a6ff'; x.fillRect(px + 17, py + 14, 2, 6); gcDjAdd(x, 'rgba(160,100,255,0.4)', px + 18, py + 18, 14); }
+    }
+  } else if(id === 'sable'){
+    if(h > 0.6){ x.fillStyle = '#b8986a'; x.fillRect(px + 4, py + 12 + Math.floor(h * 10), 18, 2); x.fillRect(px + 14, py + 26, 16, 2); }
+    if(h < 0.06){ x.fillStyle = '#7a5a34'; x.fillRect(px + 20, py + 20, 6, 4); x.fillStyle = '#c4a06a'; x.fillRect(px + 20, py + 20, 4, 2); }
+  } else if(id === 'glace'){
+    if(h > 0.8){ x.fillStyle = 'rgba(255,255,255,0.22)'; x.fillRect(px + 6, py + 26, 4, 2); x.fillRect(px + 10, py + 22, 4, 2); x.fillRect(px + 14, py + 18, 4, 2); }
+    if(h < 0.06){ x.fillStyle = '#e6f7ff'; x.fillRect(px + 22, py + 8, 6, 6); }
+  } else if(id === 'lave'){
+    if(h > 0.82){
+      x.fillStyle = '#ff7a2a'; const o = Math.floor(h * 100) % 12;
+      x.fillRect(px + 6 + o, py + 14, 8, 2); x.fillRect(px + 12 + o, py + 16, 2, 6); x.fillRect(px + 14 + o, py + 22, 6, 2);
+      x.globalAlpha = 0.5 + Math.sin(g.t * 3 + tx + ty) * 0.25; gcDjAdd(x, 'rgba(255,110,30,0.5)', px + 16 + o, py + 18, 16); x.globalAlpha = 1;
+    }
+  }
+}
+function gcDjWallDeco(x: any, g: any, B: any, px: number, py: number, h: number, tx: number): void {
+  const T = DJ_T;
+  if(B.id === 'foret'){ x.fillStyle = '#4f7a3a'; x.fillRect(px, py, T, 6); x.fillStyle = '#6aa84f'; x.fillRect(px + (tx % 3) * 10, py + 6, 8, 4); x.fillRect(px + 24 - (tx % 2) * 14, py + 6, 6, 8); }
+  if(B.id === 'glace'){ x.fillStyle = '#f4fbff'; x.fillRect(px, py, T, 7); x.fillRect(px + (tx % 4) * 8, py + 7, 4, 5 + (tx % 3) * 3); x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(px + 6, py + T - 18, 3, 12); }
+  if(B.id === 'lave'){ x.fillStyle = '#ff7a2a'; x.fillRect(px + (tx % 3) * 12 + 2, py + T - 20, 2, 9); x.globalAlpha = 0.4; gcDjAdd(x, 'rgba(255,110,30,0.6)', px + (tx % 3) * 12 + 3, py + T - 15, 12); x.globalAlpha = 1; }
+  if(B.id === 'sable' && h < 0.3){ x.fillStyle = '#6a4c24'; x.fillRect(px + 14, py + T - 17, 10, 4); x.fillRect(px + 17, py + T - 13, 4, 3); }
+  if(B.id === 'fracture' && h < 0.3){ x.fillStyle = '#ff3b5c'; x.fillRect(px + 18, py + T - 19, 2, 8); }
+}
+// pièges : ronces, pics, sables mouvants, glace, lave, failles
+function gcDjHzTile(x: any, g: any, B: any, px: number, py: number, h: number, i: number): void {
+  const T = DJ_T, z = B.hz;
+  if(z === 'mud'){
+    x.fillStyle = '#1f2e18'; x.fillRect(px + 2, py + 2, T - 4, T - 4);
+    x.fillStyle = '#2f4a22'; x.fillRect(px + 6, py + 8, 12, 10); x.fillRect(px + 20, py + 20, 14, 10);
+    x.fillStyle = '#c9b48a';
+    for(let k = 0; k < 5; k++){ const a = gcDjH(i, k); x.fillRect(px + 4 + Math.floor(a * 30), py + 4 + Math.floor(gcDjH(k, i) * 30), 2, 2); }
+  } else if(z === 'spikes'){
+    x.fillStyle = '#1e202c'; x.fillRect(px + 3, py + 3, T - 6, T - 6);
+    const up = gcDjSpikesUp(g.t);
+    for(let a = 0; a < 3; a++) for(let b = 0; b < 3; b++){
+      const sx = px + 8 + a * 11, sy = py + 10 + b * 10;
+      if(up){ x.fillStyle = '#0b0912'; x.fillRect(sx - 3, sy - 8, 6, 9); x.fillStyle = '#d8dce8'; x.fillRect(sx - 2, sy - 7, 4, 7); x.fillStyle = '#ffffff'; x.fillRect(sx - 1, sy - 9, 2, 3); }
+      else { x.fillStyle = '#0b0912'; x.fillRect(sx - 2, sy - 1, 4, 3); }
+    }
+    if(!up && (g.t % 2.4) > 1.15){ x.fillStyle = 'rgba(255,59,92,0.18)'; x.fillRect(px + 3, py + 3, T - 6, T - 6); }
+  } else if(z === 'quick'){
+    x.fillStyle = '#7d6038'; x.fillRect(px, py, T, T);
+    x.strokeStyle = '#a0804e'; x.lineWidth = 2;
+    const a = g.t * 1.5 + h * 6;
+    x.beginPath(); x.arc(px + T / 2, py + T / 2, 12, a, a + 3.6); x.stroke();
+    x.beginPath(); x.arc(px + T / 2, py + T / 2, 5, a + 2, a + 5); x.stroke();
+  } else if(z === 'ice'){
+    x.fillStyle = '#a8d4f2'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#d8f0ff'; x.fillRect(px, py, T, 4);
+    const s = (g.t * 40 + h * 200) % 80 - 20;
+    x.fillStyle = 'rgba(255,255,255,0.7)'; x.fillRect(px + s, py + 6, 4, T - 12);
+    x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(px + 6, py + 28, 10, 2);
+  } else if(z === 'lava'){
+    const f = Math.sin(g.t * 3 + h * 10);
+    x.fillStyle = '#c2360f'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#ff7a2a'; x.fillRect(px + 4, py + 6 + f * 2, 14, 8); x.fillRect(px + 20, py + 22 - f * 2, 14, 8);
+    x.fillStyle = '#ffd27a'; x.fillRect(px + 8, py + 8 + f * 2, 4, 3); x.fillRect(px + 26, py + 24 - f * 2, 4, 3);
+    x.globalAlpha = 0.55; gcDjAdd(x, 'rgba(255,110,30,0.6)', px + T / 2, py + T / 2, 34); x.globalAlpha = 1;
+  } else if(z === 'void'){
+    x.fillStyle = '#05020c'; x.fillRect(px + 2, py + 2, T - 4, T - 4);
+    x.fillStyle = '#8a4dff'; x.fillRect(px + 2, py + 2, T - 4, 2); x.fillRect(px + 2, py + T - 4, T - 4, 2);
+    if(Math.random() < 0.05) g.fx.push({ x: px + Math.random() * T, y: py + Math.random() * T, vx: 0, vy: -30, life: 0.6, max: 0.6, col: '#c9a6ff', sz: 2 });
+    x.globalAlpha = 0.35 + Math.sin(g.t * 4 + h * 9) * 0.15; gcDjAdd(x, 'rgba(140,80,255,0.6)', px + T / 2, py + T / 2, 26); x.globalAlpha = 1;
+  }
+}
+
+/* ----- Ambiance : feuilles, poussière, sable, neige, braises, éclats du vide ----- */
+function gcDjAmbInit(): void {
+  const g = gcDjG;
+  g.amb = [];
+  for(let i = 0; i < 70; i++) g.amb.push(gcDjAmbNew(true));
+}
+function gcDjAmbNew(_f: boolean): any {
+  const g = gcDjG;
+  const k = g.bio.amb;
+  const hw = (g.vw || 1200) / (g.zoom || 1.5) / 2 + 60, hh = (g.vh || 800) / (g.zoom || 1.5) / 2 + 60;
+  const q: any = { x: g.cam.x + (Math.random() * 2 - 1) * hw, y: g.cam.y + (Math.random() * 2 - 1) * hh, ph: Math.random() * 6, s: 2 + Math.floor(Math.random() * 2) };
+  if(k === 'leaf'){ q.vx = 20 + Math.random() * 25; q.vy = 28 + Math.random() * 20; q.c = ['#9ad46f', '#6aa84f', '#e8c060', '#c98a3a'][Math.floor(Math.random() * 4)]; }
+  if(k === 'dust'){ q.vx = (Math.random() - 0.5) * 10; q.vy = -4 - Math.random() * 6; q.c = 'rgba(220,210,255,0.25)'; }
+  if(k === 'sand'){ q.vx = 180 + Math.random() * 120; q.vy = 10 + Math.random() * 14; q.c = 'rgba(240,210,150,0.55)'; q.s = 2; q.w = 6 + Math.random() * 8; }
+  if(k === 'snow'){ q.vx = (Math.random() - 0.5) * 16; q.vy = 36 + Math.random() * 36; q.c = 'rgba(255,255,255,0.85)'; }
+  if(k === 'ember'){ q.vx = (Math.random() - 0.5) * 20; q.vy = -40 - Math.random() * 50; q.c = Math.random() < 0.5 ? '#ffb347' : '#ff7a2a'; q.glow = true; }
+  if(k === 'void'){ q.vx = (Math.random() - 0.5) * 20; q.vy = (Math.random() - 0.5) * 20; q.c = Math.random() < 0.5 ? '#c9a6ff' : '#ff9ccf'; q.glow = true; }
+  return q;
+}
+function gcDjAmbStep(dt: number): void {
+  const g = gcDjG;
+  if(!g.amb || !g.vw) return;
+  const hw = g.vw / g.zoom / 2 + 60, hh = g.vh / g.zoom / 2 + 60;
+  g.amb.forEach((q: any) => {
+    q.ph += dt * 2;
+    q.x += (q.vx + Math.sin(q.ph) * (g.bio.amb === 'leaf' || g.bio.amb === 'snow' ? 14 : 0)) * dt;
+    q.y += q.vy * dt;
+    if(q.x > g.cam.x + hw) q.x -= hw * 2; if(q.x < g.cam.x - hw) q.x += hw * 2;
+    if(q.y > g.cam.y + hh) q.y -= hh * 2; if(q.y < g.cam.y - hh) q.y += hh * 2;
+  });
+}
+function gcDjAmbDraw(x: any, g: any): void {
+  if(!g.amb) return;
+  g.amb.forEach((q: any) => {
+    if(q.glow){ x.globalAlpha = 0.5 + Math.sin(q.ph * 3) * 0.3; gcDjAdd(x, q.c, q.x, q.y, 10); x.globalAlpha = 1; }
+    x.fillStyle = q.c;
+    if(q.w) x.fillRect(q.x, q.y, q.w, q.s);
+    else x.fillRect(q.x, q.y, q.s * 2, q.s * 2);
+  });
+}
+
+/* ----- Monstres dessinés selon leur monde ----- */
+function gcDjDrawEnemy(x: any, g: any, e: any): void {
+  const B = g.bio, E = B.ec, id = B.id;
+  const fl = e.fl > 0;
+  const fz = e.frz > 0;
+  const tp = gcDjNearP(e.x, e.y) || g.P[g.me];
+  const look = tp.x < e.x ? -1 : 1;
+  const fy = e.y + e.r * 0.7;
+  const bob = Math.sin(g.t * 6 + e.x * 0.1) * (e.k === 'boss' ? 3 : 1.5);
+  x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, e.x, fy, e.r * 0.95, e.r * 0.35);
+  if(e.el){ x.globalAlpha = 0.55 + Math.sin(g.t * 6) * 0.2; gcDjAdd(x, 'rgba(255,215,90,0.7)', e.x, fy - e.r, e.r * 2.2); x.globalAlpha = 1; }
+  const C = (c: string) => fl ? '#ffffff' : fz ? '#bfefff' : c;
+  x.save();
+  x.translate(Math.round(e.x), Math.round(fy));
+  const R = e.r;
+  if(e.k === 'chaser'){
+    const P = E.ch;
+    const s = 1 + Math.sin(g.t * 10 + e.x) * 0.06;
+    x.fillStyle = '#0b0912'; gcDjEll(x, 0, -R * 0.8, R * 1.05 / s, R * 0.85 * s);
+    x.fillStyle = C(P[0]); gcDjEll(x, 0, -R * 0.8, R * 0.92 / s, R * 0.74 * s);
+    x.fillStyle = C(P[1]); gcDjEll(x, -R * 0.3, -R * 1.1, R * 0.3, R * 0.18);
+    if(id === 'foret'){
+      x.fillStyle = C('#3d6b2c'); x.fillRect(-2, -R * 1.75, 4, R * 0.3);
+      x.fillStyle = C('#9ad46f'); gcDjEll(x, -6, -R * 1.8, 7, 3); gcDjEll(x, 6, -R * 1.85, 7, 3);
+    } else if(id === 'sable'){
+      x.fillStyle = C(P[2]); x.fillRect(-R * 0.9, -R * 0.95, R * 1.8, 3); x.fillRect(-R * 0.7, -R * 1.25, R * 1.4, 3);
+      x.fillStyle = C(P[3]); x.fillRect(look * R * 0.8 - 2, -R * 0.6, 6, 3); x.fillRect(look * R * 0.8 - 2, -R * 0.35, 6, 3);
+    } else if(id === 'glace'){
+      x.fillStyle = C('#ffffff');
+      [-0.5, 0, 0.5].forEach(k => { x.beginPath(); x.moveTo(k * R - 4, -R * 1.4); x.lineTo(k * R, -R * 2.1 - (k ? 0 : 5)); x.lineTo(k * R + 4, -R * 1.4); x.fill(); });
+    } else if(id === 'lave'){
+      const f = Math.sin(g.t * 18 + e.x) * 2;
+      x.fillStyle = C('#ffb347'); x.beginPath(); x.moveTo(-8, -R * 1.45); x.lineTo(0, -R * 2.2 - f); x.lineTo(8, -R * 1.45); x.fill();
+      x.fillStyle = C('#ffe08f'); x.beginPath(); x.moveTo(-4, -R * 1.45); x.lineTo(0, -R * 1.9 - f); x.lineTo(4, -R * 1.45); x.fill();
+      gcDjAdd(x, 'rgba(255,140,40,0.6)', 0, -R * 1.5, 18);
+    } else {
+      x.fillStyle = C(P[2]);
+      [-0.5, 0, 0.5].forEach(k => { x.beginPath(); x.moveTo(k * R - 4, -R * 1.4); x.lineTo(k * R, -R * 1.95 - (k ? 0 : 4)); x.lineTo(k * R + 4, -R * 1.4); x.fill(); });
+    }
+    x.fillStyle = '#fff'; x.fillRect(look * 3 - 7, -R - 2, 5, 5); x.fillRect(look * 3 + 3, -R - 2, 5, 5);
+    x.fillStyle = '#0b0912'; x.fillRect(look * 3 - 6 + look, -R - 1, 3, 3); x.fillRect(look * 3 + 4 + look, -R - 1, 3, 3);
+  }
+  if(e.k === 'charger'){
+    // bête à quatre pattes qui charge
+    const P = E.cg;
+    const run = Math.sin(g.t * (e.ch ? 30 : 14) + e.x);
+    if(e.wu){ x.translate((Math.random() - 0.5) * 3, 0); gcDjAdd(x, 'rgba(255,59,92,0.6)', 0, -R, R * 1.8); }
+    x.fillStyle = '#0b0912';
+    [-0.7, -0.3, 0.3, 0.7].forEach((k, i) => { x.fillRect(k * R - 3, -R * 0.55 + (i % 2 ? run : -run) * 2, 6, R * 0.55); });
+    x.fillStyle = C(P[2]);
+    [-0.7, -0.3, 0.3, 0.7].forEach((k, i) => { x.fillRect(k * R - 2, -R * 0.5 + (i % 2 ? run : -run) * 2, 4, R * 0.45); });
+    x.fillStyle = '#0b0912'; gcDjEll(x, 0, -R * 0.95, R * 1.2, R * 0.72);
+    x.fillStyle = C(P[0]); gcDjEll(x, 0, -R * 0.95, R * 1.1, R * 0.62);
+    x.fillStyle = C(P[1]); gcDjEll(x, -look * R * 0.2, -R * 1.3, R * 0.7, R * 0.2);
+    x.fillStyle = '#0b0912'; gcDjEll(x, look * R * 1.05, -R * 1.1, R * 0.55, R * 0.48);
+    x.fillStyle = C(P[0]); gcDjEll(x, look * R * 1.05, -R * 1.1, R * 0.46, R * 0.4);
+    x.fillStyle = e.wu ? '#ff3b5c' : '#ffffff'; x.fillRect(look * R * 1.2 - 2, -R * 1.25, 4, 4);
+    if(id === 'foret' || id === 'donjon'){ x.fillStyle = C(P[3]); x.fillRect(look * R * 1.4, -R * 0.95, look * 7, 3); x.fillRect(look * R * 1.4 + look * 5, -R * 1.1, look * 3, 3); }
+    if(id === 'sable'){ x.fillStyle = C(P[3]); x.beginPath(); x.moveTo(look * R * 0.9, -R * 1.45); x.lineTo(look * R * 0.6, -R * 2.1); x.lineTo(look * R * 1.1, -R * 1.5); x.fill(); }
+    if(id === 'glace'){ x.fillStyle = C('#ffffff'); for(let k = -2; k <= 1; k++) x.fillRect(k * 7 - look * 4, -R * 1.62, 5, 6); }
+    if(id === 'lave'){ x.fillStyle = '#ff7a2a'; x.fillRect(-R * 0.6, -R * 1.05, R * 0.5, 2); x.fillRect(-R * 0.1, -R * 0.8, R * 0.6, 2); gcDjAdd(x, 'rgba(255,110,30,0.5)', 0, -R, R * 1.2); }
+    if(id === 'fracture'){ x.fillStyle = C(P[3]); for(let k = -1; k <= 1; k++){ x.beginPath(); x.moveTo(k * 9 - 4, -R * 1.5); x.lineTo(k * 9, -R * 2.05); x.lineTo(k * 9 + 4, -R * 1.5); x.fill(); } }
+  }
+  if(e.k === 'shooter'){
+    const P = E.sh;
+    x.translate(0, -bob);
+    x.fillStyle = '#0b0912';
+    x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.lineTo(9, -30); x.lineTo(-9, -30); x.fill();
+    x.fillStyle = C(P[0]);
+    x.beginPath(); x.moveTo(-12, -2); x.lineTo(12, -2); x.lineTo(8, -28); x.lineTo(-8, -28); x.fill();
+    x.fillStyle = '#0b0912'; x.fillRect(-11, -44, 22, 18);
+    x.fillStyle = C(P[1]); x.fillRect(-9, -42, 18, 15);
+    x.fillStyle = '#0b0912'; x.fillRect(-6, -36, 12, 8);
+    x.fillStyle = fl ? '#fff' : P[2]; x.fillRect(-4 + look * 2, -34, 3, 3); x.fillRect(2 + look * 2, -34, 3, 3);
+    if(id === 'foret'){ x.fillStyle = C('#9ad46f'); x.fillRect(-11, -46, 6, 4); x.fillRect(-2, -48, 5, 5); x.fillRect(6, -46, 6, 4); }
+    if(id === 'sable'){ x.fillStyle = C('#4ad0ff'); x.fillRect(-9, -42, 18, 3); }
+    if(id === 'glace'){ x.fillStyle = C('#e6f7ff'); [-7, 0, 7].forEach(k => x.fillRect(k - 2, -50 + (k ? 3 : 0), 4, 8 - (k ? 3 : 0))); }
+    if(id === 'lave'){ x.fillStyle = C('#ffb347'); x.fillRect(-10, -48, 3, 6); x.fillRect(7, -48, 3, 6); }
+    const oy = -38 + Math.sin(g.t * 4 + e.y) * 3;
+    x.fillStyle = P[2]; x.fillRect(look * 18 - 4, oy - 4, 8, 8);
+    gcDjAdd(x, P[2], look * 18, oy, 16);
+  }
+  if(e.k === 'sentinel'){
+    const P = E.se;
+    x.fillStyle = '#0b0912'; x.fillRect(-17, -44, 34, 44);
+    x.fillStyle = C(P[0]); x.fillRect(-15, -42, 30, 40);
+    x.fillStyle = C(P[1]); x.fillRect(-15, -42, 30, 6);
+    x.fillStyle = C(P[2]); x.fillRect(-15, -14, 30, 3);
+    if(id === 'foret'){ x.fillStyle = C('#6aa84f'); x.fillRect(-17, -46, 12, 6); x.fillRect(4, -47, 14, 7); x.fillStyle = C('#4e321f'); x.fillRect(-15, -30, 4, 14); x.fillRect(10, -26, 4, 12); }
+    if(id === 'glace'){ x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(-12, -38, 4, 30); x.fillStyle = C('#ffffff'); x.fillRect(-17, -48, 34, 6); }
+    if(id === 'lave'){ x.fillStyle = '#ff7a2a'; x.fillRect(-12, -24, 10, 2); x.fillRect(-4, -22, 2, 8); x.fillRect(6, -36, 2, 10); }
+    if(id === 'sable'){ x.fillStyle = C(P[2]); x.fillRect(-11, -8, 4, 4); x.fillRect(-3, -8, 6, 2); x.fillRect(6, -9, 4, 5); }
+    x.fillStyle = '#0b0912'; x.fillRect(-8, -32, 16, 12);
+    const pulse = 0.5 + Math.max(0, 1 - e.t) * 0.5;
+    x.fillStyle = fl ? '#fff' : P[3]; x.fillRect(-6 + look * 2, -30, 8, 8);
+    x.globalAlpha = pulse; gcDjAdd(x, P[3], look * 2 - 2, -26, 22); x.globalAlpha = 1;
+  }
+  if(e.k === 'boss'){
+    const P = E.bo;
+    x.translate(0, -bob);
+    x.fillStyle = '#0b0912'; x.fillRect(-R * 0.95, -R * 1.9, R * 1.9, R * 1.9);
+    x.fillStyle = C(P[0]); x.fillRect(-R * 0.88, -R * 1.83, R * 1.76, R * 1.76);
+    x.fillStyle = C(P[1]); x.fillRect(-R * 0.88, -R * 1.83, R * 1.76, R * 0.25);
+    x.fillStyle = C(P[2]); x.fillRect(-R * 0.6, -R * 0.35, R * 0.4, R * 0.35); x.fillRect(R * 0.2, -R * 0.35, R * 0.4, R * 0.35);
+    const cr = e.ph === 2 ? '#ffffff' : P[3];
+    if(id === 'foret'){
+      // couronne de branches et de feuilles
+      x.fillStyle = C('#4e321f');
+      [[-1, 1], [1, 1]].forEach(s => { x.fillRect(s[0] * R * 0.7 - 4, -R * 2.6, 8, R * 0.8); x.fillRect(s[0] * R * 0.7 + s[0] * 4, -R * 2.4, s[0] * R * 0.4, 6); });
+      x.fillStyle = C('#6aa84f'); gcDjEll(x, -R * 0.7, -R * 2.65, R * 0.35, R * 0.18); gcDjEll(x, R * 0.7, -R * 2.65, R * 0.35, R * 0.18); gcDjEll(x, 0, -R * 2.0, R * 0.6, R * 0.2);
+    } else {
+      [[-1, 1], [1, 1]].forEach(s => {
+        x.fillStyle = '#0b0912';
+        x.beginPath(); x.moveTo(s[0] * R * 0.55, -R * 1.8); x.lineTo(s[0] * R * 1.15, -R * 2.6); x.lineTo(s[0] * R * 0.95, -R * 1.6); x.fill();
+        x.fillStyle = C(id === 'sable' ? '#d8b884' : id === 'glace' ? '#e6f7ff' : cr);
+        x.beginPath(); x.moveTo(s[0] * R * 0.6, -R * 1.78); x.lineTo(s[0] * R * 1.08, -R * 2.45); x.lineTo(s[0] * R * 0.9, -R * 1.65); x.fill();
+      });
+    }
+    if(id === 'lave'){ x.fillStyle = '#ff7a2a'; x.fillRect(-R * 0.6, -R * 0.9, R * 0.5, 3); x.fillRect(R * 0.1, -R * 1.5, 3, R * 0.5); gcDjAdd(x, 'rgba(255,110,30,0.6)', 0, -R, R * 1.6); }
+    if(id === 'glace'){ x.fillStyle = 'rgba(255,255,255,0.3)'; x.fillRect(-R * 0.7, -R * 1.6, R * 0.15, R * 1.2); }
+    x.fillStyle = '#0b0912'; x.fillRect(-R * 0.4, -R * 1.35, R * 0.8, R * 0.55);
+    x.fillStyle = fl ? '#fff' : cr; x.fillRect(-R * 0.3 + look * 4, -R * 1.27, R * 0.6, R * 0.38);
+    x.fillStyle = '#fff'; x.fillRect(-R * 0.08 + look * 8, -R * 1.18, R * 0.16, R * 0.18);
+    gcDjAdd(x, P[3], look * 4, -R * 1.1, R * 0.9);
+  }
+  x.restore();
+  if(e.k !== 'boss' && e.hp < e.max){ const top = e.k === 'chaser' ? e.r * 2.1 : e.k === 'charger' ? e.r * 1.9 : 52; x.fillStyle = '#0b0912'; x.fillRect(e.x - 15, fy - top - 8, 30, 5); x.fillStyle = e.el ? '#ffd75a' : '#ff3b5c'; x.fillRect(e.x - 14, fy - top - 7, 28 * Math.max(0, e.hp / e.max), 3); }
+}
+
+/* ----- Musique : un morceau composé à la volée pour chaque monde (ou un fichier audio choisi par Aki) ----- */
+let gcDjMus: any = null;
+function gcDjMusicOn(): boolean { try { return localStorage.getItem('djMusic') !== '0'; } catch(e){ return true; } }
+function gcDjMusCfg(): any { const d: any = cityPagesCache; return (d['gcdj-cfg'] || {}).mus || {}; }
+function gcDjMusicToggle(): void {
+  const on = !gcDjMusicOn();
+  try { localStorage.setItem('djMusic', on ? '1' : '0'); } catch(e){ /* rien */ }
+  if(on && gcDjG) gcDjMusicPlay(gcDjG.bio, !!(gcDjG.en || []).find((q: any) => q.k === 'boss'));
+  else gcDjMusicStop();
+  const b = document.querySelector('.dj-mu');
+  if(b) b.classList.toggle('off', !on);
+  if(!gcDjG && gcTab === 'dj') gcRenderView();
+}
+function gcDjMelody(id: string, sc: number[]): any[] {
+  const r = tmSeeded(tmHash('djm-' + id));
+  const A: any[] = [];
+  let d = 7;
+  for(let s = 0; s < 32; s++){
+    if(s % 2 && r() < 0.55){ A.push(null); continue; }
+    if(r() < 0.22){ A.push(null); continue; }
+    d += Math.floor(r() * 5) - 2;
+    d = Math.max(3, Math.min(12, d));
+    A.push(d);
+  }
+  // deuxième moitié : même phrase, fin variée
+  const M = A.concat(A.slice(0, 24));
+  for(let s = 56; s < 64; s++) M.push(s % 4 === 0 ? 7 + (s === 60 ? 2 : 0) : null);
+  return M;
+}
+function gcDjMidi(sc: number[], root: number, deg: number, oct: number): number {
+  const n = sc.length;
+  const o = Math.floor(deg / n);
+  return root + sc[((deg % n) + n) % n] + (o + oct) * 12;
+}
+function gcDjNote(ctx: any, out: any, type: string, midi: number, t: number, dur: number, vol: number): void {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(out);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function gcDjDrum(ctx: any, out: any, k: string, t: number, vol: number): void {
+  const M = gcDjMus;
+  if(k === 'kick'){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.14);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2);
+    return;
+  }
+  const s = ctx.createBufferSource(); s.buffer = M.noise;
+  const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = k === 'hat' ? 6000 : 1500;
+  const g = ctx.createGain();
+  const d = k === 'hat' ? 0.04 : 0.12;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + d + 0.02);
+}
+function gcDjMusStep(): void {
+  const M = gcDjMus;
+  if(!M || !M.ctx || M.ctx.state !== 'running' || M.au) return;
+  const S = M.bio.mus, ctx = M.ctx, out = M.out;
+  const bpm = S.bpm * (M.boss ? 1.12 : 1);
+  const st = 60 / bpm / 4;
+  if(M.next < ctx.currentTime - 0.5) M.next = ctx.currentTime + 0.05;
+  while(M.next < ctx.currentTime + 0.2){
+    const t = M.next, s = M.step % 64;
+    const bar = Math.floor(s / 16) % 4;
+    const deg = S.prog[bar];
+    if(s % 16 === 0) [0, 2, 4].forEach(k => gcDjNote(ctx, out, 'sine', gcDjMidi(S.sc, S.root, deg + k, 0), t, st * 15, 0.018));
+    if(s % 8 === 0 || (S.perc > 1 && s % 8 === 6)) gcDjNote(ctx, out, S.bass, gcDjMidi(S.sc, S.root, deg, -1), t, st * 3, 0.11);
+    if(s % 2 === 0){ const k = [0, 2, 4, 2][(s / 2) % 4]; gcDjNote(ctx, out, 'square', gcDjMidi(S.sc, S.root, deg + k, 1), t, st * 1.4, 0.014); }
+    const mel = M.mel[s];
+    if(mel !== null && mel !== undefined) gcDjNote(ctx, out, S.lead, gcDjMidi(S.sc, S.root, mel, 0), t, st * 2.2, S.lead === 'sawtooth' || S.lead === 'square' ? 0.03 : 0.06);
+    if(S.perc || M.boss){
+      if(s % 8 === 0 || (M.boss && s % 8 === 4)) gcDjDrum(ctx, out, 'kick', t, 0.35);
+      if(s % 8 === 4) gcDjDrum(ctx, out, 'snare', t, 0.06);
+      if((S.perc > 1 || M.boss) && s % 2 === 0) gcDjDrum(ctx, out, 'hat', t, 0.025);
+    } else if(s % 16 === 0) gcDjDrum(ctx, out, 'hat', t, 0.02);
+    M.next += st;
+    M.step++;
+  }
+}
+function gcDjMusicPlay(bio: any, boss: boolean): void {
+  if(!gcDjMusicOn()){ gcDjMusicStop(); return; }
+  try {
+    const W: any = window;
+    if(!gcDjMus){
+      const AC = W.AudioContext || W.webkitAudioContext;
+      if(!AC) return;
+      const ctx = new AC();
+      const out = ctx.createGain();
+      out.gain.value = 0.22;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      out.connect(lp); lp.connect(ctx.destination);
+      const noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+      const nd = noise.getChannelData(0);
+      for(let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      gcDjMus = { ctx, out, lp, noise, step: 0, next: 0, iv: 0, bio: null, boss: false, au: null, src: '' };
+    }
+    const M = gcDjMus;
+    if(M.ctx.state === 'suspended') M.ctx.resume().catch(() => { /* attend un geste */ });
+    const url = gcDjMusCfg()[bio.id] || '';
+    if(M.bio !== bio){ M.step = 0; M.mel = gcDjMelody(bio.id, bio.mus.sc); }
+    M.bio = bio; M.boss = boss;
+    M.lp.frequency.value = bio.mus.cut * (boss ? 1.4 : 1);
+    if(url){
+      if(!M.au || M.src !== url){
+        if(M.au) M.au.pause();
+        M.au = new Audio(url); M.au.loop = true; M.au.volume = 0.5; M.src = url;
+        M.au.play().catch(() => { /* attend un geste */ });
+      } else if(M.au.paused) M.au.play().catch(() => { /* rien */ });
+    } else if(M.au){ M.au.pause(); M.au = null; M.src = ''; }
+    if(!M.iv) M.iv = window.setInterval(gcDjMusStep, 60);
+  } catch(e){ console.error('Donjon : musique', e); }
+}
+function gcDjMusicStop(): void {
+  const M = gcDjMus;
+  if(!M) return;
+  if(M.iv){ window.clearInterval(M.iv); M.iv = 0; }
+  if(M.au){ M.au.pause(); M.au = null; M.src = ''; }
+  M.bio = null;
+}
+function gcDjMusicPoke(): void {
+  const M = gcDjMus;
+  if(!M) return;
+  if(M.ctx.state === 'suspended') M.ctx.resume().catch(() => { /* rien */ });
+  if(M.au && M.au.paused) M.au.play().catch(() => { /* rien */ });
+}
+// Aki choisit une musique (fichier audio) pour chaque monde ; vide = musique composée par le jeu
+function gcDjMusSave(): void {
+  if(!isAki()) return;
+  const mus: any = {};
+  GC_DJ_W.forEach((b: any) => { const el: any = document.getElementById('djMus-' + b.id); const v = el ? String(el.value || '').trim() : ''; if(v) mus[b.id] = v; });
+  writeCityPatch('gcdj-cfg', { mus }).then(() => gcToast('Musiques des mondes enregistrées')).catch(() => gcToast('Impossible d’enregistrer.'));
+  const d: any = cityPagesCache;
+  d['gcdj-cfg'] = Object.assign({}, d['gcdj-cfg'] || {}, { mus });
+}
+function gcDjWorldsHtml(): string {
+  const cfg = gcDjMusCfg();
+  return `<section class="dj-worlds"><h3 class="dj-h">Les mondes <small>chaque monde est plus dur que le précédent</small>
+      <button type="button" class="dj-mu-t${gcDjMusicOn() ? '' : ' off'}" onclick="gcDjMusicToggle()">♪ Musique ${gcDjMusicOn() ? 'activée' : 'coupée'}</button></h3>
+    <div class="dj-wl">${GC_DJ_W.map((b: any, i: number) => `<div class="dj-w w-${b.id}"><i>${i + 1}</i><b>${esc(b.n)}</b><small>${esc(b.s)}</small><em>⚠ ${esc(b.hzN)}</em><em>☠ ${esc(b.bn)}</em>${cfg[b.id] ? '<em>♪ musique personnalisée</em>' : ''}</div>`).join('')}</div>
+    ${isAki() ? `<details class="dj-mus"><summary>♪ Choisir la musique de chaque monde</summary><p>Lien vers un fichier audio (par exemple <b>ost/mon-morceau.mp3</b> déposé dans le dossier « ost » du site). Laisse vide pour la musique composée par le jeu.</p>
+      ${GC_DJ_W.map((b: any) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="musique du jeu"></label>`).join('')}
+      <button type="button" class="gc-btn" onclick="gcDjMusSave()">Enregistrer</button></details>` : ''}
+  </section>`;
+}
+
+
+// Héros en pixel art (Alice, Isolde, Juliette), prérendus par pose
+let gcDjSprC: Record<string, any> = {};
+function gcDjSpr(key: string): any {
+  if(gcDjSprC[key]) return gcDjSprC[key];
+  const D = GC_DJ_SPRD[key];
   const mk = (legs: string, white: boolean) => {
     const c = document.createElement('canvas');
     c.width = 20; c.height = 30;
     const x = c.getContext('2d');
-    GC_DJ_AHEAD.concat(GC_DJ_ABODY, GC_DJ_ALEGS[legs]).forEach((r: string, y: number) => {
+    D.h.concat(D.b, D.l[legs]).forEach((r: string, y: number) => {
       for(let i = 0; i < r.length; i++){
         const ch = r.charAt(i);
-        const col = GC_DJ_APAL[ch];
+        const col = D.p[ch];
         if(!col) continue;
-        x.fillStyle = white ? (ch === 'k' ? '#ff3b5c' : '#ffffff') : col;
+        x.fillStyle = white ? (ch === 'k' ? (key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : '#2fb5b0') : '#ffffff') : col;
         x.fillRect(i, y, 1, 1);
       }
     });
     return c;
   };
-  gcDjASpr = { st: mk('st', false), w1: mk('w1', false), w2: mk('w2', false), wh: mk('st', true), wh1: mk('w1', true) };
-  return gcDjASpr;
+  gcDjSprC[key] = { st: mk('st', false), w1: mk('w1', false), w2: mk('w2', false), wh: mk('st', true), wh1: mk('w1', true) };
+  return gcDjSprC[key];
 }
+// couleurs du pan qui flotte (cape d'Alice, rubans d'Isolde, cape à damier de Juliette)
+const GC_DJ_FLAP: Record<string, string[]> = { alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
+const GC_DJ_GLOW: Record<string, string[]> = { alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
 
-function gcDjDrawAlice(x: any, g: any, p: any, fx: number, fy: number, face: number, alpha: number): void {
-  const S = gcDjAliceSpr();
-  const ph = Math.floor(g.t * 9) % 4;
-  const fr = p.down ? S.st : p.moving ? [S.st, S.w1, S.st, S.w2][ph] : S.st;
+function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: number, alpha: number): void {
+  const S = gcDjSpr(p.spr);
+  const ph = (((Math.floor(g.t * 9) % 4) + 4) % 4) || 0;
+  const fr = (p.down ? S.st : p.moving ? [S.st, S.w1, S.st, S.w2][ph] : S.st) || S.st;
   const bob = p.moving ? (ph % 2 ? 2 : 0) : (Math.sin(g.t * 3) > 0.3 ? 2 : 0);
   x.save();
   x.globalAlpha = alpha;
   x.translate(Math.round(fx / 2) * 2, Math.round((fy + bob) / 2) * 2);
   if(face < 0) x.scale(-1, 1);
   x.imageSmoothingEnabled = false;
-  // pan de cape qui flotte derrière quand elle court
   if(p.moving && !p.down){
+    const F = GC_DJ_FLAP[p.spr];
     const fl = Math.sin(g.t * 14) > 0 ? 2 : 0;
     x.fillStyle = '#0d0b14'; x.fillRect(-24 - fl, -36, 6, 22);
-    x.fillStyle = '#761428'; x.fillRect(-22 - fl, -34, 4, 18);
-    x.fillStyle = '#b4243a'; x.fillRect(-20 - fl, -34, 2, 14);
+    x.fillStyle = F[0]; x.fillRect(-22 - fl, -34, 4, 18);
+    x.fillStyle = F[1]; x.fillRect(-20 - fl, -34, 2, 14);
+    if(p.spr === 'juliette'){ x.fillStyle = '#0d0b14'; x.fillRect(16, -22 + fl, 8, 4); x.fillStyle = '#eae0ce'; x.fillRect(17, -21 + fl, 6, 2); }
   }
   x.drawImage(fr, -20, -60, 40, 60);
   if(p.inv > 0 && p.dashT <= 0 && Math.floor(g.t * 20) % 2){ x.globalAlpha = alpha * 0.7; x.drawImage(S.wh, -20, -60, 40, 60); }
@@ -9907,7 +10494,7 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
     // à terre : couché, anneau de relève
     x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, fx, fy - 4, 22, 6);
     x.save(); x.translate(fx, fy - 6); x.rotate(-Math.PI / 2 * face); x.globalAlpha = 0.75;
-    if(p.alice) gcDjDrawAlice(x, g, p, 0, 20, 1, 0.75);
+    if(p.spr) gcDjDrawSpr(x, g, p, 0, 20, 1, 0.75);
     else { x.fillStyle = '#0b0912'; x.fillRect(-12, -40, 24, 40); x.fillStyle = '#5b5670'; x.fillRect(-10, -38, 20, 36); }
     x.restore();
     x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = 6; x.beginPath(); x.arc(fx, fy - 10, 34, 0, Math.PI * 2); x.stroke();
@@ -9916,12 +10503,13 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
   }
   x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, fx, fy, 12, 4);
   const full = p.en >= p.st.chg;
-  if(p.spT > 0) gcDjAdd(x, p.alice ? 'rgba(255,255,255,0.75)' : 'rgba(255,60,92,0.7)', fx, fy - 24, 50);
-  else if(full) { x.globalAlpha = 0.6 + Math.sin(g.t * 8) * 0.3; gcDjAdd(x, p.alice ? 'rgba(255,59,92,0.7)' : 'rgba(255,224,143,0.6)', fx, fy - 24, 44); x.globalAlpha = 1; }
+  const GL = GC_DJ_GLOW[p.spr] || ['rgba(255,60,92,0.7)', 'rgba(255,224,143,0.6)'];
+  if(p.spT > 0) gcDjAdd(x, GL[0], fx, fy - 24, 50);
+  else if(full) { x.globalAlpha = 0.6 + Math.sin(g.t * 8) * 0.3; gcDjAdd(x, GL[1], fx, fy - 24, 44); x.globalAlpha = 1; }
   else if(p.ent) gcDjAdd(x, 'rgba(210,170,255,0.45)', fx, fy - 18, 38);
-  if(p.alice){
+  if(p.spr){
     if(p.aimY < -0.35) gcDjDrawHand(x, g, p);
-    gcDjDrawAlice(x, g, p, fx, fy, face, 1);
+    gcDjDrawSpr(x, g, p, fx, fy, face, 1);
     if(p.spT > 0 && p.spec === 'meute'){ [-1, 1].forEach(s => { gcDjAdd(x, 'rgba(191,228,255,0.9)', fx + s * 25, fy - 28, 20); gcDjCrystal(x, fx + s * 25, fy - 28 + Math.sin(g.t * 8 + s) * 2, s > 0 ? 0 : Math.PI, 5, '#e6f4ff'); }); }
     if(p.aimY >= -0.35) gcDjDrawHand(x, g, p);
   } else {
@@ -9968,6 +10556,20 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
 function gcDjDrawHand(x: any, g: any, p: any): void {
   const hx = p.x + p.aimX * 16, hy = p.y - 16 + p.aimY * 12;
   const k = p.cast > 0 ? 1.4 : 1;
+  if(p.spr === 'isolde'){
+    // une petite étoile de lumière dans sa paume
+    x.globalAlpha = 0.8 + Math.sin(g.t * 9) * 0.2;
+    gcDjAdd(x, 'rgba(255,224,143,0.9)', hx, hy, 20 * k);
+    x.globalAlpha = 1;
+    gcDjSpark(x, hx, hy, 6 * k, g.t * 2);
+    return;
+  }
+  if(p.spr === 'juliette'){
+    // trois cartes en éventail entre ses doigts
+    const a = Math.atan2(p.aimY, p.aimX);
+    [-0.35, 0, 0.35].forEach((o, i) => gcDjCard2(x, hx + Math.cos(a + o) * 3, hy + Math.sin(a + o) * 3, a + o + Math.PI / 2, 0.9 * k, i));
+    return;
+  }
   x.globalAlpha = 0.75 + Math.sin(g.t * 9) * 0.2;
   gcDjAdd(x, 'rgba(160,210,255,0.8)', hx, hy, 16 * k);
   x.globalAlpha = 1;
@@ -10024,15 +10626,15 @@ function gcDjDrawGhost(x: any, g: any, q: any): void {
   const p = g.P[q.pi];
   if(!p) return;
   const a = q.life / q.max;
-  if(p.alice){
-    const S = gcDjAliceSpr();
+  if(p.spr){
+    const S = gcDjSpr(p.spr);
     x.save();
     x.globalAlpha = a * 0.75;
     x.translate(Math.round(q.x / 2) * 2, Math.round((q.y + 13) / 2) * 2);
     if(q.face < 0) x.scale(-1, 1);
     x.drawImage(q.k ? S.wh1 : S.wh, -20, -60, 40, 60);
     x.restore();
-    x.globalAlpha = a * 0.8; gcDjAdd(x, 'rgba(255,59,92,0.6)', q.x, q.y - 16, 30); x.globalAlpha = 1;
+    x.globalAlpha = a * 0.8; gcDjAdd(x, (GC_DJ_GLOW[p.spr] || [])[1] || 'rgba(255,59,92,0.6)', q.x, q.y - 16, 30); x.globalAlpha = 1;
   } else {
     x.globalAlpha = a * 0.6;
     x.fillStyle = p.ent ? 'hsl(' + Math.floor((q.x + q.y) % 360) + ',100%,75%)' : '#9feaff';
@@ -10041,11 +10643,81 @@ function gcDjDrawGhost(x: any, g: any, q: any): void {
   }
 }
 
+// étoile de lumière à quatre branches (Isolde)
+function gcDjSpark(x: any, cx: number, cy: number, s: number, rot: number): void {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(rot * 0.3);
+  x.fillStyle = '#ffcf6e';
+  x.beginPath();
+  for(let i = 0; i < 8; i++){ const a = i * Math.PI / 4, r = i % 2 ? s * 0.45 : s * 1.9; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  x.fill();
+  x.fillStyle = '#ffffff';
+  x.beginPath();
+  for(let i = 0; i < 8; i++){ const a = i * Math.PI / 4, r = i % 2 ? s * 0.25 : s * 1.1; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  x.fill();
+  x.restore();
+}
+// carte à jouer (Juliette)
+function gcDjCard2(x: any, cx: number, cy: number, rot: number, s: number, v: number): void {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(rot);
+  x.fillStyle = '#0d0b14'; x.fillRect(-5 * s, -7 * s, 10 * s, 14 * s);
+  x.fillStyle = '#fbf8f2'; x.fillRect(-4 * s, -6 * s, 8 * s, 12 * s);
+  const c = ['#e8324e', '#2fb5b0', '#8a4dff'][v % 3];
+  x.fillStyle = c;
+  x.beginPath(); x.moveTo(0, -3 * s); x.lineTo(2.2 * s, 0); x.lineTo(0, 3 * s); x.lineTo(-2.2 * s, 0); x.fill();
+  x.fillRect(-3.5 * s, -5.5 * s, 1.5 * s, 1.5 * s); x.fillRect(2 * s, 4 * s, 1.5 * s, 1.5 * s);
+  x.restore();
+}
+// miroir de lumière (Isolde)
+function gcDjMirror(x: any, cx: number, cy: number, a: number, t: number): void {
+  x.save();
+  x.translate(cx, cy);
+  x.rotate(Math.sin(t * 2 + a) * 0.35);
+  x.fillStyle = '#8a6a2a';
+  x.beginPath(); x.moveTo(-8, -14); x.lineTo(8, -11); x.lineTo(9, 13); x.lineTo(-7, 14); x.fill();
+  x.fillStyle = '#ffcf6e';
+  x.beginPath(); x.moveTo(-7, -12); x.lineTo(7, -10); x.lineTo(8, 12); x.lineTo(-6, 12); x.fill();
+  x.fillStyle = '#e6f4ff';
+  x.beginPath(); x.moveTo(-5, -10); x.lineTo(5, -8); x.lineTo(6, 10); x.lineTo(-4, 10); x.fill();
+  x.fillStyle = '#ffffff';
+  const sh = ((t * 3 + a) % 2) * 10 - 6;
+  x.fillRect(-3 + sh * 0.2, -8 + sh, 3, 6);
+  x.restore();
+}
+
 // séquences des attaques spéciales dessinées au sol ou par-dessus
 function gcDjDrawZone(x: any, g: any, z: any, top: boolean): void {
   const p = g.P[z.pi];
   const el = g.t - z.t0;
   const q = z.life / z.max;
+  if(z.k === 'aube' && top && p){
+    // huit miroirs dorés tournent autour d'Isolde
+    const base = el * 1.6;
+    const k = Math.min(1, el / 0.4), fade = Math.min(1, z.life * 3);
+    x.globalAlpha = fade * 0.8; gcDjAdd(x, 'rgba(255,224,143,0.5)', p.x, p.y - 20, 100 * k); x.globalAlpha = 1;
+    for(let i = 0; i < 8; i++){
+      const a = base + i * Math.PI / 4;
+      const mx = p.x + Math.cos(a) * 74 * k, my = p.y - 14 + Math.sin(a) * 56 * k;
+      x.globalAlpha = fade;
+      gcDjAdd(x, 'rgba(255,243,196,0.7)', mx, my, 26);
+      gcDjMirror(x, mx, my, a, g.t);
+    }
+    x.globalAlpha = 1;
+  }
+  if(z.k === 'tour' && top && p){
+    // tourbillon de cartes autour de Juliette
+    const fade = Math.min(1, z.life * 3), k = Math.min(1, el / 0.5);
+    x.globalAlpha = fade * 0.7; gcDjAdd(x, 'rgba(201,166,255,0.5)', p.x, p.y - 20, 90 * k); x.globalAlpha = fade;
+    for(let i = 0; i < 24; i++){
+      const a = el * 6 + i * 0.52;
+      const r = (24 + i * 3.2) * k;
+      gcDjCard2(x, p.x + Math.cos(a) * r, p.y - 14 + Math.sin(a) * r * 0.7, a * 2 + i, 1.1, i);
+    }
+    x.globalAlpha = 1;
+  }
   if(z.k === 'san' && !top){
     const R = 220 * Math.min(1, el * 3);
     x.globalAlpha = Math.min(1, q * 4) * 0.9;
@@ -10127,7 +10799,7 @@ function gcDjDraw(): void {
   const x = g.bctx;
   const offX = Math.round(bw / 2 - g.cam.x * DJ_BS), offY = Math.round(bh / 2 - g.cam.y * DJ_BS);
   x.setTransform(1, 0, 0, 1, 0, 0);
-  x.fillStyle = '#0b0a12';
+  x.fillStyle = g.bio.bg;
   x.fillRect(0, 0, bw, bh);
   x.setTransform(DJ_BS, 0, 0, DJ_BS, offX, offY);
   x.imageSmoothingEnabled = false;
@@ -10147,6 +10819,16 @@ function gcDjDraw(): void {
     gcDjAdd(x, 'rgba(180,120,255,0.8)', p.x, p.y, 70);
     for(let i = 0; i < 3; i++){ x.strokeStyle = ['#d6b8ff', '#9feaff', '#ff9ccf'][i]; x.lineWidth = 4; x.beginPath(); x.ellipse(p.x, p.y, 30 - i * 8, 18 - i * 5, 0, g.t * (2 + i), g.t * (2 + i) + 4.5); x.stroke(); }
   }
+  g.pools.forEach((q: any) => {
+    if(q.arm > 0){ x.strokeStyle = 'rgba(255,122,42,' + (0.5 + Math.sin(g.t * 20) * 0.3) + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(q.x, q.y, q.r, q.r * 0.62, 0, 0, Math.PI * 2); x.stroke(); return; }
+    const f = Math.min(1, q.life * 2);
+    x.globalAlpha = f;
+    x.fillStyle = '#c2360f'; gcDjEll(x, q.x, q.y, q.r, q.r * 0.62);
+    x.fillStyle = '#ff7a2a'; gcDjEll(x, q.x + Math.sin(g.t * 3) * 6, q.y, q.r * 0.6, q.r * 0.34);
+    x.fillStyle = '#ffd27a'; gcDjEll(x, q.x - 8, q.y - 4, 6, 3);
+    gcDjAdd(x, 'rgba(255,110,30,0.6)', q.x, q.y, q.r * 1.2);
+    x.globalAlpha = 1;
+  });
   g.zones.forEach((z: any) => gcDjDrawZone(x, g, z, false));
   g.fx.forEach((p: any) => {
     if(p.tele){ const q = 1 - p.life / p.max; x.strokeStyle = p.col; x.globalAlpha = 0.4 + q * 0.6; x.lineWidth = 4; x.beginPath(); x.ellipse(p.x, p.y + 10, (p.k === 'boss' ? 60 : 24) * (1.6 - q * 0.6), (p.k === 'boss' ? 24 : 10) * (1.6 - q * 0.6), 0, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; }
@@ -10183,11 +10865,14 @@ function gcDjDraw(): void {
   g.P.forEach((p: any) => { if(!p.gone) D.push({ y: p.y + 13, f: () => gcDjDrawHero(x, g, p) }); });
   D.sort((a, b) => a.y - b.y).forEach(d => d.f());
   g.bul.forEach((b: any) => {
-    if(b.cr){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), Math.max(4, b.r * 0.9), b.col); if(Math.random() < 0.35) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: '#dff0ff', sz: 2 }); return; }
+    if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), Math.max(4, b.r * 0.9), b.col); if(Math.random() < 0.35) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: '#dff0ff', sz: 2 }); return; }
+    if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, Math.max(5, b.r), g.t * 6 + b.x * 0.01); if(Math.random() < 0.5) g.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.3, max: 0.3, col: Math.random() < 0.5 ? '#fff3c4' : '#ffcf6e', sz: 2 }); return; }
+    if(b.pk === 'ca'){ gcDjAdd(x, b.col === '#ffffff' ? 'rgba(201,166,255,0.5)' : b.col, b.x, b.y, b.r * 2.2); gcDjCard2(x, b.x, b.y, g.t * 16 + b.x * 0.05, 1.1, Math.floor(b.x + b.y) % 3); return; }
     gcDjAdd(x, b.col, b.x, b.y, b.r * 2.6); x.fillStyle = '#fff'; x.fillRect(b.x - b.r * 0.5, b.y - b.r * 0.5, b.r, b.r);
   });
   g.eb.forEach((b: any) => { gcDjAdd(x, b.col, b.x, b.y, b.r * 2.4); x.fillStyle = '#0b0912'; gcDjEll(x, b.x, b.y, b.r + 1, b.r + 1); x.fillStyle = b.col; gcDjEll(x, b.x, b.y, b.r, b.r); x.fillStyle = '#fff'; gcDjEll(x, b.x - 1, b.y - 1, b.r * 0.45, b.r * 0.45); });
   g.zones.forEach((z: any) => gcDjDrawZone(x, g, z, true));
+  gcDjAmbDraw(x, g);
   g.fx.forEach((p: any) => {
     const q = p.life / p.max;
     if(p.slash){
@@ -10211,6 +10896,45 @@ function gcDjDraw(): void {
       x.beginPath(); x.arc(p.x, p.y - 10, R * 0.8, a, a + Math.PI * 1.2); x.arc(p.x + Math.cos(a + 0.6) * R * 0.18, p.y - 10 + Math.sin(a + 0.6) * R * 0.18, R * 0.7, a + Math.PI * 1.2, a, true); x.fill();
       x.globalAlpha = 1; return;
     }
+    if(p.ray){
+      // rayon de lumière d'un miroir
+      x.globalAlpha = q;
+      const L = Math.hypot(p.x2 - p.x, p.y2 - p.y), n = Math.max(2, Math.floor(L / 12));
+      for(let i = 0; i <= n; i++){ const t = i / n; x.drawImage(gcDjGlow('rgba(255,207,110,0.9)'), p.x + (p.x2 - p.x) * t - 12, p.y + (p.y2 - p.y) * t - 12, 24, 24); }
+      x.fillStyle = '#ffffff';
+      for(let i = 0; i <= n; i += 2){ const t = i / n; x.fillRect(p.x + (p.x2 - p.x) * t - 2, p.y + (p.y2 - p.y) * t - 2, 4, 4); }
+      gcDjAdd(x, 'rgba(255,255,255,0.9)', p.x2, p.y2, 26);
+      x.globalAlpha = 1; return;
+    }
+    if(p.sun){
+      // soleil final d'Isolde
+      const e = 1 - q;
+      x.globalAlpha = Math.min(1, q * 1.5);
+      gcDjAdd(x, 'rgba(255,243,196,0.95)', p.x, p.y - 20, 60 + e * 380);
+      gcDjAdd(x, 'rgba(255,255,255,0.9)', p.x, p.y - 20, 40 + e * 120);
+      for(let i = 0; i < 12; i++){
+        const a = i / 12 * Math.PI * 2 + e;
+        for(let d = 30; d < 60 + e * 320; d += 22) x.drawImage(gcDjGlow('rgba(255,207,110,0.8)'), p.x + Math.cos(a) * d - 9, p.y - 20 + Math.sin(a) * d * 0.7 - 9, 18, 18);
+      }
+      x.globalAlpha = 1; return;
+    }
+    if(p.jk){
+      // Joker géant qui tombe du ciel
+      const t = 1 - q, f = Math.min(1, t / 0.9);
+      const yy = p.y - 520 * Math.pow(1 - f, 2);
+      x.fillStyle = 'rgba(0,0,0,' + (0.2 + f * 0.3) + ')'; gcDjEll(x, p.x, p.y + 6, 50 * f + 10, 16 * f + 4);
+      x.save();
+      x.translate(p.x, yy - 50);
+      x.rotate(Math.sin(t * 12) * 0.15 * (1 - f));
+      x.fillStyle = '#0d0b14'; x.fillRect(-34, -48, 68, 96);
+      x.fillStyle = '#fbf8f2'; x.fillRect(-30, -44, 60, 88);
+      x.fillStyle = '#8a4dff'; x.fillRect(-30, -44, 60, 6); x.fillRect(-30, 38, 60, 6);
+      for(let i = 0; i < 5; i++){ x.fillStyle = i % 2 ? '#2fb5b0' : '#e8324e'; x.fillRect(-24 + i * 10, -32, 8, 8); x.fillRect(-24 + i * 10, 24, 8, 8); }
+      gcDjSpark(x, 0, 0, 9, t * 8);
+      x.restore();
+      gcDjAdd(x, 'rgba(201,166,255,0.7)', p.x, yy - 50, 70);
+      return;
+    }
     if(p.bolt){ x.strokeStyle = p.col; x.globalAlpha = q; x.lineWidth = 4; x.beginPath(); x.moveTo(p.x, p.y); for(let i = 1; i < 6; i++){ const t = i / 6; x.lineTo(p.x + (p.x2 - p.x) * t + (Math.random() - 0.5) * 18, p.y + (p.y2 - p.y) * t + (Math.random() - 0.5) * 18); } x.lineTo(p.x2, p.y2); x.stroke(); gcDjAdd(x, p.col, p.x2, p.y2, 30); x.globalAlpha = 1; return; }
     if(p.ring){ x.strokeStyle = p.col; x.globalAlpha = q; x.lineWidth = 5; x.beginPath(); x.arc(p.x, p.y, p.r * (1.2 - q * 0.2), 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; return; }
     if(p.tele || p.met) return;
@@ -10220,9 +10944,10 @@ function gcDjDraw(): void {
     x.fillRect(p.x - s / 2, p.y - s / 2, s, s);
     x.globalAlpha = 1;
   });
+  if(g.bio.tint){ x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = g.bio.tint; x.fillRect(0, 0, bw, bh); }
   M.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
   M.imageSmoothingEnabled = false;
-  M.fillStyle = '#0b0a12';
+  M.fillStyle = g.bio.bg;
   M.fillRect(0, 0, g.vw, g.vh);
   const sx = (Math.random() - 0.5) * g.shake, sy = (Math.random() - 0.5) * g.shake;
   M.drawImage(g.buf, g.vw / 2 - (offX + g.cam.x * DJ_BS) * k + sx, g.vh / 2 - (offY + g.cam.y * DJ_BS) * k + sy, bw * k, bh * k);
@@ -10269,7 +10994,7 @@ function gcDjDraw(): void {
     const by = g.vw < 760 ? 96 : 34;
     M.fillStyle = 'rgba(0,0,0,0.6)'; M.fillRect(g.vw / 2 - bw2 / 2, by, bw2, 12);
     M.fillStyle = '#ff2a4a'; M.fillRect(g.vw / 2 - bw2 / 2, by, bw2 * Math.max(0, boss.hp / boss.max), 12);
-    M.font = 'bold 12px Orbitron, sans-serif'; M.fillStyle = '#fff'; M.textAlign = 'center'; M.fillText('GARDIEN DE LA FRACTURE', g.vw / 2, by - 8);
+    M.font = 'bold 12px Orbitron, sans-serif'; M.fillStyle = '#fff'; M.textAlign = 'center'; M.fillText(g.bio.bn.toUpperCase(), g.vw / 2, by - 8);
   }
   if(me.down && !g.over){
     M.font = 'bold 15px "Share Tech Mono", monospace'; M.fillStyle = '#ff8aa0'; M.textAlign = 'center';
@@ -10304,17 +11029,17 @@ function gcDjHud(): void {
   const key = p.hp + '|' + p.hpMax + '|' + p.ar + '|' + p.wi + '|' + p.wl.map((w: any) => w.id).join(',') + '|' + p.sl.map((s: any) => s.id).join(',') + '|' + g.floor + '|' + (g.P.length > 1 ? g.P.map((q: any) => q.hp + '/' + (q.down ? 1 : 0) + (q.gone ? 1 : 0)).join(',') : '');
   if(h.dataset.k !== key){
     h.dataset.k = key;
-    h.innerHTML = `<div class="dj-me${p.alice ? ' alice' : ''}"><div class="dj-pt" style="background-image:url('${gcCssU(p.im.src)}')"></div><div><b>${esc(p.hero.name)}</b>
+    h.innerHTML = `<div class="dj-me${p.spr ? ' ' + p.spr : ''}"><div class="dj-pt" style="background-image:url('${gcCssU(p.im.src)}')"></div><div><b>${esc(p.hero.name)}</b>
         <div class="dj-hp">${Array.from({ length: p.hpMax }, (_v, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join('')}</div>
         <div class="dj-ar">${Array.from({ length: p.arMax }, (_v, i) => `<i class="${i < p.ar ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="dj-en"><i></i></div><small>ÉTAGE ${g.floor}${g.P.length > 1 ? ' · ' + g.P.length + ' JOUEURS' : ''}</small></div></div>
+        <div class="dj-en"><i></i></div><small>MONDE ${g.floor} · ${esc(g.bio.n.toUpperCase())}${g.P.length > 1 ? ' · ' + g.P.length + ' JOUEURS' : ''}</small></div></div>
       ${g.P.length > 1 ? `<div class="dj-party">${g.P.map((q: any, i: number) => i === g.me ? '' : `<div class="${q.down ? 'down' : ''}${q.gone ? ' gone' : ''}"><i style="background-image:url('${gcCssU(q.im.src)}')"></i><b>${esc(q.name)}</b><em><u style="width:${Math.round(q.hp / q.hpMax * 100)}%"></u></em></div>`).join('')}</div>` : ''}
       <div class="dj-slots">
         ${p.wl.map((w: any, i: number) => `<div class="dj-slot w${i === p.wi ? ' on' : ''}" title="${escAttr(GC_DJ_WDESC[w.t])}"><div class="dj-mini">${gcCardHtml(w.c, {})}</div><em>${esc(GC_DJ_WNAME[w.t])}</em></div>`).join('')}
         ${p.sl.map((s: any, i: number) => `<div class="dj-slot s" data-i="${i}" title="${escAttr(GC_DJ_SDESC[s.t])}"><div class="dj-mini">${gcCardHtml(s.c, {})}</div><i class="cd"></i><em>${i ? 'E' : 'A'} · ${esc(GC_DJ_SNAME[s.t])}</em></div>`).join('')}
-        <div class="dj-slot sk${p.alice ? ' alice' : ''}" title="${escAttr(sp.d)}"><b>R</b><i class="cd"></i><em>${esc(sp.n)}</em></div>
+        <div class="dj-slot sk${p.spr ? ' ' + p.spr : ''}" title="${escAttr(sp.d)}"><b>R</b><i class="cd"></i><em>${esc(sp.n)}</em></div>
       </div>
-      <button type="button" class="dj-pz" onclick="gcDjPause(true)">II</button>`;
+      <button type="button" class="dj-pz" onclick="gcDjPause(true)">II</button><button type="button" class="dj-mu${gcDjMusicOn() ? '' : ' off'}" onclick="gcDjMusicToggle()" title="Musique">♪</button>`;
   }
   h.querySelectorAll<HTMLElement>('.dj-slot.s').forEach(el => { const s = p.sl[Number(el.dataset.i)]; const k = s ? s.left / s.cd : 0; el.style.setProperty('--cd', String(k)); el.classList.toggle('rd', k <= 0); });
   const k = Math.min(1, p.en / p.st.chg);
