@@ -2974,9 +2974,9 @@ const GC_KINDS = { perso: 'Personnage', artefact: 'Artefact', arme: 'Arme', lieu
 const GC_RLABEL = { '3': '★★★', '4': '★★★★', '5': '★★★★★', 'o': 'OXIRIEN', 'e': 'ENTROPY' };
 
 /* ----- Rareté secrète « Entropy » : une version full art premium de certaines cartes. Jamais montrée sur les portails,
-   mais invocable partout (0,15 % par invocation). Purement visuelle en duel (mêmes stats, même effet).
+   mais invocable partout (0,10 % par invocation). Purement visuelle en duel (mêmes stats, même effet).
    Premier essai : Edne Gehlal. aki active ou retire la version Entropy d'une carte depuis sa fiche. ----- */
-const GC_ENT_RATE = 0.0015;
+const GC_ENT_RATE = 0.001;
 const GC_ENT_BASE = ['p:custom-bxA3IzI0XsRBRitUCwjN', 'p:custom-2sHmVDbRcuhiHSWtXMSI'];
 // illustrations Entropy livrées avec le site (Aelys) ; aki peut en envoyer une autre depuis la fiche
 const GC_ENT_IMG = { 'p:custom-2sHmVDbRcuhiHSWtXMSI': 'assets/entropy/aelys-entropy.webp' };
@@ -3107,7 +3107,7 @@ function gcEntSet(id, on, reopen = false) {
   st.cardOv[id] = co;
   gcEntNoC = null;
   gcSave();
-  gcToast(on ? 'Version Entropy activée : elle peut tomber en invocation (0,15 %).' : 'Version Entropy retirée des invocations.');
+  gcToast(on ? 'Version Entropy activée : elle peut tomber en invocation (0,10 %).' : 'Version Entropy retirée des invocations.');
   if(reopen) gcOpenCard(id);
 }
 
@@ -3167,7 +3167,7 @@ function gcEntMgr() {
   const off = pool.filter(c => !gcEntOn(c.id)).sort((a, b) => a.name.localeCompare(b.name));
   const items = on.map(c => `<div class="gc-ent-mi">${gcCardHtml(c, { ent: true, click: `gcOpenCard('${escAttr(c.id)}')` })}<small>${esc(gcEntPTxt(c.id))}</small><div class="gc-ent-mb"><button type="button" class="gc-btn ghost" onclick="gcOpenCard('${escAttr(c.id)}')">Régler</button><button type="button" class="gc-btn ghost danger" onclick="gcEntSet('${escAttr(c.id)}', false); gcEntMgr()">Retirer</button></div></div>`).join('');
   gcModal(`<h3>✦ Cartes Entropy</h3>
-    <p class="gc-note" style="margin:0 0 14px">Version secrète full art d’une carte : jamais montrée sur les portails, elle tombe à 0,15 % par invocation et garde le même effet en duel. Ouvre une carte pour envoyer son illustration Entropy et choisir ses portails.</p>
+    <p class="gc-note" style="margin:0 0 14px">Version secrète full art d’une carte : jamais montrée sur les portails, elle tombe à 0,10 % par invocation et garde le même effet en duel. Ouvre une carte pour envoyer son illustration Entropy et choisir ses portails.</p>
     <label class="gc-f"><span>Créer une version Entropy</span><select onchange="if(this.value) gcEntSet(this.value, true, true)"><option value="">— choisis une carte —</option>${off.map(c => `<option value="${escAttr(c.id)}">${esc(c.name)} (${esc(GC_RLABEL[c.r] || '')})</option>`).join('')}</select></label>
     <div class="gc-ent-mgr">${items || '<p class="gc-note">Aucune carte Entropy pour l’instant.</p>'}</div>`, 'gc-m-form gc-m-wide1');
 }
@@ -3178,7 +3178,7 @@ function gcEntHtml(id) {
   const n = (st.ent || {})[id] || 0;
   let h = '';
   if(n) h += `<div class="gc-ent-box"><div><b>✦ Version Entropy</b><small>${n} exemplaire${n > 1 ? 's' : ''} secret${n > 1 ? 's' : ''} · même effet en duel</small></div><button type="button" class="gc-btn${gcEntOf(id) ? '' : ' ghost'}" onclick="gcEntToggle('${escAttr(id)}')">${gcEntOf(id) ? '✦ Affichée' : 'Afficher'}</button></div>`;
-  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked, true)"><span>Version secrète Entropy (invocable à 0,15 %, jamais montrée sur les portails)</span></label>`;
+  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked, true)"><span>Version secrète Entropy (invocable à 0,10 %, jamais montrée sur les portails)</span></label>`;
   if(isAki() && gcEntOn(id)){
     const co = (st.cardOv || {})[id] || {};
     h += gcEntPHtml(id);
@@ -12324,7 +12324,7 @@ function gcAnnList() {
         { h: 'Les cristaux d’Essence', p: [`Une invocation coûte ${GC_COST} cristaux d’Essence (×10 : ${gcFmt(GC_COST * 10)} cristaux).`, 'Tu en gagnes avec la Faveur du jour (160 à 480 cristaux, une fois par jour), les défis du jour, les cadeaux de ta boîte à cadeaux et les doublons.'] },
         { h: 'Raretés et taux', rows: [['OXIRIEN', '0,3 %', 'Pity doux dès le 68e tirage, garanti au 80e.'], ['★★★★★', '4 %', 'Les cartes les plus puissantes.'], ['★★★★', '13 %', 'Garanti au moins une fois toutes les 10 invocations.'], ['★★★', 'reste', 'Lieux, objets…']] },
         { h: 'Les portails', p: ['Chaque portail met un Oxirien en vedette : quand un Oxirien tombe, c’est le plus souvent lui. Les compteurs de garantie sont communs à tous les portails.', `Les cartes en vedette d’un portail sont mises en avant quand leur rareté sort, et l’une d’elles est garantie toutes les ${GC_FR_PITY} invocations.`] },
-        { h: 'La rareté secrète Entropy', p: ['Les cartes Entropy sont des versions secrètes en full art, invocables à 0,15 % et jamais montrées sur les portails. En duel, elles ont le même effet que la carte normale.', 'Dans la fiche d’une Entropy, touche la carte pour la retourner et lire son effet.'] },
+        { h: 'La rareté secrète Entropy', p: ['Les cartes Entropy sont des versions secrètes en full art, invocables à 0,10 % et jamais montrées sur les portails. En duel, elles ont le même effet que la carte normale.', 'Dans la fiche d’une Entropy, touche la carte pour la retourner et lire son effet.'] },
         { h: 'Les doublons', p: [`Un doublon est converti en cristaux : 3★ +${GC_REFUND['3']}, 4★ +${GC_REFUND['4']}, 5★ +${GC_REFUND['5']}, Oxirien +${GC_REFUND.o}, Entropy +${GC_REFUND.e}.`] },
       ] },
     { id: 'beta', t: GC_ANN_T + 1, tag: 'BÊTA', kind: 'beta', title: 'La première bêta test arrive bientôt',
