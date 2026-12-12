@@ -8515,7 +8515,7 @@ const GC_DJ_SPRD = {
     b: ['khHkkSssssssssSkkHhk', 'khHkkyksssssskykkHhk', 'kwWwkpPPssssPPpkwWwk', 'kwwWkpPPPyyPPPpkWwwk', '.kWkkpPPPPPPPPpkkWk.', '.khkwwpPPPPPPpwwkhk.', '.kHkwWwyyyyyywWwkHk.', '..kHkpPwwwywwwPpkHk.', '..kHpPPwwyyywwPPpHk.', '..kpPPPwwwywwwPPPpk.', '..kpPPPPwwwwwPPPPpk.', '.kbpPPPPPwwwPPPPPpbk'],
     l: { st: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'], w1: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'], w2: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'] } },
   adeline: { p: {'k': '#0d0b14', 'e': '#f6ece2', 'i': '#f2a48e', 'I': '#d8786a', 't': '#1f5f62', 'T': '#123c42', 'q': '#4fb8b4', 'o': '#d8a848', 'f': '#e0642a', 'F': '#f6a050', 'h': '#d65a2c', 'H': '#a83c1e', 'D': '#74261a', 's': '#fae4d8', 'S': '#e6beae', 'z': '#d88a70', 'g': '#3a2a44', 'L': '#9c8cff', 'l': '#d4ccff', 'm': '#d0606a', 'w': '#f8f6f4', 'W': '#cfc8d0', 'c': '#efe2cc', 'C': '#c9b296', 'j': '#3cc8c4', 'J': '#1e8a92', 'b': '#6a3a22', 'B': '#9a5a34', 'y': '#e6b84e', 'n': '#1e4a56', 'N': '#2f6e78', 'r': '#4a2420', 'R': '#74403a', 'u': '#eaa48a', 'E': '#3f5ae0', 'O': '#d8b070', 'a': '#2a1a2a'},
-    h: ['..kk........kk......', '.keik......kiek.....', '.keiik....kiiek.....', '.keiikkkkkkiiek.kk..', '..keiktqqtkiek.kfFk.', '.kkkkooooyoooookkFk.', 'kTtqqttttttttttttTTk', 'khhhHhhhhhhhhhHhhhhk', 'khHhsOOOssssOOOshHhk', 'khHhOaaaOOOOaaaOhHhk', 'khHhOEElOssOlEEOhHhk', 'khHhzOOOssssOOOzhHhk', 'kHDhSssssmsssssShDHk'],
+    h: ['........kkk.........', '.......kqtTk........', '......kqttTTk.......', '.....kqtttTTTk......', '....kqttttTTTTk..kk.', '..kkkoooooyoooookkFk', 'kTtqqttttttttttttTTk', 'khhhHhhhhhhhhhHhhhhk', 'khHhsOOOssssOOOshHhk', 'khHhOaaaOOOOaaaOhHhk', 'khHhOEElOssOlEEOhHhk', 'khHhzOOOssssOOOzhHhk', 'kHDhSssssmsssssShDHk'],
     b: ['kHhhkwwwSssSwwwkhhHk', 'khHwwwWwwkjjkwwWwwHk', 'kHwwWwwwkcjJjckwwWwk', '.kwWwwkccjjjcckwwWk.', '.kwWkkcCcjJjcCckkWk.', '.ksskcCccccccCckssk.', '..kkbbbBbyybBbbbkk..', '..knNccCccccCccNnk..', '.knnNcccCccCcccNnnk.', '.knNkWwwwwwwwwWkNnk.', '..kk.kook..kook.kk..', '.....krRk..kRrk.....'],
     l: {'st': ['.....krRk..kRrk.....', '.....krrk..krrk.....', '.....kwwk..kwwk.....', '....kwwwk..kwwwk....', '....kuuk....kuuk....'], 'w1': ['.....krRk..kRrk.....', '....krrk....krrk....', '....kwwk.....kwk....', '...kwwwk.....kkk....', '...kuuk.............'], 'w2': ['.....krRk..kRrk.....', '.....krk....krrk....', '.....kkk....kwwk....', '............kwwwk...', '.............kuuk...']} },
 };
@@ -12223,21 +12223,45 @@ function gcDjSiShot(x, g, b, ent) {
 
 
 /* ----- Adeline : sorcière lapin de l'hiver (chapeau sarcelle, oreilles, lunettes rondes), queue touffue et baguette de givre ----- */
-const GC_DJ_ADTAIL = ['...kkk....', '..kFFfk...', '.kFfffHk..', '.kfffHHk..', 'kffffHk...', 'kfffHHk...', 'kffHHk....', '.kHHk.....', '..kk......'];
-const GC_DJ_ADTC = { k: '#0d0b14', f: '#d8662c', F: '#f49a52', H: '#a8441e' };
-// queue d'écureuil derrière elle (repère local du sprite : pieds en 0,0, tournée vers la droite)
+// queue de lapin : petit pompon orange au bas du dos (repère local du sprite : pieds en 0,0, tournée vers la droite)
+const GC_DJ_ADTAIL = ['..kkk..', '.kFFfk.', 'kFFfffk', 'kFffffk', 'kfffHHk', '.kfHHk.', '..kkk..'];
+const GC_DJ_ADTC = { t: '#1f5f62', T: '#123c42', q: '#4fb8b4', o: '#d8a848', k: '#0d0b14', f: '#e8823e', F: '#ffb878', H: '#b8521e', e: '#f6ece2', i: '#f2a48e', I: '#e0866e' };
 function gcDjAdTail(x, g, p) {
-  const sp = p.moving ? 9 : 2.4;
-  for(let j = 0; j < GC_DJ_ADTAIL.length; j++){
-    const r = GC_DJ_ADTAIL[j];
-    const o = Math.round(Math.sin(g.t * sp - j * 0.45) * (p.moving ? 1.4 : 0.8)) * 2;
+  const by = p.moving ? Math.round(Math.abs(Math.sin(g.t * 9)) * 1) * 2 : 0;
+  gcDjAdPix(x, GC_DJ_ADTAIL, -26, -20 - by, 0);
+}
+function gcDjAdPix(x, R, ox, oy, sk) {
+  for(let j = 0; j < R.length; j++){
+    const r = R[j];
     for(let i = 0; i < r.length; i++){
       const c = GC_DJ_ADTC[r.charAt(i)];
       if(!c) continue;
       x.fillStyle = c;
-      x.fillRect(-29 + i * 2 + o, -36 + j * 2, 2, 2);
+      x.fillRect(ox + i * 2, oy + j * 2, 2, 2);
     }
   }
+}
+// longues oreilles de lapin qui sortent de derrière le chapeau (elles suivent la tête et bougent un peu)
+function gcDjAdEars(x, g, p, hb) {
+  const H = 14;
+  const fl = Math.sin(g.t * (p.moving ? 7 : 2.2) + (p.x || 0) * 0.01);
+  [[-1, 5], [1, 12]].forEach((e) => {
+    const s = e[0], bx = e[1];
+    for(let j = 0; j < H; j++){
+      const up = H - 1 - j;
+      const r = j === 0 ? 'kk' : j === 1 ? 'kIk' : j < 4 ? 'keIk' : j < 9 ? 'keiik' : 'keiik';
+      const lean = Math.round(s * up * 0.32 + fl * up * 0.07 * s);
+      const w = r.length;
+      const col0 = bx + lean - Math.floor(w / 2);
+      for(let i = 0; i < w; i++){
+        let ch = r.charAt(i);
+        if(s > 0 && w === 5) ch = 'kiiek'.charAt(i);
+        if(s > 0 && w === 4) ch = 'kIek'.charAt(i);
+        x.fillStyle = GC_DJ_ADTC[ch];
+        x.fillRect(-20 + (col0 + i) * 2, -60 + (4 - H + j + hb) * 2, 2, 2);
+      }
+    }
+  });
 }
 // baguette : tige rouge sombre, garde dorée, gemme bleue et éclat de givre au bout
 function gcDjAdHand(x, g, p, hx, hy, k) {
@@ -12259,6 +12283,20 @@ function gcDjAdHand(x, g, p, hx, hy, k) {
   x.globalAlpha = 1;
   gcDjSpark(x, tx, ty, 5 * k, g.t * 2);
   if(Math.random() < 0.25 && g.fx) g.fx.push({ x: tx, y: ty, vx: (Math.random() - 0.5) * 16, vy: 12 + Math.random() * 10, life: 0.6, max: 0.6, col: Math.random() < 0.5 ? '#dff4ff' : '#9fd8ff', sz: 2 });
+}
+// chapeau de sorcière devant la tête : pointe qui retombe vers l'arrière et large bord qui dépasse des deux côtés
+const GC_DJ_ADHAT = [[-4, 3, 'kk'], [-3, 3, 'kTkk'], [-2, 4, 'kttTk'], [-1, 5, 'kqttTk'], [0, 7, 'kqtTk'],
+  [5, -3, 'kkkk'], [5, 19, 'kkkk'], [6, -3, 'kTtqqtttttttttttttttttTTTk'], [7, -2, 'kkkk'], [7, 18, 'kkkk']];
+function gcDjAdHat(x, hb) {
+  GC_DJ_ADHAT.forEach((q) => {
+    const r = q[2];
+    for(let i = 0; i < r.length; i++){
+      const c = GC_DJ_ADTC[r.charAt(i)];
+      if(!c) continue;
+      x.fillStyle = c;
+      x.fillRect(-20 + (q[1] + i) * 2, -60 + (q[0] + hb) * 2, 2, 2);
+    }
+  });
 }
 
 
@@ -13719,6 +13757,7 @@ function gcDjDrawSpr(x, g, p, fx, fy, face, alpha) {
     x.fillStyle = F[1]; x.fillRect(-20 - fl, -34, 2, 14);
     if(p.spr === 'juliette'){ x.fillStyle = '#0d0b14'; x.fillRect(16, -22 + fl, 8, 4); x.fillStyle = '#eae0ce'; x.fillRect(17, -21 + fl, 6, 2); }
   }
+  if(p.spr === 'adeline') gcDjAdEars(x, g, p, hb);
   // gros contour sombre autour de la silhouette : le héros se détache bien du décor
   x.drawImage(gcDjOutl(S, fk, hb), -22, -62, 44, 64);
   if(p.ent && S.r){
@@ -13734,6 +13773,7 @@ function gcDjDrawSpr(x, g, p, fx, fy, face, alpha) {
     // glitch : la silhouette se découpe en bandes décalées
     const sc = fr.width / 20; for(let i = 0; i < 5; i++){ const o = (i % 2 ? 1 : -1) * (2 + (i * 3) % 4) * 2; x.drawImage(fr, 0, i * 6 * sc, 20 * sc, 6 * sc, -20 + o, -60 + i * 12, 40, 12); }
   } else x.drawImage(fr, -20, -60, 40, 60);
+  if(p.spr === 'adeline') gcDjAdHat(x, hb);
   if(p.ent && !yu){
     // reflet holographique qui glisse sur le personnage
     const H = gcDjHoloLayer(fr, g.t);
