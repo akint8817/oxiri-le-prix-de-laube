@@ -3214,8 +3214,9 @@ function gcEntCardHtml(c, opts) {
   const ff = gcFxOf(c.id);
   const rtx = ct === 'unit' ? gcRuleTxt(c.id) : '';
   const fx0 = gcExoJoin(c.id, ff && ff.what ? gcFxText(ff) : '');
-  const fxt = rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
-  const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : ff && ff.type === 'aegis' ? gcAegText(c.id, true) : '';
+  const djf = gcIsDj() ? gcDjFace(c) : null;
+  const fxt = djf ? djf.t : rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
+  const fml = djf ? '' : ff && ff.type === 'fusion' ? gcFusText(c.id, true) : ff && ff.type === 'aegis' ? gcAegText(c.id, true) : '';
   const txt = fxt || (fml ? '' : c.sub || '');
   const tl = txt.length + fml.length;
   const spk = ct === 'magie' ? 'MAGIE' : ct === 'piege' ? 'PIÈGE' : '';
@@ -3223,11 +3224,11 @@ function gcEntCardHtml(c, opts) {
   const eim = gcEntImg(c);
   const art = eim ? `<i class="en-art" style="background-image:url('${gcCssU(eim)}');background-position:${gcEntPos(c)}"></i>` : `<i class="en-art ph"><span>${esc(gcInitials(c.name))}</span></i>`;
   const mid = c.r === 'o' ? 'OXIRIEN' : c.r === '3' || c.r === '4' || c.r === '5' ? '★'.repeat(Number(c.r)) : 'ENTROPY';
-  const bar = spk ? `<span class="en-sp">CARTE ${spk}</span>`
+  const bar = djf && djf.e ? gcDjFace(c, mid).e : spk ? `<span class="en-sp">CARTE ${spk}</span>`
     : sv.eq ? `<b>+${sv.atk} <small>ATK</small></b><span>${mid}</span><b>+${sv.def} <small>DEF</small></b>`
     : `<b><small>ATK</small> ${gcQ(c.id, 'a') ? '?' : sv.atk}</b><span>${mid}</span><b><small>DEF</small> ${gcQ(c.id, 'd') ? '?' : sv.def}</b>`;
   const arch = gcArchOf(c.id);
-  const back = opts.flip ? gcEntBackHtml(c, { typ, arch, fx0, rtx, fml, sv, ct, ff, eim }) : '';
+  const back = opts.flip ? gcEntBackHtml(c, { typ, arch, fx0: djf ? djf.t : fx0, rtx: djf ? '' : rtx, fml, sv, ct, ff, eim }) : '';
   const fclick = opts.flip ? ` onclick="this.classList.toggle('flip')" title="Touche la carte pour la retourner"` : click;
   return `<div class="gc-card tc ent r-${c.r}${opts.flip ? ' en-flipc' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${fclick}>${back}
     <i class="en-aura" aria-hidden="true"></i>
@@ -3612,8 +3613,9 @@ function gcCardHtml(c, opts) {
   const ff = gcFxOf(c.id);
   const rtx = ct === 'unit' ? gcRuleTxt(c.id) : '';
   const fx0 = gcExoJoin(c.id, ff && ff.what ? gcFxText(ff) : '');
-  const fxt = rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
-  const fml = ff && ff.type === 'fusion' ? gcFusText(c.id, true) : ff && ff.type === 'aegis' ? gcAegText(c.id, true) : '';
+  const djf = gcIsDj() ? gcDjFace(c) : null;
+  const fxt = djf ? djf.t : rtx && fx0 ? rtx + ' ✦ ' + fx0 : rtx || fx0;
+  const fml = djf ? '' : ff && ff.type === 'fusion' ? gcFusText(c.id, true) : ff && ff.type === 'aegis' ? gcAegText(c.id, true) : '';
   const tl = fxt.length + (fml ? fml.length + 30 : 0);
   const art = c.img ? `<i style="background-image:url('${gcCssU(c.img)}')"></i>` : `<i class="ph"><span>${esc(gcInitials(c.name))}</span></i>`;
   const rar = c.r === 'o' ? '<em class="tc-ox">OXIRIEN</em>' : `<em class="tc-st">${'★'.repeat(Number(c.r))}</em>`;
@@ -3621,11 +3623,11 @@ function gcCardHtml(c, opts) {
   return `<div class="gc-card tc r-${c.r}${sv.eq ? ' eq' : ''}${spk ? ' sp-' + ct : ''}${fxt && !spk ? ' has-fx' : ''}${ff && ff.type === 'fusion' ? ' fus' : ff && ff.type === 'aegis' ? ' aeg' : ''}" data-id="${escAttr(c.id)}" style="--i:${opts.i || 0}"${click}>
     <div class="gc-cin">
       <div class="tc-head"><b style="--nl:${Math.max(8, String(c.name || '').length)}">${esc(c.name)}</b><span class="tc-gem"></span></div>
-      <div class="tc-lvrow">${spk ? `<span class="tc-spell ${ct}">CARTE ${spk}</span>` : sv.eq ? '<span class="tc-spell">MAGIE · ÉQUIPEMENT</span>' : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
+      <div class="tc-lvrow">${spk ? `<span class="tc-spell ${ct}">CARTE ${spk}</span>` : sv.eq ? `<span class="tc-spell">${djf ? 'ARME · DONJON' : 'MAGIE · ÉQUIPEMENT'}</span>` : '<i></i>'.repeat(Math.min(10, sv.lv))}</div>
       <div class="tc-art">${art}${gcArchOf(c.id) ? `<em class="tc-arch">${esc(gcArchOf(c.id))}</em>` : ''}</div>
       <div class="tc-type">${gcIcon(c.kind)}<span>${spk ? 'CARTE ' + spk : ff && ff.type === 'fusion' ? 'FRACTURE · FUSION' : ff && ff.type === 'aegis' ? 'AEGIS · SUPERPOSITION' : esc((GC_KINDS[c.kind] || '').toUpperCase())}</span>${rar}</div>
       <div class="tc-text${fxt || fml ? ' fx' + (tl > 190 ? ' l5' : tl > 140 ? ' l4' : tl > 95 ? ' l3' : tl > 60 ? ' l2' : '') : ''}">${fml ? `<span class="tc-fmat">${ff && ff.type === 'aegis' ? '⬡' : '⟁'} ${esc(fml)}</span>` : ''}${fxt ? (spk ? '' : '✦ ') + esc(fxt) : fml ? '' : c.sub ? esc(c.sub) : '<span class="tc-dash">— carte d’Oxiri —</span>'}</div>
-      <div class="tc-foot"><span>${no}</span><b>${spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${gcQ(c.id, 'a') ? '?' : sv.atk} <small>ATK</small> · ${gcQ(c.id, 'd') ? '?' : sv.def} <small>DEF</small>`}</b></div>
+      <div class="tc-foot"><span>${no}</span><b>${djf && djf.f ? djf.f : spk ? `<small>${spk}</small>` : sv.eq ? `+${sv.atk} <small>ATK</small> · +${sv.def} <small>DEF</small>` : `${gcQ(c.id, 'a') ? '?' : sv.atk} <small>ATK</small> · ${gcQ(c.id, 'd') ? '?' : sv.def} <small>DEF</small>`}</b></div>
       <div class="gc-holo"></div>
       ${opts.count && opts.count > 1 ? `<em class="gc-cnt">×${opts.count}</em>` : ''}
       ${opts.isNew ? '<em class="gc-new">NOUVEAU</em>' : ''}
@@ -3648,6 +3650,7 @@ function renderGachaPage() {
         <div class="gc-wallet gc-hub">
           <div class="gc-cur" title="Cristaux d'Essence">${gcCrystal()}<b id="gcCur">${gcFmt(st.cur)}</b></div>
           <button type="button" class="gc-hb${st.daily === gcToday() ? ' done' : ''}" id="gcHbDaily" onclick="gcDaily()" title="Faveur du jour : 160 à 480 cristaux (1 600 par semaine), une fois par jour">${GC_ICO.star}<span>Faveur</span><em class="gc-bdg" id="gcBdgDaily"${st.daily === gcToday() ? ' hidden' : ''}>!</em></button>
+          <button type="button" class="gc-hb gc-hb-mode" id="gcHbMode" onclick="gcToggleMode()" hidden></button>
           <button type="button" class="gc-hb" onclick="gcOpenNotif()" title="Annonces et notes de patch">${GC_ICO.bell}<span>Annonces</span><em class="gc-bdg" id="gcNotesDot"${gcNotesUnread() || gcAnnUnread() ? '' : ' hidden'}>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenGifts()" title="Boîte à cadeaux">${GC_ICO.gift}<span>Cadeaux</span><em class="gc-bdg" id="gcBdgGift" hidden>!</em></button>
           <button type="button" class="gc-hb" onclick="gcOpenQuests()" title="Défis du jour">${GC_ICO.quest}<span>Défis</span><em class="gc-bdg" id="gcBdgQuest" hidden>!</em></button>
@@ -3731,6 +3734,9 @@ function gcUpdateHud() {
 function gcSetTab(t) {
   if(t === 'edit' && !gcAllowed()) t = 'banner';
   if(t === 'dj' && !gcDjOk() && !gcDjNet) t = 'banner';
+  // les onglets choisissent le mode : Donjon d'un côté, Duel et Deck de l'autre
+  if(t === 'dj' && !gcIsDj()) gcSetMode('dj');
+  if((t === 'duel' || t === 'deck' || t === 'story') && gcIsDj()) gcSetMode('tcg');
   // l'éditeur de deck repart du deck enregistré quand on arrive sur l'onglet
   if(t === 'deck' && gcTab !== 'deck') gcDeckBegin();
   // cliquer sur « Duel » ramène au choix du mode
@@ -3745,7 +3751,10 @@ function gcSetTab(t) {
 function gcRenderView() {
   const v = document.getElementById('gcView');
   if(!v) return;
+  if(gcIsDj() && ['duel', 'deck', 'story'].indexOf(gcTab) >= 0) gcTab = 'dj';
+  if(!gcIsDj() && gcTab === 'dj') gcTab = 'banner';
   document.querySelectorAll('.gc-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === (gcTab === 'story' ? 'duel' : gcTab)));
+  gcModeUi();
   // la bannière remplit tout le cadre ; les autres onglets défilent à l'intérieur
   v.classList.toggle('fitb', ['notes', 'players', 'edit', 'coll', 'shop', 'hist', 'duel', 'deck', 'story', 'dj'].indexOf(gcTab) < 0);
   gcFitPage();
@@ -4009,16 +4018,17 @@ function gcOpenCard(id) {
       <div class="gc-dl"><span>Exemplaires</span><b>${st.coll[id] || 0}</b></div>
       ${gcEntHtml(id)}
       ${gcArchOf(id) ? `<div class="gc-dl"><span>Archétype</span><b><button type="button" class="gc-arch-b" data-v="${escAttr(gcArchOf(id))}" onclick="gcCloseModal(); gcFilterA = this.dataset.v; gcSetTab('coll')" title="Voir les cartes de cet archétype">${esc(gcArchOf(id))}</button></b></div>` : ''}
-      ${c.r === 'o' && gcNorm(c.name).indexOf('aelys') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Aelys</span><p>${esc(GC_AELYS_TXT)}</p></div>` : ''}
-      ${c.r === 'o' && gcNorm(c.name).indexOf('isolde') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Isolde</span><p>${esc(GC_ISOLDE_TXT)}</p></div>` : ''}
+      ${gcIsDj() ? gcDjCardInfo(c) : ''}
+      ${!gcIsDj() && c.r === 'o' && gcNorm(c.name).indexOf('aelys') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Aelys</span><p>${esc(GC_AELYS_TXT)}</p></div>` : ''}
+      ${!gcIsDj() && c.r === 'o' && gcNorm(c.name).indexOf('isolde') >= 0 ? `<div class="gc-dfx"><span>✦ Passifs d’Isolde</span><p>${esc(GC_ISOLDE_TXT)}</p></div>` : ''}
       ${gcIsAegis(c) ? gcAegMatsHtml(c.id) : gcIsFusion(c) ? gcFusMatsHtml(c.id) : ''}
-      ${gcRuleTxt(id) ? `<div class="gc-dfx"><span>◆ Malus · invocation · stats</span><p>${esc(gcRuleTxt(id))}</p></div>` : ''}
-      ${gcFxOf(id) && gcFxOf(id).what ? `<div class="gc-dfx"><span>✦ Effet</span><p>${esc(gcFxText(gcFxOf(id)))}</p></div>` : ''}
-      ${gcCType(c) === 'magie' || gcCType(c) === 'piege' ? `<div class="gc-dl"><span>Type de carte</span><b>${gcCType(c) === 'magie' ? 'Magie' : 'Piège'}</b></div>` : gcIsEquip(c) ? '<div class="gc-dl"><span>Type de carte</span><b>Magie d\u2019équipement</b></div>' : `<div class="gc-dl"><span>Niveau · sacrifices</span><b>${gcStats(c).lv} · ${gcTrib(gcStats(c).lv) || 'aucun'}</b></div>`}
-      <div class="gc-dstats"><label${gcIsEquip(c) ? ' style="display:none"' : ''}><span>Niveau</span><input id="gcStLv" type="number" min="1" max="10" value="${gcStats(c).lv}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}ATK</span><input id="gcStAtk" type="number" min="0" max="9999" step="50" value="${gcStats(c).atk}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}DEF</span><input id="gcStDef" type="number" min="0" max="9999" step="50" value="${gcStats(c).def}"></label></div>
-      <div class="gc-m-act" style="margin:-4px 0 12px"><button type="button" class="gc-btn ghost" onclick="gcResetStats('${escAttr(id)}')">Stats auto</button><button type="button" class="gc-btn" onclick="gcSaveStats('${escAttr(id)}')">Enregistrer les stats</button></div>
+      ${!gcIsDj() && gcRuleTxt(id) ? `<div class="gc-dfx"><span>◆ Malus · invocation · stats</span><p>${esc(gcRuleTxt(id))}</p></div>` : ''}
+      ${!gcIsDj() && gcFxOf(id) && gcFxOf(id).what ? `<div class="gc-dfx"><span>✦ Effet</span><p>${esc(gcFxText(gcFxOf(id)))}</p></div>` : ''}
+      ${gcIsDj() ? '' : gcCType(c) === 'magie' || gcCType(c) === 'piege' ? `<div class="gc-dl"><span>Type de carte</span><b>${gcCType(c) === 'magie' ? 'Magie' : 'Piège'}</b></div>` : gcIsEquip(c) ? '<div class="gc-dl"><span>Type de carte</span><b>Magie d\u2019équipement</b></div>' : `<div class="gc-dl"><span>Niveau · sacrifices</span><b>${gcStats(c).lv} · ${gcTrib(gcStats(c).lv) || 'aucun'}</b></div>`}
+      <div class="gc-dstats"${gcIsDj() ? ' style="display:none"' : ''}><label${gcIsEquip(c) ? ' style="display:none"' : ''}><span>Niveau</span><input id="gcStLv" type="number" min="1" max="10" value="${gcStats(c).lv}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}ATK</span><input id="gcStAtk" type="number" min="0" max="9999" step="50" value="${gcStats(c).atk}"></label><label><span>${gcIsEquip(c) ? 'Bonus ' : ''}DEF</span><input id="gcStDef" type="number" min="0" max="9999" step="50" value="${gcStats(c).def}"></label></div>
+      <div class="gc-m-act" style="margin:-4px 0 12px${gcIsDj() ? ';display:none' : ''}"><button type="button" class="gc-btn ghost" onclick="gcResetStats('${escAttr(id)}')">Stats auto</button><button type="button" class="gc-btn" onclick="gcSaveStats('${escAttr(id)}')">Enregistrer les stats</button></div>
       ${c.kind === 'perso' ? `<label class="gc-f"><span>Citation affichée avant la révélation Oxirienne</span><textarea id="gcQuoteIn" rows="3" placeholder="${escAttr(gcQuoteOf(c))}">${esc(st.quotes[id] || '')}</textarea></label><div class="gc-m-act" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="gc-btn ghost" onclick="gcSaveQuote('${escAttr(id)}')">Enregistrer la citation</button></div>` : ''}
-      ${gcCType(c) === 'unit' ? gcProtSelHtml(c) : ''}
+      ${!gcIsDj() && gcCType(c) === 'unit' ? gcProtSelHtml(c) : ''}
       <label class="gc-f"><span>Forcer la rareté de cette carte</span><select onchange="gcSetRarity('${escAttr(id)}', this.value)">${opts.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
       <div class="gc-m-act"><button type="button" class="gc-btn ghost danger" onclick="${c.id.indexOf('c:') === 0 ? 'gcCustomDelete' : 'gcCardRemove'}('${escAttr(c.id)}')">🗑 Supprimer</button><button type="button" class="gc-btn ghost" onclick="gcCustomForm('${escAttr(c.id)}')">✎ Modifier la carte</button>${c.link ? `<button type="button" class="gc-btn" onclick="gcCloseModal(); navigate('${escAttr(c.link)}')">Voir la fiche →</button>` : ''}</div>
     </div></div>`, 'gc-m-card' + (gcAllowed() ? '' : ' gc-ro'));
@@ -7861,13 +7871,24 @@ function gcDjSpecOf(c) {
   return L[Math.floor(tmSeeded(tmHash('dj-x-' + c.id))() * L.length)];
 }
 // Stats de combat d'un héros, tirées de sa carte (ATK, DEF, rareté, genre).
+// stats modifiées par l'admin en mode Donjon (séparées des stats du TCG)
+function gcDjOv(c) {
+  const co = c ? (gcLoad().cardOv || {})[c.id] : null;
+  return co && co.dj ? co.dj : {};
+}
+const GC_DJ_NUM = (v) => typeof v === 'number' && isFinite(v);
 function gcDjStats(c) {
-  const s = gcStats(c);
+  const o = gcDjStatsAuto(c);
+  const v = gcDjOv(c);
+  ['hp', 'ar', 'pw', 'spd', 'crit', 'chg'].forEach(k => { if(GC_DJ_NUM(v[k])) o[k] = v[k]; });
+  return o;
+}
+function gcDjStatsAuto(c) {
   const R = GC_DJ_RK[c.r] || 0;
   const r = tmSeeded(tmHash('dj-st-' + c.id));
-  let hp = 5 + Math.round((s.def || 0) / 1000) + (c.kind === 'perso' ? 1 : 0);
+  let hp = 6 + Math.floor(R * 0.7) + (c.kind === 'perso' ? 1 : 0);
   let ar = 2 + R + (c.kind === 'lieu' ? 1 : 0);
-  let pw = Math.round((0.8 + (s.atk || 0) / 5000 + R * 0.05) * 100) / 100;
+  let pw = Math.round((1.0 + R * 0.08 + r() * 0.1) * 100) / 100;
   let spd = Math.round(215 + r() * 40 + (c.kind === 'bete' ? 15 : 0));
   let crit = Math.round(6 + R * 3 + r() * 6);
   let chg = 100 - R * 8;
@@ -7884,14 +7905,21 @@ function gcDjOwned(t) {
 }
 function gcDjCard(id) { return id ? gcCardById(id) : null; }
 function gcDjWeapon(c) {
-  const s = gcStats(c);
+  const w = gcDjWeaponAuto(c);
+  const v = gcDjOv(c);
+  if(v.t && GC_DJ_WNAME[v.t]) w.t = v.t;
+  if(GC_DJ_NUM(v.dmg)) w.dmg = v.dmg;
+  if(GC_DJ_NUM(v.rate) && v.rate > 0) w.rate = v.rate;
+  return w;
+}
+function gcDjWeaponAuto(c) {
   const r = tmSeeded(tmHash('dj-w-' + c.id));
   const L = c.kind === 'arme' ? ['blaster', 'spread', 'burst', 'rail'] : c.kind === 'artefact' ? ['orb', 'homing', 'boomerang'] : ['slash', 'shotgun', 'spread'];
   const t = L[Math.floor(r() * L.length)];
   const R = GC_DJ_RK[c.r] || 0;
   const B = { blaster: [7, 0.13], spread: [6, 0.36], burst: [7, 0.5], rail: [26, 0.7], orb: [16, 0.62], homing: [6, 0.2], slash: [16, 0.36], shotgun: [5, 0.62], boomerang: [12, 0.55] };
   const b = B[t];
-  const pw = (0.85 + (s.atk || 0) / 1400) * (1 + R * 0.12);
+  const pw = (1.1 + R * 0.15 + r() * 0.1) * (1 + R * 0.12);
   return { id: c.id, c, t, dmg: Math.round(b[0] * pw * 10) / 10, rate: b[1] * (1 - R * 0.05), col: ['#6ebeff', '#b878ff', '#ffc85a', '#ff3b5c'][R] };
 }
 function gcDjSpell(c) {
@@ -7936,18 +7964,26 @@ function gcDjPick(k, id) {
   gcRenderView();
 }
 
-// bonus de stats donné par les cartes d'équipement choisies (ATK → puissance, DEF → armure et PV, rareté → critique)
+// bonus donné au héros par une arme : selon sa rareté, ou fixé par l'admin
+function gcDjBonusOf(c) {
+  const R = GC_DJ_RK[c.r] || 0;
+  const r = tmSeeded(tmHash('dj-b-' + c.id));
+  const o = { pw: Math.round((0.04 + R * 0.04 + r() * 0.03) * 100) / 100, ar: 1 + (R >= 3 ? 1 : 0), hp: R >= 2 ? 1 : 0, crit: 1 + R };
+  const v = gcDjOv(c);
+  if(GC_DJ_NUM(v.bpw)) o.pw = v.bpw;
+  if(GC_DJ_NUM(v.bar)) o.ar = v.bar;
+  if(GC_DJ_NUM(v.bhp)) o.hp = v.bhp;
+  if(GC_DJ_NUM(v.bcrit)) o.crit = v.bcrit;
+  return o;
+}
+// bonus de stats donné par les cartes d'équipement choisies
 function gcDjEqBonus(ids) {
   const b = { hp: 0, ar: 0, pw: 0, crit: 0 };
   (ids || []).forEach(id => {
     const c = gcDjCard(id);
     if(!c) return;
-    const s = gcStats(c);
-    const R = GC_DJ_RK[c.r] || 0;
-    b.pw += Math.round(((s.atk || 0) / 10000 + R * 0.02) * 100) / 100;
-    b.ar += Math.max(1, Math.round((s.def || 0) / 250));
-    b.hp += Math.max(0, Math.round((s.def || 0) / 400));
-    b.crit += 1 + R;
+    const a = gcDjBonusOf(c);
+    b.pw += a.pw; b.ar += a.ar; b.hp += a.hp; b.crit += a.crit;
   });
   b.pw = Math.round(b.pw * 100) / 100;
   return b;
@@ -7966,9 +8002,9 @@ const GC_DJ_ICO = {
   crit: '<path d="M12 3.5a8.5 8.5 0 1 0 .01 0zm0 3.2a5.3 5.3 0 1 1-.01 0zM11 0h2v6h-2zM11 18h2v6h-2zM0 11h6v2H0zM18 11h6v2h-6z" fill-rule="evenodd"/>',
   chg: '<path d="M13.5 1.5L4 14h7l-1.5 8.5L19 10h-7z"/>'
 };
-function gcDjStatBars(c) {
+function gcDjStatBars(c, ids) {
   const s = gcDjStats(c);
-  const bo = gcDjEqBonus(gcDjEq);
+  const bo = gcDjEqBonus(ids || gcDjEq);
   const W = (v, max) => Math.max(0, Math.min(100, Math.round(v / max * 100)));
   const T = (ic, col, k, v, add, max, txt, at) => `<div class="dj-tile${add > 0 ? ' up' : ''}" style="--a:${col}"><div class="dj-tile-h"><svg viewBox="0 0 24 24">${GC_DJ_ICO[ic]}</svg><span>${k}</span></div><b>${txt}${add > 0 ? `<s>${at}</s>` : ''}</b><i><b style="width:${W(v, max)}%"></b>${add > 0 ? `<u style="left:${W(v, max)}%;width:${Math.min(100 - W(v, max), W(add, max))}%"></u>` : ''}</i></div>`;
   const sp = GC_DJ_SPEC[gcDjSpecOf(c)];
@@ -8276,6 +8312,137 @@ function gcDjNetQuit() {
   if(N && N.host) Object.keys(N.peers).forEach(u => { writeCityPatch(gcDjKey(N.me, u), { st: 'dj', host: N.me, guest: u, mid: N.mid, ph: 'quit', o: '', a: '', t: Date.now() }).catch(() => { /* rien */ }); });
   if(N && !N.host) gcDjSend(N, { t: 'bye' });
   gcDjNetEnd();
+}
+
+/* ----- Mode Donjon : le gacha garde ses portails, sa collection et son shop, mais les cartes montrent leurs stats et pouvoirs du Donjon ----- */
+let gcMode = '';
+function gcIsDj() {
+  if(!gcMode) gcMode = localStorage.getItem('gcMode') === 'dj' ? 'dj' : 'tcg';
+  return gcMode === 'dj' && (gcDjOk() || !!gcDjNet);
+}
+function gcSetMode(m) {
+  gcMode = m === 'dj' ? 'dj' : 'tcg';
+  localStorage.setItem('gcMode', gcMode);
+}
+function gcToggleMode() {
+  const dj = !gcIsDj();
+  gcSetMode(dj ? 'dj' : 'tcg');
+  if(dj && ['duel', 'deck', 'story'].indexOf(gcTab) >= 0) gcTab = 'dj';
+  if(!dj && gcTab === 'dj') gcTab = 'banner';
+  gcRenderView();
+  gcToast(dj ? 'Mode Donjon : les cartes montrent leurs stats et pouvoirs du Donjon' : 'Mode TCG : retour aux duels et aux effets de cartes');
+}
+// bouton du haut, onglets visibles et thème selon le mode
+function gcModeUi() {
+  const dj = gcIsDj();
+  const pg = document.getElementById('gcPage');
+  if(pg) pg.classList.toggle('mode-dj', dj);
+  const b = document.getElementById('gcHbMode');
+  if(b){
+    b.hidden = !(gcDjOk() || gcDjNet);
+    b.classList.toggle('on', dj);
+    b.innerHTML = dj ? `${GC_ICO_MODE.tcg}<span>TCG</span>` : `${GC_ICO_MODE.dj}<span>Donjon</span>`;
+    b.title = dj ? 'Revenir au mode TCG (duels, deck, effets des cartes)' : 'Passer en mode Donjon (stats et pouvoirs des cartes dans le Donjon)';
+  }
+  document.querySelectorAll('.gc-tabs button').forEach(t => {
+    const k = t.dataset.t || '';
+    if(k === 'duel' || k === 'deck') t.hidden = dj;
+    if(k === 'dj') t.hidden = !dj;
+  });
+}
+const GC_ICO_MODE = {
+  dj: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10a8 8 0 0 1 16 0v11"/><path d="M8 21v-9a4 4 0 0 1 8 0v9"/><path d="M2.5 21h19M12 2v2.5M6.3 4.6l1.3 1.6M17.7 4.6l-1.3 1.6"/></svg>',
+  tcg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="11" height="15" rx="1.6" transform="rotate(-8 9 12.5)"/><rect x="9.5" y="4" width="11" height="15" rx="1.6" transform="rotate(8 15 11.5)"/></svg>'
+};
+// texte et pied de carte en mode Donjon
+function gcDjFace(c, mid) {
+  const ct = gcCType(c);
+  if(ct === 'unit'){
+    const s = gcDjStats(c);
+    const sp = GC_DJ_SPEC[gcDjSpecOf(c)];
+    return { t: 'R · ' + sp.n + ' — ' + sp.d, f: `${s.hp} <small>PV</small> · ${s.ar} <small>ARM</small> · ×${s.pw.toFixed(2)} <small>PUI</small>`,
+      e: `<b>${s.hp} <small>PV</small></b><span>${mid || ''}</span><b>×${s.pw.toFixed(2)}</b>` };
+  }
+  if(gcIsEquip(c)){
+    const w = gcDjWeapon(c);
+    const b = gcDjEqBonus([c.id]);
+    return { t: '⚔ ' + GC_DJ_WNAME[w.t] + ' — ' + GC_DJ_WDESC[w.t] + ' Bonus au héros : +' + b.pw.toFixed(2) + ' puissance, +' + b.ar + ' armure, +' + b.hp + ' PV, +' + b.crit + ' % critique.',
+      f: `+${b.pw.toFixed(2)} <small>PUI</small> · +${b.ar} <small>ARM</small> · +${b.hp} <small>PV</small>`,
+      e: `<b>+${b.pw.toFixed(2)} <small>PUI</small></b><span>${mid || ''}</span><b>+${b.ar} <small>ARM</small></b>` };
+  }
+  return { t: 'Cette carte n’est pas encore utilisée dans le Donjon.', f: '', e: '' };
+}
+// bloc « Donjon » de la fiche d'une carte
+function gcDjCardInfo(c) {
+  const ct = gcCType(c);
+  if(ct === 'unit') return `<div class="gc-djinfo"><div class="gc-djinfo-k">⚔ Dans le Donjon · héros</div>${gcDjStatBars(c, [])}</div>${gcDjEditHtml(c)}`;
+  if(gcIsEquip(c)){
+    const w = gcDjWeapon(c);
+    const b = gcDjEqBonus([c.id]);
+    const ch = (k, v) => `<span><small>${k}</small><b>${v}</b></span>`;
+    return `<div class="gc-djinfo"><div class="gc-djinfo-k">⚔ Dans le Donjon · arme</div>
+      <div class="gc-djw" style="--a:${w.col}"><b>${esc(GC_DJ_WNAME[w.t])}</b><p>${esc(GC_DJ_WDESC[w.t])}</p><div class="gc-djw-c">${ch('Dégâts', String(w.dmg))}${ch('Tirs / s', (1 / w.rate).toFixed(1))}</div></div>
+      <div class="gc-djb"><small>Bonus donné au héros</small><div>${ch('Puissance', '+' + b.pw.toFixed(2))}${ch('Armure', '+' + b.ar)}${ch('PV', '+' + b.hp)}${ch('Critique', '+' + b.crit + ' %')}</div></div></div>${gcDjEditHtml(c)}`;
+  }
+  return `<div class="gc-djinfo"><div class="gc-djinfo-k">⚔ Dans le Donjon</div><p class="gc-note">Cette carte n’est pas encore utilisée dans le Donjon.</p></div>`;
+}
+
+// éditeur admin des stats du Donjon (fiche d'une carte, en mode Donjon)
+function gcDjEditHtml(c) {
+  if(!gcAllowed()) return '';
+  const id = escAttr(c.id);
+  const ov = gcDjOv(c);
+  const has = Object.keys(ov).length > 0;
+  const F = (k, lab, v, mn, mx, st) => `<label><span>${lab}</span><input data-dk="${k}" type="number" min="${mn}" max="${mx}" step="${st}" value="${v}"></label>`;
+  const btns = `<div class="gc-m-act gc-dje-act"><button type="button" class="gc-btn ghost" onclick="gcDjEditReset('${id}')"${has ? '' : ' disabled'}>Stats Donjon auto</button><button type="button" class="gc-btn" onclick="gcDjEditSave('${id}')">Enregistrer les stats Donjon</button></div>`;
+  if(gcCType(c) === 'unit'){
+    const s = gcDjStats(c);
+    return `<div class="gc-dje" id="gcDjEdit"><div class="gc-djinfo-k">✎ Modifier les stats Donjon${has ? ' · <em>modifiées</em>' : ''}</div><div class="gc-dje-g">
+      ${F('hp', 'PV', s.hp, 1, 60, 1)}${F('ar', 'Armure', s.ar, 0, 30, 1)}${F('pw', 'Puissance (×)', s.pw, 0.1, 9, 0.01)}${F('spd', 'Vitesse', s.spd, 80, 500, 1)}${F('crit', 'Critique (%)', s.crit, 0, 100, 1)}${F('chg', 'Charge (énergie)', s.chg, 10, 300, 1)}</div>${btns}</div>`;
+  }
+  if(gcIsEquip(c)){
+    const w = gcDjWeapon(c);
+    const b = gcDjBonusOf(c);
+    return `<div class="gc-dje" id="gcDjEdit"><div class="gc-djinfo-k">✎ Modifier l’arme et ses bonus${has ? ' · <em>modifiés</em>' : ''}</div>
+      <div class="gc-dje-g"><label class="w2"><span>Type de tir</span><select data-dk="t">${Object.keys(GC_DJ_WNAME).map(k => `<option value="${k}"${k === w.t ? ' selected' : ''}>${esc(GC_DJ_WNAME[k])}</option>`).join('')}</select></label>
+      ${F('dmg', 'Dégâts', w.dmg, 0.5, 500, 0.1)}${F('tps', 'Tirs / s', Math.round(10 / w.rate) / 10, 0.2, 20, 0.1)}
+      ${F('bpw', 'Bonus puissance', b.pw, 0, 5, 0.01)}${F('bar', 'Bonus armure', b.ar, 0, 30, 1)}${F('bhp', 'Bonus PV', b.hp, 0, 60, 1)}${F('bcrit', 'Bonus critique (%)', b.crit, 0, 100, 1)}</div>${btns}</div>`;
+  }
+  return '';
+}
+function gcDjEditSave(id) {
+  if(!gcAllowed()) return;
+  const box = document.getElementById('gcDjEdit');
+  if(!box) return;
+  const o = {};
+  box.querySelectorAll('[data-dk]').forEach(el => {
+    const k = el.dataset.dk || '';
+    if(k === 't'){ if(GC_DJ_WNAME[el.value]) o.t = el.value; return; }
+    const v = parseFloat(el.value);
+    if(!isFinite(v) || v < 0) return;
+    if(k === 'tps'){ if(v > 0) o.rate = Math.round(1000 / v) / 1000; return; }
+    o[k] = k === 'pw' || k === 'bpw' || k === 'dmg' ? Math.round(v * 100) / 100 : Math.round(v);
+  });
+  const st = gcLoad();
+  st.cardOv = st.cardOv || {};
+  st.cardOv[id] = { ...(st.cardOv[id] || {}), dj: o };
+  gcSave();
+  gcToast('Stats Donjon enregistrées');
+  gcOpenCard(id);
+  gcRenderView();
+}
+function gcDjEditReset(id) {
+  if(!gcAllowed()) return;
+  const st = gcLoad();
+  const co = st.cardOv && st.cardOv[id];
+  if(!co || !co.dj) return;
+  const n = { ...co };
+  delete n.dj;
+  st.cardOv[id] = n;
+  gcSave();
+  gcToast('Stats Donjon automatiques rétablies');
+  gcOpenCard(id);
+  gcRenderView();
 }
 
 const GC_DJ_SPRD = {

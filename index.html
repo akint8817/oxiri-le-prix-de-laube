@@ -9095,6 +9095,40 @@ body.dj-on{ overflow:hidden; }
 .dj-spec2 p{ margin:0; font: italic 15px/1.3 'EB Garamond', Georgia, serif; color:#ddd4f6; }
 @media (max-width: 900px){ .dj-tiles{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px){ .dj-hero2{ grid-template-columns: 1fr; justify-items:center; } .dj-sheet{ width:100%; } .dj-hero2 .dj-show{ width:220px; height:220px; } }
+/* v340 : mode Donjon séparé du TCG */
+.gc-hb-mode{ color:#ffb3c2; background: linear-gradient(180deg, rgba(255,59,92,0.16), rgba(60,10,30,0.25)) !important; }
+.gc-hb-mode svg{ filter: drop-shadow(0 0 6px rgba(255,59,92,0.8)); }
+.gc-hb-mode.on{ color:#9feaff; background: linear-gradient(180deg, rgba(111,231,255,0.16), rgba(10,30,60,0.25)) !important; }
+.gc-hb-mode.on svg{ filter: drop-shadow(0 0 6px rgba(111,231,255,0.8)); }
+.gc-page.mode-dj .gc-tabs button.on{ background: linear-gradient(180deg, #ff6b86, #c0283c) !important; color:#fff !important; box-shadow: 0 0 18px rgba(255,59,92,0.55) !important; }
+.gc-page.mode-dj .gc-bg{ filter: hue-rotate(150deg) saturate(1.2); }
+.gc-page.mode-dj .gc-k::after{ content:' // MODE DONJON'; color:#ff6b86; }
+.gc-page.mode-dj .gc-card .tc-text.fx{ font-style:normal; }
+.gc-djinfo{ margin:10px 0 12px; padding:12px; border-radius:14px; border:1px solid rgba(255,59,92,0.35); background: linear-gradient(160deg, rgba(255,59,92,0.10), rgba(10,6,24,0.6)); }
+.gc-djinfo-k{ margin-bottom:9px; font: 700 11px 'Share Tech Mono', monospace; letter-spacing:.24em; text-transform:uppercase; color:#ff8aa0; }
+.gc-djinfo .dj-tiles{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gc-djinfo .dj-spec2{ margin-top:8px; --c1:#fff; }
+.gc-djw{ padding:10px 12px; border-radius:12px; background: linear-gradient(100deg, color-mix(in srgb, var(--a) 18%, transparent), rgba(10,6,24,0.6)); border:1px solid color-mix(in srgb, var(--a) 40%, transparent); }
+.gc-djw > b{ font: 900 16px 'Orbitron', sans-serif; color:#fff; letter-spacing:.05em; }
+.gc-djw p{ margin:3px 0 8px; font: italic 15px 'EB Garamond', Georgia, serif; color:#ddd4f6; }
+.gc-djw-c, .gc-djb > div{ display:flex; gap:8px; flex-wrap:wrap; }
+.gc-djw-c span, .gc-djb span{ display:flex; flex-direction:column; padding:6px 10px; border-radius:9px; background: rgba(0,0,0,0.35); min-width:70px; }
+.gc-djw-c small, .gc-djb small{ font: 700 9px 'Share Tech Mono', monospace; letter-spacing:.18em; text-transform:uppercase; color:#b8b0dc; }
+.gc-djw-c b, .gc-djb span b{ font: 800 18px 'Barlow Condensed', sans-serif; color:#fff; }
+.gc-djb{ margin-top:9px; }
+.gc-djb > small{ display:block; margin-bottom:5px; color:#fff !important; }
+.gc-djb span b{ color:#fff; text-shadow: 0 0 8px rgba(255,255,255,0.7); }
+@media (max-width: 640px){ .gc-djinfo .dj-tiles{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gc-dje{ margin:-2px 0 14px; padding:12px; border-radius:14px; border:1px dashed rgba(255,138,160,0.45); background: rgba(10,6,24,0.55); }
+.gc-dje .gc-djinfo-k em{ font-style:normal; color:#fff; background:#c0283c; padding:1px 6px; border-radius:6px; letter-spacing:.1em; }
+.gc-dje-g{ display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; }
+.gc-dje-g label{ display:flex; flex-direction:column; gap:4px; }
+.gc-dje-g label.w2{ grid-column: span 3; }
+.gc-dje-g span{ font: 700 10px 'Share Tech Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:#b8b0dc; }
+.gc-dje-g input, .gc-dje-g select{ padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.45); color:#fff; font: 700 14px 'Share Tech Mono', monospace; }
+.gc-dje-act{ margin-top:10px; }
+.gc-ro .gc-dje{ display:none; }
+@media (max-width: 640px){ .gc-dje-g{ grid-template-columns: repeat(2, minmax(0, 1fr)); } .gc-dje-g label.w2{ grid-column: span 2; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -10378,6 +10412,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=339"></script>
+<script src="dist/main.js?v=340"></script>
 </body>
 </html>
