@@ -9243,6 +9243,7 @@ function gcDjFloor(n: number, seed: number): void {
   g.P.forEach((p: any, i: number) => { p.x = cx + (i - (g.P.length - 1) / 2) * 44; p.y = cy; });
   const me = g.P[g.me];
   g.cam.x = me.x; g.cam.y = me.y;
+  g.bcClr = 0; g.bcGot = 0;
   g.bul = []; g.eb = []; g.en = []; g.items = []; g.turrets = []; g.clones = []; g.zones = []; g.pillars = []; g.pools = []; g.lg = []; g.portal = null; g.cur = s; g.lock = null;
   if(g.vw) gcDjAmbInit();
   gcDjMusicPlay(g.bio, false);
@@ -9526,7 +9527,8 @@ function gcDjDo(p: any, k: string): void {
 function gcDjNearItem(p: any): any {
   const g = gcDjG;
   let best: any = null, bd = 60;
-  g.items.forEach((it: any) => { if(it.k === 'w' || it.k === 's'){ const d = Math.hypot(it.x - p.x, it.y - p.y); if(d < bd){ bd = d; best = it; } } });
+  const pi = g.P.indexOf(p);
+  g.items.forEach((it: any) => { if((it.k === 'w' || it.k === 's') && (it.ow === undefined || it.ow < 0 || it.ow === pi)){ const d = Math.hypot(it.x - p.x, it.y - p.y); if(d < bd){ bd = d; best = it; } } });
   return best;
 }
 function gcDjMove(): number[] {
@@ -9881,7 +9883,7 @@ function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
     if(p){ p.kills++; if(p.spT <= 0) p.en = Math.min(p.st.chg, p.en + 3); }
     gcDjBurst(e.x, e.y, e.col, e.k === 'boss' ? 420 : 200, 0.6, 3, e.k === 'boss' ? 120 : 16);
     gcDjE(['sh', e.k === 'boss' ? 18 : 4]);
-    if(Math.random() < 0.18) g.items.push({ k: 'h', x: e.x, y: e.y });
+    if(Math.random() < 0.07) g.items.push({ k: 'h', x: e.x, y: e.y });
   }
 }
 function gcDjEShoot(e: any, a: number, sp: number, r: number, o: any): void {
@@ -9995,11 +9997,12 @@ function gcDjStep(dt: number): void {
     if(i === g.me){
       gcDjAimLocal(p);
       gcDjMoveP(p, gcDjMove(), dt);
+      gcDjUnstick(p);
       fire = gcDjFiring();
       if(p.dashT > 0 && Math.random() < 0.6) g.fx.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.3, max: 0.3, col: p.ent ? 'hsl(' + Math.floor(Math.random() * 360) + ',100%,72%)' : '#9feaff', sz: 3 });
     } else if(p.inp){
       // l'invité envoie la position de son héros (il la calcule chez lui)
-      if(p.lockPos <= 0){ p.x = p.inp.x; p.y = p.inp.y; }
+      if(p.lockPos <= 0 && (p.inp.f === undefined || p.inp.f === g.floor)){ p.x = p.inp.x; p.y = p.inp.y; }
       p.aimX = p.inp.ax; p.aimY = p.inp.ay; p.moving = !!p.inp.mv;
       fire = !!p.inp.fire;
     }
@@ -10021,7 +10024,8 @@ function gcDjStep(dt: number): void {
         if(q === p || q.gone) return;
         const qx = q.x / DJ_T, qy = q.y / DJ_T;
         if(qx > room.x0 && qx < room.x0 + room.w && qy > room.y0 && qy < room.y0 + room.h) return;
-        q.x = p.x + (qi % 2 ? 30 : -30); q.y = p.y + 20;
+        const sp = gcDjSafeIn(room, p.x + (qi % 2 ? 30 : -30), p.y + 20);
+        q.x = sp[0]; q.y = sp[1]; q.lockPos = 0.6; q.inp = null;
         gcDjE(['tp', qi, Math.round(q.x), Math.round(q.y)]);
       });
       gcDjSpawnRoom(room);
@@ -10040,6 +10044,7 @@ function gcDjStep(dt: number): void {
       r.done = true;
       g.lock = null;
       g.rooms++;
+      gcDjBcRoomClear();
       const cx = (r.x0 + r.w / 2) * DJ_T, cy = (r.y0 + r.h / 2) * DJ_T;
       g.P.forEach((p: any) => { if(p.down && !p.gone){ p.down = false; p.hp = 1; p.inv = 1.5; } });
       if(r.k === 'boss'){
@@ -10064,7 +10069,7 @@ function gcDjStep(dt: number): void {
     const seed = Math.floor(Math.random() * 1e9);
     gcDjFloor(g.floor + 1, seed);
     if(g.net) g.evq.push(['fl', g.floor, seed]);
-    g.P.forEach((p: any, i: number) => { if(p.down && !p.gone){ p.down = false; p.hp = Math.ceil(p.hpMax / 2); } if(i !== g.me) gcDjE(['tp', i, Math.round(p.x), Math.round(p.y)]); });
+    g.P.forEach((p: any, i: number) => { if(p.down && !p.gone){ p.down = false; p.hp = Math.ceil(p.hpMax / 2); } if(i !== g.me){ p.inp = null; p.lockPos = 0.6; gcDjE(['tp', i, Math.round(p.x), Math.round(p.y)]); } });
     gcDjE(['m', gcDjLvName(g.floor), gcDjStage(g.floor) === 1 ? g.bio.s + ' · ' + g.bio.hzN : gcDjStage(g.floor) === GC_DJ_LPW ? (g.bio.id === 'chateau' ? 'Le Souverain t’attend au bout' : 'Le boss du monde t’attend au bout') : g.bio.hzN]);
   }
   // objets au sol
@@ -10153,7 +10158,13 @@ function gcDjBoom(b: any): void {
 
 function gcDjOpenChest(it: any, p: any): void {
   // un coffre donne une arme, un équipement (moitié des bonus), des cristaux ou des PV
-  gcDjChestLoot(it, p);
+  const g = gcDjG;
+  const L = g.P.filter((q: any) => !q.gone);
+  if(L.length < 2){ gcDjChestLoot(it, p); return; }
+  g.chestQ = 1;
+  L.forEach((q: any, i: number) => gcDjChestLoot({ x: it.x + (i - (L.length - 1) / 2) * 46, y: it.y }, q));
+  g.chestQ = 0;
+  gcDjE(['m', 'COFFRE PARTAGÉ', 'Chacun reçoit son butin · ouvert par ' + p.name]);
 }
 
 function gcDjEnemy(e: any, dt: number): void {
@@ -10247,7 +10258,7 @@ function gcDjSnap(): any {
     B: g.bul.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col, b.pk || '']),
     EB: g.eb.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col]),
     PL: g.pools.map((q: any) => [DJ_R(q.x), DJ_R(q.y), q.r, DJ_R2(q.life), q.arm > 0 ? 1 : 0]),
-    I: g.items.map((it: any) => [it.k, DJ_R(it.x), DJ_R(it.y), it.k === 'w' ? it.w.id : it.k === 's' ? it.s.id : '']),
+    I: g.items.map((it: any) => [it.k, DJ_R(it.x), DJ_R(it.y), it.k === 'w' ? it.w.id : it.k === 's' ? it.s.id : '', it.ow === undefined ? -1 : it.ow]),
     T: g.turrets.map((t: any) => [DJ_R(t.x), DJ_R(t.y)]),
     C: g.clones.map((c: any) => [c.pi, DJ_R(c.x), DJ_R(c.y), c.k || '']),
     po: g.portal ? [DJ_R(g.portal.x), DJ_R(g.portal.y)] : 0, ev };
@@ -10283,7 +10294,7 @@ function gcDjApply(s: any): void {
   });
   g.bul = s.B.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5], pk: b[6] }));
   g.eb = s.EB.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5] }));
-  g.items = s.I.map((a: any) => { const c = a[3] ? gcDjCard(a[3]) : null; return { k: a[0], x: a[1], y: a[2], w: a[0] === 'w' ? gcDjWpById(a[3]) : null, s: a[0] === 's' && c ? gcDjSpell(c) : null }; });
+  g.items = s.I.map((a: any) => { const c = a[3] ? gcDjCard(a[3]) : null; return { k: a[0], x: a[1], y: a[2], w: a[0] === 'w' ? gcDjWpById(a[3]) : null, s: a[0] === 's' && c ? gcDjSpell(c) : null, ow: a[4] === undefined ? -1 : a[4] }; });
   g.turrets = s.T.map((t: any) => ({ x: t[0], y: t[1] }));
   g.clones = s.C.map((c: any) => ({ pi: c[0], x: c[1], y: c[2], k: c[3] || '' }));
   g.portal = s.po ? { x: s.po[0], y: s.po[1] } : null;
@@ -10303,6 +10314,7 @@ function gcDjClientStep(dt: number): void {
     const tx = me.x / DJ_T, ty = me.y / DJ_T;
     const room = g.map.rooms.find((r: any) => tx > r.x0 + 0.6 && tx < r.x0 + r.w - 0.6 && ty > r.y0 + 0.6 && ty < r.y0 + r.h - 0.6);
     if(room) g.cur = room;
+    gcDjUnstick(me);
   }
   // les autres héros et les ennemis glissent vers leur dernière position connue ; les tirs avancent tout seuls
   g.P.forEach((p: any, i: number) => { if(i !== g.me && p.tx !== undefined){ p.x += (p.tx - p.x) * Math.min(1, dt * 14); p.y += (p.ty - p.y) * Math.min(1, dt * 14); } });
@@ -10313,7 +10325,7 @@ function gcDjClientStep(dt: number): void {
   if(g.inT <= 0){
     g.inT = 0.033;
     const mv = gcDjMove();
-    gcDjSend(gcDjNet, { t: 'in', x: DJ_R(me.x), y: DJ_R(me.y), ax: DJ_R2(me.aimX), ay: DJ_R2(me.aimY), mx: DJ_R2(mv[0]), my: DJ_R2(mv[1]), mv: me.moving ? 1 : 0, fire: gcDjFiring() && !me.down ? 1 : 0 });
+    gcDjSend(gcDjNet, { t: 'in', f: g.floor, x: DJ_R(me.x), y: DJ_R(me.y), ax: DJ_R2(me.aimX), ay: DJ_R2(me.aimY), mx: DJ_R2(mv[0]), my: DJ_R2(mv[1]), mv: me.moving ? 1 : 0, fire: gcDjFiring() && !me.down ? 1 : 0 });
   }
   gcDjStepFx(dt);
   gcDjCam(dt);
@@ -12916,13 +12928,14 @@ function gcDjBcApply(p: any, code: string): void {
   });
 }
 // coffre : l'hôte tire les 3 cartes et les propose au joueur qui l'a ouvert
-function gcDjBcChest(p: any): void {
+function gcDjBcChest(p: any, why?: string): void {
   const g = gcDjG;
   const pi = g.P.indexOf(p);
   const o = gcDjBcOffer();
   if(p.cho){ p.choQ = (p.choQ || []).concat([o]); }
   else { p.cho = o; gcDjE(['cho', pi, o.join('|')]); }
-  gcDjE(['m', 'COFFRE · ' + p.name, 'Cartes de bonus : choisis-en une']);
+  if(why) gcDjE(['m', why, 'Choisis une carte de bonus']);
+  else gcDjChM(p, ['Cartes de bonus : choisis-en une']);
   gcDjText(p.x, p.y - 40, 'CARTES', '#ffe08f');
 }
 // choix validé par l'hôte (le joueur a cliqué ou appuyé sur 1, 2 ou 3)
@@ -13086,6 +13099,36 @@ function gcDjEqcApply(ev: any[]): void {
   p.ceq = (p.ceq || []).concat([ev[2]]);
   p.ge = p.ge || {};
   [['pw', pw], ['ar', ar], ['hp', hp], ['crit', cr]].forEach((q: any[]) => { if(q[1]) p.ge[q[0]] = Math.round(((p.ge[q[0]] || 0) + q[1]) * 100) / 100; });
+}
+
+// bannière d'un coffre (un seul message pour un coffre partagé)
+function gcDjChM(p: any, a: any[]): void { if(!gcDjG.chestQ) gcDjE(['m', 'COFFRE · ' + p.name].concat(a)); }
+// deux cartes de bonus par niveau pour chaque joueur : au tiers et aux deux tiers des salles de combat nettoyées
+function gcDjBcRoomClear(): void {
+  const g = gcDjG;
+  const nF = g.map.rooms.filter((r: any) => r.k === 'fight' || r.k === 'exit' || r.k === 'boss').length;
+  g.bcClr = (g.bcClr || 0) + 1;
+  const a1 = Math.max(1, Math.round(nF / 3)), a2 = Math.min(nF, Math.max(a1 + 1, Math.round(nF * 2 / 3)));
+  if(g.bcClr !== a1 && g.bcClr !== a2) return;
+  g.bcGot = (g.bcGot || 0) + 1;
+  g.P.forEach((q: any) => { if(!q.gone) gcDjBcChest(q, 'RÉCOMPENSE · ' + g.bcGot + '/2'); });
+}
+// place sûre dans une salle (loin des portes) pour un héros ramené
+function gcDjSafeIn(room: any, x: number, y: number): number[] {
+  const T = DJ_T;
+  const cx = Math.max((room.x0 + 1.6) * T, Math.min((room.x0 + room.w - 1.6) * T, x));
+  const cy = Math.max((room.y0 + 1.6) * T, Math.min((room.y0 + room.h - 1.6) * T, y));
+  if(gcDjFree(cx, cy, 14)) return [cx, cy];
+  const mx = (room.x0 + room.w / 2) * T, my = (room.y0 + room.h / 2) * T;
+  for(let k = 1; k <= 8; k++){ const tx = cx + (mx - cx) * k / 8, ty = cy + (my - cy) * k / 8; if(gcDjFree(tx, ty, 14)) return [tx, ty]; }
+  return [mx, my];
+}
+// un héros coincé dans une porte qui vient de se fermer (ou dans un mur) est poussé dans la salle verrouillée
+function gcDjUnstick(p: any): void {
+  const g = gcDjG;
+  if(!g || !g.lock || p.down || gcDjFree(p.x, p.y, 10)) return;
+  const sp = gcDjSafeIn(g.lock, p.x, p.y);
+  p.x = sp[0]; p.y = sp[1];
 }
 
 
@@ -13778,10 +13821,11 @@ function gcDjChestLoot(it: any, p: any): void {
   if(roll < 0.58){
     const r = gcDjRarRoll();
     const w = gcDjArmMake(GC_DJ_ARMK[Math.floor(Math.random() * GC_DJ_ARMK.length)], r);
-    g.items.push({ k: 'w', w, x: it.x, y: it.y });
+    // coffre partagé : l'arme est réservée à son joueur
+    g.items.push({ k: 'w', w, x: it.x, y: it.y, ow: g.chestQ ? pi : -1 });
     if(r >= 2) gcDjBurst(it.x, it.y - 10, GC_DJ_RAR[r].c, 260, 0.8, 3, 26);
     gcDjE(['wpk', pi, w.id, 1]);
-    gcDjE(['m', 'COFFRE · ' + p.name, 'Arme : ' + w.name + ' · ' + GC_DJ_RAR[r].n]);
+    gcDjChM(p, [ 'Arme : ' + w.name + ' · ' + GC_DJ_RAR[r].n]);
     return;
   }
   if(roll < 0.76){
@@ -13791,7 +13835,7 @@ function gcDjChestLoot(it: any, p: any): void {
       // les bonus sont appliqués par l'événement (chez tous les joueurs : le sac de chacun reste juste)
       gcDjE(['eqc', pi, c.id, b.pw, b.ar, b.hp, b.crit]);
       gcDjText(p.x, p.y - 40, 'ÉQUIPEMENT', '#ffe08f');
-      gcDjE(['m', 'COFFRE · ' + p.name, 'Équipement : ' + c.name]);
+      gcDjChM(p, [ 'Équipement : ' + c.name]);
       return;
     }
   }
@@ -13800,12 +13844,13 @@ function gcDjChestLoot(it: any, p: any): void {
     gcDjE(['cry', pi, n]);
     gcDjBurst(it.x, it.y - 10, '#9feaff', 240, 0.7, 3, 26);
     gcDjText(p.x, p.y - 40, '+' + n + ' CRISTAUX', '#9feaff');
-    gcDjE(['m', 'COFFRE · ' + p.name, '+' + n + ' cristaux d’Essence']);
+    gcDjChM(p, [ '+' + n + ' cristaux d’Essence']);
     return;
   }
-  [-26, 0, 26].forEach(o => g.items.push({ k: 'h', x: it.x + o, y: it.y + (o ? 10 : -6) }));
-  gcDjE(['hpd', pi, 3]);
-  gcDjE(['m', 'COFFRE · ' + p.name, '3 cœurs de soin']);
+  const nh = g.chestQ ? 2 : 3;
+  (nh === 3 ? [-26, 0, 26] : [-13, 13]).forEach(o => g.items.push({ k: 'h', x: it.x + o, y: it.y + (o ? 10 : -6) }));
+  gcDjE(['hpd', pi, nh]);
+  gcDjChM(p, [ nh + ' cœurs de soin']);
 }
 // gain de cristaux et d'équipement : affichés sur l'écran du joueur concerné
 function gcDjLootEv(ev: any[]): void {
