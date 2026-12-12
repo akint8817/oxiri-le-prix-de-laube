@@ -9431,6 +9431,7 @@ function gcDjEvApply(ev: any[]): void {
   if(k === 'cut') gcDjCutIn(ev[1]);
   if(k === 'tp'){ const p = g.P[ev[1]]; if(p && (ev[1] === g.me || g.host)){ p.x = ev[2]; p.y = ev[3]; } }
   if(k === 'gh') g.ghosts.push({ x: ev[1], y: ev[2], pi: ev[3], face: ev[4], life: 0.45, max: 0.45 });
+  if(k === 'bi') gcDjIntroStart(ev[1], ev[2], ev[3], ev[4], ev[5]);
   if(k === 'cry' || k === 'eqc' || k === 'wpk' || k === 'hpd') gcDjLootEv(ev);
   if(k === 'ax') g.fx.push({ ax: ev[1], x: ev[2], y: ev[3], x2: ev[4], y2: ev[5], life: ev[6], max: ev[6] });
   if(k === 'zn') g.zones.push({ k: ev[1], pi: ev[2], x: ev[3], y: ev[4], a: ev[5], life: ev[6], max: ev[6], t0: g.t });
@@ -9512,7 +9513,7 @@ function gcDjMove(): number[] {
   let dx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
   let dy = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0);
   if(g.touch.mv){ dx = g.touch.mv.dx; dy = g.touch.mv.dy; }
-  if(g.pause || g.over){ dx = 0; dy = 0; }
+  if(g.pause || g.over || gcDjIntroOn()){ dx = 0; dy = 0; }
   return [dx, dy];
 }
 function gcDjSolid(x: number, y: number): boolean {
@@ -9806,7 +9807,8 @@ function gcDjSpawnRoom(room: any): void {
   if(room.k === 'boss'){
     const fin = g.bio.id === 'chateau';
     gcDjTele(cx, cy - 60, 'boss', f * (fin ? 1.7 : 1) * (1 + (np - 1) * 0.45));
-    gcDjE(['m', g.bio.bn.toUpperCase(), fin ? 'Boss final · ' + g.bio.n : 'Boss · ' + g.bio.n + ' · niveau ' + GC_DJ_LPW + '/' + GC_DJ_LPW]);
+    // petite cinématique d'apparition (tous les joueurs), puis le combat commence
+    gcDjE(['bi', DJ_R(cx), DJ_R(cy - 60), g.bio.bn, fin ? 'Boss final · ' + g.bio.n : 'Boss · ' + g.bio.n, DJ_INTRO_D]);
     gcDjMusicPlay(g.bio, true);
     if(g.net) g.evq.push(['mu', 1]);
     return;
@@ -9947,6 +9949,8 @@ function gcDjMoveP(p: any, mv: number[], dt: number): void {
 function gcDjStep(dt: number): void {
   const g = gcDjG;
   g.t += dt;
+  // pendant l'apparition du boss, le combat est en pause (seuls les effets et la caméra bougent)
+  if(gcDjIntroOn()){ gcDjLogic(dt); g.en.forEach((e: any) => { e.vx = 0; e.vy = 0; }); gcDjStepFx(dt); gcDjCam(dt); return; }
   g.P.forEach((p: any, i: number) => {
     ['dashCd', 'inv', 'shield', 'fireT', 'spT', 'lockPos', 'dashT', 'cast', 'slowT', 'formT', 'yyCd', 'swing'].forEach(k => { p[k] = Math.max(0, p[k] - dt); });
     if(p.yyT > 0){ p.yyT -= dt; if(p.yyT <= 0){ p.yyT = 0; gcDjYinYangBoom(p); } }
@@ -10111,6 +10115,7 @@ function gcDjStep(dt: number): void {
 function gcDjCam(dt: number): void {
   const g = gcDjG;
   const me = g.P[g.me];
+  if(gcDjIntroOn()){ g.cam.x += (g.intro.x - g.cam.x) * Math.min(1, dt * 4); g.cam.y += (g.intro.y - g.cam.y) * Math.min(1, dt * 4); return; }
   g.cam.x += (me.x + me.aimX * 50 - g.cam.x) * Math.min(1, dt * 8);
   g.cam.y += (me.y + me.aimY * 50 - g.cam.y) * Math.min(1, dt * 8);
 }
@@ -11016,7 +11021,9 @@ function gcDjMusicPlay(bio: any, boss: boolean): void {
     }
     const M = gcDjMus;
     if(M.ctx.state === 'suspended') M.ctx.resume().catch(() => { /* attend un geste */ });
-    const url = gcDjMusCfg()[bio.id] || '';
+    // OST du boss si Aki en a mis une, sinon la musique du monde
+    const cfgM = gcDjMusCfg();
+    const url = (boss && cfgM[bio.id + '_b']) || cfgM[bio.id] || '';
     if(M.bio !== bio){ M.step = 0; M.mel = gcDjMelody(bio.id, bio.mus.sc); }
     M.bio = bio; M.boss = boss;
     M.lp.frequency.value = bio.mus.cut * (boss ? 1.4 : 1);
@@ -11087,7 +11094,10 @@ function gcDjExtKill(o: any): void {
 function gcDjMusSave(): void {
   if(!isAki()) return;
   const mus: any = {};
-  gcDjAllW().forEach((b: any) => { const el: any = document.getElementById('djMus-' + b.id); const v = el ? String(el.value || '').trim() : ''; if(v) mus[b.id] = v; });
+  gcDjAllW().forEach((b: any) => {
+    const el: any = document.getElementById('djMus-' + b.id); const v = el ? String(el.value || '').trim() : ''; if(v) mus[b.id] = v;
+    const eb: any = document.getElementById('djMusB-' + b.id); const vb = eb ? String(eb.value || '').trim() : ''; if(vb) mus[b.id + '_b'] = vb;
+  });
   writeCityPatch('gcdj-cfg', { mus }).then(() => gcToast('Musiques des mondes enregistrées')).catch(() => gcToast('Impossible d’enregistrer.'));
   const d: any = cityPagesCache;
   d['gcdj-cfg'] = Object.assign({}, d['gcdj-cfg'] || {}, { mus });
@@ -11107,8 +11117,8 @@ function gcDjWorldsHtml(): string {
   return `<section class="dj-worlds"><h3 class="dj-h">Les mondes <small>3 niveaux par monde, le boss au 3e · l’ordre change à chaque partie · puis le Château final</small>
       <button type="button" class="dj-mu-t${gcDjMusicOn() ? '' : ' off'}" onclick="gcDjMusicToggle()">♪ Musique ${gcDjMusicOn() ? 'activée' : 'coupée'}</button>${gcDjVolHtml('hub')}</h3>
     <div class="dj-wl">${gcDjAllW().map((b: any, i: number) => `<div class="dj-w w-${b.id}"><i>${['🌲', '🗝', '☀', '❄', '🔥', '✦', '♛'][i] || '?'}</i><b>${esc(b.n)}</b><small>${esc(b.s)}</small><em>⚠ ${esc(b.hzN)}</em><em>☠ ${esc(b.bn)}</em>${GC_DJ_MN[b.id] ? '<em class="dj-mn">🐾 ' + esc(Object.keys(GC_DJ_MN[b.id]).map((q: string) => GC_DJ_MN[b.id][q]).join(' · ')) + '</em>' : ''}${cfg[b.id] ? '<em>♪ musique personnalisée</em>' : ''}</div>`).join('')}</div>
-    ${isAki() ? `<details class="dj-mus"><summary>♪ Choisir la musique de chaque monde</summary><p>Colle le lien d’une piste <b>SoundCloud</b> (la page du morceau), d’une vidéo <b>YouTube</b>, ou d’un fichier audio (par exemple <b>ost/mon-morceau.mp3</b>). Laisse vide pour la musique composée par le jeu.</p>
-      ${gcDjAllW().map((b: any) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="https://soundcloud.com/… (vide = musique du jeu)"></label>`).join('')}
+    ${isAki() ? `<details class="dj-mus"><summary>♪ Choisir la musique de chaque monde</summary><p>Colle le lien d’une piste <b>SoundCloud</b> (la page du morceau), d’une vidéo <b>YouTube</b>, ou d’un fichier audio (par exemple <b>ost/mon-morceau.mp3</b>). Laisse vide pour la musique composée par le jeu. La ligne ☠ Boss est jouée pendant le combat contre le boss du monde (vide = la musique du monde continue).</p>
+      ${gcDjAllW().map((b: any) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="https://soundcloud.com/… (vide = musique du jeu)"></label><label class="dj-mus-b"><span>☠ Boss · ${esc(b.bn)}</span><input id="djMusB-${b.id}" type="text" value="${escAttr(cfg[b.id + '_b'] || '')}" placeholder="OST du boss (vide = musique du monde)"></label>`).join('')}
       <button type="button" class="gc-btn" onclick="gcDjMusSave()">Enregistrer</button></details>
     <details class="dj-mus"><summary>⇄ Relais du multijoueur (si des amis n’arrivent pas à se connecter)</summary><p>Certains réseaux (4G/5G, wifi d’école ou d’entreprise) bloquent la connexion directe entre deux joueurs. Un serveur relais « TURN » règle ça. ${gcDjHasTurn() ? '<b>Relais activé.</b>' : '<b>Aucun relais pour l’instant.</b>'}</p>
       <label><span>Adresses (urls)</span><input id="djTurnU" type="text" value="${escAttr((gcDjCfg().turn || {}).urls || '')}" placeholder="turn:… turns:…"></label>
@@ -13637,6 +13647,99 @@ function gcDjArmAx(x: any, g: any, q: any, k: number): boolean {
 }
 
 
+/* ----- Apparition du boss : bandes noires, caméra sur le boss, projecteur, carte-titre ; le combat attend la fin ----- */
+const DJ_INTRO_D = 3.6;
+function gcDjIntroOn(): boolean {
+  const g = gcDjG;
+  return !!(g && g.intro && g.t < g.intro.t0 + g.intro.d);
+}
+function gcDjIntroStart(x: number, y: number, n: string, s: string, d: number): void {
+  const g = gcDjG;
+  if(!g) return;
+  g.intro = { x, y, n, s, t0: g.t, d, sh: 0 };
+  g.mdown = false;
+}
+const DJ_EASE = (v: number) => { const t = Math.max(0, Math.min(1, v)); return 1 - Math.pow(1 - t, 3); };
+function gcDjIntroDraw(M: any, g: any, S: any): void {
+  const I = g.intro;
+  const hud = document.getElementById('djHud');
+  const vol = document.querySelector<HTMLElement>('.dj-vol.ig');
+  if(!I){ return; }
+  const q = g.t - I.t0;
+  if(q > I.d){ if(hud) hud.style.opacity = ''; if(vol) vol.style.opacity = ''; g.intro = null; return; }
+  if(hud) hud.style.opacity = '0';
+  if(vol) vol.style.opacity = '0';
+  const W = g.vw, H = g.vh, D = I.d;
+  // secousse quand le boss surgit
+  if(!I.sh && q > 0.75){ I.sh = 1; g.shake = Math.max(g.shake || 0, 16); }
+  const inK = DJ_EASE(q / 0.35), outK = DJ_EASE((D - q) / 0.4);
+  const k = Math.min(inK, outK);
+  // projecteur : tout s'assombrit sauf autour du boss
+  const sp = S(I.x, I.y);
+  const R0 = Math.max(W, H) * 0.9, R1 = 120 + Math.sin(g.t * 5) * 6;
+  const gr = M.createRadialGradient(sp[0], sp[1], R1 * 0.6, sp[0], sp[1], R0);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(0.18, 'rgba(10,0,6,' + (0.45 * k) + ')');
+  gr.addColorStop(1, 'rgba(10,0,6,' + (0.82 * k) + ')');
+  M.fillStyle = gr; M.fillRect(0, 0, W, H);
+  // pulsation rouge sur les bords
+  const pul = (0.18 + Math.sin(g.t * 7) * 0.08) * k;
+  const vg = M.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(255,40,70,0)'); vg.addColorStop(1, 'rgba(255,40,70,' + pul + ')');
+  M.fillStyle = vg; M.fillRect(0, 0, W, H);
+  // bandes noires
+  const bh = Math.round(H * 0.12 * k);
+  M.fillStyle = '#000'; M.fillRect(0, 0, W, bh); M.fillRect(0, H - bh, W, bh);
+  M.fillStyle = 'rgba(255,59,92,' + (0.8 * k) + ')'; M.fillRect(0, bh, W, 2); M.fillRect(0, H - bh - 2, W, 2);
+  // carte-titre
+  const tA = DJ_EASE((q - 0.55) / 0.35), tB = DJ_EASE((D - 0.45 - q) / 0.35);
+  const tk = Math.min(tA, tB);
+  if(tk > 0){
+    const cy = H * 0.66;
+    const sx = (1 - tA) * -W * 0.6 + (1 - tB) * W * 0.6;
+    M.save();
+    M.translate(sx, 0);
+    // bande diagonale rouge
+    M.globalAlpha = 0.92 * tk;
+    M.fillStyle = '#12020a';
+    M.beginPath(); M.moveTo(0, cy - 58); M.lineTo(W, cy - 82); M.lineTo(W, cy + 30); M.lineTo(0, cy + 54); M.fill();
+    M.fillStyle = '#ff3b5c';
+    M.beginPath(); M.moveTo(0, cy - 58); M.lineTo(W, cy - 82); M.lineTo(W, cy - 76); M.lineTo(0, cy - 52); M.fill();
+    M.beginPath(); M.moveTo(0, cy + 48); M.lineTo(W, cy + 24); M.lineTo(W, cy + 30); M.lineTo(0, cy + 54); M.fill();
+    // lignes de vitesse
+    M.globalAlpha = 0.35 * tk; M.fillStyle = '#ff8aa0';
+    for(let i = 0; i < 9; i++){ const y = cy - 40 + i * 10 - i * 1.2, x0 = ((g.t * 900 + i * 173) % (W + 300)) - 300; M.fillRect(x0, y, 120 + (i % 3) * 60, 2); }
+    M.globalAlpha = tk;
+    M.textAlign = 'center';
+    const fs = Math.round(Math.max(30, Math.min(68, W / 16)));
+    M.font = 'bold 13px "Share Tech Mono", monospace';
+    M.fillStyle = '#ff8aa0';
+    M.fillText('☠  ' + I.s.toUpperCase() + '  ☠', W / 2, cy - fs * 0.62 - 6);
+    M.font = '900 ' + fs + 'px Orbitron, sans-serif';
+    // nom avec léger dédoublement (glitch) rouge et cyan
+    const nm = I.n.toUpperCase();
+    const gl = Math.sin(g.t * 31) > 0.85 ? 4 : 1.5;
+    M.fillStyle = 'rgba(255,42,106,0.7)'; M.fillText(nm, W / 2 - gl, cy + fs * 0.3);
+    M.fillStyle = 'rgba(42,240,255,0.55)'; M.fillText(nm, W / 2 + gl, cy + fs * 0.3);
+    M.lineWidth = 6; M.strokeStyle = '#0b0912'; M.strokeText(nm, W / 2, cy + fs * 0.3);
+    M.fillStyle = '#fff'; M.fillText(nm, W / 2, cy + fs * 0.3);
+    M.restore();
+    M.globalAlpha = 1;
+  }
+  // « COMBAT ! » à la fin
+  const cq = (q - (D - 0.55)) / 0.55;
+  if(cq > 0 && cq < 1){
+    M.globalAlpha = Math.sin(cq * Math.PI);
+    M.textAlign = 'center';
+    const fs2 = Math.round(Math.max(28, Math.min(54, W / 20)) * (1.25 - cq * 0.25));
+    M.font = '900 ' + fs2 + 'px Orbitron, sans-serif';
+    M.lineWidth = 6; M.strokeStyle = '#0b0912'; M.strokeText('COMBAT !', W / 2, H * 0.36);
+    M.fillStyle = '#ffe08f'; M.fillText('COMBAT !', W / 2, H * 0.36);
+    M.globalAlpha = 1;
+  }
+}
+
+
 // Héros en pixel art (Alice, Isolde, Juliette), prérendus par pose
 let gcDjSprC: Record<string, any> = {};
 // palettes Entropy : cheveux irisés, tenue nuit profonde, liserés prisme, yeux qui brillent
@@ -14442,6 +14545,7 @@ function gcDjDraw(): void {
     M.font = 'bold 15px "Share Tech Mono", monospace'; M.fillStyle = '#ff8aa0'; M.textAlign = 'center';
     M.fillText(g.P.length > 1 ? 'À TERRE · un allié peut te relever' : 'À TERRE', g.vw / 2, g.vh * 0.7);
   }
+  gcDjIntroDraw(M, g, S);
 }
 
 // Séquence d'attaque spéciale : bandeau avec l'illustration du héros et le nom de l'attaque
