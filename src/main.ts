@@ -3499,9 +3499,9 @@ const GC_KINDS: Record<string, string> = { perso: 'Personnage', artefact: 'Artef
 const GC_RLABEL: Record<string, string> = { '3': '★★★', '4': '★★★★', '5': '★★★★★', 'o': 'OXIRIEN', 'e': 'ENTROPY' };
 
 /* ----- Rareté secrète « Entropy » : une version full art premium de certaines cartes. Jamais montrée sur les portails,
-   mais invocable partout (0,10 % par invocation). Purement visuelle en duel (mêmes stats, même effet).
+   mais invocable partout (0,09 % par invocation). Purement visuelle en duel (mêmes stats, même effet).
    Premier essai : Edne Gehlal. aki active ou retire la version Entropy d'une carte depuis sa fiche. ----- */
-const GC_ENT_RATE = 0.001;
+const GC_ENT_RATE = 0.0009;
 const GC_ENT_BASE = ['p:custom-bxA3IzI0XsRBRitUCwjN', 'p:custom-2sHmVDbRcuhiHSWtXMSI'];
 // illustrations Entropy livrées avec le site (Aelys) ; aki peut en envoyer une autre depuis la fiche
 const GC_ENT_IMG: Record<string, string> = { 'p:custom-2sHmVDbRcuhiHSWtXMSI': 'assets/entropy/aelys-entropy.webp' };
@@ -3632,7 +3632,7 @@ function gcEntSet(id: string, on: boolean, reopen: boolean = false): void {
   st.cardOv[id] = co;
   gcEntNoC = null;
   gcSave();
-  gcToast(on ? 'Version Entropy activée : elle peut tomber en invocation (0,10 %).' : 'Version Entropy retirée des invocations.');
+  gcToast(on ? 'Version Entropy activée : elle peut tomber en invocation (0,09 %).' : 'Version Entropy retirée des invocations.');
   if(reopen) gcOpenCard(id);
 }
 
@@ -3692,7 +3692,7 @@ function gcEntMgr(): void {
   const off = pool.filter(c => !gcEntOn(c.id)).sort((a, b) => a.name.localeCompare(b.name));
   const items = on.map(c => `<div class="gc-ent-mi">${gcCardHtml(c, { ent: true, click: `gcOpenCard('${escAttr(c.id)}')` })}<small>${esc(gcEntPTxt(c.id))}</small><div class="gc-ent-mb"><button type="button" class="gc-btn ghost" onclick="gcOpenCard('${escAttr(c.id)}')">Régler</button><button type="button" class="gc-btn ghost danger" onclick="gcEntSet('${escAttr(c.id)}', false); gcEntMgr()">Retirer</button></div></div>`).join('');
   gcModal(`<h3>✦ Cartes Entropy</h3>
-    <p class="gc-note" style="margin:0 0 14px">Version secrète full art d’une carte : jamais montrée sur les portails, elle tombe à 0,10 % par invocation et garde le même effet en duel. Ouvre une carte pour envoyer son illustration Entropy et choisir ses portails.</p>
+    <p class="gc-note" style="margin:0 0 14px">Version secrète full art d’une carte : jamais montrée sur les portails, elle tombe à 0,09 % par invocation et garde le même effet en duel. Ouvre une carte pour envoyer son illustration Entropy et choisir ses portails.</p>
     <label class="gc-f"><span>Créer une version Entropy</span><select onchange="if(this.value) gcEntSet(this.value, true, true)"><option value="">— choisis une carte —</option>${off.map(c => `<option value="${escAttr(c.id)}">${esc(c.name)} (${esc(GC_RLABEL[c.r] || '')})</option>`).join('')}</select></label>
     <div class="gc-ent-mgr">${items || '<p class="gc-note">Aucune carte Entropy pour l’instant.</p>'}</div>`, 'gc-m-form gc-m-wide1');
 }
@@ -3703,7 +3703,7 @@ function gcEntHtml(id: string): string {
   const n = (st.ent || {})[id] || 0;
   let h = '';
   if(n) h += `<div class="gc-ent-box"><div><b>✦ Version Entropy</b><small>${n} exemplaire${n > 1 ? 's' : ''} secret${n > 1 ? 's' : ''} · même effet en duel</small></div><button type="button" class="gc-btn${gcEntOf(id) ? '' : ' ghost'}" onclick="gcEntToggle('${escAttr(id)}')">${gcEntOf(id) ? '✦ Affichée' : 'Afficher'}</button></div>`;
-  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked, true)"><span>Version secrète Entropy (invocable à 0,10 %, jamais montrée sur les portails)</span></label>`;
+  if(isAki()) h += `<label class="gc-ent-adm"><input type="checkbox"${gcEntOn(id) ? ' checked' : ''} onchange="gcEntSet('${escAttr(id)}', this.checked, true)"><span>Version secrète Entropy (invocable à 0,09 %, jamais montrée sur les portails)</span></label>`;
   if(isAki() && gcEntOn(id)){
     const co: any = (st.cardOv || {})[id] || {};
     h += gcEntPHtml(id);
@@ -8392,6 +8392,7 @@ function gcDjSprOf(c: any): string {
   if(/juliette/i.test(c.id + ' ' + (c.name || ''))) return 'juliette';
   if(/yuelin/i.test(c.id + ' ' + (c.name || ''))) return 'yuelin';
   if(/edne|gehlal/i.test(c.name || '')) return 'edne';
+  if(/adeline/i.test(c.name || '')) return 'adeline';
   if(/sirin/i.test(c.name || '')) return c.r === 'o' || /reine/i.test(c.name || '') ? 'sirinr' : 'sirin';
   return '';
 }
@@ -8593,6 +8594,7 @@ function gcDjHtml(): string {
         ${gcDjLobbyHtml()}
         ${hero ? `<div class="dj-sum"><em class="w">⚔ ${esc(gcDjBaseOf(hero).name)} · ${esc(GC_DJ_CLS[gcDjBaseOf(hero).cls])}</em>${wl.map(w => `<em>✚ ${esc(w.c.name)}</em>`).join('')}</div>` : ''}
         ${gcDjDiffHtml()}
+        ${gcDjTestHtml()}
         ${go}
         <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · Échap pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
       </div>
@@ -9038,6 +9040,10 @@ const GC_DJ_SPRD: Record<string, any> = {
     h: ['....kyk....kyk......', '....kykkkkkkykk.....', '...kkhhhhhhhhhhkk...', '..khhyhhhhhhhhhhhk..', '..kyyyhhhhhhhhhhhhk.', '.khhyhhhhhhhhhhHhhk.', '.khHhhHhhhhhHhhhHhk.', 'khhHhhHhhhhhHhhHhhk.', 'khHhsshssssshsshHhk.', 'khHksssssssssssskHhk', 'khHksgggssssgggskHhk', 'khHksEEGssssGEEskHhk', 'khDksSssssmmsssSkDhk'],
     b: ['khHkkSssssssssSkkHhk', 'khHkkyksssssskykkHhk', 'kwWwkpPPssssPPpkwWwk', 'kwwWkpPPPyyPPPpkWwwk', '.kWkkpPPPPPPPPpkkWk.', '.khkwwpPPPPPPpwwkhk.', '.kHkwWwyyyyyywWwkHk.', '..kHkpPwwwywwwPpkHk.', '..kHpPPwwyyywwPPpHk.', '..kpPPPwwwywwwPPPpk.', '..kpPPPPwwwwwPPPPpk.', '.kbpPPPPPwwwPPPPPpbk'],
     l: { st: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'], w1: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'], w2: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'] } },
+  adeline: { p: {'k': '#0d0b14', 'e': '#f6ece2', 'i': '#f2a48e', 'I': '#d8786a', 't': '#1f5f62', 'T': '#123c42', 'q': '#4fb8b4', 'o': '#d8a848', 'f': '#e0642a', 'F': '#f6a050', 'h': '#d65a2c', 'H': '#a83c1e', 'D': '#74261a', 's': '#fae4d8', 'S': '#e6beae', 'z': '#d88a70', 'g': '#3a2a44', 'L': '#9c8cff', 'l': '#d4ccff', 'm': '#d0606a', 'w': '#f8f6f4', 'W': '#cfc8d0', 'c': '#efe2cc', 'C': '#c9b296', 'j': '#3cc8c4', 'J': '#1e8a92', 'b': '#6a3a22', 'B': '#9a5a34', 'y': '#e6b84e', 'n': '#1e4a56', 'N': '#2f6e78', 'r': '#4a2420', 'R': '#74403a', 'u': '#eaa48a', 'E': '#3f5ae0', 'O': '#d8b070', 'a': '#2a1a2a'},
+    h: ['..kk........kk......', '.keik......kiek.....', '.keiik....kiiek.....', '.keiikkkkkkiiek.kk..', '..keiktqqtkiek.kfFk.', '.kkkkooooyoooookkFk.', 'kTtqqttttttttttttTTk', 'khhhHhhhhhhhhhHhhhhk', 'khHhsOOOssssOOOshHhk', 'khHhOaaaOOOOaaaOhHhk', 'khHhOEElOssOlEEOhHhk', 'khHhzOOOssssOOOzhHhk', 'kHDhSssssmsssssShDHk'],
+    b: ['kHhhkwwwSssSwwwkhhHk', 'khHwwwWwwkjjkwwWwwHk', 'kHwwWwwwkcjJjckwwWwk', '.kwWwwkccjjjcckwwWk.', '.kwWkkcCcjJjcCckkWk.', '.ksskcCccccccCckssk.', '..kkbbbBbyybBbbbkk..', '..knNccCccccCccNnk..', '.knnNcccCccCcccNnnk.', '.knNkWwwwwwwwwWkNnk.', '..kk.kook..kook.kk..', '.....krRk..kRrk.....'],
+    l: {'st': ['.....krRk..kRrk.....', '.....krrk..krrk.....', '.....kwwk..kwwk.....', '....kwwwk..kwwwk....', '....kuuk....kuuk....'], 'w1': ['.....krRk..kRrk.....', '....krrk....krrk....', '....kwwk.....kwk....', '...kwwwk.....kkk....', '...kuuk.............'], 'w2': ['.....krRk..kRrk.....', '.....krk....krrk....', '.....kkk....kwwk....', '............kwwwk...', '.............kuuk...']} },
 };
 
 /* ----- Partie ----- */
@@ -9178,25 +9184,29 @@ function gcDjStart(): void {
   if(!gcDjCard(gcDjHero)) return;
   const party = gcDjParty();
   const seed = Math.floor(Math.random() * 1e9);
-  gcDjBoot(party, 0, true, seed);
+  const tl = gcDjTestPlan(seed);
+  gcDjBoot(party, 0, true, seed, tl);
   if(gcDjG) gcDjG.df = gcDjDiff;
   if(gcDjNet && gcDjNet.host){
     Object.keys(gcDjNet.peers).forEach(u => {
       const p = gcDjNet.peers[u];
       const i = party.findIndex((l: any) => l.u === u);
-      if(i > 0) gcDjSend(p, { t: 'start', party, me: i, seed, df: gcDjDiff });
+      if(i > 0) gcDjSend(p, { t: 'start', party, me: i, seed, df: gcDjDiff, tl });
     });
   }
 }
 function gcDjStartClient(m: any): void {
-  gcDjBoot(m.party, m.me, false, m.seed);
+  gcDjBoot(m.party, m.me, false, m.seed, m.tl || null);
   if(gcDjG) gcDjG.df = m.df || 0;
 }
 
-function gcDjBoot(party: any[], me: number, host: boolean, seed: number): void {
+function gcDjBoot(party: any[], me: number, host: boolean, seed: number, tl?: any): void {
   gcDjMusPrevStop();
   gcDjStop();
   gcDjWorldOrder(seed);
+  // test admin : le monde choisi est mis à sa place et la partie commence à l'étage voulu
+  if(tl && tl.wo && tl.wo.length === GC_DJ_W.length) gcDjWO = tl.wo.slice();
+  const f0 = tl && tl.f > 0 ? Math.min(gcDjLast(), Math.floor(tl.f)) : 1;
   const ov = document.createElement('div');
   ov.className = 'dj-ov';
   ov.id = 'djOv';
@@ -9212,11 +9222,12 @@ function gcDjBoot(party: any[], me: number, host: boolean, seed: number): void {
     bul: [], eb: [], en: [], fx: [], lg: [], txt: [], items: [], turrets: [], clones: [], zones: [], ghosts: [], pillars: [], pools: [], amb: [], evq: [], eid: 1,
     shake: 0, pause: false, over: '', raf: 0, last: 0, hudT: 0, snapT: 0, inT: 0, cam: { x: 0, y: 0 }
   };
-  gcDjFloor(1, seed);
+  if(tl) gcDjG.test = 1;
+  gcDjFloor(f0, seed);
   gcDjBind();
   gcDjResize();
   gcDjAmbInit();
-  gcDjMsg(gcDjLvName(1), party.length > 1 ? party.length + ' aventuriers · ' + gcDjG.bio.s : gcDjG.bio.s);
+  gcDjMsg(gcDjLvName(f0), tl ? 'Partie de test' : party.length > 1 ? party.length + ' aventuriers · ' + gcDjG.bio.s : gcDjG.bio.s);
   gcDjG.last = performance.now();
   gcDjG.raf = requestAnimationFrame(gcDjLoop);
 }
@@ -12727,6 +12738,77 @@ function gcDjSiShot(x: any, g: any, b: any, ent: boolean): void {
 }
 
 
+/* ----- Adeline : sorcière lapin de l'hiver (chapeau sarcelle, oreilles, lunettes rondes), queue touffue et baguette de givre ----- */
+const GC_DJ_ADTAIL = ['...kkk....', '..kFFfk...', '.kFfffHk..', '.kfffHHk..', 'kffffHk...', 'kfffHHk...', 'kffHHk....', '.kHHk.....', '..kk......'];
+const GC_DJ_ADTC: Record<string, string> = { k: '#0d0b14', f: '#d8662c', F: '#f49a52', H: '#a8441e' };
+// queue d'écureuil derrière elle (repère local du sprite : pieds en 0,0, tournée vers la droite)
+function gcDjAdTail(x: any, g: any, p: any): void {
+  const sp = p.moving ? 9 : 2.4;
+  for(let j = 0; j < GC_DJ_ADTAIL.length; j++){
+    const r = GC_DJ_ADTAIL[j];
+    const o = Math.round(Math.sin(g.t * sp - j * 0.45) * (p.moving ? 1.4 : 0.8)) * 2;
+    for(let i = 0; i < r.length; i++){
+      const c = GC_DJ_ADTC[r.charAt(i)];
+      if(!c) continue;
+      x.fillStyle = c;
+      x.fillRect(-29 + i * 2 + o, -36 + j * 2, 2, 2);
+    }
+  }
+}
+// baguette : tige rouge sombre, garde dorée, gemme bleue et éclat de givre au bout
+function gcDjAdHand(x: any, g: any, p: any, hx: number, hy: number, k: number): void {
+  const a = Math.atan2(p.aimY, p.aimX) - 0.5;
+  const L = 17 * k;
+  const tx = hx + Math.cos(a) * L, ty = hy + Math.sin(a) * L;
+  x.lineCap = 'round';
+  x.strokeStyle = '#0d0b14'; x.lineWidth = 4; x.beginPath(); x.moveTo(hx, hy); x.lineTo(tx, ty); x.stroke();
+  x.strokeStyle = '#8a2a30'; x.lineWidth = 2; x.beginPath(); x.moveTo(hx, hy); x.lineTo(tx, ty); x.stroke();
+  const gx = hx + Math.cos(a) * 4, gy = hy + Math.sin(a) * 4;
+  x.fillStyle = '#0d0b14'; x.fillRect(gx - 3, gy - 3, 6, 6);
+  x.fillStyle = '#d8b070'; x.fillRect(gx - 2, gy - 2, 4, 4);
+  x.fillStyle = '#4a7aff'; x.fillRect(gx - 1, gy - 1, 2, 2);
+  // pompon rouge qui pend sous la garde
+  x.fillStyle = '#c8283c'; x.fillRect(gx - 1, gy + 3 + Math.round(Math.sin(g.t * 6)), 2, 3);
+  x.lineCap = 'butt';
+  x.globalAlpha = 0.75 + Math.sin(g.t * 9) * 0.2;
+  gcDjAdd(x, 'rgba(140,200,255,0.9)', tx, ty, 14 * k);
+  x.globalAlpha = 1;
+  gcDjSpark(x, tx, ty, 5 * k, g.t * 2);
+  if(Math.random() < 0.25 && g.fx) g.fx.push({ x: tx, y: ty, vx: (Math.random() - 0.5) * 16, vy: 12 + Math.random() * 10, life: 0.6, max: 0.6, col: Math.random() < 0.5 ? '#dff4ff' : '#9fd8ff', sz: 2 });
+}
+
+
+/* ----- Test admin (Aki) : commencer la partie directement au monde et au niveau voulus ----- */
+const gcDjTL: any = { on: false, w: 0, s: GC_DJ_LPW, o: 1 };
+function gcDjTestHtml(): string {
+  if(!isAki() || (gcDjNet && !gcDjNet.host)) return '';
+  const T = gcDjTL, W = gcDjAllW(), cas = T.w >= GC_DJ_W.length;
+  const sel = (k: string, opts: string[], v: number, dis?: boolean) => `<select${dis ? ' disabled' : ''} onchange="gcDjTestSet('${k}', this.value)">${opts.map((t: string, i: number) => `<option value="${i}"${i === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  return `<div class="dj-test${T.on ? ' on' : ''}"><label class="tg"><input type="checkbox"${T.on ? ' checked' : ''} onchange="gcDjTestSet('on', this.checked ? 1 : 0)"><span>🛠 Test admin · commencer à un niveau précis</span></label>
+    ${T.on ? `<div class="row">${sel('w', W.map((b: any) => b.n), T.w)}${sel('s', [1, 2, 3].map(i => 'Niveau ' + i + (i === GC_DJ_LPW ? ' · boss' + (cas ? ' final' : '') : '')), T.s - 1)}${sel('o', GC_DJ_W.map((_b: any, i: number) => 'Placé ' + (i + 1) + (i ? 'e' : 'er') + ' monde'), T.o - 1, cas)}</div>
+    <p>${esc(cas ? 'Le Château vient après les ' + GC_DJ_W.length + ' mondes : monstres au niveau de fin de partie.' : 'La place du monde dans la partie règle la force des monstres (1er = facile, ' + GC_DJ_W.length + 'e = dur).')} Partie de test : les cristaux ne sont pas gardés.</p>` : ''}</div>`;
+}
+function gcDjTestSet(k: string, v: any): void {
+  const T = gcDjTL;
+  if(k === 'on') T.on = !!Number(v);
+  if(k === 'w') T.w = Math.max(0, Math.min(GC_DJ_W.length, Number(v) || 0));
+  if(k === 's') T.s = Math.max(1, Math.min(GC_DJ_LPW, (Number(v) || 0) + 1));
+  if(k === 'o') T.o = Math.max(1, Math.min(GC_DJ_W.length, (Number(v) || 0) + 1));
+  gcRenderView();
+}
+// plan de départ : ordre des mondes (le monde choisi mis à sa place) et étage de départ
+function gcDjTestPlan(seed: number): any {
+  const T = gcDjTL;
+  if(!T.on || !isAki()) return null;
+  gcDjWorldOrder(seed);
+  const wo = gcDjWO.slice();
+  if(T.w >= GC_DJ_W.length) return { wo, f: GC_DJ_W.length * GC_DJ_LPW + T.s };
+  const pos = T.o - 1, j = wo.indexOf(T.w);
+  const t = wo[pos]; wo[pos] = wo[j]; wo[j] = t;
+  return { wo, f: pos * GC_DJ_LPW + T.s };
+}
+
+
 /* ----- Attaques tirées des pouvoirs RP : Aelys, Adeline, Malory, Nyx, Rosalie, Camellya, la Professeure ----- */
 // tir de chaque héros selon son attaque spéciale
 const GC_DJ_PKS: Record<string, string> = { tombeau: 'ae', hiver: 'ad', surcharge: 'ma', ames: 'ny', arsenal: 'ro', essence: 'cm', proto: 'pr', perdition: 'sa' };
@@ -13509,7 +13591,7 @@ function gcDjCmpTxt(w: any, p: any): string {
 // les cristaux de la partie sont ajoutés au compte (victoire, défaite ou abandon)
 function gcDjCryBank(): void {
   const g = gcDjG;
-  if(!g || g.cryDone || !(g.cry > 0)) return;
+  if(!g || g.cryDone || !(g.cry > 0) || g.test) return;
   g.cryDone = 1;
   const st: any = gcLoad();
   st.cur += g.cry;
@@ -13533,6 +13615,7 @@ function gcDjArmCss(): void {
 .dj-wico{background:#120c24!important;display:grid;place-items:center;aspect-ratio:63/88;box-shadow:inset 0 0 0 2px var(--rc,#888),inset 0 0 18px color-mix(in srgb,var(--rc,#888) 35%,transparent)}
 .dj-wico img{width:92%;image-rendering:pixelated}
 .dj-msg small.dj-cryw{display:flex;align-items:center;gap:6px;font:700 15px 'Share Tech Mono',monospace;color:#9feaff;font-style:normal}.dj-msg small.dj-cryw svg{width:20px;height:20px}
+.dj-test{display:flex;flex-direction:column;gap:6px;padding:8px 12px;border-radius:10px;background:rgba(255,180,60,.07);border:1px dashed rgba(255,190,90,.35)}.dj-test .tg{display:flex;gap:8px;align-items:center;cursor:pointer;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.06em;color:#ffd38a;text-transform:uppercase}.dj-test .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}.dj-test .row select:first-child{grid-column:1/-1}.dj-test select{min-width:0;padding:6px 8px;border-radius:7px;background:#140f22;color:#f0e8ff;border:1px solid rgba(255,190,90,.4);font:13px 'Share Tech Mono',monospace}.dj-test p{margin:0;font:italic 13px 'EB Garamond',Georgia,serif;color:#e8d8bc}
 .dj-diff{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.35)}
 .dj-diff small{font:12px 'Share Tech Mono',monospace;color:#9feaff;letter-spacing:.08em;text-transform:uppercase}
 .dj-diff div{display:flex;gap:6px}.dj-diff button{flex:1;padding:8px 6px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dc) 45%,transparent);background:rgba(255,255,255,.04);color:#cfc4f0;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
@@ -13867,7 +13950,7 @@ function gcDjSpr(key: string, ent: boolean): any {
         const ch = r.charAt(i);
         const col = EP[ch] || D.p[ch];
         if(!col) continue;
-        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (key.indexOf('yuelin') === 0 ? '#1a1430' : ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : key === 'edne' ? '#ffd36a' : key === 'sirin' ? '#c9a6ff' : key === 'sirinr' ? '#ffd25a' : '#2fb5b0') : '#ffffff') : col;
+        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (key.indexOf('yuelin') === 0 ? '#1a1430' : ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : key === 'edne' ? '#ffd36a' : key === 'sirin' ? '#c9a6ff' : key === 'sirinr' ? '#ffd25a' : key === 'adeline' ? '#9fd8ff' : '#2fb5b0') : '#ffffff') : col;
         x.fillRect(i, y, 1, 1);
       }
     });
@@ -13885,8 +13968,8 @@ function gcDjSpr(key: string, ent: boolean): any {
   return S;
 }
 // couleurs du pan qui flotte (cape d'Alice, rubans d'Isolde, cape à damier de Juliette)
-const GC_DJ_FLAP: Record<string, string[]> = { sirin: ['#9888dc', '#c4b8f4'], sirinr: ['#c0bfd4', '#eeedf6'], edne: ['#bca57e', '#e6d4b4'], yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
-const GC_DJ_GLOW: Record<string, string[]> = { sirin: ['rgba(201,182,255,0.6)', 'rgba(255,154,58,0.6)'], sirinr: ['rgba(255,210,90,0.5)', 'rgba(255,154,42,0.6)'], edne: ['rgba(255,211,106,0.4)', 'rgba(79,176,170,0.7)'], yuelin: ['rgba(30,20,48,0.85)', 'rgba(156,146,206,0.75)'], alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
+const GC_DJ_FLAP: Record<string, string[]> = { adeline: ['#a8441e', '#d8662c'], sirin: ['#9888dc', '#c4b8f4'], sirinr: ['#c0bfd4', '#eeedf6'], edne: ['#bca57e', '#e6d4b4'], yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
+const GC_DJ_GLOW: Record<string, string[]> = { adeline: ['rgba(159,216,255,0.6)', 'rgba(232,132,62,0.6)'], sirin: ['rgba(201,182,255,0.6)', 'rgba(255,154,58,0.6)'], sirinr: ['rgba(255,210,90,0.5)', 'rgba(255,154,42,0.6)'], edne: ['rgba(255,211,106,0.4)', 'rgba(79,176,170,0.7)'], yuelin: ['rgba(30,20,48,0.85)', 'rgba(156,146,206,0.75)'], alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
 
 function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: number, alpha: number): void {
   const S = gcDjSpr(gcDjSprKey(p), !!p.ent);
@@ -13910,7 +13993,8 @@ function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: numbe
   x.translate(Math.round(fx / 2) * 2, Math.round((fy + bob) / 2) * 2);
   if(face < 0) x.scale(-1, 1);
   x.imageSmoothingEnabled = false;
-  if(p.moving && !p.down){
+  if(p.spr === 'adeline' && !p.down) gcDjAdTail(x, g, p);
+  if(p.moving && !p.down && p.spr !== 'adeline'){
     const F = p.formT > 0 ? (p.ent ? ['#b6b6c2', '#e8e8ee'] : ['#3e4284', '#5c64ac']) : GC_DJ_FLAP[p.spr];
     const fl = Math.sin(g.t * 14) > 0 ? 2 : 0;
     x.fillStyle = '#0d0b14'; x.fillRect(-24 - fl, -36, 6, 22);
@@ -14148,6 +14232,7 @@ function gcDjDrawHand(x: any, g: any, p: any): void {
     return;
   }
   if(p.spr === 'edne'){ gcDjEdHand(x, g, p, hx, hy, k); return; }
+  if(p.spr === 'adeline'){ gcDjAdHand(x, g, p, hx, hy, k); return; }
   if(gcDjIsSirin(p)){ gcDjSiHand(x, g, p, hx, hy, k); return; }
   if(p.spr === 'juliette'){
     // trois cartes en éventail entre ses doigts
@@ -19660,7 +19745,7 @@ function gcAnnList(): any[] {
         { h: 'Les cristaux d’Essence', p: [`Une invocation coûte ${GC_COST} cristaux d’Essence (×10 : ${gcFmt(GC_COST * 10)} cristaux).`, 'Tu en gagnes avec la Faveur du jour (160 à 480 cristaux, une fois par jour), les défis du jour, les cadeaux de ta boîte à cadeaux et les doublons.'] },
         { h: 'Raretés et taux', rows: [['OXIRIEN', '0,3 %', 'Pity doux dès le 68e tirage, garanti au 80e.'], ['★★★★★', '4 %', 'Les cartes les plus puissantes.'], ['★★★★', '13 %', 'Garanti au moins une fois toutes les 10 invocations.'], ['★★★', 'reste', 'Lieux, objets…']] },
         { h: 'Les portails', p: ['Chaque portail met un Oxirien en vedette : quand un Oxirien tombe, c’est le plus souvent lui. Les compteurs de garantie sont communs à tous les portails.', `Les cartes en vedette d’un portail sont mises en avant quand leur rareté sort, et l’une d’elles est garantie toutes les ${GC_FR_PITY} invocations.`] },
-        { h: 'La rareté secrète Entropy', p: ['Les cartes Entropy sont des versions secrètes en full art, invocables à 0,10 % et jamais montrées sur les portails. En duel, elles ont le même effet que la carte normale.', 'Dans la fiche d’une Entropy, touche la carte pour la retourner et lire son effet.'] },
+        { h: 'La rareté secrète Entropy', p: ['Les cartes Entropy sont des versions secrètes en full art, invocables à 0,09 % et jamais montrées sur les portails. En duel, elles ont le même effet que la carte normale.', 'Dans la fiche d’une Entropy, touche la carte pour la retourner et lire son effet.'] },
         { h: 'Les doublons', p: [`Un doublon est converti en cristaux : 3★ +${GC_REFUND['3']}, 4★ +${GC_REFUND['4']}, 5★ +${GC_REFUND['5']}, Oxirien +${GC_REFUND.o}, Entropy +${GC_REFUND.e}.`] },
       ] },
     { id: 'beta', t: GC_ANN_T + 1, tag: 'BÊTA', kind: 'beta', title: 'La première bêta test arrive bientôt',
