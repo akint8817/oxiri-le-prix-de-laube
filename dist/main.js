@@ -8520,11 +8520,14 @@ const DJ_RW = 19, DJ_RH = 13, DJ_GAP = 6, DJ_N = 5;
 
 function gcDjGen(floor, seed) {
   const rnd = tmSeeded(seed);
+  // la carte s'adapte au nombre de joueurs : salles plus vastes, plus de salles et de coffres (même calcul chez tous les joueurs)
+  const np = Math.max(1, Math.min(6, gcDjG && gcDjG.P ? gcDjG.P.length : 1));
+  const RW = DJ_RW + Math.min(9, (np - 1) * 3), RH = DJ_RH + Math.min(6, (np - 1) * 2);
   const cells = [];
   const at = (x, y) => cells.find(c => c.x === x && c.y === y);
   cells.push({ x: 2, y: 2, k: 'start', links: [] });
   const st3 = gcDjStage(floor) === GC_DJ_LPW;
-  const want = (st3 ? 7 : 5) + Math.min(3, gcDjWi(floor));
+  const want = (st3 ? 7 : 5) + Math.min(3, gcDjWi(floor)) + Math.min(6, (np - 1) * 2);
   let guard = 0;
   while(cells.length < want && guard++ < 500){
     const base = cells[Math.floor(rnd() * cells.length)];
@@ -8545,14 +8548,19 @@ function gcDjGen(floor, seed) {
   far[0].k = st3 ? 'boss' : 'exit';
   const leaf = far.find(c => c.k === 'fight' && c.links.length === 1) || far.find(c => c.k === 'fight');
   if(leaf) leaf.k = 'chest';
-  const W = DJ_N * (DJ_RW + DJ_GAP), H = DJ_N * (DJ_RH + DJ_GAP);
+  for(let i = 1; i < Math.min(3, np); i++){
+    const L2 = far.filter(c => c.k === 'fight' && c.links.length === 1);
+    const L3 = L2.length ? L2 : far.filter(c => c.k === 'fight' && c.d > 1);
+    if(L3.length) L3[Math.floor(rnd() * L3.length)].k = 'chest';
+  }
+  const W = DJ_N * (RW + DJ_GAP), H = DJ_N * (RH + DJ_GAP);
   const tiles = new Uint8Array(W * H);
   const rooms = [];
   cells.forEach(c => {
     // chaque salle a sa taille et sa forme (coins coupés, octogone, croix), centrée dans sa case
     const big = c.k === 'boss';
-    const w = big ? DJ_RW : DJ_RW - 2 * Math.floor(rnd() * 4), h = big ? DJ_RH : DJ_RH - 2 * Math.floor(rnd() * 3);
-    const x0 = c.x * (DJ_RW + DJ_GAP) + 2 + (DJ_RW - w) / 2, y0 = c.y * (DJ_RH + DJ_GAP) + 2 + (DJ_RH - h) / 2;
+    const w = big ? RW : RW - 2 * Math.floor(rnd() * 4), h = big ? RH : RH - 2 * Math.floor(rnd() * 3);
+    const x0 = c.x * (RW + DJ_GAP) + 2 + (RW - w) / 2, y0 = c.y * (RH + DJ_GAP) + 2 + (RH - h) / 2;
     const shp = c.k === 'start' || c.k === 'chest' ? 0 : Math.floor(rnd() * 4);
     const cut = 2 + Math.floor(rnd() * 2);
     for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
@@ -9265,13 +9273,13 @@ function gcDjLogic(dt) {
 /* ----- Ennemis ----- */
 function gcDjSpawnRoom(room) {
   const g = gcDjG;
-  const np = g.P.length;
+  const np = Math.max(1, g.P.filter((q) => !q.gone).length);
   const lk = gcDjLvK(g.floor);
-  const f = (1 + lk * 0.45) * (1 + (np - 1) * 0.35);
+  const f = (1 + lk * 0.45) * (1 + (np - 1) * 0.4);
   const cx = (room.x0 + room.w / 2) * DJ_T, cy = (room.y0 + room.h / 2) * DJ_T;
   if(room.k === 'boss'){
     const fin = g.bio.id === 'chateau';
-    gcDjTele(cx, cy - 60, 'boss', f * (fin ? 1.7 : 1));
+    gcDjTele(cx, cy - 60, 'boss', f * (fin ? 1.7 : 1) * (1 + (np - 1) * 0.45));
     gcDjE(['m', g.bio.bn.toUpperCase(), fin ? 'Boss final · ' + g.bio.n : 'Boss · ' + g.bio.n + ' · niveau ' + GC_DJ_LPW + '/' + GC_DJ_LPW]);
     gcDjMusicPlay(g.bio, true);
     if(g.net) g.evq.push(['mu', 1]);
@@ -9300,7 +9308,8 @@ function gcDjAddEnemy(x, y, k, f) {
   const g = gcDjG;
   // plus on avance dans les mondes, plus il y a de monstres d'élite (plus gros, plus résistants)
   const lk = gcDjLvK(g.floor);
-  const el = k !== 'boss' && Math.random() < Math.min(0.32, 0.06 * lk) ? 1 : 0;
+  const npl = Math.max(1, g.P.filter((q) => !q.gone).length);
+  const el = k !== 'boss' && Math.random() < Math.min(0.42, 0.06 * lk + (npl - 1) * 0.04) ? 1 : 0;
   const hp = d[0] * f * (el ? 2.2 : 1) * gcDjDf().hp;
   g.en.push({ id: g.eid++, k, x, y, hp, max: hp, r: d[1] * (el ? 1.25 : 1), sp: d[2] * (1 + lk * 0.04) * gcDjDf().mv, col: gcDjECol(g.bio, k), t: Math.random() * 2, fl: 0, frz: 0, vx: 0, vy: 0, ph: 0, f, spin: 0, slow: 0, el, wu: 0, ch: 0 });
 }
@@ -9551,6 +9560,7 @@ function gcDjStep(dt) {
     }
     return tu.life > 0;
   });
+  g.npK = 1 + (Math.max(1, g.P.filter((q) => !q.gone).length) - 1) * 0.08;
   gcDjLogic(dt);
   g.en.forEach((e) => gcDjEnemy(e, dt));
   g.en = g.en.filter((e) => e.hp > 0);
@@ -9605,7 +9615,7 @@ function gcDjEnemy(e, dt) {
   if(!tg) return;
   const dx = tg.x - e.x, dy = tg.y - e.y, L = Math.hypot(dx, dy) || 1;
   const a = Math.atan2(dy, dx);
-  e.t -= dt * gcDjDf().spd;
+  e.t -= dt * gcDjDf().spd * (g.npK || 1);
   let mx = 0, my = 0;
   if(e.k === 'chaser'){ mx = dx / L; my = dy / L; }
   let spx = 0;
@@ -12632,11 +12642,17 @@ function gcDjSetDiff(i) {
   if(gcDjNet && gcDjNet.host) gcDjLobbyPush();
   gcRenderView();
 }
+// ce qui change selon le nombre de joueurs
+function gcDjNpInfo(np) {
+  if(np <= 1) return '👤 Partie en solo : le donjon garde sa taille normale. Il s’agrandit et se durcit quand des amis te rejoignent.';
+  const f = 1 + (np - 1) * 0.4;
+  return '👥 Partie à ' + np + ' joueurs : donjon plus grand (+' + Math.min(6, (np - 1) * 2) + ' salles, salles plus vastes), ' + Math.min(3, np) + ' coffres par niveau (au lieu d’un), monstres ' + Math.round((f - 1) * 100) + ' % plus résistants et ' + Math.round((np - 1) * 50) + ' % plus nombreux, attaques plus rapides et plus d’élites. Boss ' + Math.round((f * (1 + (np - 1) * 0.45) - 1) * 100) + ' % plus résistant.';
+}
 function gcDjDiffHtml() {
   const guest = !!(gcDjNet && !gcDjNet.host);
   const cur = guest ? (gcDjNet.lobbyDf || 0) : gcDjDiff;
   const D = GC_DJ_DF[cur];
-  return `<div class="dj-diff"><small>Difficulté${guest ? ' · choisie par l’hôte' : ''}</small><div>${GC_DJ_DF.map((q, i) => `<button type="button" class="${i === cur ? 'on' : ''}" style="--dc:${q.c}"${guest ? ' disabled' : ` onclick="gcDjSetDiff(${i})"`}>${esc(q.n)}</button>`).join('')}</div><p>${esc(D.d)}</p></div>`;
+  return `<div class="dj-diff"><small>Difficulté${guest ? ' · choisie par l’hôte' : ''}</small><div>${GC_DJ_DF.map((q, i) => `<button type="button" class="${i === cur ? 'on' : ''}" style="--dc:${q.c}"${guest ? ' disabled' : ` onclick="gcDjSetDiff(${i})"`}>${esc(q.n)}</button>`).join('')}</div><p>${esc(D.d)}</p><p class="np">${gcDjNpInfo(guest ? ((gcDjNet.lobby || []).length || 2) : gcDjParty().length)}</p></div>`;
 }
 
 /* ----- fabrication des armes ----- */
@@ -12887,7 +12903,7 @@ function gcDjArmCss() {
 .dj-diff small{font:12px 'Share Tech Mono',monospace;color:#9feaff;letter-spacing:.08em;text-transform:uppercase}
 .dj-diff div{display:flex;gap:6px}.dj-diff button{flex:1;padding:8px 6px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dc) 45%,transparent);background:rgba(255,255,255,.04);color:#cfc4f0;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .dj-diff button.on{background:color-mix(in srgb,var(--dc) 22%,transparent);color:#fff;border-color:var(--dc);box-shadow:0 0 14px color-mix(in srgb,var(--dc) 40%,transparent)}
-.dj-diff button:disabled{cursor:default}.dj-diff p{margin:0;font:italic 13px 'EB Garamond',Georgia,serif;color:#cfc4f0}
+.dj-diff button:disabled{cursor:default}.dj-diff p.np{font:12px 'Share Tech Mono',monospace;font-style:normal;color:#9feaff}.dj-diff p{margin:0;font:italic 13px 'EB Garamond',Georgia,serif;color:#cfc4f0}
 .dj-lt em.cmp{font:700 12px 'Share Tech Mono',monospace;font-style:normal}.dj-lt em.cmp.up{color:#7dffb0}.dj-lt em.cmp.dn{color:#ff8aa0}.dj-lt em.lg{color:#ffc23a;font-style:normal;font-weight:700}
 .dj-lt-ic.hp svg{width:40px;height:40px;fill:#ff4d6d}
 .dj-vol{display:inline-flex;align-items:center;gap:8px;pointer-events:auto;font:700 12px 'Share Tech Mono',monospace;color:#fff}
