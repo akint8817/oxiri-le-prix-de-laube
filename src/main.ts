@@ -8564,7 +8564,7 @@ function gcDjStatBars(c: any, ids?: any): string {
   const T = (ic: string, col: string, k: string, v: number, add: number, max: number, txt: string, at: string) => `<div class="dj-tile${add > 0 ? ' up' : ''}" style="--a:${col}"><div class="dj-tile-h"><svg viewBox="0 0 24 24">${GC_DJ_ICO[ic]}</svg><span>${k}</span></div><b>${txt}${add > 0 ? `<s>${at}</s>` : ''}</b><i><b style="width:${W(v, max)}%"></b>${add > 0 ? `<u style="left:${W(v, max)}%;width:${Math.min(100 - W(v, max), W(add, max))}%"></u>` : ''}</i></div>`;
   const sp = GC_DJ_SPEC[gcDjSpecOf(c)];
   return `<div class="dj-tiles">${T('hp', '#ff4d6d', 'PV', s.hp, bo.hp, 14, String(s.hp), '+' + bo.hp)}${T('ar', '#59c9ff', 'Armure', s.ar, bo.ar, 9, String(s.ar), '+' + bo.ar)}${T('pw', '#ffb347', 'Puissance', s.pw, bo.pw, 2.4, '×' + s.pw.toFixed(2), '+' + bo.pw.toFixed(2))}${T('spd', '#9f8cff', 'Vitesse', s.spd - 150, 0, 160, String(s.spd), '')}${T('crit', '#ffe08f', 'Critique', s.crit, bo.crit, 40, s.crit + '%', '+' + bo.crit + '%')}${T('chg', '#7ff7ff', 'Charge', 130 - s.chg, 0, 80, String(s.chg), '')}</div>
-    <div class="dj-spec2" style="--c1:${sp.c1};--c2:${sp.c2}"><kbd>R</kbd><div><small>Attaque spéciale</small><b>${esc(sp.n)}</b><p>${esc(sp.d)}</p></div></div>`;
+    <div class="dj-spec2" style="--c1:${sp.c1};--c2:${sp.c2}"><kbd>R</kbd><div><small>Attaque spéciale</small><b>${esc(sp.n)}</b><p>${esc(sp.d)}</p></div></div>${(() => { gcDjArmCss(); const bw = gcDjBaseOf(c); return `<div class="dj-spec2 dj-wbase" style="--c1:${bw.col};--c2:#3a2f6e"><img src="${gcDjArmIcoUrl(bw)}" alt=""><div><small>Arme de base · ${esc(GC_DJ_CLS[bw.cls])}</small><b>${esc(bw.name)}</b><p>${esc(GC_DJ_TDESC[bw.t] || '')} ${bw.dmg} dégâts · ${(1 / bw.rate).toFixed(1)} coups/s.</p></div></div>`; })()}`;
 }
 
 function gcDjHtml(): string {
@@ -8581,24 +8581,25 @@ function gcDjHtml(): string {
   const wl = gcDjEq.map(id => gcDjCard(id)).filter(c => c).map(c => gcDjWeapon(c));
   const sl = gcDjSp.map(id => gcDjCard(id)).filter(c => c).map(c => gcDjSpell(c));
   const guest = gcDjNet && !gcDjNet.host;
-  const go = guest ? '' : `<button type="button" class="gc-sbtn dj-start" onclick="gcDjStart()"${hero && wl.length ? '' : ' disabled'}><span>${gcDjNet ? 'Lancer la partie à ' + gcDjParty().length : 'Entrer dans le donjon'}</span><small>${wl.length ? (gcDjNet ? 'Tous les joueurs connectés entrent ensemble' : 'Seul · étage 1') : 'Choisis au moins une arme'}</small></button>`;
+  const go = guest ? '' : `<button type="button" class="gc-sbtn dj-start" onclick="gcDjStart()"${hero ? '' : ' disabled'}><span>${gcDjNet ? 'Lancer la partie à ' + gcDjParty().length : 'Entrer dans le donjon'}</span><small>${(gcDjNet ? 'Tous les joueurs connectés entrent ensemble' : 'Seul · étage 1') + ' · ' + GC_DJ_DF[gcDjDiff].n}</small></button>`;
   window.setTimeout(gcDjShowStart, 0);
   return `<section class="dj-hub">
-    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON <small class="dj-test" style="font-size:.42em;opacity:.75;letter-spacing:.08em;vertical-align:middle">(test)</small></h2><p>Choisis un héros et jusqu’à 2 armes : elles renforcent ses stats (bonus en blanc).</p>
+    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON <small class="dj-test" style="font-size:.42em;opacity:.75;letter-spacing:.08em;vertical-align:middle">(test)</small></h2><p>Choisis un héros (il a son arme de base) et jusqu’à 2 équipements qui renforcent ses stats (bonus en blanc). Les coffres donnent des armes, des équipements, des PV ou des cristaux d’Essence.</p>
       ${hero ? (() => { const ent = gcDjMyLoad().ent; const sp = GC_DJ_SPEC[gcDjSpecOf(hero)]; const rk = hero.r === 'o' ? 'Oxirien' : '★'.repeat(Number(hero.r) || 3); return `<div class="dj-hero2${ent ? ' ent' : ''}" style="--c1:${sp.c1};--c2:${sp.c2}">
         <div class="dj-stage"><div class="dj-show"><canvas id="djShow" width="300" height="300"></canvas><span class="dj-show-w" id="djShowW"></span>${ent ? '<em class="dj-show-e">✦ ENTROPY</em>' : ''}</div></div>
         <div class="dj-sheet"><div class="dj-sheet-h"><div><b>${esc(hero.name)}</b><small>${esc(rk)}${ent ? ' · <em>Version Entropy</em>' : ''}</small></div>${gcDjHasEnt(hero) ? `<div class="dj-skin"><button type="button" class="${gcDjEntSel(hero) ? '' : 'on'}" onclick="gcDjSkin('o')">${hero.r === 'o' ? 'Oxirien' : 'Normal'}</button><button type="button" class="e${gcDjEntSel(hero) ? ' on' : ''}" onclick="gcDjSkin('e')">✦ Entropy</button></div>` : ''}</div>
         ${gcDjStatBars(hero)}</div></div>`; })() : ''}</div>
       <div class="dj-go">
         ${gcDjLobbyHtml()}
-        ${wl.length ? `<div class="dj-sum">${wl.map(w => `<em class="w">⚔ ${esc(w.c.name)} · ${GC_DJ_WNAME[w.t]}</em>`).join('')}</div>` : ''}
+        ${hero ? `<div class="dj-sum"><em class="w">⚔ ${esc(gcDjBaseOf(hero).name)} · ${esc(GC_DJ_CLS[gcDjBaseOf(hero).cls])}</em>${wl.map(w => `<em>✚ ${esc(w.c.name)}</em>`).join('')}</div>` : ''}
+        ${gcDjDiffHtml()}
         ${go}
         <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · Échap pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
       </div>
     </header>
     ${gcDjWorldsHtml()}
     <h3 class="dj-h">Héros</h3>${grid(H, 'h', [gcDjHero])}
-    <h3 class="dj-h">Équipements · armes <small>${gcDjEq.length} / 2</small></h3>${grid(E, 'e', gcDjEq)}
+    <h3 class="dj-h">Équipements · bonus de stats <small>${gcDjEq.length} / 2</small></h3>${grid(E, 'e', gcDjEq)}
   </section>`;
 }
 
@@ -8830,7 +8831,7 @@ function gcDjBindDc(dc: any, u: string): void {
 function gcDjLobbyPush(): void {
   if(!gcDjNet || !gcDjNet.host) return;
   const L = gcDjParty().map((l: any) => ({ u: l.u, name: l.name, heroN: (gcDjCard(l.hero) || { name: '' }).name }));
-  gcDjBcast({ t: 'lobby', L });
+  gcDjBcast({ t: 'lobby', L, df: gcDjDiff });
   if(gcTab === 'dj' && !gcDjG) gcRenderView();
 }
 function gcDjMsgIn(u: string, m: any): void {
@@ -8847,7 +8848,7 @@ function gcDjMsgIn(u: string, m: any): void {
     if(m.t === 'in'){ pl.inp = m; }
     if(m.t === 'act') gcDjDo(pl, m.k);
   } else {
-    if(m.t === 'lobby'){ N.lobby = m.L; if(gcTab === 'dj' && !gcDjG) gcRenderView(); }
+    if(m.t === 'lobby'){ N.lobby = m.L; N.lobbyDf = m.df || 0; if(gcTab === 'dj' && !gcDjG) gcRenderView(); }
     if(m.t === 'start') gcDjStartClient(m);
     if(m.t === 's' && gcDjG) gcDjApply(m);
   }
@@ -8922,7 +8923,7 @@ function gcDjFace(c: any, mid?: any): any {
   if(gcIsEquip(c)){
     const w = gcDjWeapon(c);
     const b = gcDjEqBonus([c.id]);
-    return { t: '⚔ ' + GC_DJ_WNAME[w.t] + ' — ' + GC_DJ_WDESC[w.t] + ' Bonus au héros : +' + b.pw.toFixed(2) + ' puissance, +' + b.ar + ' armure, +' + b.hp + ' PV, +' + b.crit + ' % critique.',
+    return { t: 'Équipement — bonus au héros : +' + b.pw.toFixed(2) + ' puissance, +' + b.ar + ' armure, +' + b.hp + ' PV, +' + b.crit + ' % critique (la moitié si trouvé dans un coffre).',
       f: `+${b.pw.toFixed(2)} <small>PUI</small> · +${b.ar} <small>ARM</small> · +${b.hp} <small>PV</small>`,
       e: `<b>+${b.pw.toFixed(2)} <small>PUI</small></b><span>${mid || ''}</span><b>+${b.ar} <small>ARM</small></b>` };
   }
@@ -8936,9 +8937,8 @@ function gcDjCardInfo(c: any): string {
     const w = gcDjWeapon(c);
     const b = gcDjEqBonus([c.id]);
     const ch = (k: string, v: string) => `<span><small>${k}</small><b>${v}</b></span>`;
-    return `<div class="gc-djinfo"><div class="gc-djinfo-k">⚔ Dans le Donjon · arme</div>
-      <div class="gc-djw" style="--a:${w.col}"><b>${esc(GC_DJ_WNAME[w.t])}</b><p>${esc(GC_DJ_WDESC[w.t])}</p><div class="gc-djw-c">${ch('Dégâts', String(w.dmg))}${ch('Tirs / s', (1 / w.rate).toFixed(1))}</div></div>
-      <div class="gc-djb"><small>Bonus donné au héros</small><div>${ch('Puissance', '+' + b.pw.toFixed(2))}${ch('Armure', '+' + b.ar)}${ch('PV', '+' + b.hp)}${ch('Critique', '+' + b.crit + ' %')}</div></div></div>${gcDjEditHtml(c)}`;
+    return `<div class="gc-djinfo"><div class="gc-djinfo-k">⚔ Dans le Donjon · équipement</div>
+      <div class="gc-djb"><small>Bonus donné au héros (la moitié si trouvé dans un coffre)</small><div>${ch('Puissance', '+' + b.pw.toFixed(2))}${ch('Armure', '+' + b.ar)}${ch('PV', '+' + b.hp)}${ch('Critique', '+' + b.crit + ' %')}</div></div></div>${gcDjEditHtml(c)}`;
   }
   return `<div class="gc-djinfo"><div class="gc-djinfo-k">⚔ Dans le Donjon</div><p class="gc-note">Cette carte n’est pas encore utilisée dans le Donjon.</p></div>`;
 }
@@ -9158,30 +9158,31 @@ function gcDjMkPlayer(l: any): any {
   const ent = !!l.ent && !!gcEntImg(hero);
   const im = new Image();
   im.src = ent ? gcEntImg(hero) : hero.img;
-  const wl = (l.eq || []).map((id: string) => gcDjCard(id)).filter((c: any) => c).map((c: any) => gcDjWeapon(c));
-  if(!wl.length){ const c = gcPool().find(x => gcIsEquip(x)); if(c) wl.push(gcDjWeapon(c)); }
+  const wl = [gcDjBaseOf(hero)];
   const sl = (l.sp || []).map((id: string) => gcDjCard(id)).filter((c: any) => c).map((c: any) => gcDjSpell(c));
   return { u: l.u, name: l.name || gcName(l.u), hero, st, ent, im, foc: ent ? gcEntFoc(hero) : [50, 20], spr: gcDjSprOf(hero), alice: gcDjSprOf(hero) === 'alice', pk: GC_DJ_PK[gcDjSprOf(hero)] || GC_DJ_PKS[gcDjSpecOf(hero)] || '', spec: gcDjSpecOf(hero),
     x: 0, y: 0, hp: st.hp, hpMax: st.hp, ar: st.ar, arMax: st.ar, arT: 0, wl, wi: 0, sl, fireT: 0, burst: 0, burstT: 0, dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
-    inv: 0, shield: 0, cast: 0, slowT: 0, formT: 0, yyCd: 0, ks: 1, en: 0, spT: 0, lockPos: 0, aimX: 1, aimY: 0, moving: false, down: false, rev: 0, inp: null, own: l.own || { e: [], s: [] }, kills: 0 };
+    inv: 0, shield: 0, cast: 0, slowT: 0, formT: 0, yyCd: 0, ks: 1, en: 0, spT: 0, lockPos: 0, aimX: 1, aimY: 0, moving: false, down: false, rev: 0, inp: null, own: l.own || { e: [], s: [] }, eqIds: (l.eq || []).slice(), ceq: [], swing: 0, dg: 1, kills: 0 };
 }
 
 function gcDjStart(): void {
   if(!gcDjOk()) return;
-  if(!gcDjCard(gcDjHero) || !gcDjEq.length) return;
+  if(!gcDjCard(gcDjHero)) return;
   const party = gcDjParty();
   const seed = Math.floor(Math.random() * 1e9);
   gcDjBoot(party, 0, true, seed);
+  if(gcDjG) gcDjG.df = gcDjDiff;
   if(gcDjNet && gcDjNet.host){
     Object.keys(gcDjNet.peers).forEach(u => {
       const p = gcDjNet.peers[u];
       const i = party.findIndex((l: any) => l.u === u);
-      if(i > 0) gcDjSend(p, { t: 'start', party, me: i, seed });
+      if(i > 0) gcDjSend(p, { t: 'start', party, me: i, seed, df: gcDjDiff });
     });
   }
 }
 function gcDjStartClient(m: any): void {
   gcDjBoot(m.party, m.me, false, m.seed);
+  if(gcDjG) gcDjG.df = m.df || 0;
 }
 
 function gcDjBoot(party: any[], me: number, host: boolean, seed: number): void {
@@ -9192,7 +9193,8 @@ function gcDjBoot(party: any[], me: number, host: boolean, seed: number): void {
   ov.id = 'djOv';
   ov.innerHTML = `<canvas id="djCv"></canvas><div class="dj-hud" id="djHud"></div><div class="dj-cuts" id="djCuts"></div><div class="dj-touch" id="djTouch"><i class="jl"><b></b></i><i class="jr"><b></b></i>
     <div class="dj-tb"><button type="button" data-k="dash">DASH</button><button type="button" data-k="sp">R</button><button type="button" data-k="sw">⇄</button><button type="button" data-k="take">F</button></div></div>
-    <div class="dj-msg" id="djMsg"></div>`;
+    <div class="dj-msg" id="djMsg"></div><div class="dj-loot" id="djLoot"></div>`;
+  gcDjArmCss();
   document.body.appendChild(ov);
   document.body.classList.add('dj-on');
   gcDjG = {
@@ -9228,6 +9230,7 @@ function gcDjFloor(n: number, seed: number): void {
 
 function gcDjStop(): void {
   if(gcDjG){
+    gcDjCryBank();
     cancelAnimationFrame(gcDjG.raf);
     if(gcDjG.unbind) gcDjG.unbind();
   }
@@ -9376,12 +9379,14 @@ function gcDjEndUi(win: boolean): void {
   if(!g || g.over) return;
   g.over = win ? 'win' : 'lose';
   g.pause = false;
+  gcDjCryBank();
   const m = document.getElementById('djMsg');
   if(!m) return;
   const tm = Math.floor(g.t);
   m.className = 'dj-msg menu ' + g.over;
   m.innerHTML = `<b>${win ? 'VICTOIRE' : g.P.length > 1 ? 'L’ÉQUIPE EST TOMBÉE' : 'TU ES TOMBÉ'}</b><small>Étage ${g.floor} · ${g.kills} ennemis vaincus · ${g.rooms} salles nettoyées · ${Math.floor(tm / 60)} min ${String(tm % 60).padStart(2, '0')}</small>
     <div class="dj-mb">${g.host ? '<button type="button" class="gc-sbtn" onclick="gcDjStart()"><span>Rejouer</span></button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDjStop(); if(gcTab === \\'dj\\') gcRenderView();">Retour</button></div>`;
+  if(g.cry > 0){ gcDjArmCss(); const s = document.createElement('small'); s.className = 'dj-cryw'; s.innerHTML = gcCrystal() + ' +' + g.cry + ' cristaux d’Essence ajoutés à ton compte'; m.insertBefore(s, m.querySelector('.dj-mb')); }
 }
 
 // Événement visuel : joué ici et, pour l'hôte, envoyé aux autres joueurs.
@@ -9418,6 +9423,7 @@ function gcDjEvApply(ev: any[]): void {
   if(k === 'cut') gcDjCutIn(ev[1]);
   if(k === 'tp'){ const p = g.P[ev[1]]; if(p && (ev[1] === g.me || g.host)){ p.x = ev[2]; p.y = ev[3]; } }
   if(k === 'gh') g.ghosts.push({ x: ev[1], y: ev[2], pi: ev[3], face: ev[4], life: 0.45, max: 0.45 });
+  if(k === 'cry' || k === 'eqc' || k === 'wpk') gcDjLootEv(ev);
   if(k === 'ax') g.fx.push({ ax: ev[1], x: ev[2], y: ev[3], x2: ev[4], y2: ev[5], life: ev[6], max: ev[6] });
   if(k === 'zn') g.zones.push({ k: ev[1], pi: ev[2], x: ev[3], y: ev[4], a: ev[5], life: ev[6], max: ev[6], t0: g.t });
   if(k === 'pl') g.pillars.push({ x: ev[1], y: ev[2], h: ev[3], t0: g.t, life: 0.6, max: 0.6, lean: (Math.random() - 0.5) * 0.18, en: ev[5] });
@@ -9472,9 +9478,11 @@ function gcDjDo(p: any, k: string): void {
     if(!it) return;
     g.items.splice(g.items.indexOf(it), 1);
     if(it.k === 'w'){
-      if(p.wl.length < 2){ p.wl.push(it.w); p.wi = p.wl.length - 1; }
-      else { const old = p.wl[p.wi]; p.wl[p.wi] = it.w; g.items.push({ k: 'w', w: old, x: p.x, y: p.y + 30 }); }
-      if(p === g.P[g.me]) gcDjMsg(GC_DJ_WNAME[it.w.t], it.w.c.name);
+      // l'arme de base reste toujours ; la deuxième place change (l'ancienne arme tombe au sol)
+      if(p.wl.length < 2) p.wl.push(it.w);
+      else { const old = p.wl[1]; p.wl[1] = it.w; g.items.push({ k: 'w', w: old, x: p.x, y: p.y + 30 }); }
+      p.wi = 1;
+      gcDjE(['wpk', g.P.indexOf(p), it.w.id]);
     } else if(it.k === 's'){
       const i = p.sl.length < 2 ? p.sl.length : (p.sl[0].left > p.sl[1].left ? 0 : 1);
       if(p.sl.length >= 2) g.items.push({ k: 's', s: p.sl[i], x: p.x, y: p.y + 30 });
@@ -9545,11 +9553,13 @@ function gcDjFire(p: any): void {
   const pi = g.P.indexOf(p);
   const a = Math.atan2(p.aimY, p.aimX);
   const d = w.dmg * p.st.pw;
-  const col = gcDjBulCol(p);
+  const col = gcDjShotCol(p, w);
   // Alice lance des cristaux, Isolde de la lumière, Juliette des cartes : à mains nues
-  const pk = p.pk;
-  const shot = (ang: number, sp: number, o: any) => g.bul.push(Object.assign({ x: p.x + Math.cos(ang) * 18, y: p.y - (pk ? 14 : 0) + Math.sin(ang) * 18, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, d, r: 6, life: 1.1, col, hit: [], o: pi, pk }, o || {}));
+  const pk = gcDjShotPk(p, w);
+  const lg = w.leg ? (w.cls === 'feu' ? { pierce: true } : w.cls === 'livre' ? { home: true } : null) : null;
+  const shot = (ang: number, sp: number, o: any) => g.bul.push(Object.assign({ x: p.x + Math.cos(ang) * 18, y: p.y - (pk ? 14 : 0) + Math.sin(ang) * 18, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, d, r: 6, life: 1.1, col, hit: [], o: pi, pk }, lg, o || {}));
   p.cast = 0.16;
+  if(gcDjArmFire(p, w, a, d, col)){ p.fireT = w.rate; return; }
   if(w.t === 'blaster') shot(a + (Math.random() - 0.5) * 0.08, 720, null);
   if(w.t === 'spread') [-0.22, 0, 0.22].forEach(k => shot(a + k, 640, null));
   if(w.t === 'burst'){ shot(a, 760, null); p.burst = 2; p.burstT = 0.07; }
@@ -9793,7 +9803,7 @@ function gcDjSpawnRoom(room: any): void {
     if(g.net) g.evq.push(['mu', 1]);
     return;
   }
-  const n = Math.round((4 + Math.floor(Math.random() * 3) + Math.round(lk) + (room.k === 'exit' ? 1 : 0)) * (1 + (np - 1) * 0.5));
+  const n = Math.round((4 + Math.floor(Math.random() * 3) + Math.round(lk) + (room.k === 'exit' ? 1 : 0)) * (1 + (np - 1) * 0.5) * gcDjDf().cnt);
   for(let i = 0; i < n; i++){
     let x = 0, y = 0, k = 0;
     do { x = (room.x0 + 1.5 + Math.random() * (room.w - 3)) * DJ_T; y = (room.y0 + 1.5 + Math.random() * (room.h - 3)) * DJ_T; k++; } while((gcDjAlive().some((p: any) => Math.hypot(x - p.x, y - p.y) < 220) || !!gcDjHzAt(x, y) || !gcDjFree(x, y, 20)) && k < 40);
@@ -9817,8 +9827,8 @@ function gcDjAddEnemy(x: number, y: number, k: string, f: number): void {
   // plus on avance dans les mondes, plus il y a de monstres d'élite (plus gros, plus résistants)
   const lk = gcDjLvK(g.floor);
   const el = k !== 'boss' && Math.random() < Math.min(0.32, 0.06 * lk) ? 1 : 0;
-  const hp = d[0] * f * (el ? 2.2 : 1);
-  g.en.push({ id: g.eid++, k, x, y, hp, max: hp, r: d[1] * (el ? 1.25 : 1), sp: d[2] * (1 + lk * 0.04), col: gcDjECol(g.bio, k), t: Math.random() * 2, fl: 0, frz: 0, vx: 0, vy: 0, ph: 0, f, spin: 0, slow: 0, el, wu: 0, ch: 0 });
+  const hp = d[0] * f * (el ? 2.2 : 1) * gcDjDf().hp;
+  g.en.push({ id: g.eid++, k, x, y, hp, max: hp, r: d[1] * (el ? 1.25 : 1), sp: d[2] * (1 + lk * 0.04) * gcDjDf().mv, col: gcDjECol(g.bio, k), t: Math.random() * 2, fl: 0, frz: 0, vx: 0, vy: 0, ph: 0, f, spin: 0, slow: 0, el, wu: 0, ch: 0 });
 }
 function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
   const g = gcDjG;
@@ -9842,13 +9852,13 @@ function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
   }
 }
 function gcDjEShoot(e: any, a: number, sp: number, r: number, o: any): void {
-  const k = sp * (1 + gcDjLvK(gcDjG.floor) * 0.07);
+  const k = sp * (1 + gcDjLvK(gcDjG.floor) * 0.07) * gcDjDf().bs;
   gcDjG.eb.push(Object.assign({ x: e.x, y: e.y, vx: Math.cos(a) * k, vy: Math.sin(a) * k, r, life: 4, col: e.col }, o || {}));
 }
 function gcDjHit(p: any, n: number): void {
   const g = gcDjG;
   if(p.down || p.inv > 0 || p.shield > 0 || p.dashT > 0) return;
-  p.inv = 0.7; p.arT = 3.2;
+  p.inv = 0.7; p.arT = 3.2 * gcDjDf().art;
   if(p === g.P[g.me]) g.shake = 10;
   for(let k = 0; k < n; k++){ if(p.ar > 0) p.ar--; else p.hp--; }
   gcDjBurst(p.x, p.y, '#ff4d6d', 180, 0.4, 3, 14);
@@ -9929,7 +9939,7 @@ function gcDjStep(dt: number): void {
   const g = gcDjG;
   g.t += dt;
   g.P.forEach((p: any, i: number) => {
-    ['dashCd', 'inv', 'shield', 'fireT', 'spT', 'lockPos', 'dashT', 'cast', 'slowT', 'formT', 'yyCd'].forEach(k => { p[k] = Math.max(0, p[k] - dt); });
+    ['dashCd', 'inv', 'shield', 'fireT', 'spT', 'lockPos', 'dashT', 'cast', 'slowT', 'formT', 'yyCd', 'swing'].forEach(k => { p[k] = Math.max(0, p[k] - dt); });
     if(p.yyT > 0){ p.yyT -= dt; if(p.yyT <= 0){ p.yyT = 0; gcDjYinYangBoom(p); } }
     p.sl.forEach((s: any) => { s.left = Math.max(0, s.left - dt); });
     if(p.down){
@@ -9959,7 +9969,7 @@ function gcDjStep(dt: number): void {
       fire = !!p.inp.fire;
     }
     if(fire && p.fireT <= 0 && p.spT <= 0.01) { if(p.formT > 0) gcDjKatana(p); else gcDjFire(p); }
-    if(p.burst > 0){ p.burstT -= dt; if(p.burstT <= 0){ const a = Math.atan2(p.aimY, p.aimX); const w = p.wl[p.wi]; g.bul.push({ x: p.x, y: p.y - (p.pk ? 14 : 0), vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, d: w.dmg * p.st.pw, r: 6, life: 1.1, col: gcDjBulCol(p), hit: [], o: i, pk: p.pk }); p.burst--; p.burstT = 0.07; } }
+    if(p.burst > 0){ p.burstT -= dt; if(p.burstT <= 0){ const a = Math.atan2(p.aimY, p.aimX); const w = p.wl[p.wi]; g.bul.push({ x: p.x, y: p.y - (p.pk ? 14 : 0), vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, d: w.dmg * p.st.pw, r: 6, life: 1.1, col: gcDjShotCol(p, w), hit: [], o: i, pk: gcDjShotPk(p, w) }); p.burst--; p.burstT = 0.07; } }
   });
   // salle : verrouillage quand un joueur entre, les autres sont ramenés dedans
   g.P.forEach((p: any) => {
@@ -10050,6 +10060,7 @@ function gcDjStep(dt: number): void {
       if(Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r){
         if(b.boom){ gcDjBoom(b); return false; }
         gcDjHurt(e, b.d, b.vx * 0.15, b.vy * 0.15, owner);
+        if(b.fz) e.slow = 1.2;
         b.hit.push(e);
         if(!b.pierce) return false;
       }
@@ -10104,22 +10115,8 @@ function gcDjBoom(b: any): void {
 }
 
 function gcDjOpenChest(it: any, p: any): void {
-  const g = gcDjG;
-  // un coffre donne une carte de la collection de celui qui l'ouvre, différente de celles qu'il porte
-  const held = p.wl.map((w: any) => w.id).concat(p.sl.map((s: any) => s.id));
-  const E = (p.own.e || []).filter((id: string) => held.indexOf(id) < 0).map((id: string) => gcDjCard(id)).filter((c: any) => c);
-  const S = (p.own.s || []).filter((id: string) => held.indexOf(id) < 0).map((id: string) => gcDjCard(id)).filter((c: any) => c);
-  const pickW = E.length > 0;
-  const L = pickW ? E : S;
-  gcDjBurst(it.x, it.y, '#ffe08f', 220, 0.6, 3, 30);
-  if(!L.length){ g.items.push({ k: 'h', x: it.x, y: it.y }); return; }
-  const R = gcDjLvK(g.floor) * 0.5;
-  const wt = (c: any) => [6, 3, 1.4, 0.6][GC_DJ_RK[c.r] || 0] * (1 + (GC_DJ_RK[c.r] || 0) * R * 0.4);
-  let r = Math.random() * L.reduce((s: number, c: any) => s + wt(c), 0);
-  let c = L[0];
-  for(const x of L){ r -= wt(x); if(r <= 0){ c = x; break; } }
-  g.items.push(pickW ? { k: 'w', w: gcDjWeapon(c), x: it.x, y: it.y } : { k: 's', s: gcDjSpell(c), x: it.x, y: it.y });
-  gcDjE(['m', 'COFFRE · ' + p.name, c.name]);
+  // un coffre donne une arme, un équipement (moitié des bonus), des cristaux ou des PV
+  gcDjChestLoot(it, p);
 }
 
 function gcDjEnemy(e: any, dt: number): void {
@@ -10134,7 +10131,7 @@ function gcDjEnemy(e: any, dt: number): void {
   if(!tg) return;
   const dx = tg.x - e.x, dy = tg.y - e.y, L = Math.hypot(dx, dy) || 1;
   const a = Math.atan2(dy, dx);
-  e.t -= dt;
+  e.t -= dt * gcDjDf().spd;
   let mx = 0, my = 0;
   if(e.k === 'chaser'){ mx = dx / L; my = dy / L; }
   let spx = 0;
@@ -10235,7 +10232,7 @@ function gcDjApply(s: any): void {
     if(i === g.me && a[21] > p.slowT) p.slowT = a[21];
     if(i !== g.me) p.dashT = a[17] ? 0.1 : 0;
     const wk = a[15];
-    if(p.wk !== wk){ p.wk = wk; p.wl = String(wk).split('|').filter((x: string) => x).map((id: string) => gcDjCard(id)).filter((c: any) => c).map((c: any) => gcDjWeapon(c)); }
+    if(p.wk !== wk){ p.wk = wk; p.wl = String(wk).split('|').filter((x: string) => x).map((id: string) => gcDjWpById(id)).filter((w: any) => w); }
     const sk = String(a[16]).split('|').filter((x: string) => x);
     const ids = sk.map((x: string) => x.split('~')[0]).join('|');
     if(p.sk !== ids){ p.sk = ids; p.sl = sk.map((x: string) => gcDjCard(x.split('~')[0])).filter((c: any) => c).map((c: any) => gcDjSpell(c)); }
@@ -10249,7 +10246,7 @@ function gcDjApply(s: any): void {
   });
   g.bul = s.B.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5], pk: b[6] }));
   g.eb = s.EB.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5] }));
-  g.items = s.I.map((a: any) => { const c = a[3] ? gcDjCard(a[3]) : null; return { k: a[0], x: a[1], y: a[2], w: a[0] === 'w' && c ? gcDjWeapon(c) : null, s: a[0] === 's' && c ? gcDjSpell(c) : null }; });
+  g.items = s.I.map((a: any) => { const c = a[3] ? gcDjCard(a[3]) : null; return { k: a[0], x: a[1], y: a[2], w: a[0] === 'w' ? gcDjWpById(a[3]) : null, s: a[0] === 's' && c ? gcDjSpell(c) : null }; });
   g.turrets = s.T.map((t: any) => ({ x: t[0], y: t[1] }));
   g.clones = s.C.map((c: any) => ({ pi: c[0], x: c[1], y: c[2], k: c[3] || '' }));
   g.portal = s.po ? { x: s.po[0], y: s.po[1] } : null;
@@ -10495,7 +10492,7 @@ function gcDjAdd(x: any, col: string, cx: number, cy: number, r: number): void {
   x.globalCompositeOperation = 'source-over';
 }
 
-function gcDjDrawWeapon(x: any, g: any, yo: number): void {
+function gcDjDrawWeaponOld(x: any, g: any, yo: number): void {
   const w = g.wl[g.wi];
   const a = Math.atan2(g.aimY, g.aimX);
   const face = g.aimX < 0 ? -1 : 1;
@@ -10522,7 +10519,7 @@ function gcDjDrawWeapon(x: any, g: any, yo: number): void {
   x.restore();
 }
 
-function gcDjDrawItem(x: any, g: any, it: any): void {
+function gcDjDrawItemOld(x: any, g: any, it: any): void {
   if(it.k === 'h'){
     const b = Math.sin(g.t * 4 + it.x) * 2;
     x.fillStyle = 'rgba(0,0,0,0.35)'; gcDjEll(x, it.x, it.y + 8, 8, 3);
@@ -13068,6 +13065,491 @@ function gcDjNyKnight(x: any, g: any, c: any): void {
 }
 
 
+/* ----- Armes du donjon : livres magiques, armes à feu, armes de mêlée.
+   Chaque héros a son arme de base ; les coffres donnent d'autres armes (4 raretés), des équipements, des PV ou des cristaux. ----- */
+const GC_DJ_CLS: Record<string, string> = { livre: 'Livre magique', feu: 'Arme à feu', melee: 'Arme de mêlée' };
+const GC_DJ_RAR: any[] = [
+  { n: 'Commune', c: '#c8ccd8', m: 1 },
+  { n: 'Rare', c: '#59a8ff', m: 1.25 },
+  { n: 'Épique', c: '#c27bff', m: 1.55 },
+  { n: 'Légendaire', c: '#ffc23a', m: 1.95 }
+];
+const GC_DJ_ARMS: Record<string, any> = {
+  pistolet: { cls: 'feu', t: 'blaster', n: ['Pistolet', 'Pistolet runique', 'Pistolet d’Essence', 'Aube Écarlate'], dmg: 7, rate: 0.17, col: '#ffd36a', body: '#4a4f66' },
+  mitraille: { cls: 'feu', t: 'blaster', n: ['Mitraillette', 'Mitraillette de Halcyon', 'Crache-Essence', 'Tempête d’Acier'], dmg: 4.6, rate: 0.085, col: '#ffe08f', body: '#3d4a3d' },
+  pompe: { cls: 'feu', t: 'shotgun', n: ['Fusil à pompe', 'Fusil de brèche', 'Briseur d’Entropie', 'Gueule du Dragon'], dmg: 5.5, rate: 0.62, col: '#ff9a5a', body: '#5a3e2a' },
+  precision: { cls: 'feu', t: 'rail', n: ['Fusil de précision', 'Fusil d’éclaireur', 'Œil de l’Oracle', 'Dernier Soupir'], dmg: 28, rate: 0.78, col: '#7ff7ff', body: '#2f3a52' },
+  grenade: { cls: 'feu', t: 'orb', n: ['Lance-grenades', 'Mortier compact', 'Canon à Essence', 'Cœur de Volcan'], dmg: 17, rate: 0.72, col: '#ff7a3a', body: '#4a3a2a', pk: 'fg' },
+  etoiles: { cls: 'livre', t: 'homing', n: ['Grimoire des étoiles', 'Atlas céleste', 'Codex astral', 'Chant des Constellations'], dmg: 6.2, rate: 0.2, col: '#c9d4ff', body: '#2a3470' },
+  flammes: { cls: 'livre', t: 'spread', n: ['Tome des flammes', 'Livre de braise', 'Grimoire infernal', 'Phénix Éternel'], dmg: 6.4, rate: 0.36, col: '#ff8a3a', body: '#7a2a1a' },
+  foudre: { cls: 'livre', t: 'zap', n: ['Codex de foudre', 'Livre de l’orage', 'Grimoire tonnant', 'Jugement du Ciel'], dmg: 10, rate: 0.48, col: '#7ff7ff', body: '#1f4a6a' },
+  givre: { cls: 'livre', t: 'frost', n: ['Grimoire de givre', 'Livre du blizzard', 'Codex hivernal', 'Cœur de l’Hiver'], dmg: 7, rate: 0.24, col: '#bfefff', body: '#3a6a8a', pk: 'ad' },
+  ombres: { cls: 'livre', t: 'orb', n: ['Livre des ombres', 'Grimoire du néant', 'Codex interdit', 'Abysse Murmurante'], dmg: 16, rate: 0.66, col: '#b878ff', body: '#2a1a40' },
+  epee: { cls: 'melee', t: 'slash', n: ['Épée', 'Lame de Halcyon', 'Épée d’Essence', 'Aube Tranchante'], dmg: 17, rate: 0.36, col: '#dfe6ff', rad: 66 },
+  hache: { cls: 'melee', t: 'axe', n: ['Hache', 'Hache de guerre', 'Fendeuse d’Entropie', 'Colère du Titan'], dmg: 26, rate: 0.62, col: '#ffb08a', rad: 78 },
+  lance: { cls: 'melee', t: 'spear', n: ['Lance', 'Pique d’assaut', 'Lance de l’Oracle', 'Croc du Ciel'], dmg: 19, rate: 0.42, col: '#bffcff', rad: 128 },
+  dagues: { cls: 'melee', t: 'dagger', n: ['Dagues', 'Crocs jumeaux', 'Dagues d’ombre', 'Danse des Lames'], dmg: 8, rate: 0.15, col: '#ffd0e8', rad: 52 },
+  marteau: { cls: 'melee', t: 'hammer', n: ['Marteau', 'Masse de siège', 'Marteau tonnerre', 'Poing du Monde'], dmg: 30, rate: 0.86, col: '#ffe08f', rad: 84 }
+};
+const GC_DJ_ARMK = Object.keys(GC_DJ_ARMS);
+const GC_DJ_TDESC: Record<string, string> = { blaster: 'Tirs rapides en ligne droite.', shotgun: 'Gerbe de plombs à courte portée.', rail: 'Un tir puissant qui traverse tout.', orb: 'Un projectile qui explose en zone.', homing: 'Des tirs qui suivent les ennemis.', spread: 'Trois projectiles en éventail.', zap: 'Un éclair qui saute d’ennemi en ennemi.', frost: 'Des éclats de glace qui ralentissent.', slash: 'Coup en arc qui détruit les tirs ennemis.', axe: 'Large coup lent qui repousse fort.', spear: 'Estoc très long qui traverse.', dagger: 'Coups très rapides au corps à corps.', hammer: 'Frappe le sol devant toi : dégâts en zone.', burst: 'Rafales de trois tirs.', boomerang: 'Part et revient en traversant tout.' };
+const GC_DJ_PERK: Record<string, string> = { feu: 'Légendaire : les tirs traversent les ennemis.', livre: 'Légendaire : les sorts suivent les ennemis.', melee: 'Légendaire : chaque coup lance une onde tranchante.' };
+// arme de base de chaque héros, tirée de son pouvoir
+const GC_DJ_BASE: Record<string, any> = {
+  meute: { cls: 'livre', t: 'blaster', name: 'Éclats de cristal', dmg: 7.5, rate: 0.15, col: '#bfe4ff' },
+  aube: { cls: 'livre', t: 'spread', name: 'Rayons de l’Aube', dmg: 7, rate: 0.34, col: '#ffe08f' },
+  tour: { cls: 'livre', t: 'burst', name: 'Cartes du Coffre à jouets', dmg: 7.5, rate: 0.46, col: '#9ff5ef' },
+  encre: { cls: 'livre', t: 'blaster', name: 'Plume d’encre', dmg: 7.5, rate: 0.15, col: '#3a2f6e' },
+  onde: { cls: 'livre', t: 'homing', name: 'Croissants d’Onde', dmg: 7, rate: 0.2, col: '#ffd36a' },
+  rideau: { cls: 'livre', t: 'homing', name: 'Étoiles de la scène', dmg: 7, rate: 0.2, col: '#e6dcff' },
+  tombeau: { k: 'epee', cls: 'melee', t: 'slash', name: 'Lame des Étoiles', dmg: 18, rate: 0.36, rad: 68, col: '#c9d4ff' },
+  hiver: { k: 'givre', cls: 'livre', t: 'frost', name: 'Baguette hivernale', dmg: 7.5, rate: 0.24, col: '#bfefff' },
+  surcharge: { k: 'pistolet', cls: 'feu', t: 'blaster', name: 'Canon du poignet', dmg: 6, rate: 0.12, col: '#7ff7ff' },
+  ames: { k: 'ombres', cls: 'livre', t: 'homing', name: 'Grimoire des âmes', dmg: 7, rate: 0.2, col: '#9ff5ef' },
+  arsenal: { k: 'mitraille', cls: 'feu', t: 'burst', name: 'Prototype oxirien', dmg: 7.5, rate: 0.46, col: '#ff9a5a' },
+  essence: { k: 'ombres', cls: 'livre', t: 'orb', name: 'Orbe d’Essence', dmg: 16, rate: 0.62, col: '#ff3b5c' },
+  proto: { k: 'pistolet', cls: 'feu', t: 'blaster', name: 'Pistolet à seringues', dmg: 10, rate: 0.24, col: '#9dff6a' },
+  perdition: { k: 'hache', cls: 'melee', t: 'axe', name: 'Toucher d’Apoleia', dmg: 24, rate: 0.55, rad: 80, col: '#c8f0ff' },
+  jugement: { k: 'dagues', cls: 'melee', t: 'dagger', name: 'Poings de l’Interdit', dmg: 9, rate: 0.15, rad: 54, col: '#ff6a6a' }
+};
+const GC_DJ_APK: Record<string, number> = { fb: 1, fg: 1, lb: 1, wv: 1 };
+
+/* ----- difficulté ----- */
+const GC_DJ_DF: any[] = [
+  { n: 'Facile', d: 'Le donjon tel qu’il était.', hp: 1, cnt: 1, bs: 1, spd: 1, mv: 1, art: 1, cry: 1, rar: 0, c: '#7dffb0' },
+  { n: 'Normal', d: 'Monstres plus résistants et plus nombreux, tirs plus rapides. Meilleur butin.', hp: 1.55, cnt: 1.25, bs: 1.12, spd: 1.22, mv: 1.08, art: 1.25, cry: 1.25, rar: 4, c: '#ffd36a' },
+  { n: 'Difficile', d: 'Monstres deux fois plus résistants, attaques en rafale, armure plus lente à revenir. Le meilleur butin.', hp: 2.2, cnt: 1.5, bs: 1.25, spd: 1.45, mv: 1.15, art: 1.5, cry: 1.6, rar: 8, c: '#ff4d6d' }
+];
+let gcDjDiff = (() => { try { const v = Number(localStorage.getItem('djDiff')); return v >= 0 && v <= 2 ? v : 0; } catch(e){ return 0; } })();
+function gcDjDf(): any { const g = gcDjG; return GC_DJ_DF[g && g.df !== undefined ? g.df : gcDjDiff] || GC_DJ_DF[0]; }
+function gcDjSetDiff(i: number): void {
+  if(gcDjNet && !gcDjNet.host) return;
+  gcDjDiff = Math.max(0, Math.min(2, i));
+  try { localStorage.setItem('djDiff', String(gcDjDiff)); } catch(e){ /* rien */ }
+  if(gcDjNet && gcDjNet.host) gcDjLobbyPush();
+  gcRenderView();
+}
+function gcDjDiffHtml(): string {
+  const guest = !!(gcDjNet && !gcDjNet.host);
+  const cur = guest ? (gcDjNet.lobbyDf || 0) : gcDjDiff;
+  const D = GC_DJ_DF[cur];
+  return `<div class="dj-diff"><small>Difficulté${guest ? ' · choisie par l’hôte' : ''}</small><div>${GC_DJ_DF.map((q: any, i: number) => `<button type="button" class="${i === cur ? 'on' : ''}" style="--dc:${q.c}"${guest ? ' disabled' : ` onclick="gcDjSetDiff(${i})"`}>${esc(q.n)}</button>`).join('')}</div><p>${esc(D.d)}</p></div>`;
+}
+
+/* ----- fabrication des armes ----- */
+function gcDjArmMake(key: string, r: number): any {
+  const A = GC_DJ_ARMS[key] || GC_DJ_ARMS.pistolet;
+  const k = GC_DJ_ARMS[key] ? key : 'pistolet';
+  r = Math.max(0, Math.min(3, Math.floor(r) || 0));
+  return { id: 'W:' + k + ':' + r, k, cls: A.cls, t: A.t, name: A.n[r], r, dmg: Math.round(A.dmg * GC_DJ_RAR[r].m * 10) / 10, rate: A.rate * (r >= 2 ? 0.87 : 1), col: A.col, rad: A.rad || 62, leg: r === 3, c: null };
+}
+function gcDjBaseOf(c: any): any {
+  const B = GC_DJ_BASE[gcDjSpecOf(c)] || { k: 'pistolet', cls: 'feu', t: 'blaster', name: 'Pistolet de Halcyon', dmg: 7, rate: 0.17, col: '#ffd36a' };
+  return { id: 'B:' + c.id, base: 1, k: B.k || '', cls: B.cls, t: B.t, name: B.name, r: 1, dmg: Math.round(B.dmg * 1.3 * 10) / 10, rate: B.rate, col: B.col, rad: B.rad || 62, leg: false, c: null };
+}
+function gcDjWpById(id: string): any {
+  if(!id) return null;
+  if(id.indexOf('W:') === 0){ const s = id.split(':'); return gcDjArmMake(s[1], Number(s[2]) || 0); }
+  if(id.indexOf('B:') === 0){ const c = gcDjCard(id.slice(2)); return c ? gcDjBaseOf(c) : null; }
+  const c = gcDjCard(id);
+  return c ? gcDjWeapon(c) : null;
+}
+function gcDjWName(w: any): string { return w ? w.name || (w.c ? w.c.name : '') : ''; }
+function gcDjRC(w: any): string { return w && !w.base && w.r !== undefined ? GC_DJ_RAR[w.r].c : '#9feaff'; }
+function gcDjWDesc(w: any): string {
+  if(!w) return '';
+  const cl = GC_DJ_CLS[w.cls] || 'Arme';
+  return cl + (w.base ? ' · arme de base' : ' · ' + GC_DJ_RAR[w.r || 0].n) + ' — ' + (GC_DJ_TDESC[w.t] || '') + ' Dégâts ' + w.dmg + ' · ' + (1 / w.rate).toFixed(1) + ' coups/s.' + (w.leg ? ' ' + GC_DJ_PERK[w.cls] : '');
+}
+function gcDjShotPk(p: any, w: any): string {
+  if(!w || w.base) return p.pk;
+  const A = GC_DJ_ARMS[w.k];
+  return A && A.pk ? A.pk : w.cls === 'feu' ? 'fb' : w.cls === 'livre' ? 'lb' : '';
+}
+function gcDjShotCol(p: any, w: any): string { return !w || w.base ? gcDjBulCol(p) : w.col; }
+
+/* ----- tirs et coups ----- */
+function gcDjArcHit(p: any, a: number, R: number, ha: number, d: number, kb: number, eat: boolean): void {
+  const g = gcDjG;
+  const inArc = (x: number, y: number, rr: number) => { const dx = x - p.x, dy = y - p.y; let da = Math.atan2(dy, dx) - a; while(da > Math.PI) da -= Math.PI * 2; while(da < -Math.PI) da += Math.PI * 2; return Math.hypot(dx, dy) < rr && Math.abs(da) < ha; };
+  g.en.forEach((e: any) => { if(e.hp > 0 && inArc(e.x, e.y, R + e.r)) gcDjHurt(e, d, Math.cos(a) * kb, Math.sin(a) * kb, p); });
+  if(eat) g.eb = g.eb.filter((b: any) => !inArc(b.x, b.y, R + 8));
+}
+// coups et tirs des nouvelles armes (renvoie true si l'arme a été gérée ici)
+function gcDjArmFire(p: any, w: any, a: number, d: number, col: string): boolean {
+  const g = gcDjG;
+  const pi = g.P.indexOf(p);
+  const R = w.rad || 62;
+  let melee = false;
+  if(w.t === 'slash'){ melee = true; gcDjE(['sl', DJ_R(p.x), DJ_R(p.y), DJ_R2(a), col, R]); gcDjArcHit(p, a, R + 30, 1.1, d, 220, true); }
+  else if(w.t === 'axe'){ melee = true; gcDjE(['sl', DJ_R(p.x), DJ_R(p.y), DJ_R2(a), col, R]); gcDjE(['sl', DJ_R(p.x), DJ_R(p.y), DJ_R2(a + 0.5), col, R * 0.85]); gcDjArcHit(p, a, R + 30, 1.4, d, 400, true); gcDjE(['sh', 4]); }
+  else if(w.t === 'dagger'){ melee = true; p.dg = -(p.dg || 1); gcDjE(['sl', DJ_R(p.x), DJ_R(p.y), DJ_R2(a + p.dg * 0.35), col, R]); gcDjArcHit(p, a, R + 24, 0.95, d, 90, true); }
+  else if(w.t === 'spear'){
+    melee = true;
+    const ex = p.x + Math.cos(a) * R, ey = p.y - 10 + Math.sin(a) * R;
+    gcDjAx('thrust', p.x + Math.cos(a) * 14, p.y - 10 + Math.sin(a) * 14, ex, ey, 0.16);
+    g.en.forEach((e: any) => {
+      if(e.hp <= 0) return;
+      const vx = e.x - p.x, vy = e.y - p.y, t = vx * Math.cos(a) + vy * Math.sin(a), o = Math.abs(-vx * Math.sin(a) + vy * Math.cos(a));
+      if(t > -10 && t < R + e.r && o < 20 + e.r) gcDjHurt(e, d, Math.cos(a) * 200, Math.sin(a) * 200, p);
+    });
+  }
+  else if(w.t === 'hammer'){
+    melee = true;
+    const ix = p.x + Math.cos(a) * 52, iy = p.y + Math.sin(a) * 52;
+    gcDjAx('hammer', ix, iy, R, 0, 0.35);
+    gcDjE(['sh', 7]);
+    gcDjBurst(ix, iy, col, 220, 0.45, 3, 18);
+    g.en.forEach((e: any) => { if(e.hp <= 0) return; const dx = e.x - ix, dy = e.y - iy, dd = Math.hypot(dx, dy) || 1; if(dd < R + e.r) gcDjHurt(e, d, dx / dd * 320, dy / dd * 320, p); });
+    g.eb = g.eb.filter((b: any) => Math.hypot(b.x - ix, b.y - iy) > R);
+  }
+  else if(w.t === 'zap'){
+    let fx = p.x + Math.cos(a) * 18, fy = p.y - 16 + Math.sin(a) * 18;
+    const hit: any[] = [];
+    const n = w.leg ? 5 : 3;
+    for(let j = 0; j < n; j++){
+      let best: any = null, bd = j ? 260 : 380;
+      g.en.forEach((e: any) => { if(e.hp <= 0 || hit.indexOf(e) >= 0) return; const dd = Math.hypot(e.x - fx, e.y - fy); if(dd < bd){ if(!j){ let da = Math.atan2(e.y - p.y, e.x - p.x) - a; while(da > Math.PI) da -= Math.PI * 2; while(da < -Math.PI) da += Math.PI * 2; if(Math.abs(da) > 0.9) return; } bd = dd; best = e; } });
+      if(!best) break;
+      hit.push(best);
+      gcDjAx('zap', fx, fy, best.x, best.y - best.r * 0.6, 0.16);
+      gcDjHurt(best, d * (j ? 0.8 : 1), 0, 0, p);
+      fx = best.x; fy = best.y - best.r * 0.6;
+    }
+    if(!hit.length) gcDjAx('zap', fx, fy, fx + Math.cos(a) * 130, fy + Math.sin(a) * 130, 0.12);
+  }
+  else if(w.t === 'frost'){
+    const pk = gcDjShotPk(p, w);
+    g.bul.push({ x: p.x + Math.cos(a) * 18, y: p.y - (pk ? 14 : 0) + Math.sin(a) * 18, vx: Math.cos(a + (Math.random() - 0.5) * 0.06) * 640, vy: Math.sin(a + (Math.random() - 0.5) * 0.06) * 640, d, r: 6, life: 1.1, col, hit: [], o: pi, pk, fz: 1, home: w.leg ? true : undefined });
+  }
+  else return false;
+  if(melee){
+    p.swing = 0.18;
+    if(w.leg) g.bul.push({ x: p.x + Math.cos(a) * 20, y: p.y - 10 + Math.sin(a) * 20, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, d: d * 0.6, r: 14, life: 0.55, col: GC_DJ_RAR[3].c, hit: [], o: pi, pk: 'wv', pierce: true });
+  }
+  return true;
+}
+
+/* ----- coffres ----- */
+function gcDjRarRoll(): number {
+  const g = gcDjG;
+  const f = (g.floor || 1) + gcDjDf().rar;
+  const W = [Math.max(14, 60 - f * 2.2), 28 + f, 9 + f * 0.9, 1.6 + f * 0.38];
+  let r = Math.random() * W.reduce((s: number, v: number) => s + v, 0);
+  for(let i = 0; i < 4; i++){ r -= W[i]; if(r <= 0) return i; }
+  return 0;
+}
+function gcDjHalfBonus(c: any): any {
+  const b = gcDjBonusOf(c);
+  return { pw: Math.round(b.pw * 50) / 100, ar: Math.ceil(b.ar / 2), hp: Math.floor(b.hp / 2), crit: Math.ceil(b.crit / 2) };
+}
+function gcDjChestCard(p: any): any {
+  const held = (p.eqIds || []).concat(p.ceq || []);
+  let L = ((p.own && p.own.e) || []).filter((id: string) => held.indexOf(id) < 0).map((id: string) => gcDjCard(id)).filter((c: any) => c);
+  if(!L.length) L = gcPool().filter((c: any) => gcIsEquip(c) && held.indexOf(c.id) < 0);
+  if(!L.length) return null;
+  const wt = (c: any) => [6, 3, 1.4, 0.6][GC_DJ_RK[c.r] || 0];
+  let r = Math.random() * L.reduce((s: number, c: any) => s + wt(c), 0);
+  for(const c of L){ r -= wt(c); if(r <= 0) return c; }
+  return L[0];
+}
+function gcDjChestLoot(it: any, p: any): void {
+  const g = gcDjG;
+  const pi = g.P.indexOf(p);
+  gcDjBurst(it.x, it.y, '#ffe08f', 220, 0.6, 3, 30);
+  const roll = Math.random();
+  if(roll < 0.38){
+    const r = gcDjRarRoll();
+    const w = gcDjArmMake(GC_DJ_ARMK[Math.floor(Math.random() * GC_DJ_ARMK.length)], r);
+    g.items.push({ k: 'w', w, x: it.x, y: it.y });
+    if(r >= 2) gcDjBurst(it.x, it.y - 10, GC_DJ_RAR[r].c, 260, 0.8, 3, 26);
+    gcDjE(['m', 'COFFRE · ' + p.name, w.name + ' · ' + GC_DJ_RAR[r].n]);
+    return;
+  }
+  if(roll < 0.68){
+    const c = gcDjChestCard(p);
+    if(c){
+      const b = gcDjHalfBonus(c);
+      p.st.pw = Math.round((p.st.pw + b.pw) * 100) / 100; p.st.crit += b.crit;
+      p.arMax += b.ar; p.ar += b.ar; p.hpMax += b.hp; p.hp += b.hp;
+      p.ceq = (p.ceq || []).concat([c.id]);
+      gcDjE(['eqc', pi, c.id, b.pw, b.ar, b.hp, b.crit]);
+      gcDjText(p.x, p.y - 40, 'ÉQUIPEMENT', '#ffe08f');
+      return;
+    }
+  }
+  if(roll < 0.86){
+    const n = Math.round((30 + Math.floor(Math.random() * 51)) * gcDjDf().cry);
+    gcDjE(['cry', pi, n]);
+    gcDjBurst(it.x, it.y - 10, '#9feaff', 240, 0.7, 3, 26);
+    gcDjText(p.x, p.y - 40, '+' + n + ' CRISTAUX', '#9feaff');
+    return;
+  }
+  [-26, 0, 26].forEach(o => g.items.push({ k: 'h', x: it.x + o, y: it.y + (o ? 10 : -6) }));
+}
+// gain de cristaux et d'équipement : affichés sur l'écran du joueur concerné
+function gcDjLootEv(ev: any[]): void {
+  const g = gcDjG;
+  if(!g) return;
+  const k = ev[0];
+  if(k === 'cry'){
+    if(ev[1] !== g.me) return;
+    g.cry = (g.cry || 0) + ev[2];
+    gcDjLootShow(`<div class="dj-lt" style="--rc:#9feaff"><div class="dj-lt-ic cry">${gcCrystal()}</div><div><small>CRISTAUX D’ESSENCE</small><b>+${ev[2]}</b><em>Ramassés pendant cette partie : ${g.cry}</em></div></div>`);
+  }
+  if(k === 'eqc'){
+    if(ev[1] !== g.me) return;
+    const c = gcDjCard(ev[2]);
+    if(!c) return;
+    const L: string[] = [];
+    if(ev[3] > 0) L.push('+' + Number(ev[3]).toFixed(2) + ' Puissance');
+    if(ev[4] > 0) L.push('+' + ev[4] + ' Armure');
+    if(ev[5] > 0) L.push('+' + ev[5] + ' PV');
+    if(ev[6] > 0) L.push('+' + ev[6] + ' % Critique');
+    gcDjLootShow(`<div class="dj-lt" style="--rc:#ffe08f"><div class="dj-lt-c">${gcCardHtml(c, {})}</div><div><small>ÉQUIPEMENT TROUVÉ</small><b>${esc(c.name)}</b><ul>${L.map(s => `<li>${esc(s)}</li>`).join('')}</ul><em>Dans un coffre, un équipement donne la moitié de ses bonus.</em></div></div>`);
+  }
+  if(k === 'wpk'){
+    if(ev[1] !== g.me) return;
+    const w = gcDjWpById(ev[2]);
+    if(!w) return;
+    const rc = gcDjRC(w);
+    gcDjLootShow(`<div class="dj-lt" style="--rc:${rc}"><div class="dj-lt-ic"><img src="${gcDjArmIcoUrl(w)}" alt=""></div><div><small>${esc(GC_DJ_CLS[w.cls] || 'ARME')} · ${esc(w.base ? 'ARME DE BASE' : GC_DJ_RAR[w.r].n.toUpperCase())}</small><b style="color:${rc}">${esc(w.name)}</b><ul><li>Dégâts ${w.dmg}</li><li>${(1 / w.rate).toFixed(1)} coups/s</li></ul><em>${esc(GC_DJ_TDESC[w.t] || '')}${w.leg ? ' ' + esc(GC_DJ_PERK[w.cls]) : ''}</em></div></div>`);
+  }
+}
+function gcDjLootShow(html: string): void {
+  gcDjArmCss();
+  const box = document.getElementById('djLoot');
+  if(!box) return;
+  const el = document.createElement('div');
+  el.innerHTML = html;
+  const card = el.firstElementChild;
+  if(!card) return;
+  box.appendChild(card);
+  window.setTimeout(() => card.classList.add('out'), 3800);
+  window.setTimeout(() => card.remove(), 4400);
+  while(box.children.length > 3){ const f = box.firstElementChild; if(f) f.remove(); else break; }
+}
+// les cristaux de la partie sont ajoutés au compte (victoire, défaite ou abandon)
+function gcDjCryBank(): void {
+  const g = gcDjG;
+  if(!g || g.cryDone || !(g.cry > 0)) return;
+  g.cryDone = 1;
+  const st: any = gcLoad();
+  st.cur += g.cry;
+  gcSave();
+}
+function gcDjArmCss(): void {
+  if(document.getElementById('djArmCss')) return;
+  const s = document.createElement('style');
+  s.id = 'djArmCss';
+  s.textContent = `.dj-loot{position:absolute;right:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;pointer-events:none;z-index:6;width:min(360px,80vw)}
+.dj-lt{display:flex;gap:12px;align-items:center;padding:10px 14px 10px 10px;background:linear-gradient(100deg,rgba(14,10,30,.95),rgba(32,22,62,.9));border:1px solid var(--rc,#ffe08f);border-left:4px solid var(--rc,#ffe08f);border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.55),0 0 16px color-mix(in srgb,var(--rc,#ffe08f) 35%,transparent);animation:djLtIn .4s cubic-bezier(.2,1.4,.4,1) both;transition:opacity .5s,transform .5s}
+.dj-lt.out{opacity:0;transform:translateX(40px)}
+@keyframes djLtIn{from{opacity:0;transform:translateX(70px) scale(.9)}to{opacity:1;transform:none}}
+.dj-lt-c{width:86px;flex:none;border-radius:6px;overflow:hidden}.dj-lt-c .gc-card{width:100%;pointer-events:none}
+.dj-lt-ic{width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:8px;background:radial-gradient(circle,color-mix(in srgb,var(--rc,#fff) 30%,transparent),transparent 70%)}
+.dj-lt-ic img{width:64px;height:64px;image-rendering:pixelated}.dj-lt-ic svg{width:42px;height:42px;color:#9feaff}
+.dj-lt small{display:block;font:700 10px 'Share Tech Mono',monospace;letter-spacing:.14em;color:var(--rc,#ffe08f)}
+.dj-lt b{display:block;font:900 15px 'Orbitron',sans-serif;color:#fff;margin:2px 0 4px;line-height:1.15}
+.dj-lt ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 10px}.dj-lt li{font:700 12px 'Share Tech Mono',monospace;color:#7dffb0}
+.dj-lt em{display:block;font:italic 12px 'EB Garamond',Georgia,serif;color:#cfc4f0;margin-top:4px;line-height:1.2}
+.dj-wico{background:#120c24!important;display:grid;place-items:center;aspect-ratio:63/88;box-shadow:inset 0 0 0 2px var(--rc,#888),inset 0 0 18px color-mix(in srgb,var(--rc,#888) 35%,transparent)}
+.dj-wico img{width:92%;image-rendering:pixelated}
+.dj-msg small.dj-cryw{display:flex;align-items:center;gap:6px;font:700 15px 'Share Tech Mono',monospace;color:#9feaff;font-style:normal}.dj-msg small.dj-cryw svg{width:20px;height:20px}
+.dj-diff{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.35)}
+.dj-diff small{font:12px 'Share Tech Mono',monospace;color:#9feaff;letter-spacing:.08em;text-transform:uppercase}
+.dj-diff div{display:flex;gap:6px}.dj-diff button{flex:1;padding:8px 6px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dc) 45%,transparent);background:rgba(255,255,255,.04);color:#cfc4f0;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.dj-diff button.on{background:color-mix(in srgb,var(--dc) 22%,transparent);color:#fff;border-color:var(--dc);box-shadow:0 0 14px color-mix(in srgb,var(--dc) 40%,transparent)}
+.dj-diff button:disabled{cursor:default}.dj-diff p{margin:0;font:italic 13px 'EB Garamond',Georgia,serif;color:#cfc4f0}
+.dj-wbase{display:flex;align-items:center;gap:10px}.dj-wbase img{width:46px;height:46px;image-rendering:pixelated;flex:none}
+@media (max-width:700px){.dj-loot{right:8px;top:auto;bottom:150px;transform:none;width:min(300px,72vw)}.dj-lt-c{width:58px}.dj-lt-ic{width:48px;height:48px}.dj-lt-ic img{width:48px;height:48px}}`;
+  document.head.appendChild(s);
+}
+
+/* ----- dessins ----- */
+function gcDjArmIsBook(w: any): boolean { return !!w && w.cls === 'livre'; }
+// icône pixel art d'une arme (pointe vers +x), ou d'un livre (de face)
+function gcDjArmIco(x: any, w: any, t: number, fl: number): void {
+  const k = w.k || (w.cls === 'feu' ? 'pistolet' : w.cls === 'melee' ? 'epee' : 'livre');
+  const A = GC_DJ_ARMS[k] || {};
+  const c = w.col || '#ffd36a', rc = gcDjRC(w), O = '#0d0b14';
+  const R = (px: number, py: number, pw: number, ph: number, col: string) => { x.fillStyle = col; x.fillRect(px, py, pw, ph); };
+  if(gcDjArmIsBook(w)){
+    // livre ouvert qui flotte, une rune brille au-dessus des pages
+    const cv = A.body || (w.base ? '#2a2050' : '#3a2a5a');
+    const f = Math.sin(t * 9) * (1 + fl * 2);
+    R(-11, -8, 22, 15, O);
+    R(-10, -7, 9, 13, cv); R(1, -7, 9, 13, cv);
+    R(-9, -6, 8, 11, '#efe6d0'); R(1, -6, 8, 11, '#e2d8bf');
+    R(-1, -8, 2, 15, O);
+    R(-8, -4, 6, 1, '#9a8a70'); R(-8, -2, 5, 1, '#9a8a70'); R(2, -4, 6, 1, '#9a8a70'); R(2, -2, 4, 1, '#9a8a70');
+    R(1 + Math.max(0, f), -6, 2, 11, '#fff8e6');
+    R(-10, 5, 20, 2, rc);
+    x.globalAlpha = 0.8 + Math.sin(t * 6) * 0.2;
+    gcDjAdd(x, c, 0, -13, 12 + fl * 6);
+    x.globalAlpha = 1;
+    x.save(); x.translate(0, -13 + Math.sin(t * 4) * 1.5); x.rotate(t * 2);
+    R(-3, -3, 6, 6, O); R(-2, -2, 4, 4, c); R(-1, -1, 2, 2, '#ffffff');
+    x.restore();
+    return;
+  }
+  if(A.cls === 'melee' || w.cls === 'melee'){
+    if(k === 'hache'){ R(-6, -2, 26, 4, O); R(-5, -1, 24, 2, '#7a5236'); R(12, -10, 12, 16, O); R(13, -9, 10, 14, '#c8ccd8'); R(20, -9, 3, 14, '#ffffff'); R(13, -2, 10, 2, c); return; }
+    if(k === 'lance'){ R(-8, -2, 34, 4, O); R(-7, -1, 32, 2, '#7a5236'); R(24, -5, 10, 10, O); x.fillStyle = '#e8ecff'; x.beginPath(); x.moveTo(36, 0); x.lineTo(25, -4); x.lineTo(25, 4); x.fill(); R(22, -3, 3, 6, c); return; }
+    if(k === 'dagues'){ [[-4, 1], [4, -1]].forEach(o => { R(-2, o[0] - 2, 18, 4, O); R(5, o[0] - 1, 10, 2, '#e8ecff'); R(-1, o[0] - 1, 5, 2, '#3a2f5a'); R(4, o[0] - 3, 2, 6, c); }); return; }
+    if(k === 'marteau'){ R(-6, -2, 24, 4, O); R(-5, -1, 22, 2, '#7a5236'); R(14, -9, 13, 18, O); R(15, -8, 11, 16, '#8a8ea8'); R(15, -8, 11, 4, '#c8ccd8'); R(19, -3, 3, 6, c); return; }
+    // épée
+    R(-4, -3, 36, 6, O); R(6, -2, 25, 4, '#e8ecff'); R(6, -2, 25, 1, '#ffffff'); R(29, -1, 3, 2, '#ffffff');
+    R(3, -6, 4, 12, c); R(-3, -1.5, 6, 3, '#3a2f5a');
+    return;
+  }
+  // armes à feu
+  const bd = A.body || '#4a4f66';
+  if(k === 'mitraille'){ R(-6, -4, 30, 9, O); R(-5, -3, 28, 7, bd); R(22, -2, 6, 3, O); R(4, 4, 5, 8, O); R(5, 4, 3, 7, '#2a2a33'); R(-4, 4, 5, 6, O); R(-3, -3, 14, 2, c); return; }
+  if(k === 'pompe'){ R(-10, -4, 38, 8, O); R(-9, -3, 14, 6, '#7a5236'); R(5, -3, 22, 3, '#4a4f66'); R(5, 0, 22, 2, '#3a3e52'); R(10, 2, 10, 3, '#7a5236'); R(24, -3, 3, 2, c); return; }
+  if(k === 'precision'){ R(-10, -3, 44, 7, O); R(-9, -2, 14, 5, '#3a3448'); R(5, -1, 28, 2, bd); R(2, -7, 12, 4, O); R(3, -6, 10, 2, c); R(-2, 3, 4, 6, O); return; }
+  if(k === 'grenade'){ R(-6, -6, 28, 12, O); R(-5, -5, 26, 10, bd); R(16, -6, 6, 12, '#2a2a33'); R(-3, -5, 10, 3, c); R(2, 5, 5, 6, O); return; }
+  // pistolet
+  R(0, -5, 22, 9, O); R(1, -4, 20, 6, bd); R(3, -4, 12, 2, c); R(3, 3, 6, 8, O); R(4, 3, 4, 7, '#2a2a33'); R(20, -3, 3, 2, '#ffffff');
+}
+// arme tenue en main (tous les héros quand ce n'est pas leur arme de base, et les héros sans sprite)
+function gcDjArmHeld(x: any, g: any, p: any, w: any, hx: number, hy: number): void {
+  const a = Math.atan2(p.aimY, p.aimX);
+  const face = p.aimX < 0 ? -1 : 1;
+  const fl = p.cast > 0 ? 1 : 0;
+  if(w.r >= 2 && !w.base){ x.globalAlpha = 0.5 + Math.sin(g.t * 6) * 0.2; gcDjAdd(x, gcDjRC(w), hx, hy, 18); x.globalAlpha = 1; }
+  x.save();
+  if(gcDjArmIsBook(w)){
+    x.translate(Math.round(hx + face * 4), Math.round(hy - 6 + Math.sin(g.t * 3) * 2));
+    gcDjArmIco(x, w, g.t, fl);
+  } else {
+    const sw = (p.swing || 0) > 0 ? (p.swing / 0.18) : 0;
+    x.translate(Math.round(hx - p.aimX * 8), Math.round(hy));
+    x.rotate(a + (w.cls === 'melee' ? (sw - 0.5) * 1.6 * (p.dg || 1) : 0));
+    if(face < 0) x.scale(1, -1);
+    if(w.cls === 'feu' && fl) x.translate(-2, 0);
+    gcDjArmIco(x, w, g.t, fl);
+  }
+  x.restore();
+  if(w.leg && !w.base && Math.random() < 0.25) g.fx.push({ x: hx + (Math.random() - 0.5) * 20, y: hy + (Math.random() - 0.5) * 14, vx: 0, vy: -24, life: 0.5, max: 0.5, col: GC_DJ_RAR[3].c, sz: 2 });
+}
+// remplace l'ancien dessin d'arme des héros sans sprite
+function gcDjDrawWeapon(x: any, p: any, yo: number): void {
+  const w = p.wl[p.wi];
+  if(!w) return;
+  if(!w.cls){ gcDjDrawWeaponOld(x, p, yo); return; }
+  const face = p.aimX < 0 ? -1 : 1;
+  gcDjArmHeld(x, gcDjG || { t: performance.now() / 1000, fx: [] }, p, w, p.x + face * 10, p.y - 4 + yo);
+}
+// icône en image (HUD, fenêtres de butin, fiche du héros)
+const GC_DJ_ICOC: Record<string, string> = {};
+function gcDjArmIcoUrl(w: any): string {
+  const key = w.id + '|' + (w.col || '');
+  if(GC_DJ_ICOC[key]) return GC_DJ_ICOC[key];
+  const cv = document.createElement('canvas');
+  cv.width = 48; cv.height = 48;
+  const x = cv.getContext('2d');
+  if(!x) return '';
+  x.imageSmoothingEnabled = false;
+  x.translate(24, 26);
+  if(gcDjArmIsBook(w)){ x.scale(1.5, 1.5); x.translate(0, 3); gcDjArmIco(x, w, 0.6, 0); }
+  else { x.rotate(-Math.PI / 4); const k = w.k || ''; const L = k === 'precision' || k === 'lance' ? 1.0 : k === 'pompe' ? 1.1 : 1.3; x.scale(L, L); x.translate(-12, 0); gcDjArmIco(x, w, 0.6, 0); }
+  GC_DJ_ICOC[key] = cv.toDataURL();
+  return GC_DJ_ICOC[key];
+}
+// arme posée au sol : rayon de lumière selon la rareté
+function gcDjDrawItem(x: any, g: any, it: any): void {
+  if(it.k !== 'w' || !it.w || !it.w.cls){ gcDjDrawItemOld(x, g, it); return; }
+  const w = it.w, rc = gcDjRC(w), b = Math.sin(g.t * 3 + it.x) * 3;
+  x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, it.x, it.y + 12, 16, 4);
+  if(w.r >= 1){
+    const H = 40 + w.r * 22;
+    const gr = x.createLinearGradient(0, it.y - H, 0, it.y + 10);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, rc);
+    x.globalAlpha = 0.22 + Math.sin(g.t * 4) * 0.06; x.fillStyle = gr; x.fillRect(it.x - 8, it.y - H, 16, H + 10); x.globalAlpha = 1;
+  }
+  x.strokeStyle = rc; x.globalAlpha = 0.7; x.lineWidth = 2; x.beginPath(); x.ellipse(it.x, it.y + 12, 18 + Math.sin(g.t * 5) * 2, 5, 0, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1;
+  gcDjAdd(x, rc, it.x, it.y - 6 + b, 24);
+  x.save(); x.translate(Math.round(it.x), Math.round(it.y - 8 + b));
+  if(!gcDjArmIsBook(w)){ x.rotate(-0.5); x.translate(-10, 0); }
+  gcDjArmIco(x, w, g.t, 0);
+  x.restore();
+  if(w.r === 3 && Math.random() < 0.3) g.fx.push({ x: it.x + (Math.random() - 0.5) * 30, y: it.y + (Math.random() - 0.5) * 10, vx: 0, vy: -40, life: 0.7, max: 0.7, col: rc, sz: 2 });
+}
+// fiche de l'arme au sol quand on est à côté (F pour la prendre)
+function gcDjArmPanel(M: any, px: number, py: number, w: any): void {
+  const rc = gcDjRC(w);
+  const l1 = 'F · ' + w.name;
+  const l2 = (GC_DJ_CLS[w.cls] || '') + ' · ' + (w.base ? 'Base' : GC_DJ_RAR[w.r].n) + ' · ' + w.dmg + ' dégâts · ' + (1 / w.rate).toFixed(1) + '/s';
+  M.font = 'bold 14px "Share Tech Mono", monospace';
+  const t1 = M.measureText(l1).width;
+  M.font = '12px "Share Tech Mono", monospace';
+  const t2 = M.measureText(l2).width;
+  const tw = Math.max(t1, t2) + 22;
+  M.fillStyle = 'rgba(8,6,18,0.9)'; M.fillRect(px - tw / 2, py - 38, tw, 44);
+  M.fillStyle = rc; M.fillRect(px - tw / 2, py - 38, 3, 44); M.fillRect(px - tw / 2, py - 38, tw, 2);
+  M.font = 'bold 14px "Share Tech Mono", monospace'; M.fillStyle = rc; M.fillText(l1, px, py - 20);
+  M.font = '12px "Share Tech Mono", monospace'; M.fillStyle = '#e0d6ff'; M.fillText(l2, px, py - 2);
+}
+// projectiles des armes trouvées
+function gcDjArmShot(x: any, g: any, b: any): void {
+  const a = Math.atan2(b.vy, b.vx), c = b.col || '#ffd36a';
+  if(b.pk === 'fb'){
+    gcDjAdd(x, c, b.x, b.y, 14);
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(a);
+    x.fillStyle = '#0d0b14'; x.fillRect(-10, -3, 16, 6);
+    x.fillStyle = c; x.fillRect(-9, -2, 14, 4);
+    x.fillStyle = '#ffffff'; x.fillRect(1, -1, 4, 2);
+    x.restore(); return;
+  }
+  if(b.pk === 'fg'){
+    gcDjAdd(x, c, b.x, b.y, 16);
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(g.t * 10);
+    x.fillStyle = '#0d0b14'; x.fillRect(-7, -7, 14, 14);
+    x.fillStyle = '#4a4a3a'; x.fillRect(-6, -6, 12, 12);
+    x.fillStyle = c; x.fillRect(-6, -1, 12, 2); x.fillStyle = '#ffffff'; x.fillRect(-1, -6, 2, 2);
+    x.restore(); return;
+  }
+  if(b.pk === 'lb'){
+    gcDjAdd(x, c, b.x, b.y, b.r * 2.6);
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(g.t * 6 + b.x * 0.02);
+    const s = Math.max(4, b.r);
+    x.fillStyle = '#0d0b14'; x.fillRect(-s - 1, -s - 1, s * 2 + 2, s * 2 + 2);
+    x.fillStyle = c; x.fillRect(-s, -s, s * 2, s * 2);
+    x.fillStyle = '#ffffff'; x.fillRect(-s * 0.4, -s * 0.4, s * 0.8, s * 0.8);
+    x.restore();
+    if(Math.random() < 0.35) g.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, life: 0.3, max: 0.3, col: c, sz: 2 });
+    return;
+  }
+  if(b.pk === 'wv'){
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(a);
+    gcDjAdd(x, c, 0, 0, 26);
+    x.fillStyle = '#0d0b14'; x.beginPath(); x.arc(-6, 0, 17, -1.2, 1.2); x.arc(-12, 0, 13, 1.2, -1.2, true); x.fill();
+    x.fillStyle = c; x.beginPath(); x.arc(-6, 0, 15, -1.1, 1.1); x.arc(-11, 0, 12, 1.1, -1.1, true); x.fill();
+    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(-6, 0, 15, -0.6, 0.6); x.arc(-8, 0, 14, 0.6, -0.6, true); x.fill();
+    x.restore(); return;
+  }
+}
+// effets synchronisés des armes (estoc de lance, coup de marteau)
+function gcDjArmAx(x: any, g: any, q: any, k: number): boolean {
+  if(q.ax === 'thrust'){
+    x.globalAlpha = Math.min(1, k * 2.2);
+    [[9, '#0d0b14'], [5, '#bffcff'], [2, '#ffffff']].forEach((s: any[]) => { x.strokeStyle = s[1]; x.lineWidth = s[0]; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x2, q.y2); x.stroke(); });
+    gcDjAdd(x, 'rgba(191,252,255,0.8)', q.x2, q.y2, 22);
+    x.globalAlpha = 1; return true;
+  }
+  if(q.ax === 'hammer'){
+    const f = 1 - k, R = q.x2;
+    x.globalAlpha = k;
+    x.strokeStyle = '#ffe08f'; x.lineWidth = 4; x.beginPath(); x.ellipse(q.x, q.y, R * (0.4 + f * 0.6), R * 0.55 * (0.4 + f * 0.6), 0, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = 'rgba(40,30,20,0.5)';
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2 + 0.3; x.fillRect(Math.round(q.x + Math.cos(a) * R * 0.5 * f) - 2, Math.round(q.y + Math.sin(a) * R * 0.3 * f) - 1, 5, 3); }
+    x.globalAlpha = 1; return true;
+  }
+  return false;
+}
+
+
 // Héros en pixel art (Alice, Isolde, Juliette), prérendus par pose
 let gcDjSprC: Record<string, any> = {};
 // palettes Entropy : cheveux irisés, tenue nuit profonde, liserés prisme, yeux qui brillent
@@ -13360,6 +13842,8 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
 function gcDjDrawHand(x: any, g: any, p: any): void {
   const hx = p.x + p.aimX * 16, hy = p.y - 16 + p.aimY * 12 + (gcDjIsSirin(p) && !p.down ? gcDjFloat(g, p) : 0);
   const k = p.cast > 0 ? 1.4 : 1;
+  const cw = p.wl[p.wi];
+  if(cw && cw.cls && !cw.base && !(p.formT > 0)){ gcDjArmHeld(x, g, p, cw, hx, hy); return; }
   if(p.spr === 'isolde'){
     // une petite étoile de lumière dans sa paume
     x.globalAlpha = 0.8 + Math.sin(g.t * 9) * 0.2;
@@ -13710,6 +14194,7 @@ function gcDjDraw(): void {
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!(ow && ow.ent)); return; }
     if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!(ow && ow.ent)); return; }
     if(GC_DJ_RPK[b.pk]){ gcDjRpShot(x, g, b); return; }
+    if(GC_DJ_APK[b.pk]){ gcDjArmShot(x, g, b); return; }
     if(b.pk === 'sr' || b.pk === 'sg'){ gcDjSiShot(x, g, b, !!(ow && ow.ent)); return; }
     if(b.pk === 'bf'){ gcDjEdFly(x, g, b, !!(ow && ow.ent)); return; }
     if(ow && ow.ent){ gcDjEntBullet(x, g, b); return; }
@@ -13724,7 +14209,7 @@ function gcDjDraw(): void {
   g.fx.forEach((p: any) => {
     const q = p.life / p.max;
     if(p.ks){ gcDjDrawKs(x, p); return; }
-    if(p.ax){ gcDjAxDraw(x, g, p, q); return; }
+    if(p.ax){ if(!gcDjArmAx(x, g, p, q)) gcDjAxDraw(x, g, p, q); return; }
     if(p.inkx){ gcDjDrawInk(x, g, p, q); return; }
     if(p.petal){ x.save(); x.globalAlpha = Math.min(1, q * 2); x.translate(p.x, p.y); x.rotate(p.rot + g.t * 3); x.fillStyle = p.col; x.beginPath(); x.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#ff8aa0'; x.fillRect(-1, -1, 2, 1); x.restore(); return; }
     if(p.slash){
@@ -13841,11 +14326,14 @@ function gcDjDraw(): void {
   const near = me.down ? null : gcDjNearItem(me);
   if(near && (near.w || near.s)){
     const p = S(near.x, near.y - 34);
-    const nm = near.k === 'w' ? near.w.c.name + ' · ' + GC_DJ_WNAME[near.w.t] : near.s.c.name + ' · ' + GC_DJ_SNAME[near.s.t];
+    if(near.k === 'w' && near.w.cls) gcDjArmPanel(M, p[0], p[1], near.w);
+    else {
+    const nm = near.k === 'w' ? gcDjWName(near.w) + ' · ' + GC_DJ_WNAME[near.w.t] : near.s.c.name + ' · ' + GC_DJ_SNAME[near.s.t];
     M.font = 'bold 13px "Share Tech Mono", monospace';
     const tw = M.measureText('F · ' + nm).width + 16;
     M.fillStyle = 'rgba(8,6,18,0.85)'; M.fillRect(p[0] - tw / 2, p[1] - 17, tw, 24);
     M.fillStyle = '#fff'; M.fillText('F · ' + nm, p[0], p[1]);
+    }
   }
   const ms = 14, mp = 4;
   const ox = g.vw - DJ_N * (ms + mp) - 16, oy = 70;
@@ -13894,16 +14382,16 @@ function gcDjHud(): void {
   if(!h) return;
   const p = g.P[g.me];
   const sp = GC_DJ_SPEC[p.spec];
-  const key = p.hp + '|' + p.hpMax + '|' + p.ar + '|' + p.wi + '|' + p.wl.map((w: any) => w.id).join(',') + '|' + p.sl.map((s: any) => s.id).join(',') + '|' + g.floor + '|' + (g.P.length > 1 ? g.P.map((q: any) => q.hp + '/' + (q.down ? 1 : 0) + (q.gone ? 1 : 0)).join(',') : '');
+  const key = (g.cry || 0) + '|' + p.hp + '|' + p.hpMax + '|' + p.ar + '|' + p.arMax + '|' + p.wi + '|' + p.wl.map((w: any) => w.id).join(',') + '|' + p.sl.map((s: any) => s.id).join(',') + '|' + g.floor + '|' + (g.P.length > 1 ? g.P.map((q: any) => q.hp + '/' + (q.down ? 1 : 0) + (q.gone ? 1 : 0)).join(',') : '');
   if(h.dataset.k !== key){
     h.dataset.k = key;
     h.innerHTML = `<div class="dj-me${p.spr ? ' ' + p.spr : ''}"><div class="dj-pt" style="background-image:url('${gcCssU(p.im.src)}')"></div><div><b>${esc(p.hero.name)}</b>
         <div class="dj-hp">${Array.from({ length: p.hpMax }, (_v, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join('')}</div>
         <div class="dj-ar">${Array.from({ length: p.arMax }, (_v, i) => `<i class="${i < p.ar ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="dj-en"><i></i></div><small>${esc(gcDjLvName(g.floor))}${g.P.length > 1 ? ' · ' + g.P.length + ' JOUEURS' : ''}</small></div></div>
+        <div class="dj-en"><i></i></div><small>${esc(gcDjLvName(g.floor))} · ${esc(gcDjDf().n.toUpperCase())}${g.P.length > 1 ? ' · ' + g.P.length + ' JOUEURS' : ''}${g.cry ? ' · ◆ ' + g.cry : ''}</small></div></div>
       ${g.P.length > 1 ? `<div class="dj-party">${g.P.map((q: any, i: number) => i === g.me ? '' : `<div class="${q.down ? 'down' : ''}${q.gone ? ' gone' : ''}"><i style="background-image:url('${gcCssU(q.im.src)}')"></i><b>${esc(q.name)}</b><em><u style="width:${Math.round(q.hp / q.hpMax * 100)}%"></u></em></div>`).join('')}</div>` : ''}
       <div class="dj-slots">
-        ${p.wl.map((w: any, i: number) => `<div class="dj-slot w${i === p.wi ? ' on' : ''}" title="${escAttr(GC_DJ_WDESC[w.t])}"><div class="dj-mini">${gcCardHtml(w.c, {})}</div><em>${esc(GC_DJ_WNAME[w.t])}</em></div>`).join('')}
+        ${p.wl.map((w: any, i: number) => `<div class="dj-slot w${i === p.wi ? ' on' : ''}" title="${escAttr(gcDjWDesc(w))}">${w.cls ? `<div class="dj-mini dj-wico" style="--rc:${gcDjRC(w)}"><img src="${gcDjArmIcoUrl(w)}" alt=""></div>` : `<div class="dj-mini">${gcCardHtml(w.c, {})}</div>`}<em>${esc(gcDjWName(w))}</em></div>`).join('')}
         ${p.sl.map((s: any, i: number) => `<div class="dj-slot s" data-i="${i}" title="${escAttr(GC_DJ_SDESC[s.t])}"><div class="dj-mini">${gcCardHtml(s.c, {})}</div><i class="cd"></i><em>${i ? 'E' : 'A'} · ${esc(GC_DJ_SNAME[s.t])}</em></div>`).join('')}
         <div class="dj-slot sk${p.spr ? ' ' + p.spr : ''}" title="${escAttr(sp.d)}"><b>R</b><i class="cd"></i><em>${esc(sp.n)}</em></div>
       </div>
@@ -14032,6 +14520,7 @@ function gcDjShowFrame(ts: number): void {
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!p.ent); return; }
     if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!p.ent); return; }
     if(GC_DJ_RPK[b.pk]){ gcDjRpShot(x, g, b); return; }
+    if(GC_DJ_APK[b.pk]){ gcDjArmShot(x, g, b); return; }
     if(b.pk === 'sr' || b.pk === 'sg'){ gcDjSiShot(x, g, b, !!p.ent); return; }
     if(p.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), 5, b.col); return; }
