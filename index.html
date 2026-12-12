@@ -9059,6 +9059,42 @@ body.dj-on{ overflow:hidden; }
 .dj-st{ grid-template-columns: 74px 1fr 104px; }
 .dj-slot.sk.yy{ border-color:#c0283c !important; background: radial-gradient(circle at 50% 40%, #f4ece8 0 28%, #0d0b14 29% 100%) !important; }
 .dj-slot.sk.yy b{ color:#c0283c; }
+/* v339 : fiche du héros redessinée (scène, tuiles de stats, attaque spéciale) */
+.dj-head > div:first-child{ max-width: 900px; }
+.dj-hero2{ position:relative; display:grid; grid-template-columns: 248px minmax(0, 1fr); gap:18px; margin-top:16px; padding:14px; border-radius:18px;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--c2) 22%, transparent), transparent 55%), linear-gradient(160deg, rgba(255,255,255,0.05), rgba(8,5,20,0.55));
+  border:1px solid rgba(255,255,255,0.09); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 18px 40px rgba(0,0,0,0.35); }
+.dj-stage{ position:relative; align-self:start; }
+.dj-stage::before{ content:''; position:absolute; inset:-6px; border-radius:20px; background: conic-gradient(from 200deg, var(--c2), var(--c1), var(--c2)); opacity:.55; filter: blur(14px); }
+.dj-hero2 .dj-show{ position:relative; width:248px; height:248px; border-radius:16px; border:2px solid color-mix(in srgb, var(--c1) 60%, transparent); box-shadow: 0 0 0 4px rgba(8,6,18,0.85), 0 14px 30px rgba(0,0,0,0.5); }
+.dj-hero2.ent .dj-show{ border-color: transparent; box-shadow: 0 0 0 2px #ff4fd8, 0 0 0 4px #7ff7ff, 0 0 30px rgba(143,124,255,0.7); animation: djEntRing 4s linear infinite; }
+.dj-hero2.ent .dj-stage::before{ background: conic-gradient(#ff4fd8, #ffe27a, #7ff7ff, #8f7cff, #ff4fd8); opacity:.7; animation: djStageSpin 6s linear infinite; }
+@keyframes djStageSpin{ to{ filter: blur(14px) hue-rotate(360deg); } }
+.dj-hero2 .dj-show-w{ left:0; right:0; bottom:0; padding:18px 10px 8px; background: linear-gradient(transparent, rgba(5,3,12,0.85)); font-size:10px; letter-spacing:.2em; opacity:1; }
+.dj-sheet{ min-width:0; display:flex; flex-direction:column; gap:10px; }
+.dj-sheet-h{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.dj-sheet-h b{ display:block; font: 900 26px/1 'Orbitron', sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#fff; text-shadow: 0 0 18px color-mix(in srgb, var(--c2) 70%, transparent); }
+.dj-sheet-h small{ display:block; margin-top:5px; font: 700 11px 'Share Tech Mono', monospace; letter-spacing:.22em; text-transform:uppercase; color: color-mix(in srgb, var(--c1) 70%, #cfc6ff); }
+.dj-sheet-h small em{ font-style:normal; background: linear-gradient(90deg, #ff4fd8, #ffe27a, #7ff7ff, #8f7cff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.dj-sheet .dj-skin{ margin:0; }
+.dj-tiles{ display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; }
+.dj-tile{ position:relative; padding:9px 11px 10px; border-radius:12px; background: linear-gradient(180deg, color-mix(in srgb, var(--a) 12%, rgba(16,10,34,0.9)), rgba(10,6,24,0.85)); border:1px solid color-mix(in srgb, var(--a) 28%, transparent); overflow:hidden; }
+.dj-tile::after{ content:''; position:absolute; right:-18px; top:-18px; width:60px; height:60px; border-radius:50%; background: radial-gradient(circle, color-mix(in srgb, var(--a) 30%, transparent), transparent 70%); }
+.dj-tile-h{ display:flex; align-items:center; gap:6px; }
+.dj-tile-h svg{ width:14px; height:14px; fill: var(--a); filter: drop-shadow(0 0 4px var(--a)); flex:none; }
+.dj-tile-h span{ font: 700 10px 'Share Tech Mono', monospace; letter-spacing:.18em; text-transform:uppercase; color:#b8b0dc; }
+.dj-tile > b{ display:flex; align-items:baseline; gap:6px; margin:4px 0 7px; font: 800 22px/1 'Barlow Condensed', sans-serif; color:#fff; letter-spacing:.02em; }
+.dj-tile > b s{ text-decoration:none; padding:1px 6px; border-radius:6px; background: rgba(255,255,255,0.92); color:#140c26; font: 800 12px/1.3 'Barlow Condensed', sans-serif; box-shadow: 0 0 10px rgba(255,255,255,0.6); }
+.dj-tile > i{ position:relative; display:block; height:5px; border-radius:3px; background: rgba(255,255,255,0.08); overflow:hidden; }
+.dj-tile > i > b{ display:block; height:100%; border-radius:3px; background: linear-gradient(90deg, color-mix(in srgb, var(--a) 55%, #000), var(--a)); box-shadow: 0 0 8px var(--a); }
+.dj-tile > i > u{ position:absolute; top:0; height:100%; background:#fff; box-shadow: 0 0 8px #fff; animation: djUpPulse 1.6s ease-in-out infinite; }
+.dj-spec2{ display:flex; gap:12px; align-items:flex-start; padding:11px 13px; border-radius:12px; background: linear-gradient(100deg, color-mix(in srgb, var(--c2) 20%, transparent), rgba(10,6,24,0.6)); border:1px solid color-mix(in srgb, var(--c2) 40%, transparent); }
+.dj-spec2 kbd{ flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:9px; font: 900 16px 'Orbitron', sans-serif; color:#140c26; background: linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 0 14px color-mix(in srgb, var(--c2) 60%, transparent); }
+.dj-spec2 small{ display:block; font: 700 10px 'Share Tech Mono', monospace; letter-spacing:.26em; text-transform:uppercase; color: color-mix(in srgb, var(--c2) 70%, #fff); }
+.dj-spec2 b{ display:block; margin:2px 0 3px; font: 900 16px 'Orbitron', sans-serif; letter-spacing:.05em; color:#fff; }
+.dj-spec2 p{ margin:0; font: italic 15px/1.3 'EB Garamond', Georgia, serif; color:#ddd4f6; }
+@media (max-width: 900px){ .dj-tiles{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px){ .dj-hero2{ grid-template-columns: 1fr; justify-items:center; } .dj-sheet{ width:100%; } .dj-hero2 .dj-show{ width:220px; height:220px; } }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -10342,6 +10378,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=338"></script>
+<script src="dist/main.js?v=339"></script>
 </body>
 </html>

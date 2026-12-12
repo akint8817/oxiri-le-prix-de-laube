@@ -8360,7 +8360,7 @@ const GC_DJ_SPEC: Record<string, any> = {
   sanctuaire: { n: 'Sanctuaire', d: 'Une zone sacrée soigne les alliés et brûle les ennemis.', c1: '#7dffb0', c2: '#ffe08f' },
   aube: { n: 'Miroirs de l’Aube', d: 'Huit miroirs de lumière l’entourent et foudroient les ennemis de rayons dorés, puis un soleil éclate et soigne l’équipe.', c1: '#fff3c4', c2: '#ffcf6e' },
   tour: { n: 'Le Grand Tour de Cartes', d: 'Un tourbillon de cartes l’entoure puis fond sur les ennemis ; pour finir, un Joker géant tombe du ciel et explose en confettis.', c1: '#9ff5ef', c2: '#c9a6ff' },
-  encre: { n: 'Danse de l’Encre Pourpre', d: 'Yuelin se transforme et sort son katana : coups rapides au corps à corps. Pendant la transformation, R lance un yin-yang qui explose en encre.', c1: '#f0ecf8', c2: '#c0283c' },
+  encre: { n: 'Danse de l’Encre Pourpre', d: 'Yuelin se transforme et sort son katana : coups rapides au corps à corps. Pendant la transformation, R fait apparaître un grand yin-yang sous ses pieds, qui explose en encre.', c1: '#f0ecf8', c2: '#c0283c' },
   orage: { n: 'Orage', d: 'La foudre s’abat sur les ennemis encore et encore.', c1: '#9feaff', c2: '#b878ff' },
 };
 
@@ -8484,14 +8484,22 @@ function gcDjStatsFull(c: any, ids: string[]): any {
   s.hp += b.hp; s.ar += b.ar; s.pw = Math.round((s.pw + b.pw) * 100) / 100; s.crit += b.crit;
   return s;
 }
+const GC_DJ_ICO: Record<string, string> = {
+  hp: '<path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 4.5 6.9 4.5c2.2 0 3.7 1.3 5.1 3 1.4-1.7 2.9-3 5.1-3 3.9 0 6 4 4.5 7.3C19.5 16.4 12 21 12 21z"/>',
+  ar: '<path d="M12 2.2l8.2 3.1v6.1c0 5.2-3.5 9.1-8.2 10.9-4.7-1.8-8.2-5.7-8.2-10.9V5.3z"/>',
+  pw: '<path d="M13.2 2c.6 3.7 5.3 6.1 5.3 11.3a6.5 6.5 0 0 1-13 0c0-3.1 1.7-4.6 2.6-7 1.5 1.1 2.4 2.7 2.4 2.7s1.9-3.3 2.7-7z"/>',
+  spd: '<path d="M2.5 5.5l8 6.5-8 6.5zM12 5.5l8 6.5-8 6.5z"/>',
+  crit: '<path d="M12 3.5a8.5 8.5 0 1 0 .01 0zm0 3.2a5.3 5.3 0 1 1-.01 0zM11 0h2v6h-2zM11 18h2v6h-2zM0 11h6v2H0zM18 11h6v2h-6z" fill-rule="evenodd"/>',
+  chg: '<path d="M13.5 1.5L4 14h7l-1.5 8.5L19 10h-7z"/>'
+};
 function gcDjStatBars(c: any): string {
   const s = gcDjStats(c);
   const bo = gcDjEqBonus(gcDjEq);
   const W = (v: number, max: number) => Math.max(0, Math.min(100, Math.round(v / max * 100)));
-  const B = (k: string, v: number, add: number, max: number, txt: string, at: string) => `<div class="dj-st${add > 0 ? ' up' : ''}"><span>${k}</span><i><b style="width:${W(v, max)}%"></b>${add > 0 ? `<u style="left:${W(v, max)}%;width:${Math.min(100 - W(v, max), W(add, max))}%"></u>` : ''}</i><em>${txt}${add > 0 ? ` <s>${at}</s>` : ''}</em></div>`;
+  const T = (ic: string, col: string, k: string, v: number, add: number, max: number, txt: string, at: string) => `<div class="dj-tile${add > 0 ? ' up' : ''}" style="--a:${col}"><div class="dj-tile-h"><svg viewBox="0 0 24 24">${GC_DJ_ICO[ic]}</svg><span>${k}</span></div><b>${txt}${add > 0 ? `<s>${at}</s>` : ''}</b><i><b style="width:${W(v, max)}%"></b>${add > 0 ? `<u style="left:${W(v, max)}%;width:${Math.min(100 - W(v, max), W(add, max))}%"></u>` : ''}</i></div>`;
   const sp = GC_DJ_SPEC[gcDjSpecOf(c)];
-  return `<div class="dj-stats">${B('PV', s.hp, bo.hp, 14, String(s.hp), '+' + bo.hp)}${B('Armure', s.ar, bo.ar, 9, String(s.ar), '+' + bo.ar)}${B('Puissance', s.pw, bo.pw, 2.4, '×' + s.pw.toFixed(2), '+' + bo.pw.toFixed(2))}${B('Vitesse', s.spd - 150, 0, 160, String(s.spd), '')}${B('Critique', s.crit, bo.crit, 40, s.crit + ' %', '+' + bo.crit + ' %')}${B('Charge', 130 - s.chg, 0, 80, s.chg + ' énergie', '')}</div>
-    <div class="dj-spec"><small>ATTAQUE SPÉCIALE · R</small><b>${esc(sp.n)}</b><p>${esc(sp.d)}</p></div>`;
+  return `<div class="dj-tiles">${T('hp', '#ff4d6d', 'PV', s.hp, bo.hp, 14, String(s.hp), '+' + bo.hp)}${T('ar', '#59c9ff', 'Armure', s.ar, bo.ar, 9, String(s.ar), '+' + bo.ar)}${T('pw', '#ffb347', 'Puissance', s.pw, bo.pw, 2.4, '×' + s.pw.toFixed(2), '+' + bo.pw.toFixed(2))}${T('spd', '#9f8cff', 'Vitesse', s.spd - 150, 0, 160, String(s.spd), '')}${T('crit', '#ffe08f', 'Critique', s.crit, bo.crit, 40, s.crit + '%', '+' + bo.crit + '%')}${T('chg', '#7ff7ff', 'Charge', 130 - s.chg, 0, 80, String(s.chg), '')}</div>
+    <div class="dj-spec2" style="--c1:${sp.c1};--c2:${sp.c2}"><kbd>R</kbd><div><small>Attaque spéciale</small><b>${esc(sp.n)}</b><p>${esc(sp.d)}</p></div></div>`;
 }
 
 function gcDjHtml(): string {
@@ -8510,8 +8518,11 @@ function gcDjHtml(): string {
   const go = guest ? '' : `<button type="button" class="gc-sbtn dj-start" onclick="gcDjStart()"${hero && wl.length ? '' : ' disabled'}><span>${gcDjNet ? 'Lancer la partie à ' + gcDjParty().length : 'Entrer dans le donjon'}</span><small>${wl.length ? (gcDjNet ? 'Tous les joueurs connectés entrent ensemble' : 'Seul · étage 1') : 'Choisis au moins une arme'}</small></button>`;
   window.setTimeout(gcDjShowStart, 0);
   return `<section class="dj-hub">
-    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON</h2><p>Choisis un héros et jusqu’à 2 cartes d’équipement : ce sont tes armes, et elles renforcent les stats du héros (en blanc). Chaque héros a son attaque spéciale.</p>
-      ${hero ? `<div class="dj-hero${gcDjMyLoad().ent ? ' ent' : ''}"><div class="dj-show"><canvas id="djShow" width="300" height="300"></canvas><span class="dj-show-w" id="djShowW"></span>${gcDjMyLoad().ent ? '<em class="dj-show-e">✦ ENTROPY</em>' : ''}</div><div class="dj-hero-i"><b>${esc(hero.name)}</b><small class="dj-hero-k">${esc(hero.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(hero.r) || 3))}${gcDjMyLoad().ent ? ' · <em>VERSION ENTROPY</em>' : ''}</small>${gcDjHasEnt(hero) ? `<div class="dj-skin"><span>Skin</span><button type="button" class="${gcDjEntSel(hero) ? '' : 'on'}" onclick="gcDjSkin('o')">${hero.r === 'o' ? 'Oxirien' : 'Normal'}</button><button type="button" class="e${gcDjEntSel(hero) ? ' on' : ''}" onclick="gcDjSkin('e')">✦ Entropy</button></div>` : ''}${gcDjStatBars(hero)}</div></div>` : ''}</div>
+    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON</h2><p>Choisis un héros et jusqu’à 2 armes : elles renforcent ses stats (bonus en blanc).</p>
+      ${hero ? (() => { const ent = gcDjMyLoad().ent; const sp = GC_DJ_SPEC[gcDjSpecOf(hero)]; const rk = hero.r === 'o' ? 'Oxirien' : '★'.repeat(Number(hero.r) || 3); return `<div class="dj-hero2${ent ? ' ent' : ''}" style="--c1:${sp.c1};--c2:${sp.c2}">
+        <div class="dj-stage"><div class="dj-show"><canvas id="djShow" width="300" height="300"></canvas><span class="dj-show-w" id="djShowW"></span>${ent ? '<em class="dj-show-e">✦ ENTROPY</em>' : ''}</div></div>
+        <div class="dj-sheet"><div class="dj-sheet-h"><div><b>${esc(hero.name)}</b><small>${esc(rk)}${ent ? ' · <em>Version Entropy</em>' : ''}</small></div>${gcDjHasEnt(hero) ? `<div class="dj-skin"><button type="button" class="${gcDjEntSel(hero) ? '' : 'on'}" onclick="gcDjSkin('o')">${hero.r === 'o' ? 'Oxirien' : 'Normal'}</button><button type="button" class="e${gcDjEntSel(hero) ? ' on' : ''}" onclick="gcDjSkin('e')">✦ Entropy</button></div>` : ''}</div>
+        ${gcDjStatBars(hero)}</div></div>`; })() : ''}</div>
       <div class="dj-go">
         ${gcDjLobbyHtml()}
         ${wl.length ? `<div class="dj-sum">${wl.map(w => `<em class="w">⚔ ${esc(w.c.name)} · ${GC_DJ_WNAME[w.t]}</em>`).join('')}</div>` : ''}
