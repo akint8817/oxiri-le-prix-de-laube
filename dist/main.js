@@ -7858,7 +7858,6 @@ function gcDjSprOf(c) {
   if(/yuelin/i.test(c.id + ' ' + (c.name || ''))) return 'yuelin';
   return '';
 }
-// accès au donjon : Aki et Pencry (et les amis qu'ils invitent)
 // accès au donjon : ouvert à tous les joueurs connectés, en phase de test
 function gcDjOk() { return !!gcMe(); }
 const GC_DJ_TEST = ' (test)';
@@ -7900,9 +7899,15 @@ function gcDjStatsAuto(c) {
   if(sp === 'juliette'){ spd += 22; crit += 12; chg -= 8; hp = Math.max(hp, 6); }
   return { hp, ar, pw, spd, crit, chg };
 }
+// héros jouables dans le donjon (phase de test) : seulement ces personnages
+const GC_DJ_HEROES = [
+  'c:mx59ugbkp6', 'c:mx6f18yxoc', 'p:custom-2sHmVDbRcuhiHSWtXMSI', 'p:custom-bxA3IzI0XsRBRitUCwjN', 'c:mxi5izlqe8',
+  'c:mx9bh67v48', 'p:alice-alfreya', 'p:custom-S1Pob3SzzMTNiR4si9gd', 'p:custom-ztl7aQ8jvIrryQONvtlF', 'p:custom-wQBawrqBhe1z5MBKVvXN',
+  'p:custom-0KiALREP4kyxVyROBevx', 'p:custom-GlXCygEI9zwRm161E5sE', 'p:professeur', 'p:custom-i5J3Lq1RxYsry52OUTmT', 'p:sariah-frosleaf', 'c:mx9cnl6k2k'
+];
 function gcDjOwned(t) {
   const st = gcLoad();
-  return gcPool().filter(c => (st.coll[c.id] || 0) > 0 && (t === 'unit' ? gcCType(c) === 'unit' : t === 'equip' ? gcIsEquip(c) : gcCType(c) === 'magie'))
+  return gcPool().filter(c => (st.coll[c.id] || 0) > 0 && (t === 'unit' ? gcCType(c) === 'unit' && GC_DJ_HEROES.indexOf(c.id) >= 0 : t === 'equip' ? gcIsEquip(c) : gcCType(c) === 'magie'))
     .sort((a, b) => GC_DJ_ORD.indexOf(a.r) - GC_DJ_ORD.indexOf(b.r) || (gcDjSprOf(b) ? 1 : 0) - (gcDjSprOf(a) ? 1 : 0) || (a.kind === 'perso' ? -1 : 0) - (b.kind === 'perso' ? -1 : 0) || a.name.localeCompare(b.name));
 }
 function gcDjCard(id) { return id ? gcCardById(id) : null; }
@@ -8019,6 +8024,7 @@ function gcDjHtml() {
   const H = gcDjOwned('unit');
   const E = gcDjOwned('equip');
   const S = gcDjOwned('magie');
+  if(gcDjHero && !H.find(c => c.id === gcDjHero)) gcDjHero = '';
   if(!gcDjHero && H.length) gcDjHero = H[0].id;
   if(!gcDjEq.length && E.length) gcDjEq = [E[0].id];
   if(!gcDjSp.length && S.length) gcDjSp = S.slice(0, 2).map(c => c.id);
