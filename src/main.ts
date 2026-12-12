@@ -8371,6 +8371,7 @@ const GC_DJ_SPEC: Record<string, any> = {
   aube: { n: 'Miroirs de l’Aube', d: 'Huit miroirs de lumière l’entourent et foudroient les ennemis de rayons dorés, puis un soleil éclate et soigne l’équipe.', c1: '#fff3c4', c2: '#ffcf6e' },
   tour: { n: 'Le Grand Tour de Cartes', d: 'Un tourbillon de cartes l’entoure puis fond sur les ennemis ; pour finir, un Joker géant tombe du ciel et explose en confettis.', c1: '#9ff5ef', c2: '#c9a6ff' },
   encre: { n: 'Danse de l’Encre Pourpre', d: 'Yuelin se transforme et sort son katana : coups rapides au corps à corps. Pendant la transformation, R fait apparaître un grand yin-yang sous ses pieds, qui explose en encre.', c1: '#f0ecf8', c2: '#c0283c' },
+  onde: { n: 'L’Onde Véritable', d: 'Edne ouvre ses ailes de papillon : un dôme d’ondes dorées détruit les tirs ennemis autour d’elle, ses spores endorment les ennemis proches (endormis, ils prennent plus de dégâts), puis douze papillons d’Onde fondent sur eux et le dôme explose.', c1: '#ffd36a', c2: '#4fb0aa' },
   orage: { n: 'Orage', d: 'La foudre s’abat sur les ennemis encore et encore.', c1: '#9feaff', c2: '#b878ff' },
 };
 
@@ -8382,6 +8383,7 @@ function gcDjSprOf(c: any): string {
   if(/isolde/i.test(c.id + ' ' + (c.name || ''))) return 'isolde';
   if(/juliette/i.test(c.id + ' ' + (c.name || ''))) return 'juliette';
   if(/yuelin/i.test(c.id + ' ' + (c.name || ''))) return 'yuelin';
+  if(/edne|gehlal/i.test(c.name || '')) return 'edne';
   return '';
 }
 // accès au donjon : ouvert à tous les joueurs connectés, en phase de test
@@ -8393,6 +8395,7 @@ function gcDjSpecOf(c: any): string {
   if(sp === 'isolde') return 'aube';
   if(sp === 'juliette') return 'tour';
   if(sp === 'yuelin') return 'encre';
+  if(sp === 'edne') return 'onde';
   if(c.id === GC_TH_STAR || /sirin/i.test(c.name || '')) return 'rideau';
   const L = ['prisme', 'etoiles', 'jugement', 'sanctuaire', 'orage'];
   return L[Math.floor(tmSeeded(tmHash('dj-x-' + c.id))() * L.length)];
@@ -8423,6 +8426,7 @@ function gcDjStatsAuto(c: any): any {
   if(sp === 'alice'){ spd += 30; crit += 8; chg -= 10; hp = Math.max(hp, 7); }
   if(sp === 'isolde'){ hp = Math.max(hp, 8) + 1; ar += 1; chg -= 6; pw = Math.round((pw + 0.08) * 100) / 100; }
   if(sp === 'juliette'){ spd += 22; crit += 12; chg -= 8; hp = Math.max(hp, 6); }
+  if(sp === 'edne'){ ar += 2; hp = Math.max(hp, 7); chg -= 6; }
   return { hp, ar, pw, spd, crit, chg };
 }
 // héros jouables dans le donjon (phase de test) : seulement ces personnages
@@ -8991,7 +8995,7 @@ const GC_DJ_SPRD: Record<string, any> = {
   juliette: { p: { 'k': '#0d0b14', 'h': '#eae0ce', 'H': '#c4b6a0', 'D': '#90806c', 'e': '#dca0a0', 's': '#f8e4da', 'S': '#debeb4', 'E': '#4a2e78', 'G': '#c9a6ff', 'm': '#c0485a', 'w': '#f4f4f8', 'W': '#c4c6d6', 'b': '#1a1622', 'B': '#302a3a', 'c': '#2fb5b0', 'C': '#166e74', 'x': '#0c464e', 'y': '#f2c14e', 'g': '#121018', 'p': '#463a38', 'n': '#1a1422', 't': '#78dcd2' },
     h: ['...k..........k.....', '..khk........khk....', '..khek......kehk....', '..khhekkkkkkkehhk...', '..khhhhhhhhhhhhhk...', '.khhHhhhhhhhhhHhhk..', '.khHhhhHhhhhHhhHhk..', 'khhHhhHhhhhhHhhHhhk.', 'khHhsshsssssshsshHk.', 'khHksssssssssssskHhk', 'khHksEEGssssEEGskHhk', 'kDHksEEEssssEEEskHDk', 'kDhksSsssmmsssSkkhDk'],
     b: ['kDhkkSssssssssSkkhDk', 'kDkcckwwwttwwwkccCkD', '.kcCxkwwbttbwwkxcCk.', 'kcCxcwwbbybbbwwcxCck', 'kCxcCkwbbbbbbwkcCxCk', 'kxcCkwkbbybbbkwkCcxk', '.kCkgkkbbbbbbkkgkCk.', '.kxkggkbBbbBbkggkck.', '..k.kkkbbbbbbkkk.k..', '....kcxcxcxcxcxck...', '....kxcxcxcxcxcxk...', '.....kkkkkkkkkkk....'],
-    l: { st: ['......kppkkppk......', '......kppkkppk......', '......kppkkppk......', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['......kppkkppk......', '.....kppk..kppk.....', '....kppk....kppk....', '....knnk.....kkk....', '....kkk.............'], w2: ['......kppkkppk......', '.....kppk..kppk.....', '....kppk....kppk....', '....kkk.....knnk....', '............kkkk....'] } },
+    l: {st: ['......kppkkppk......', '......kppkkppk......', '.....kppk..kppk.....', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['......kppkkppk......', '......kppkkppk......', '....kppk....kppk....', '...knnk......kkk....', '...kkk..............'], w2: ['......kppkkppk......', '......kppkkppk......', '.....kppk..kppk.....', '......kkk...knnk....', '.............kkk....']} },
   yuelin: { p: { 'k': '#0d0b14', 'h': '#9c92ce', 'H': '#7066ac', 'D': '#504682', 'y': '#e8c070', 's': '#f8e4da', 'S': '#debeb4', 'E': '#325096', 'G': '#96c8ff', 'm': '#c0485a', 'w': '#f4f4f8', 'W': '#c8ccdc', 'b': '#1a1622', 'B': '#342e46', 't': '#3c968c', 'T': '#1e6464', 'r': '#c8283c', 'n': '#1a1422' },
     h: ['...........kkk......', '.....kkkkkkhHykk....', '...kkhhhhhhhhyHk....', '..khhhhhhhhhhhhhk...', '.khhHhhhhhhhhhhhhk..', '.khHHhhhhhhhhhhHhk..', 'khHHHHhhhhhhhhhHhhk.', 'khHHHHHhsssshsshHhk.', 'khHHHHHsssssssssHhk.', 'khHkHHHssssssssskHhk', 'khHkHHHssssEEGskHhk.', 'khHkHHHssssEEEskHhk.', 'khHkHHssssmmsssSkHhk'],
     b: ['khHkkSssssssssSkkHhk', 'khHkbbkwwbbwwkbbkHhk', 'khHbBbkwwwrwwwkbBbHk', 'kHhbBbkwwwrwwwkbBbhk', 'kHhbbbkttttttttkbbhk', 'kHhkSskTtyyytTksSkhk', '.kHhkwwbwwwwbwwkhHk.', '.kHhkwwwbwwwbwwkkhk.', '..kHkwwwwbwbwwwkHk..', '..kHkwwwwwbwwwWkHk..', '...kkbwwwwbwwwWkk...', '...kbbwwwwbwwwWbk...'],
@@ -9004,6 +9008,10 @@ const GC_DJ_SPRD: Record<string, any> = {
     h: ['......kk......kk....', '.....kRrk....kDk....', '...kkhkRkkkkkDhkk...', '..khhhhhhhhhhhhhk...', '.khhDhhhhhhhhhHhhk..', '.khDHhhhhhhhhhhDhk..', 'khHDhhhhhhhhhhhDhhk.', 'khHDhsshsssshsshDhk.', 'khHhssssssssssssHhk.', 'khHksssssssssssskHhk', 'khHksEEGssssEEGskHhk', 'khDksEEEssssEEEskDhk', 'khDksSsssmmsssSskDhk'],
     b: ['khDkkSssssssssSkkDhk', 'khDkwwkwwrrwwkwwkDhk', 'khDwWwkwwwrwwwkwWwDk', 'kDhwWwkbwwrwwbkwWwhk', 'kDhwwwkbbbbbbbbkwwhk', 'kDhkbskRrrrrrRksbkhk', '.kDhkwwrwwwwrwwkhDk.', '.kDhkwwwbwwwbwwkkhk.', '..kDkwwwwbwbwwwkDk..', '..kDkwwwwwbwwwWkDk..', '...kkrwwwwbwwwWkk...', '...kRbwwwwbwwwWbk...'],
     l: { st: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '.....kwwk..kwwk.....', '.....kbbk..kbbk.....', '.....kkkk..kkkk.....'], w1: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '....kwwk....kwwk....', '....kbbk.....kkk....', '....kkk.............'], w2: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '.....kwwk..kwwk.....', '.....kkk...kbbk.....', '............kkk.....'] } },
+  edne: { p: {'k': '#0d0b14', 'h': '#ecd8b8', 'H': '#c8ae88', 'D': '#9a8466', 't': '#4fb0aa', 'T': '#2c706e', 'o': '#ec6a2e', 'a': '#2a1e2a', 'A': '#e6d8bc', 's': '#f2ebe6', 'S': '#d4c8c8', 'e': '#1e1420', 'E': '#ec6a2e', 'G': '#5ab8b0', 'm': '#7a3444', 'w': '#f8f4ee', 'W': '#d6cec2', 'r': '#c8283c', 'c': '#e6d4b4', 'C': '#bca57e', 'O': '#e2602a', 'b': '#1c161c', 'B': '#352c34', 'n': '#120e14'},
+    h: ['.....kkkkkkkkkk.....', 'kk.kkhhhhhhhhhhkk.kk', 'kakkhhhHhhhhHhhhkkak', 'kAaakhhhhhhhhhhkaaAk', '.kaahHhhhhhhhhHhaak.', '.khhHhthhhhhhohhHhk.', 'khhHhhthhhhhhohhhHhk', 'khHhhhhhhhhhhhhhhHhk', 'khHhkeeesssseeekHhhk', 'khHhkeEGssssGEekHhhk', 'ktHhksesssssseskHhok', 'ktHhksssssmsssskHhok', 'ktHhkkSssssssSkkHhok'],
+    b: ['ktHhkSkbbrbbbkSkHhok', 'ktHcckwwWwwWwwkccHok', 'kthcCCkwWwwWwkCCchok', 'kTtcOcckwWWwkccOctok', '.kTccOcckWWkccOcctk.', '.ktccccOccccOccCctk.', '..kcCcckbbbbkccCOck.', '..kcOcckbbbbkccccCk.', '..kcccCkbBBbkCcOcck.', '..kTtTtkbbbbkTtTtTk.', '..kcOcOkbbbbkOcOck..', '...kckckbbbbkckck...'],
+    l: { st: ['......kbbkkbbk......', '......kbbkkbbk......', '.....kbbk..kbbk.....', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['......kbbkkbbk......', '......kbbkkbbk......', '....kbbk....kbbk....', '...knnk......kkk....', '...kkk..............'], w2: ['......kbbkkbbk......', '......kbbkkbbk......', '.....kbbk..kbbk.....', '......kkk...knnk....', '.............kkk....'] } },
 };
 
 /* ----- Partie ----- */
@@ -9116,7 +9124,7 @@ function gcDjGen(floor: number, seed: number): any {
   return { W, H, tiles, rooms, start: cells[0].room };
 }
 
-const GC_DJ_PK: Record<string, string> = { alice: 'cr', isolde: 'li', juliette: 'ca', yuelin: 'pl' };
+const GC_DJ_PK: Record<string, string> = { alice: 'cr', isolde: 'li', juliette: 'ca', yuelin: 'pl', edne: 'on' };
 // Un joueur de la partie à partir de son chargement (héros, armes, sorts).
 function gcDjMkPlayer(l: any): any {
   const hero = gcDjCard(l.hero) || gcPool()[0];
@@ -9497,6 +9505,7 @@ function gcDjBulCol(p: any): string {
   if(p.spr === 'isolde') return ['#fff3c4', '#ffe08f', '#ffffff'][Math.floor(Math.random() * 3)];
   if(p.spr === 'juliette') return ['#ffffff', '#9ff5ef', '#c9a6ff'][Math.floor(Math.random() * 3)];
   if(p.spr === 'yuelin') return p.ent ? ['#0d0b14', '#1a1430', '#c0283c'][Math.floor(Math.random() * 3)] : ['#1a1430', '#2a2050', '#3a2f6e'][Math.floor(Math.random() * 3)];
+  if(p.spr === 'edne') return p.ent ? ['#ff4fd8', '#7ff7ff', '#c9b6ff'][Math.floor(Math.random() * 3)] : ['#ffd36a', '#fff3c4', '#ffe08f'][Math.floor(Math.random() * 3)];
   return p.ent ? 'hsl(' + Math.floor((gcDjG.t * 240) % 360) + ',100%,72%)' : p.wl[p.wi].col;
 }
 
@@ -9632,13 +9641,18 @@ function gcDjSpecial(p: any): void {
     g.lg.push({ k: 'tour', p, n: 28, t: 0.85, d: 12 * pw, jk: 2.5, t0: g.t });
     gcDjE(['zn', 'tour', pi, 0, 0, 0, 1.5]);
   }
+  if(p.spec === 'onde'){
+    p.spT = 5.2;
+    g.lg.push({ k: 'onde', p, life: 5.2, t: 0, sp: false, nb: 0, bt: 0, d: 10 * pw });
+    gcDjE(['zn', 'onde', pi, 0, 0, 0, 5.2]);
+  }
   if(p.spec === 'orage'){ p.spT = 2.8; g.lg.push({ k: 'orage', p, life: 2.8, tick: 0.5, d: 30 * pw }); }
 }
 
 function gcDjLogic(dt: number): void {
   const g = gcDjG;
   g.lg = g.lg.filter((L: any) => {
-    if(L.k === 'aube' || L.k === 'tour') return true;
+    if(L.k === 'aube' || L.k === 'tour' || L.k === 'onde') return true;
     const p = L.p;
     if(L.k === 'tele'){ L.t -= dt; if(L.t <= 0){ gcDjAddEnemy(L.x, L.y, L.ek, L.f); return false; } return true; }
     if(L.k === 'met'){
@@ -9719,7 +9733,7 @@ function gcDjLogic(dt: number): void {
     }
     return false;
   });
-  g.lg = g.lg.filter((L: any) => L.k !== 'aube' && L.k !== 'tour' || gcDjLogic2(L, dt));
+  g.lg = g.lg.filter((L: any) => L.k === 'onde' ? gcDjEdStep(L, dt) : L.k !== 'aube' && L.k !== 'tour' || gcDjLogic2(L, dt));
   // illusions de Sirin
   g.clones = g.clones.filter((c: any) => {
     c.life -= dt; c.t -= dt;
@@ -9782,7 +9796,7 @@ function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
   const crit = Math.random() * 100 < (p ? p.st.crit : 8);
   // chevalier en garde : son bouclier encaisse la plupart des dégâts
   const grd = e.k === 'knight' && e.wu > 0;
-  const v = Math.max(1, Math.round(d * (crit ? 2 : 1) * (grd ? 0.3 : 1)));
+  const v = Math.max(1, Math.round(d * (crit ? 2 : 1) * (grd ? 0.3 : 1) * (e.slp > 0 ? 1.5 : 1)));
   e.hp -= v;
   if(grd && Math.random() < 0.3) gcDjText(e.x, e.y - e.r - 20, 'BLOQUÉ', '#9aa0b8');
   e.fl = 0.1;
@@ -10084,6 +10098,7 @@ function gcDjEnemy(e: any, dt: number): void {
   e.slow = Math.max(0, (e.slow || 0) - dt);
   e.vx *= 0.85; e.vy *= 0.85;
   if(e.frz > 0){ e.frz -= dt; gcDjSlide(e, e.vx * dt, e.vy * dt, e.r * 0.8); return; }
+  if(e.slp > 0){ e.slp -= dt; gcDjSlide(e, e.vx * dt, e.vy * dt, e.r * 0.8); return; }
   const tg = gcDjNearP(e.x, e.y);
   if(!tg) return;
   const dx = tg.x - e.x, dy = tg.y - e.y, L = Math.hypot(dx, dy) || 1;
@@ -10163,7 +10178,7 @@ function gcDjSnap(): any {
   g.evq = [];
   return { t: 's', f: g.floor, sd: g.seed, l: g.lock ? g.map.rooms.indexOf(g.lock) : -1, rs: g.map.rooms.map((r: any) => (r.seen ? 1 : 0) + (r.done ? 2 : 0) + (r.opened ? 4 : 0)).join(''), tt: DJ_R2(g.t), k: g.kills, rm: g.rooms,
     P: g.P.map((p: any) => [DJ_R(p.x), DJ_R(p.y), p.hp, p.hpMax, p.ar, p.arMax, p.wi, DJ_R2(p.aimX), DJ_R2(p.aimY), p.moving ? 1 : 0, p.inv > 0 ? 1 : 0, p.shield > 0 ? 1 : 0, DJ_R(p.en), p.down ? 1 : 0, DJ_R2(p.rev), p.wl.map((w: any) => w.id).join('|'), p.sl.map((s: any) => s.id + '~' + DJ_R2(s.left)).join('|'), p.dashT > 0 ? 1 : 0, DJ_R2(p.spT), p.dashCd > 0 ? 1 : 0, p.gone ? 1 : 0, DJ_R2(p.slowT), DJ_R2(p.formT)]),
-    E: g.en.map((e: any) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t), e.el, e.wu > 0 ? 1 : 0, e.ch > 0 ? 1 : 0]),
+    E: g.en.map((e: any) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t), e.el, e.wu > 0 ? 1 : 0, e.ch > 0 ? 1 : 0, e.slp > 0 ? 1 : 0]),
     B: g.bul.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col, b.pk || '']),
     EB: g.eb.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col]),
     PL: g.pools.map((q: any) => [DJ_R(q.x), DJ_R(q.y), q.r, DJ_R2(q.life), q.arm > 0 ? 1 : 0]),
@@ -10199,7 +10214,7 @@ function gcDjApply(s: any): void {
   g.en.forEach((e: any) => { old[e.id] = e; });
   g.en = s.E.map((a: any) => {
     const o = old[a[0]] || { x: a[2], y: a[3] };
-    return { id: a[0], k: a[1], x: o.x, y: o.y, tx: a[2], ty: a[3], hp: a[4], max: a[5], r: a[6], fl: a[7] ? 0.1 : 0, frz: a[8] ? 1 : 0, ph: a[9], spin: a[10], t: a[11], el: a[12], wu: a[13], ch: a[14], col: gcDjECol(g.bio, a[1]) };
+    return { id: a[0], k: a[1], x: o.x, y: o.y, tx: a[2], ty: a[3], hp: a[4], max: a[5], r: a[6], fl: a[7] ? 0.1 : 0, frz: a[8] ? 1 : 0, ph: a[9], spin: a[10], t: a[11], el: a[12], wu: a[13], ch: a[14], slp: a[15] ? 1 : 0, col: gcDjECol(g.bio, a[1]) };
   });
   g.bul = s.B.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5], pk: b[6] }));
   g.eb = s.EB.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5] }));
@@ -11455,6 +11470,7 @@ function gcDjDrawEnemy(x: any, g: any, e: any): void {
     else gcDjBossKing(x, g, e, m, look, R);
   }
   x.restore();
+  if(e.slp > 0) gcDjZzz(x, g, e);
   if(k !== 'boss' && e.hp < e.max){
     const tv = GC_DJ_HPTOP[k] || 56;
     const top = zf && e.hpTop ? e.hpTop : tv < 10 ? R * tv : tv;
@@ -12243,12 +12259,198 @@ function gcDjZMonolith(x: any, g: any, e: any, m: number, look: number, lx: numb
 }
 
 
+/* ----- Edne Gehlal : l'Onde Véritable (boucliers d'ondes dorées), spores qui endorment, papillons ----- */
+// couleurs : or de l'Onde, ailes de papillon (crème, orange, sarcelle) ; version Entropy : nuit, magenta, cyan
+function gcDjEdC(ent: boolean): any {
+  return ent ? { w: '#ff4fd8', W: 'rgba(255,79,216,', g: '#7ff7ff', wing: '#2a1850', edge: '#0c0818', spot: '#ff4fd8', teal: '#5ef0ff', cream: '#c9b6ff' }
+    : { w: '#ffd36a', W: 'rgba(255,211,106,', g: '#fff3c4', wing: '#e6d4b4', edge: '#1c161c', spot: '#ec6a2e', teal: '#4fb0aa', cream: '#f8ecd4' };
+}
+// ailes de papillon derrière Edne (elles s'ouvrent pendant l'attaque spéciale)
+function gcDjEdWings(x: any, g: any, p: any, fx: number, fy: number, k: number): void {
+  const C = gcDjEdC(!!p.ent);
+  const fl = 0.78 + Math.sin(g.t * 10) * 0.22;
+  x.save();
+  x.translate(Math.round(fx), Math.round(fy - 30));
+  [-1, 1].forEach(sd => {
+    x.save();
+    x.scale(sd * fl * k * 1.25, k * 1.25);
+    // aile du haut
+    gcDjPoly(x, [2, -2, 14, -26, 30, -30, 38, -18, 30, -4, 6, 4], C.wing, 0, 3);
+    // aile du bas
+    gcDjPoly(x, [3, 3, 26, 2, 30, 18, 20, 28, 8, 20], C.wing, 0, 3);
+    // bords sombres et motifs
+    x.fillStyle = C.edge;
+    x.fillRect(28, -28, 6, 3); x.fillRect(34, -22, 4, 6); x.fillRect(24, 18, 6, 4);
+    x.fillStyle = C.spot; gcDjEll(x, 24, -17, 5, 4); gcDjEll(x, 18, 14, 4, 4);
+    x.fillStyle = C.edge; gcDjEll(x, 24, -17, 2, 2);
+    x.fillStyle = C.teal; x.fillRect(10, -12, 10, 2); x.fillRect(12, 8, 10, 2);
+    x.fillStyle = C.cream; x.fillRect(31, -14, 3, 3); x.fillRect(26, -26, 2, 2); x.fillRect(22, 22, 3, 2);
+    x.restore();
+  });
+  x.restore();
+}
+// le dôme d'ondes dorées : un bouclier en alvéoles autour d'Edne
+function gcDjEdDome(x: any, g: any, p: any, fx: number, fy: number, k: number, al: number): void {
+  const C = gcDjEdC(!!p.ent);
+  const rx = 96 * k, ry = 70 * k, cy = fy - 14;
+  x.save();
+  x.globalAlpha = al;
+  gcDjAdd(x, C.W + '0.1)', fx, cy, rx * 1.1);
+  x.beginPath(); x.ellipse(fx, cy, rx, ry, 0, 0, Math.PI * 2); x.save(); x.clip();
+  x.fillStyle = C.W + '0.06)'; x.fillRect(fx - rx, cy - ry, rx * 2, ry * 2);
+  // alvéoles
+  const s = 14, h = s * 0.866;
+  x.strokeStyle = C.W + '0.45)'; x.lineWidth = 1.5;
+  for(let j = -6; j <= 6; j++) for(let i = -8; i <= 8; i++){
+    const hx = fx + i * s * 1.5, hy = cy + j * h * 2 + (i % 2 ? h : 0);
+    if(Math.abs(hx - fx) > rx + s || Math.abs(hy - cy) > ry + s) continue;
+    x.beginPath();
+    for(let q = 0; q < 6; q++){ const a = q * Math.PI / 3; const px = hx + Math.cos(a) * s * 0.9, py = hy + Math.sin(a) * s * 0.9 * 0.75; if(q) x.lineTo(px, py); else x.moveTo(px, py); }
+    x.closePath(); x.stroke();
+  }
+  // bande de reflet qui balaie le dôme
+  const sw = ((g.t * 140) % (rx * 3)) - rx * 1.5;
+  x.fillStyle = 'rgba(255,255,255,0.22)';
+  x.beginPath(); x.moveTo(fx + sw - 10, cy - ry); x.lineTo(fx + sw + 10, cy - ry); x.lineTo(fx + sw - 30, cy + ry); x.lineTo(fx + sw - 50, cy + ry); x.fill();
+  x.restore();
+  x.strokeStyle = C.w; x.lineWidth = 3; x.beginPath(); x.ellipse(fx, cy, rx, ry, 0, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = C.g; x.lineWidth = 1; x.beginPath(); x.ellipse(fx, cy, rx - 4, ry - 4, 0, Math.PI * 1.1, Math.PI * 1.6); x.stroke();
+  x.restore();
+}
+// dans sa main : une petite onde dorée qui vibre
+function gcDjEdHand(x: any, g: any, p: any, hx: number, hy: number, k: number): void {
+  const C = gcDjEdC(!!p.ent);
+  x.globalAlpha = 0.8; gcDjAdd(x, C.W + '0.8)', hx, hy, 16 * k); x.globalAlpha = 1;
+  x.strokeStyle = C.w; x.lineWidth = 2;
+  for(let i = 0; i < 2; i++){ const r = (3 + ((g.t * 14 + i * 4) % 8)) * k; x.globalAlpha = 1 - r / (11 * k); x.beginPath(); x.ellipse(hx, hy, r, r * 0.75, 0, 0, Math.PI * 2); x.stroke(); }
+  x.globalAlpha = 1;
+  x.fillStyle = C.g; x.fillRect(hx - 1.5, hy - 1.5, 3, 3);
+}
+// tir d'Edne : un croissant d'onde dorée
+function gcDjEdShot(x: any, g: any, b: any, ent: boolean): void {
+  const C = gcDjEdC(ent);
+  const a = Math.atan2(b.vy, b.vx), r = Math.max(6, b.r) * 1.5;
+  gcDjAdd(x, C.W + '0.7)', b.x, b.y, r * 2.4);
+  x.save(); x.translate(b.x, b.y); x.rotate(a);
+  x.strokeStyle = '#0d0b14'; x.lineWidth = 5; x.beginPath(); x.arc(-r * 0.4, 0, r, -1.1, 1.1); x.stroke();
+  x.strokeStyle = C.w; x.lineWidth = 3; x.beginPath(); x.arc(-r * 0.4, 0, r, -1.1, 1.1); x.stroke();
+  x.strokeStyle = C.g; x.lineWidth = 1; x.beginPath(); x.arc(-r * 0.4, 0, r, -0.6, 0.6); x.stroke();
+  x.globalAlpha = 0.5; x.strokeStyle = C.w; x.lineWidth = 2; x.beginPath(); x.arc(-r * 1.2, 0, r * 0.8, -0.9, 0.9); x.stroke();
+  x.restore();
+  if(Math.random() < 0.3) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: C.g, sz: 2 });
+}
+// papillon d'Onde (attaque spéciale) : il bat des ailes et fond sur sa cible
+function gcDjEdFly(x: any, g: any, b: any, ent: boolean): void {
+  const C = gcDjEdC(ent);
+  const a = Math.atan2(b.vy, b.vx), f = Math.abs(Math.sin(g.t * 22 + b.x * 0.05));
+  gcDjAdd(x, C.W + '0.6)', b.x, b.y, 20);
+  x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(a + Math.PI / 2);
+  [-1, 1].forEach(sd => {
+    x.save(); x.scale(sd * (0.35 + f * 0.65), 1);
+    gcDjPoly(x, [0, -1, 8, -8, 11, -3, 1, 1], C.spot, 0, 2);
+    gcDjPoly(x, [0, 1, 7, 3, 6, 8, 1, 4], C.w, 0, 2);
+    x.restore();
+  });
+  x.fillStyle = '#0d0b14'; x.fillRect(-1, -5, 2, 10);
+  x.restore();
+  if(Math.random() < 0.5) g.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, life: 0.4, max: 0.4, col: Math.random() < 0.5 ? C.w : C.teal, sz: 2 });
+}
+// anneaux de l'Onde qui partent d'Edne au sol, et nuage de spores
+function gcDjEdZone(x: any, g: any, z: any, p: any, el: number): void {
+  if(z.k === 'onde' && p){
+    const C = gcDjEdC(!!p.ent);
+    const fade = Math.min(1, z.life * 2);
+    for(let i = 0; i < 3; i++){
+      const q = ((el * 0.9 + i / 3) % 1);
+      const R = 40 + q * 260;
+      x.globalAlpha = fade * (1 - q) * 0.8;
+      x.strokeStyle = C.w; x.lineWidth = 3 * (1 - q) + 1;
+      x.beginPath(); x.ellipse(p.x, p.y, R, R * 0.62, 0, 0, Math.PI * 2); x.stroke();
+    }
+    x.globalAlpha = 1;
+  }
+  if(z.k === 'spore'){
+    const ent = !!z.a;
+    const C = gcDjEdC(ent);
+    const R = 300 * Math.min(1, el / 0.8), fade = Math.min(1, z.life / 0.8);
+    x.globalAlpha = fade * 0.35; gcDjAdd(x, ent ? 'rgba(255,79,216,0.5)' : 'rgba(201,182,255,0.5)', z.x, z.y, R); x.globalAlpha = 1;
+    for(let i = 0; i < 90; i++){
+      const h1 = gcDjH(i, 7), h2 = gcDjH(i, 19);
+      const a = h1 * Math.PI * 2 + el * (0.3 + h2 * 0.4), d = Math.sqrt(h2) * R;
+      const px = z.x + Math.cos(a) * d, py = z.y + Math.sin(a) * d * 0.62 - 10 - Math.sin(el * 2 + i) * 6;
+      x.globalAlpha = fade * (0.5 + 0.5 * Math.sin(g.t * 6 + i));
+      x.fillStyle = i % 3 === 0 ? C.g : i % 3 === 1 ? (ent ? '#c9b6ff' : '#e6dcff') : C.teal;
+      x.fillRect(Math.round(px), Math.round(py), 2, 2);
+    }
+    x.globalAlpha = 1;
+  }
+}
+// monstre endormi : des « Z » qui montent
+function gcDjZzz(x: any, g: any, e: any): void {
+  const top = e.y - e.r * 1.6 - 10;
+  for(let i = 0; i < 3; i++){
+    const q = (g.t * 0.7 + i / 3) % 1;
+    const zx = Math.round(e.x + 8 + q * 14 + Math.sin(q * 6) * 3), zy = Math.round(top - q * 22);
+    const s = 2 + i % 2;
+    x.globalAlpha = 1 - q;
+    x.fillStyle = '#0d0b14'; x.fillRect(zx - 1, zy - 1, s * 3 + 2, s * 3 + 2);
+    x.fillStyle = '#e6dcff';
+    x.fillRect(zx, zy, s * 3, s); x.fillRect(zx + s, zy + s, s, s); x.fillRect(zx, zy + s * 2, s * 3, s);
+  }
+  x.globalAlpha = 1;
+}
+/* attaque spéciale : l'Onde Véritable
+   0 s : le dôme s'élève (il détruit les tirs ennemis tant qu'il tient) ; 0,5 s : les spores endorment les ennemis proches ;
+   dès 1,1 s : douze papillons d'Onde fondent sur les ennemis ; à la fin, le dôme explose en onde de choc */
+function gcDjEdStep(L: any, dt: number): boolean {
+  const g = gcDjG;
+  const p = L.p;
+  const pi = g.P.indexOf(p);
+  L.t += dt; L.life -= dt;
+  if(!L.sp && L.t > 0.5){
+    L.sp = true;
+    gcDjE(['zn', 'spore', pi, DJ_R(p.x), DJ_R(p.y), p.ent ? 1 : 0, 2.6]);
+    g.en.forEach((e: any) => {
+      if(e.hp <= 0 || Math.hypot(e.x - p.x, e.y - p.y) > 300 + e.r) return;
+      e.slp = e.k === 'boss' ? 1.2 : 3.4;
+      gcDjHurt(e, L.d * 0.5, 0, 0, p);
+    });
+  }
+  if(L.t > 1.1 && L.nb < 12){
+    L.bt -= dt;
+    if(L.bt <= 0){
+      L.bt = 0.22; L.nb++;
+      const a = Math.random() * Math.PI * 2;
+      g.bul.push({ x: p.x + Math.cos(a) * 24, y: p.y - 20 + Math.sin(a) * 16, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, d: L.d * 1.4, r: 8, life: 2.8, col: p.ent ? '#ff4fd8' : '#ffd36a', hit: [], home: true, o: pi, pk: 'bf' });
+    }
+  }
+  if(L.life > 0.4){
+    // le dôme détruit les tirs ennemis qui l'atteignent (il protège aussi les alliés à l'intérieur)
+    g.eb = g.eb.filter((b: any) => {
+      if(Math.hypot(b.x - p.x, (b.y - (p.y - 14)) * 1.37) > 96) return true;
+      g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.3, max: 0.3, col: p.ent ? '#ff4fd8' : '#ffd36a', sz: 4 });
+      return false;
+    });
+  }
+  if(L.life <= 0){
+    const col = p.ent ? '#ff4fd8' : '#ffd36a';
+    gcDjE(['r', DJ_R(p.x), DJ_R(p.y), 240, col, 0.5]);
+    gcDjE(['sh', 14]);
+    gcDjBurst(p.x, p.y - 14, col, 360, 0.7, 3, 40);
+    g.en.forEach((e: any) => { const dx = e.x - p.x, dy = e.y - p.y, dd = Math.hypot(dx, dy) || 1; if(dd < 240 + e.r) gcDjHurt(e, L.d * 2.5, dx / dd * 320, dy / dd * 320, p); });
+    return false;
+  }
+  return true;
+}
+
+
 // Héros en pixel art (Alice, Isolde, Juliette), prérendus par pose
 let gcDjSprC: Record<string, any> = {};
 // palettes Entropy : cheveux irisés, tenue nuit profonde, liserés prisme, yeux qui brillent
 const GC_DJ_ENTP: Record<string, any> = {
   alice: { w: '#f6f2ff', h: '#c9b6ff', H: '#7f74e8', b: '#120a24', B: '#2a1850', r: '#ff4fd8', R: '#7a1fb0', t: '#5ef0ff', m: '#ff4fd8', y: '#9ff5ff', E: '#241a5c', G: '#7ff7ff', f: '#8f7cff', F: '#5a3fb0', n: '#1c1238', l: '#dcd2ff', g: '#0c0818' },
   isolde: { y: '#fff6ff', Y: '#ffc9f2', O: '#b88cff', L: '#9fe8ff', v: '#9ff5ff', E: '#4a2a9a', G: '#ff9cf0', g: '#7ff7ff', r: '#ff9cf0', R: '#b07cff', n: '#5a3c8c', W: '#c8c4ff' },
+  edne: { h: '#f6f2ff', H: '#c9b6ff', D: '#8f7cff', t: '#5ef0ff', T: '#2a8aa8', o: '#ff4fd8', a: '#120a24', A: '#9ff5ff', c: '#2a1850', C: '#1a1036', O: '#ff4fd8', E: '#ff4fd8', G: '#7ff7ff', r: '#ff4fd8', w: '#dcd2ff', W: '#a898e0', b: '#0c0818', B: '#1c1238', n: '#0c0818' },
   juliette: { h: '#f4ecff', H: '#c8b4ff', D: '#8a74c8', e: '#ff9cf0', E: '#241a5c', G: '#7ff7ff', b: '#120a24', B: '#2a1850', c: '#ff5ee0', C: '#9a2fd0', x: '#3a0f5e', t: '#7ff7ff', y: '#9ff5ff', p: '#3a2a5c', n: '#1c1238', g: '#0c0818' },
 };
 // Yuelin change de forme pendant son attaque spéciale (et encore autrement en Entropy)
@@ -12270,7 +12472,7 @@ function gcDjSpr(key: string, ent: boolean): any {
         const ch = r.charAt(i);
         const col = EP[ch] || D.p[ch];
         if(!col) continue;
-        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (key.indexOf('yuelin') === 0 ? '#1a1430' : ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : '#2fb5b0') : '#ffffff') : col;
+        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (key.indexOf('yuelin') === 0 ? '#1a1430' : ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : key === 'edne' ? '#ffd36a' : '#2fb5b0') : '#ffffff') : col;
         x.fillRect(i, y, 1, 1);
       }
     });
@@ -12288,16 +12490,23 @@ function gcDjSpr(key: string, ent: boolean): any {
   return S;
 }
 // couleurs du pan qui flotte (cape d'Alice, rubans d'Isolde, cape à damier de Juliette)
-const GC_DJ_FLAP: Record<string, string[]> = { yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
-const GC_DJ_GLOW: Record<string, string[]> = { yuelin: ['rgba(30,20,48,0.85)', 'rgba(156,146,206,0.75)'], alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
+const GC_DJ_FLAP: Record<string, string[]> = { edne: ['#bca57e', '#e6d4b4'], yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
+const GC_DJ_GLOW: Record<string, string[]> = { edne: ['rgba(255,211,106,0.4)', 'rgba(79,176,170,0.7)'], yuelin: ['rgba(30,20,48,0.85)', 'rgba(156,146,206,0.75)'], alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
 
 function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: number, alpha: number): void {
   const S = gcDjSpr(gcDjSprKey(p), !!p.ent);
   const yu = p.spr === 'yuelin';
   const ph = (((Math.floor(g.t * 9) % 4) + 4) % 4) || 0;
   const fk = p.down ? 'st' : p.moving ? ['st', 'w1', 'st', 'w2'][ph] : 'st';
-  const fr = S[fk] || S.st;
-  const bob = p.moving ? (ph % 2 ? 2 : 0) : (Math.sin(g.t * 3) > 0.3 ? 2 : 0);
+  // animation : au repos la tête respire (elle descend d'un pixel), en marche le corps saute à chaque pas et la tête suit avec un temps de retard
+  let hb = 0, bob = 0;
+  if(!p.down && p.moving){ bob = fk === 'st' ? 0 : -2; hb = fk === 'st' ? 1 : 0; }
+  else if(!p.down) hb = Math.sin(g.t * 4.2 + (p.x || 0) * 0.01) > 0.15 ? 1 : 0;
+  const fr = gcDjComp(S, '', fk, hb);
+  if(p.moving && !p.down && fk !== 'st' && p._dph !== ph && g.fx){
+    p._dph = ph;
+    g.fx.push({ x: fx + (fk === 'w1' ? -5 : 5) - face * 4, y: fy - 1, vx: -face * 22, vy: -10, life: 0.35, max: 0.35, col: 'rgba(225,215,205,0.55)', sz: 4 });
+  }
   x.save();
   x.globalAlpha = alpha;
   x.translate(Math.round(fx / 2) * 2, Math.round((fy + bob) / 2) * 2);
@@ -12311,12 +12520,14 @@ function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: numbe
     x.fillStyle = F[1]; x.fillRect(-20 - fl, -34, 2, 14);
     if(p.spr === 'juliette'){ x.fillStyle = '#0d0b14'; x.fillRect(16, -22 + fl, 8, 4); x.fillStyle = '#eae0ce'; x.fillRect(17, -21 + fl, 6, 2); }
   }
+  // gros contour sombre autour de la silhouette : le héros se détache bien du décor
+  x.drawImage(gcDjOutl(S, fk, hb), -22, -62, 44, 64);
   if(p.ent && S.r){
     // dédoublement rouge / cyan qui respire
     const d = 2 + Math.round(Math.sin(g.t * 5) * 1);
     x.globalAlpha = alpha * 0.45;
-    x.drawImage(S.r[fk], -20 - d, -60, 40, 60);
-    x.drawImage(S.c[fk], -20 + d, -60, 40, 60);
+    x.drawImage(gcDjComp(S, 'r', fk, hb), -20 - d, -60, 40, 60);
+    x.drawImage(gcDjComp(S, 'c', fk, hb), -20 + d, -60, 40, 60);
     x.globalAlpha = alpha;
   }
   const gl = p.ent && !yu && gcDjMod(g.t, 1.9) < 0.09;
@@ -12333,6 +12544,39 @@ function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: numbe
   }
   if(p.inv > 0 && p.dashT <= 0 && Math.floor(g.t * 20) % 2){ x.globalAlpha = alpha * 0.7; x.drawImage(S.wh, -20, -60, 40, 60); }
   x.restore();
+}
+// image du héros avec la tête décalée (respiration / pas), mise en cache
+function gcDjComp(S: any, set: string, fk: string, hb: number): any {
+  const src = (set ? S[set] : S)[fk] || (set ? S[set] : S).st;
+  if(!hb) return src;
+  S._cp = S._cp || {};
+  const key = (set || 'm') + fk + hb;
+  if(S._cp[key]) return S._cp[key];
+  const c = document.createElement('canvas'); c.width = 20; c.height = 30;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.drawImage(src, 0, 13, 20, 17, 0, 13, 20, 17);
+  x.drawImage(src, 0, 0, 20, 13, 0, hb, 20, 13);
+  S._cp[key] = c;
+  return c;
+}
+// contour épais : un pixel sombre tout autour de la silhouette
+function gcDjOutl(S: any, fk: string, hb: number): any {
+  S._ol = S._ol || {};
+  const key = fk + hb;
+  if(S._ol[key]) return S._ol[key];
+  const src = gcDjComp(S, '', fk, hb);
+  const t = document.createElement('canvas'); t.width = 22; t.height = 32;
+  const tx = t.getContext('2d'); tx.drawImage(src, 1, 1);
+  const d = tx.getImageData(0, 0, 22, 32), a = d.data;
+  const o = tx.createImageData(22, 32), b = o.data;
+  const on = (i: number, j: number) => i >= 0 && j >= 0 && i < 22 && j < 32 && a[(j * 22 + i) * 4 + 3] > 40;
+  for(let j = 0; j < 32; j++) for(let i = 0; i < 22; i++){
+    if(on(i, j)) continue;
+    if(on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)){ const k = (j * 22 + i) * 4; b[k] = 13; b[k + 1] = 11; b[k + 2] = 20; b[k + 3] = 235; }
+  }
+  tx.clearRect(0, 0, 22, 32); tx.putImageData(o, 0, 0);
+  S._ol[key] = t;
+  return t;
 }
 let gcDjHoloC: any = null;
 function gcDjHoloLayer(fr: any, t: number): any {
@@ -12425,6 +12669,7 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
   else if(full) { x.globalAlpha = 0.6 + Math.sin(g.t * 8) * 0.3; gcDjAdd(x, GL[1], fx, fy - 24, 44); x.globalAlpha = 1; }
   if(p.spr === 'yuelin') gcDjInkBack(x, g, p, fx, fy);
   else if(p.ent) gcDjEntBack(x, g, p, fx, fy);
+  if(p.spr === 'edne' && p.spT > 0 && p.spec === 'onde') gcDjEdWings(x, g, p, fx, fy, Math.min(1, (5.2 - p.spT) * 4 + 0.3));
   if(p.spr){
     if(p.aimY < -0.35) gcDjDrawHand(x, g, p);
     gcDjDrawSpr(x, g, p, fx, fy, face, 1);
@@ -12475,6 +12720,7 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
     if(p.aimY >= -0.35) gcDjDrawWeapon(x, p, 0);
   }
   if(p.ent && p.spr !== 'yuelin') gcDjEntFront(x, g, p, fx, fy);
+  if(p.spr === 'edne' && p.spT > 0.4 && p.spec === 'onde') gcDjEdDome(x, g, p, fx, fy, Math.min(1, (5.2 - p.spT) * 3 + 0.2), Math.min(1, p.spT * 2));
   if(p.shield > 0){ x.strokeStyle = 'rgba(159,234,255,' + (0.5 + Math.sin(g.t * 10) * 0.3) + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y - 12, 26, 34, 0, 0, Math.PI * 2); x.stroke(); }
 }
 
@@ -12497,6 +12743,7 @@ function gcDjDrawHand(x: any, g: any, p: any): void {
     gcDjFeather(x, hx, hy + Math.sin(g.t * 5) * 1.5, Math.atan2(p.aimY, p.aimX), 1.0 * k, !!p.ent);
     return;
   }
+  if(p.spr === 'edne'){ gcDjEdHand(x, g, p, hx, hy, k); return; }
   if(p.spr === 'juliette'){
     // trois cartes en éventail entre ses doigts
     const a = Math.atan2(p.aimY, p.aimX);
@@ -12629,6 +12876,7 @@ function gcDjDrawZone(x: any, g: any, z: any, top: boolean): void {
   const p = g.P[z.pi];
   const el = g.t - z.t0;
   const q = z.life / z.max;
+  if((z.k === 'onde' || z.k === 'spore') && !top){ gcDjEdZone(x, g, z, p, el); return; }
   if(z.k === 'aube' && top && p){
     // huit miroirs dorés tournent autour d'Isolde
     const base = el * 1.6;
@@ -12825,6 +13073,8 @@ function gcDjDraw(): void {
   g.bul.forEach((b: any) => {
     const ow = g.P[b.o];
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!(ow && ow.ent)); return; }
+    if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!(ow && ow.ent)); return; }
+    if(b.pk === 'bf'){ gcDjEdFly(x, g, b, !!(ow && ow.ent)); return; }
     if(ow && ow.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), Math.max(4, b.r * 0.9), b.col); if(Math.random() < 0.35) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: '#dff0ff', sz: 2 }); return; }
     if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, Math.max(5, b.r), g.t * 6 + b.x * 0.01); if(Math.random() < 0.5) g.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.3, max: 0.3, col: Math.random() < 0.5 ? '#fff3c4' : '#ffcf6e', sz: 2 }); return; }
@@ -13142,6 +13392,7 @@ function gcDjShowFrame(ts: number): void {
   g.fx.forEach((q: any) => { if(q.ks) gcDjDrawKs(x, q); });
   g.bul.forEach((b: any) => {
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!p.ent); return; }
+    if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!p.ent); return; }
     if(p.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), 5, b.col); return; }
     if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, 6, g.t * 6); return; }
