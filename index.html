@@ -9050,6 +9050,15 @@ body.dj-on{ overflow:hidden; }
 .dj-c{ position:relative; }
 .dj-ent-pin{ position:absolute; left:50%; bottom:-8px; transform: translateX(-50%); z-index:3; padding:2px 8px; border-radius:12px; font: 900 9px 'Orbitron', sans-serif; letter-spacing:.14em; font-style:normal; white-space:nowrap; color:#0b0418;
   background: linear-gradient(90deg, #ff4fd8, #ffe27a, #7ff7ff, #8f7cff); box-shadow: 0 0 10px rgba(255,79,216,0.6); pointer-events:none; }
+/* v337 : bonus de stats des armes (en blanc), yin-yang de Yuelin */
+.dj-st i{ position:relative; }
+.dj-st i u{ position:absolute; top:0; height:100%; background: linear-gradient(90deg, #ffffff, #e9e6ff); box-shadow: 0 0 10px rgba(255,255,255,0.85); border-radius:0 4px 4px 0; animation: djUpPulse 1.6s ease-in-out infinite; }
+.dj-st em s{ text-decoration:none; color:#fff; font-weight:700; text-shadow: 0 0 6px rgba(255,255,255,0.9); margin-left:2px; }
+.dj-st.up span{ color:#fff; }
+@keyframes djUpPulse{ 0%,100%{ opacity:0.85; } 50%{ opacity:1; filter:brightness(1.25); } }
+.dj-st{ grid-template-columns: 74px 1fr 104px; }
+.dj-slot.sk.yy{ border-color:#c0283c !important; background: radial-gradient(circle at 50% 40%, #f4ece8 0 28%, #0d0b14 29% 100%) !important; }
+.dj-slot.sk.yy b{ color:#c0283c; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -10333,6 +10342,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=336"></script>
+<script src="dist/main.js?v=337"></script>
 </body>
 </html>

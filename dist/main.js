@@ -7834,6 +7834,7 @@ const GC_DJ_SPEC = {
   sanctuaire: { n: 'Sanctuaire', d: 'Une zone sacrée soigne les alliés et brûle les ennemis.', c1: '#7dffb0', c2: '#ffe08f' },
   aube: { n: 'Miroirs de l’Aube', d: 'Huit miroirs de lumière l’entourent et foudroient les ennemis de rayons dorés, puis un soleil éclate et soigne l’équipe.', c1: '#fff3c4', c2: '#ffcf6e' },
   tour: { n: 'Le Grand Tour de Cartes', d: 'Un tourbillon de cartes l’entoure puis fond sur les ennemis ; pour finir, un Joker géant tombe du ciel et explose en confettis.', c1: '#9ff5ef', c2: '#c9a6ff' },
+  encre: { n: 'Danse de l’Encre Pourpre', d: 'Yuelin se transforme et sort son katana : coups rapides au corps à corps. Pendant la transformation, R lance un yin-yang qui explose en encre.', c1: '#f0ecf8', c2: '#c0283c' },
   orage: { n: 'Orage', d: 'La foudre s’abat sur les ennemis encore et encore.', c1: '#9feaff', c2: '#b878ff' },
 };
 
@@ -7844,6 +7845,7 @@ function gcDjSprOf(c) {
   if(gcDjIsAlice(c)) return 'alice';
   if(/isolde/i.test(c.id + ' ' + (c.name || ''))) return 'isolde';
   if(/juliette/i.test(c.id + ' ' + (c.name || ''))) return 'juliette';
+  if(/yuelin/i.test(c.id + ' ' + (c.name || ''))) return 'yuelin';
   return '';
 }
 // accès au donjon : Aki et Pencry (et les amis qu'ils invitent)
@@ -7853,6 +7855,7 @@ function gcDjSpecOf(c) {
   if(sp === 'alice') return 'meute';
   if(sp === 'isolde') return 'aube';
   if(sp === 'juliette') return 'tour';
+  if(sp === 'yuelin') return 'encre';
   if(c.id === GC_TH_STAR || /sirin/i.test(c.name || '')) return 'rideau';
   const L = ['prisme', 'etoiles', 'jugement', 'sanctuaire', 'orage'];
   return L[Math.floor(tmSeeded(tmHash('dj-x-' + c.id))() * L.length)];
@@ -7916,8 +7919,8 @@ function gcDjSkin(k) {
 // Chargement du joueur local : héros, armes, sorts et cartes possédées (pour les coffres).
 function gcDjMyLoad() {
   const hero = gcDjCard(gcDjHero);
-  return { u: gcMe(), name: gcName(gcMe()), hero: gcDjHero, eq: gcDjEq.slice(), sp: gcDjSp.slice(), ent: gcDjEntSel(hero),
-    own: { e: gcDjOwned('equip').map(c => c.id), s: gcDjOwned('magie').map(c => c.id) } };
+  return { u: gcMe(), name: gcName(gcMe()), hero: gcDjHero, eq: gcDjEq.slice(), sp: [], ent: gcDjEntSel(hero),
+    own: { e: gcDjOwned('equip').map(c => c.id), s: [] } };
 }
 
 function gcDjPick(k, id) {
@@ -7933,11 +7936,35 @@ function gcDjPick(k, id) {
   gcRenderView();
 }
 
+// bonus de stats donné par les cartes d'équipement choisies (ATK → puissance, DEF → armure et PV, rareté → critique)
+function gcDjEqBonus(ids) {
+  const b = { hp: 0, ar: 0, pw: 0, crit: 0 };
+  (ids || []).forEach(id => {
+    const c = gcDjCard(id);
+    if(!c) return;
+    const s = gcStats(c);
+    const R = GC_DJ_RK[c.r] || 0;
+    b.pw += Math.round(((s.atk || 0) / 10000 + R * 0.02) * 100) / 100;
+    b.ar += Math.max(1, Math.round((s.def || 0) / 250));
+    b.hp += Math.max(0, Math.round((s.def || 0) / 400));
+    b.crit += 1 + R;
+  });
+  b.pw = Math.round(b.pw * 100) / 100;
+  return b;
+}
+function gcDjStatsFull(c, ids) {
+  const s = Object.assign({}, gcDjStats(c));
+  const b = gcDjEqBonus(ids);
+  s.hp += b.hp; s.ar += b.ar; s.pw = Math.round((s.pw + b.pw) * 100) / 100; s.crit += b.crit;
+  return s;
+}
 function gcDjStatBars(c) {
   const s = gcDjStats(c);
-  const B = (k, v, max, txt) => `<div class="dj-st"><span>${k}</span><i><b style="width:${Math.min(100, Math.round(v / max * 100))}%"></b></i><em>${txt}</em></div>`;
+  const bo = gcDjEqBonus(gcDjEq);
+  const W = (v, max) => Math.max(0, Math.min(100, Math.round(v / max * 100)));
+  const B = (k, v, add, max, txt, at) => `<div class="dj-st${add > 0 ? ' up' : ''}"><span>${k}</span><i><b style="width:${W(v, max)}%"></b>${add > 0 ? `<u style="left:${W(v, max)}%;width:${Math.min(100 - W(v, max), W(add, max))}%"></u>` : ''}</i><em>${txt}${add > 0 ? ` <s>${at}</s>` : ''}</em></div>`;
   const sp = GC_DJ_SPEC[gcDjSpecOf(c)];
-  return `<div class="dj-stats">${B('PV', s.hp, 12, String(s.hp))}${B('Armure', s.ar, 7, String(s.ar))}${B('Puissance', s.pw, 1.8, '×' + s.pw.toFixed(2))}${B('Vitesse', s.spd - 150, 160, String(s.spd))}${B('Critique', s.crit, 35, s.crit + ' %')}${B('Charge', 130 - s.chg, 80, s.chg + ' énergie')}</div>
+  return `<div class="dj-stats">${B('PV', s.hp, bo.hp, 14, String(s.hp), '+' + bo.hp)}${B('Armure', s.ar, bo.ar, 9, String(s.ar), '+' + bo.ar)}${B('Puissance', s.pw, bo.pw, 2.4, '×' + s.pw.toFixed(2), '+' + bo.pw.toFixed(2))}${B('Vitesse', s.spd - 150, 0, 160, String(s.spd), '')}${B('Critique', s.crit, bo.crit, 40, s.crit + ' %', '+' + bo.crit + ' %')}${B('Charge', 130 - s.chg, 0, 80, s.chg + ' énergie', '')}</div>
     <div class="dj-spec"><small>ATTAQUE SPÉCIALE · R</small><b>${esc(sp.n)}</b><p>${esc(sp.d)}</p></div>`;
 }
 
@@ -7957,19 +7984,18 @@ function gcDjHtml() {
   const go = guest ? '' : `<button type="button" class="gc-sbtn dj-start" onclick="gcDjStart()"${hero && wl.length ? '' : ' disabled'}><span>${gcDjNet ? 'Lancer la partie à ' + gcDjParty().length : 'Entrer dans le donjon'}</span><small>${wl.length ? (gcDjNet ? 'Tous les joueurs connectés entrent ensemble' : 'Seul · étage 1') : 'Choisis au moins une arme'}</small></button>`;
   window.setTimeout(gcDjShowStart, 0);
   return `<section class="dj-hub">
-    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON</h2><p>Choisis un héros, jusqu’à 2 cartes d’équipement (tes armes) et 2 cartes de sort (tes pouvoirs). Chaque héros a ses stats et son attaque spéciale.</p>
+    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON</h2><p>Choisis un héros et jusqu’à 2 cartes d’équipement : ce sont tes armes, et elles renforcent les stats du héros (en blanc). Chaque héros a son attaque spéciale.</p>
       ${hero ? `<div class="dj-hero${gcDjMyLoad().ent ? ' ent' : ''}"><div class="dj-show"><canvas id="djShow" width="300" height="300"></canvas><span class="dj-show-w" id="djShowW"></span>${gcDjMyLoad().ent ? '<em class="dj-show-e">✦ ENTROPY</em>' : ''}</div><div class="dj-hero-i"><b>${esc(hero.name)}</b><small class="dj-hero-k">${esc(hero.r === 'o' ? 'OXIRIEN' : '★'.repeat(Number(hero.r) || 3))}${gcDjMyLoad().ent ? ' · <em>VERSION ENTROPY</em>' : ''}</small>${gcDjHasEnt(hero) ? `<div class="dj-skin"><span>Skin</span><button type="button" class="${gcDjEntSel(hero) ? '' : 'on'}" onclick="gcDjSkin('o')">${hero.r === 'o' ? 'Oxirien' : 'Normal'}</button><button type="button" class="e${gcDjEntSel(hero) ? ' on' : ''}" onclick="gcDjSkin('e')">✦ Entropy</button></div>` : ''}${gcDjStatBars(hero)}</div></div>` : ''}</div>
       <div class="dj-go">
         ${gcDjLobbyHtml()}
-        ${wl.length || sl.length ? `<div class="dj-sum">${wl.map(w => `<em class="w">⚔ ${esc(w.c.name)} · ${GC_DJ_WNAME[w.t]}</em>`).join('')}${sl.map(s => `<em class="s">✦ ${esc(s.c.name)} · ${GC_DJ_SNAME[s.t]}</em>`).join('')}</div>` : ''}
+        ${wl.length ? `<div class="dj-sum">${wl.map(w => `<em class="w">⚔ ${esc(w.c.name)} · ${GC_DJ_WNAME[w.t]}</em>`).join('')}</div>` : ''}
         ${go}
-        <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · A / E sorts · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · Échap pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
+        <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · Échap pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
       </div>
     </header>
     ${gcDjWorldsHtml()}
     <h3 class="dj-h">Héros</h3>${grid(H, 'h', [gcDjHero])}
     <h3 class="dj-h">Équipements · armes <small>${gcDjEq.length} / 2</small></h3>${grid(E, 'e', gcDjEq)}
-    <h3 class="dj-h">Sorts · pouvoirs <small>${gcDjSp.length} / 2</small></h3>${grid(S, 's', gcDjSp)}
   </section>`;
 }
 
@@ -8254,6 +8280,18 @@ const GC_DJ_SPRD = {
     h: ['...k..........k.....', '..khk........khk....', '..khek......kehk....', '..khhekkkkkkkehhk...', '..khhhhhhhhhhhhhk...', '.khhHhhhhhhhhhHhhk..', '.khHhhhHhhhhHhhHhk..', 'khhHhhHhhhhhHhhHhhk.', 'khHhsshsssssshsshHk.', 'khHksssssssssssskHhk', 'khHksEEGssssEEGskHhk', 'kDHksEEEssssEEEskHDk', 'kDhksSsssmmsssSkkhDk'],
     b: ['kDhkkSssssssssSkkhDk', 'kDkcckwwwttwwwkccCkD', '.kcCxkwwbttbwwkxcCk.', 'kcCxcwwbbybbbwwcxCck', 'kCxcCkwbbbbbbwkcCxCk', 'kxcCkwkbbybbbkwkCcxk', '.kCkgkkbbbbbbkkgkCk.', '.kxkggkbBbbBbkggkck.', '..k.kkkbbbbbbkkk.k..', '....kcxcxcxcxcxck...', '....kxcxcxcxcxcxk...', '.....kkkkkkkkkkk....'],
     l: { st: ['......kppkkppk......', '......kppkkppk......', '......kppkkppk......', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['......kppkkppk......', '.....kppk..kppk.....', '....kppk....kppk....', '....knnk.....kkk....', '....kkk.............'], w2: ['......kppkkppk......', '.....kppk..kppk.....', '....kppk....kppk....', '....kkk.....knnk....', '............kkkk....'] } },
+  yuelin: { p: { 'k': '#0d0b14', 'h': '#9c92ce', 'H': '#7066ac', 'D': '#504682', 'y': '#e8c070', 's': '#f8e4da', 'S': '#debeb4', 'E': '#325096', 'G': '#96c8ff', 'm': '#c0485a', 'w': '#f4f4f8', 'W': '#c8ccdc', 'b': '#1a1622', 'B': '#342e46', 't': '#3c968c', 'T': '#1e6464', 'r': '#c8283c', 'n': '#1a1422' },
+    h: ['...........kkk......', '.....kkkkkkhHykk....', '...kkhhhhhhhhyHk....', '..khhhhhhhhhhhhhk...', '.khhHhhhhhhhhhhhhk..', '.khHHhhhhhhhhhhHhk..', 'khHHHHhhhhhhhhhHhhk.', 'khHHHHHhsssshsshHhk.', 'khHHHHHsssssssssHhk.', 'khHkHHHssssssssskHhk', 'khHkHHHssssEEGskHhk.', 'khHkHHHssssEEEskHhk.', 'khHkHHssssmmsssSkHhk'],
+    b: ['khHkkSssssssssSkkHhk', 'khHkbbkwwbbwwkbbkHhk', 'khHbBbkwwwrwwwkbBbHk', 'kHhbBbkwwwrwwwkbBbhk', 'kHhbbbkttttttttkbbhk', 'kHhkSskTtyyytTksSkhk', '.kHhkwwbwwwwbwwkhHk.', '.kHhkwwwbwwwbwwkkhk.', '..kHkwwwwbwbwwwkHk..', '..kHkwwwwwbwwwWkHk..', '...kkbwwwwbwwwWkk...', '...kbbwwwwbwwwWbk...'],
+    l: { st: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '.....kwwk..kwwk.....', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '....kwwk....kwwk....', '....knnk.....kkk....', '....kkk.............'], w2: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '.....kwwk..kwwk.....', '.....kkk...knnk.....', '............kkk.....'] } },
+  yuelin_k: { p: { 'k': '#0d0b14', 'h': '#5c64ac', 'H': '#3e4284', 'D': '#28285a', 'y': '#f0be50', 's': '#f8e4da', 'S': '#debeb4', 'E': '#96141e', 'G': '#ff5a5a', 'm': '#a01e32', 'w': '#dcdce8', 'W': '#aaacbe', 'b': '#16121e', 'B': '#363042', 't': '#ce9c40', 'T': '#966428', 'r': '#dc2832', 'g': '#0e0c14', 'n': '#1a1422' },
+    h: ['........kyyk........', '.....kkkyyykkk......', '...kkhhhkyyhhhkk....', '..khhhhhhhhhhhhhk...', '.khhHhhhhrhhhhHhhk..', '.khHHhhhhhhhhhhHhk..', 'khHHhhhhhhhhhhhHhhk.', 'khHHhsshsssshsshHhk.', 'khHHssssssssssssHhk.', 'khHksssssssssssskHhk', 'khHksGEEssssEEGskHhk', 'khHksEEEssssEEEskHhk', 'khHksSssmmmmssSskHhk'],
+    b: ['khHkkSssssssssSkkHhk', 'khHkbbkbbyybbkbbkHhk', 'khHbBbkbbbybbbkbBbHk', 'kHhbBbkbwbybwbkbBbhk', 'kHhbbbkttttttttkbbhk', 'kHhkgskTtyyytTksgkhk', '.kHhkbbwbbbbwbbkhHk.', '.kHhkbbbwbbwbbbkkhk.', '..kHkbbbbybybbbkHk..', '..kHkbbbbbybbbBkHk..', '...kkbbbbbybbbBkk...', '...kbbbbbbybbbBbk...'],
+    l: { st: ['...kbbbbbybbbbbbk...', '....kkkbbbbbbkkk....', '.....kssk..kssk.....', '.....kgnk..kgnk.....', '.....kkkk..kkkk.....'], w1: ['...kbbbbbybbbbbbk...', '....kkkbbbbbbkkk....', '....kssk....kssk....', '....kgnk.....kkk....', '....kkk.............'], w2: ['...kbbbbbybbbbbbk...', '....kkkbbbbbbkkk....', '.....kssk..kssk.....', '.....kkk...kgnk.....', '............kkk.....'] } },
+  yuelin_e: { p: { 'k': '#0d0b14', 'h': '#e8e8ee', 'H': '#b6b6c2', 'D': '#383642', 'r': '#d22832', 'R': '#8c141e', 's': '#f8e4da', 'S': '#debeb4', 'E': '#96141e', 'G': '#ff5a5a', 'm': '#a01e32', 'w': '#f0f0f4', 'W': '#c4c6d2', 'b': '#1a1622', 'B': '#3c3846', 'y': '#c8aa6e', 'n': '#1a1422' },
+    h: ['......kk......kk....', '.....kRrk....kDk....', '...kkhkRkkkkkDhkk...', '..khhhhhhhhhhhhhk...', '.khhDhhhhhhhhhHhhk..', '.khDHhhhhhhhhhhDhk..', 'khHDhhhhhhhhhhhDhhk.', 'khHDhsshsssshsshDhk.', 'khHhssssssssssssHhk.', 'khHksssssssssssskHhk', 'khHksEEGssssEEGskHhk', 'khDksEEEssssEEEskDhk', 'khDksSsssmmsssSskDhk'],
+    b: ['khDkkSssssssssSkkDhk', 'khDkwwkwwrrwwkwwkDhk', 'khDwWwkwwwrwwwkwWwDk', 'kDhwWwkbwwrwwbkwWwhk', 'kDhwwwkbbbbbbbbkwwhk', 'kDhkbskRrrrrrRksbkhk', '.kDhkwwrwwwwrwwkhDk.', '.kDhkwwwbwwwbwwkkhk.', '..kDkwwwwbwbwwwkDk..', '..kDkwwwwwbwwwWkDk..', '...kkrwwwwbwwwWkk...', '...kRbwwwwbwwwWbk...'],
+    l: { st: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '.....kwwk..kwwk.....', '.....kbbk..kbbk.....', '.....kkkk..kkkk.....'], w1: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '....kwwk....kwwk....', '....kbbk.....kkk....', '....kkk.............'], w2: ['...kbbbwwwbwwwbbk...', '....kkkwwwwwwkkk....', '.....kwwk..kwwk.....', '.....kkk...kbbk.....', '............kkk.....'] } },
 };
 
 /* ----- Partie ----- */
@@ -8365,11 +8403,11 @@ function gcDjGen(floor, seed) {
   return { W, H, tiles, rooms, start: cells[0].room };
 }
 
-const GC_DJ_PK = { alice: 'cr', isolde: 'li', juliette: 'ca' };
+const GC_DJ_PK = { alice: 'cr', isolde: 'li', juliette: 'ca', yuelin: 'pl' };
 // Un joueur de la partie à partir de son chargement (héros, armes, sorts).
 function gcDjMkPlayer(l) {
   const hero = gcDjCard(l.hero) || gcPool()[0];
-  const st = gcDjStats(hero);
+  const st = gcDjStatsFull(hero, l.eq || []);
   const ent = !!l.ent && !!gcEntImg(hero);
   const im = new Image();
   im.src = ent ? gcEntImg(hero) : hero.img;
@@ -8378,7 +8416,7 @@ function gcDjMkPlayer(l) {
   const sl = (l.sp || []).map((id) => gcDjCard(id)).filter((c) => c).map((c) => gcDjSpell(c));
   return { u: l.u, name: l.name || gcName(l.u), hero, st, ent, im, foc: ent ? gcEntFoc(hero) : [50, 20], spr: gcDjSprOf(hero), alice: gcDjSprOf(hero) === 'alice', pk: GC_DJ_PK[gcDjSprOf(hero)] || '', spec: gcDjSpecOf(hero),
     x: 0, y: 0, hp: st.hp, hpMax: st.hp, ar: st.ar, arMax: st.ar, arT: 0, wl, wi: 0, sl, fireT: 0, burst: 0, burstT: 0, dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
-    inv: 0, shield: 0, cast: 0, slowT: 0, en: 0, spT: 0, lockPos: 0, aimX: 1, aimY: 0, moving: false, down: false, rev: 0, inp: null, own: l.own || { e: [], s: [] }, kills: 0 };
+    inv: 0, shield: 0, cast: 0, slowT: 0, formT: 0, yyCd: 0, ks: 1, en: 0, spT: 0, lockPos: 0, aimX: 1, aimY: 0, moving: false, down: false, rev: 0, inp: null, own: l.own || { e: [], s: [] }, kills: 0 };
 }
 
 function gcDjStart() {
@@ -8406,7 +8444,7 @@ function gcDjBoot(party, me, host, seed) {
   ov.className = 'dj-ov';
   ov.id = 'djOv';
   ov.innerHTML = `<canvas id="djCv"></canvas><div class="dj-hud" id="djHud"></div><div class="dj-cuts" id="djCuts"></div><div class="dj-touch" id="djTouch"><i class="jl"><b></b></i><i class="jr"><b></b></i>
-    <div class="dj-tb"><button type="button" data-k="dash">DASH</button><button type="button" data-k="s0">A</button><button type="button" data-k="s1">E</button><button type="button" data-k="sp">R</button><button type="button" data-k="sw">⇄</button><button type="button" data-k="take">F</button></div></div>
+    <div class="dj-tb"><button type="button" data-k="dash">DASH</button><button type="button" data-k="sp">R</button><button type="button" data-k="sw">⇄</button><button type="button" data-k="take">F</button></div></div>
     <div class="dj-msg" id="djMsg"></div>`;
   document.body.appendChild(ov);
   document.body.classList.add('dj-on');
@@ -8639,6 +8677,8 @@ function gcDjEvApply(ev) {
   if(k === 'fl' && !g.host){ gcDjFloor(ev[1], ev[2]); }
   if(k === 'end') gcDjEndUi(!!ev[1]);
   if(k === 'mu') gcDjMusicPlay(g.bio, !!ev[1]);
+  if(k === 'ink') gcDjInkFx(ev[1], ev[2], ev[3], !!ev[4], !!ev[5]);
+  if(k === 'ks') g.fx.push({ ks: true, x: ev[1], y: ev[2], a: ev[3], side: ev[4], en: ev[5], life: 0.24, max: 0.24 });
   if(k === 'ray') g.fx.push({ ray: true, x: ev[1], y: ev[2], x2: ev[3], y2: ev[4], life: 0.22, max: 0.22 });
   if(k === 'sun') g.fx.push({ sun: true, x: ev[1], y: ev[2], life: 1.1, max: 1.1 });
   if(k === 'jk') g.fx.push({ jk: true, x: ev[1], y: ev[2], life: 0.75, max: 0.75 });
@@ -8674,6 +8714,8 @@ function gcDjDo(p, k) {
     const s = p.sl[k === 's0' ? 0 : 1];
     if(s && s.left <= 0) gcDjCast(p, s);
   }
+  // Yuelin transformée : R lance le yin-yang d'encre
+  if(k === 'sp' && p.formT > 0){ if(p.yyCd <= 0) gcDjYinYang(p); return; }
   if(k === 'sp' && p.en >= p.st.chg && p.spT <= 0) gcDjSpecial(p);
   if(k === 'sw' && p.wl.length > 1){ p.wi = (p.wi + 1) % p.wl.length; }
   if(k === 'take'){
@@ -8740,6 +8782,7 @@ function gcDjBulCol(p) {
   if(p.spr === 'alice') return ['#bfe4ff', '#ffffff', '#ffc2cf'][Math.floor(Math.random() * 3)];
   if(p.spr === 'isolde') return ['#fff3c4', '#ffe08f', '#ffffff'][Math.floor(Math.random() * 3)];
   if(p.spr === 'juliette') return ['#ffffff', '#9ff5ef', '#c9a6ff'][Math.floor(Math.random() * 3)];
+  if(p.spr === 'yuelin') return p.ent ? ['#0d0b14', '#1a1430', '#c0283c'][Math.floor(Math.random() * 3)] : ['#1a1430', '#2a2050', '#3a2f6e'][Math.floor(Math.random() * 3)];
   return p.ent ? 'hsl(' + Math.floor((gcDjG.t * 240) % 360) + ',100%,72%)' : p.wl[p.wi].col;
 }
 
@@ -8827,6 +8870,11 @@ function gcDjSpecial(p) {
   gcDjE(['cut', pi]);
   gcDjE(['sh', 10]);
   const pw = p.st.pw * (p.hero.r === 'o' ? 1.25 : 1);
+  if(p.spec === 'encre'){
+    p.spT = 0.7; p.formT = 8; p.yyCd = 0.5; p.inv = Math.max(p.inv, 0.8);
+    gcDjE(['ink', Math.round(p.x), Math.round(p.y), 140, p.ent ? 1 : 0, 0]);
+    g.en.forEach((e) => { const dx = e.x - p.x, dy = e.y - p.y, dd = Math.hypot(dx, dy) || 1; if(dd < 140 + e.r) gcDjHurt(e, 8 * pw, dx / dd * 380, dy / dd * 380, p); });
+  }
   if(p.spec === 'meute'){
     p.spT = 2.4; p.lockPos = 1.5;
     [[7, 85], [11, 165], [15, 245]].forEach((w, wi) => {
@@ -9067,7 +9115,7 @@ function gcDjLoop(now) {
 
 function gcDjStepFx(dt) {
   const g = gcDjG;
-  g.fx = g.fx.filter((p) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.cres && !p.ray && !p.sun && !p.jk){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
+  g.fx = g.fx.filter((p) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.cres && !p.ray && !p.sun && !p.jk && !p.ks && !p.inkx && !p.brush){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
   g.txt = g.txt.filter((t) => { t.life -= dt; t.y -= 40 * dt; return t.life > 0; });
   g.ghosts = g.ghosts.filter((q) => { q.life -= dt; return q.life > 0; });
   g.zones = g.zones.filter((z) => { z.life -= dt; return z.life > 0; });
@@ -9117,7 +9165,7 @@ function gcDjStep(dt) {
   const g = gcDjG;
   g.t += dt;
   g.P.forEach((p, i) => {
-    ['dashCd', 'inv', 'shield', 'fireT', 'spT', 'lockPos', 'dashT', 'cast', 'slowT'].forEach(k => { p[k] = Math.max(0, p[k] - dt); });
+    ['dashCd', 'inv', 'shield', 'fireT', 'spT', 'lockPos', 'dashT', 'cast', 'slowT', 'formT', 'yyCd'].forEach(k => { p[k] = Math.max(0, p[k] - dt); });
     p.sl.forEach((s) => { s.left = Math.max(0, s.left - dt); });
     if(p.down){
       // relevé par un allié proche
@@ -9145,7 +9193,7 @@ function gcDjStep(dt) {
       p.aimX = p.inp.ax; p.aimY = p.inp.ay; p.moving = !!p.inp.mv;
       fire = !!p.inp.fire;
     }
-    if(fire && p.fireT <= 0 && p.spT <= 0.01 + (p.spec === 'rideau' || p.spec === 'sanctuaire' ? 99 : 0) - (p.spec === 'rideau' || p.spec === 'sanctuaire' ? 99 : 0)) gcDjFire(p);
+    if(fire && p.fireT <= 0 && p.spT <= 0.01) { if(p.formT > 0) gcDjKatana(p); else gcDjFire(p); }
     if(p.burst > 0){ p.burstT -= dt; if(p.burstT <= 0){ const a = Math.atan2(p.aimY, p.aimX); const w = p.wl[p.wi]; g.bul.push({ x: p.x, y: p.y - (p.pk ? 14 : 0), vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, d: w.dmg * p.st.pw, r: 6, life: 1.1, col: gcDjBulCol(p), hit: [], o: i, pk: p.pk }); p.burst--; p.burstT = 0.07; } }
   });
   // salle : verrouillage quand un joueur entre, les autres sont ramenés dedans
@@ -9279,6 +9327,7 @@ function gcDjCam(dt) {
 
 function gcDjBoom(b) {
   const g = gcDjG;
+  if(b.pk === 'yy'){ const ow = g.P[b.o]; gcDjE(['ink', Math.round(b.x), Math.round(b.y), b.boom, ow && ow.ent ? 1 : 0, 1]); }
   g.en.forEach((e) => { if(Math.hypot(e.x - b.x, e.y - b.y) < b.boom + e.r) gcDjHurt(e, b.d, 0, 0, g.P[b.o]); });
   gcDjBurst(b.x, b.y, b.col, 260, 0.45, 3, 24);
   gcDjE(['r', Math.round(b.x), Math.round(b.y), b.boom, b.col, 0.3]);
@@ -9291,7 +9340,7 @@ function gcDjOpenChest(it, p) {
   const held = p.wl.map((w) => w.id).concat(p.sl.map((s) => s.id));
   const E = (p.own.e || []).filter((id) => held.indexOf(id) < 0).map((id) => gcDjCard(id)).filter((c) => c);
   const S = (p.own.s || []).filter((id) => held.indexOf(id) < 0).map((id) => gcDjCard(id)).filter((c) => c);
-  const pickW = E.length && (!S.length || Math.random() < 0.6);
+  const pickW = E.length > 0;
   const L = pickW ? E : S;
   gcDjBurst(it.x, it.y, '#ffe08f', 220, 0.6, 3, 30);
   if(!L.length){ g.items.push({ k: 'h', x: it.x, y: it.y }); return; }
@@ -9363,7 +9412,7 @@ function gcDjSnap() {
   const ev = g.evq;
   g.evq = [];
   return { t: 's', f: g.floor, sd: g.seed, l: g.lock ? g.map.rooms.indexOf(g.lock) : -1, rs: g.map.rooms.map((r) => (r.seen ? 1 : 0) + (r.done ? 2 : 0) + (r.opened ? 4 : 0)).join(''), tt: DJ_R2(g.t), k: g.kills, rm: g.rooms,
-    P: g.P.map((p) => [DJ_R(p.x), DJ_R(p.y), p.hp, p.hpMax, p.ar, p.arMax, p.wi, DJ_R2(p.aimX), DJ_R2(p.aimY), p.moving ? 1 : 0, p.inv > 0 ? 1 : 0, p.shield > 0 ? 1 : 0, DJ_R(p.en), p.down ? 1 : 0, DJ_R2(p.rev), p.wl.map((w) => w.id).join('|'), p.sl.map((s) => s.id + '~' + DJ_R2(s.left)).join('|'), p.dashT > 0 ? 1 : 0, DJ_R2(p.spT), p.dashCd > 0 ? 1 : 0, p.gone ? 1 : 0, DJ_R2(p.slowT)]),
+    P: g.P.map((p) => [DJ_R(p.x), DJ_R(p.y), p.hp, p.hpMax, p.ar, p.arMax, p.wi, DJ_R2(p.aimX), DJ_R2(p.aimY), p.moving ? 1 : 0, p.inv > 0 ? 1 : 0, p.shield > 0 ? 1 : 0, DJ_R(p.en), p.down ? 1 : 0, DJ_R2(p.rev), p.wl.map((w) => w.id).join('|'), p.sl.map((s) => s.id + '~' + DJ_R2(s.left)).join('|'), p.dashT > 0 ? 1 : 0, DJ_R2(p.spT), p.dashCd > 0 ? 1 : 0, p.gone ? 1 : 0, DJ_R2(p.slowT), DJ_R2(p.formT)]),
     E: g.en.map((e) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t), e.el, e.wu > 0 ? 1 : 0, e.ch > 0 ? 1 : 0]),
     B: g.bul.map((b) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col, b.pk || '']),
     EB: g.eb.map((b) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col]),
@@ -9386,7 +9435,7 @@ function gcDjApply(s) {
     const p = g.P[i];
     if(!p) return;
     if(i !== g.me){ p.tx = a[0]; p.ty = a[1]; if(p.x === 0 && p.y === 0){ p.x = a[0]; p.y = a[1]; } p.aimX = a[7]; p.aimY = a[8]; p.moving = !!a[9]; }
-    p.hp = a[2]; p.hpMax = a[3]; p.ar = a[4]; p.arMax = a[5]; p.wi = a[6]; p.inv = a[10] ? 0.3 : 0; p.shield = a[11] ? 0.3 : 0; p.en = a[12]; p.down = !!a[13]; p.rev = a[14]; p.spT = a[18]; p.gone = !!a[20];
+    p.hp = a[2]; p.hpMax = a[3]; p.ar = a[4]; p.arMax = a[5]; p.wi = a[6]; p.inv = a[10] ? 0.3 : 0; p.shield = a[11] ? 0.3 : 0; p.en = a[12]; p.down = !!a[13]; p.rev = a[14]; p.spT = a[18]; p.gone = !!a[20]; p.formT = a[22] || 0;
     if(i === g.me && a[21] > p.slowT) p.slowT = a[21];
     if(i !== g.me) p.dashT = a[17] ? 0.1 : 0;
     const wk = a[15];
@@ -9522,6 +9571,40 @@ function gcDjLogic2(L, dt) {
     return true;
   }
   return false;
+}
+
+// Yuelin transformée : coups de katana rapides en arc, qui détruisent aussi les tirs ennemis
+function gcDjKatana(p) {
+  const g = gcDjG;
+  const w = p.wl[p.wi] || { dmg: 8 };
+  const a = Math.atan2(p.aimY, p.aimX);
+  const d = Math.max(8, w.dmg) * p.st.pw * 1.5;
+  p.ks = -(p.ks || 1);
+  p.cast = 0.16;
+  p.fireT = 0.13;
+  gcDjE(['ks', Math.round(p.x), Math.round(p.y - 12), Math.round(a * 100) / 100, p.ks, p.ent ? 1 : 0]);
+  const near = (x, y, R) => { const dx = x - p.x, dy = y - p.y; let da = Math.atan2(dy, dx) - a; while(da > Math.PI) da -= Math.PI * 2; while(da < -Math.PI) da += Math.PI * 2; return Math.hypot(dx, dy) < R && Math.abs(da) < 1.25; };
+  g.en.forEach((e) => { if(near(e.x, e.y, 104 + e.r)) gcDjHurt(e, d, Math.cos(a) * 160, Math.sin(a) * 160, p); });
+  g.eb = g.eb.filter((b) => !near(b.x, b.y, 110));
+}
+// yin-yang d'encre : il tourne vers la cible puis explose
+function gcDjYinYang(p) {
+  const g = gcDjG;
+  const w = p.wl[p.wi] || { dmg: 8 };
+  const a = Math.atan2(p.aimY, p.aimX);
+  p.yyCd = 2.2;
+  p.cast = 0.16;
+  g.bul.push({ x: p.x + Math.cos(a) * 20, y: p.y - 14 + Math.sin(a) * 20, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, d: Math.max(8, w.dmg) * p.st.pw * 4, r: 16, life: 0.75, col: p.ent ? '#c0283c' : '#1a1430', hit: [], o: g.P.indexOf(p), pk: 'yy', boom: 150 });
+}
+// éclaboussure d'encre (transformation, explosion du yin-yang)
+function gcDjInkFx(x, y, r, en, big) {
+  const g = gcDjG;
+  const bl = [];
+  for(let i = 0; i < (big ? 22 : 16); i++){ const a = Math.random() * Math.PI * 2, d = r * (0.25 + Math.random() * 0.75); bl.push([Math.cos(a) * d, Math.sin(a) * d * 0.7, 6 + Math.random() * 14, Math.random()]); }
+  g.fx.push({ inkx: true, x, y, r, en, bl, life: big ? 1.1 : 0.9, max: big ? 1.1 : 0.9 });
+  for(let i = 0; i < 26; i++){ const a = Math.random() * Math.PI * 2, s = 120 + Math.random() * 260; g.fx.push({ x, y: y - 10, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, life: 0.6, max: 0.6, col: en && i % 3 === 0 ? '#c0283c' : '#0d0b14', sz: 3 + (i % 3) }); }
+  if(en) for(let i = 0; i < 10; i++) g.fx.push({ petal: true, x: x + (Math.random() - 0.5) * r, y: y - 30 - Math.random() * 40, vx: (Math.random() - 0.5) * 60, vy: 20 + Math.random() * 30, rot: Math.random() * 6, life: 1.6, max: 1.6, col: '#d8324a', sz: 3 });
+  g.shake = Math.max(g.shake, big ? 12 : 8);
 }
 
 const DJ_BS = 0.5;
@@ -10196,6 +10279,11 @@ const GC_DJ_ENTP = {
   isolde: { y: '#fff6ff', Y: '#ffc9f2', O: '#b88cff', L: '#9fe8ff', v: '#9ff5ff', E: '#4a2a9a', G: '#ff9cf0', g: '#7ff7ff', r: '#ff9cf0', R: '#b07cff', n: '#5a3c8c', W: '#c8c4ff' },
   juliette: { h: '#f4ecff', H: '#c8b4ff', D: '#8a74c8', e: '#ff9cf0', E: '#241a5c', G: '#7ff7ff', b: '#120a24', B: '#2a1850', c: '#ff5ee0', C: '#9a2fd0', x: '#3a0f5e', t: '#7ff7ff', y: '#9ff5ff', p: '#3a2a5c', n: '#1c1238', g: '#0c0818' },
 };
+// Yuelin change de forme pendant son attaque spéciale (et encore autrement en Entropy)
+function gcDjSprKey(p) {
+  if(p.spr === 'yuelin' && p.formT > 0) return p.ent ? 'yuelin_e' : 'yuelin_k';
+  return p.spr;
+}
 function gcDjSpr(key, ent) {
   const ck = key + (ent ? '#e' : '');
   if(gcDjSprC[ck]) return gcDjSprC[ck];
@@ -10210,14 +10298,17 @@ function gcDjSpr(key, ent) {
         const ch = r.charAt(i);
         const col = EP[ch] || D.p[ch];
         if(!col) continue;
-        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : '#2fb5b0') : '#ffffff') : col;
+        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (key.indexOf('yuelin') === 0 ? '#1a1430' : ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : '#2fb5b0') : '#ffffff') : col;
         x.fillRect(i, y, 1, 1);
       }
     });
     return c;
   };
   const S = { st: mk('st', false), w1: mk('w1', false), w2: mk('w2', false), wh: mk('st', true), wh1: mk('w1', true) };
-  if(ent){
+  if(ent && key.indexOf('yuelin') === 0){
+    S.r = { st: mk('st', '#0d0b14'), w1: mk('w1', '#0d0b14'), w2: mk('w2', '#0d0b14') };
+    S.c = { st: mk('st', '#c0283c'), w1: mk('w1', '#c0283c'), w2: mk('w2', '#c0283c') };
+  } else if(ent){
     S.r = { st: mk('st', '#ff2a6a'), w1: mk('w1', '#ff2a6a'), w2: mk('w2', '#ff2a6a') };
     S.c = { st: mk('st', '#2af0ff'), w1: mk('w1', '#2af0ff'), w2: mk('w2', '#2af0ff') };
   }
@@ -10225,11 +10316,12 @@ function gcDjSpr(key, ent) {
   return S;
 }
 // couleurs du pan qui flotte (cape d'Alice, rubans d'Isolde, cape à damier de Juliette)
-const GC_DJ_FLAP = { alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
-const GC_DJ_GLOW = { alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
+const GC_DJ_FLAP = { yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
+const GC_DJ_GLOW = { yuelin: ['rgba(30,20,48,0.85)', 'rgba(156,146,206,0.75)'], alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
 
 function gcDjDrawSpr(x, g, p, fx, fy, face, alpha) {
-  const S = gcDjSpr(p.spr, !!p.ent);
+  const S = gcDjSpr(gcDjSprKey(p), !!p.ent);
+  const yu = p.spr === 'yuelin';
   const ph = (((Math.floor(g.t * 9) % 4) + 4) % 4) || 0;
   const fk = p.down ? 'st' : p.moving ? ['st', 'w1', 'st', 'w2'][ph] : 'st';
   const fr = S[fk] || S.st;
@@ -10240,7 +10332,7 @@ function gcDjDrawSpr(x, g, p, fx, fy, face, alpha) {
   if(face < 0) x.scale(-1, 1);
   x.imageSmoothingEnabled = false;
   if(p.moving && !p.down){
-    const F = GC_DJ_FLAP[p.spr];
+    const F = p.formT > 0 ? (p.ent ? ['#b6b6c2', '#e8e8ee'] : ['#3e4284', '#5c64ac']) : GC_DJ_FLAP[p.spr];
     const fl = Math.sin(g.t * 14) > 0 ? 2 : 0;
     x.fillStyle = '#0d0b14'; x.fillRect(-24 - fl, -36, 6, 22);
     x.fillStyle = F[0]; x.fillRect(-22 - fl, -34, 4, 18);
@@ -10255,12 +10347,12 @@ function gcDjDrawSpr(x, g, p, fx, fy, face, alpha) {
     x.drawImage(S.c[fk], -20 + d, -60, 40, 60);
     x.globalAlpha = alpha;
   }
-  const gl = p.ent && gcDjMod(g.t, 1.9) < 0.09;
+  const gl = p.ent && !yu && gcDjMod(g.t, 1.9) < 0.09;
   if(gl){
     // glitch : la silhouette se découpe en bandes décalées
     for(let i = 0; i < 5; i++){ const o = (i % 2 ? 1 : -1) * (2 + (i * 3) % 4) * 2; x.drawImage(fr, 0, i * 6, 20, 6, -20 + o, -60 + i * 12, 40, 12); }
   } else x.drawImage(fr, -20, -60, 40, 60);
-  if(p.ent){
+  if(p.ent && !yu){
     // reflet holographique qui glisse sur le personnage
     const H = gcDjHoloLayer(fr, g.t);
     x.globalAlpha = alpha * 0.32;
@@ -10358,7 +10450,8 @@ function gcDjDrawHero(x, g, p) {
   const GL = GC_DJ_GLOW[p.spr] || ['rgba(255,60,92,0.7)', 'rgba(255,224,143,0.6)'];
   if(p.spT > 0) gcDjAdd(x, GL[0], fx, fy - 24, 50);
   else if(full) { x.globalAlpha = 0.6 + Math.sin(g.t * 8) * 0.3; gcDjAdd(x, GL[1], fx, fy - 24, 44); x.globalAlpha = 1; }
-  if(p.ent) gcDjEntBack(x, g, p, fx, fy);
+  if(p.spr === 'yuelin') gcDjInkBack(x, g, p, fx, fy);
+  else if(p.ent) gcDjEntBack(x, g, p, fx, fy);
   if(p.spr){
     if(p.aimY < -0.35) gcDjDrawHand(x, g, p);
     gcDjDrawSpr(x, g, p, fx, fy, face, 1);
@@ -10408,7 +10501,7 @@ function gcDjDrawHero(x, g, p) {
     x.restore();
     if(p.aimY >= -0.35) gcDjDrawWeapon(x, p, 0);
   }
-  if(p.ent) gcDjEntFront(x, g, p, fx, fy);
+  if(p.ent && p.spr !== 'yuelin') gcDjEntFront(x, g, p, fx, fy);
   if(p.shield > 0){ x.strokeStyle = 'rgba(159,234,255,' + (0.5 + Math.sin(g.t * 10) * 0.3) + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y - 12, 26, 34, 0, 0, Math.PI * 2); x.stroke(); }
 }
 
@@ -10422,6 +10515,13 @@ function gcDjDrawHand(x, g, p) {
     gcDjAdd(x, 'rgba(255,224,143,0.9)', hx, hy, 20 * k);
     x.globalAlpha = 1;
     gcDjSpark(x, hx, hy, 6 * k, g.t * 2);
+    return;
+  }
+  if(p.spr === 'yuelin'){
+    if(p.formT > 0){ gcDjKatanaHeld(x, g, p, hx, hy); return; }
+    // une plume d'encre entre ses doigts
+    x.globalAlpha = 0.7; gcDjAdd(x, 'rgba(60,40,110,0.6)', hx, hy, 14 * k); x.globalAlpha = 1;
+    gcDjFeather(x, hx, hy + Math.sin(g.t * 5) * 1.5, Math.atan2(p.aimY, p.aimX), 1.0 * k, !!p.ent);
     return;
   }
   if(p.spr === 'juliette'){
@@ -10490,7 +10590,7 @@ function gcDjDrawGhost(x, g, q) {
   if(!p) return;
   const a = q.life / q.max;
   if(p.spr){
-    const S = gcDjSpr(p.spr, !!p.ent);
+    const S = gcDjSpr(gcDjSprKey(p), !!p.ent);
     x.save();
     x.globalAlpha = a * 0.75;
     x.translate(Math.round(q.x / 2) * 2, Math.round((q.y + 13) / 2) * 2);
@@ -10729,6 +10829,7 @@ function gcDjDraw() {
   D.sort((a, b) => a.y - b.y).forEach(d => d.f());
   g.bul.forEach((b) => {
     const ow = g.P[b.o];
+    if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!(ow && ow.ent)); return; }
     if(ow && ow.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), Math.max(4, b.r * 0.9), b.col); if(Math.random() < 0.35) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: '#dff0ff', sz: 2 }); return; }
     if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, Math.max(5, b.r), g.t * 6 + b.x * 0.01); if(Math.random() < 0.5) g.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.3, max: 0.3, col: Math.random() < 0.5 ? '#fff3c4' : '#ffcf6e', sz: 2 }); return; }
@@ -10740,6 +10841,9 @@ function gcDjDraw() {
   gcDjAmbDraw(x, g);
   g.fx.forEach((p) => {
     const q = p.life / p.max;
+    if(p.ks){ gcDjDrawKs(x, p); return; }
+    if(p.inkx){ gcDjDrawInk(x, g, p, q); return; }
+    if(p.petal){ x.save(); x.globalAlpha = Math.min(1, q * 2); x.translate(p.x, p.y); x.rotate(p.rot + g.t * 3); x.fillStyle = p.col; x.beginPath(); x.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#ff8aa0'; x.fillRect(-1, -1, 2, 1); x.restore(); return; }
     if(p.slash){
       const R = p.rad || 62;
       x.globalAlpha = q;
@@ -10923,7 +11027,16 @@ function gcDjHud() {
   h.querySelectorAll('.dj-slot.s').forEach(el => { const s = p.sl[Number(el.dataset.i)]; const k = s ? s.left / s.cd : 0; el.style.setProperty('--cd', String(k)); el.classList.toggle('rd', k <= 0); });
   const k = Math.min(1, p.en / p.st.chg);
   const sk = h.querySelector('.dj-slot.sk');
-  if(sk){ sk.style.setProperty('--cd', String(1 - k)); sk.classList.toggle('rd', k >= 1 && p.spT <= 0); sk.classList.toggle('act', p.spT > 0); }
+  if(sk){
+    const yy = p.formT > 0;
+    sk.style.setProperty('--cd', String(yy ? Math.min(1, (p.yyCd || 0) / 2.2) : 1 - k));
+    sk.classList.toggle('rd', yy ? !(p.yyCd > 0) : k >= 1 && p.spT <= 0);
+    sk.classList.toggle('act', p.spT > 0 || yy);
+    sk.classList.toggle('yy', yy);
+    const em = sk.querySelector('em');
+    const tx = yy ? 'Yin-yang d’encre' : GC_DJ_SPEC[p.spec].n;
+    if(em && em.textContent !== tx) em.textContent = tx;
+  }
   const en = h.querySelector('.dj-en i');
   if(en){ en.style.width = Math.round(k * 100) + '%'; en.parentElement.classList.toggle('full', k >= 1); }
 }
@@ -10993,6 +11106,8 @@ function gcDjShowFrame(ts) {
   p.aimX = Math.cos(aim) * (ct < 1.1 ? -1 : 1); p.aimY = Math.sin(aim);
   p.cast = Math.max(0, (p.cast || 0) - dt);
   p.spT = spec ? 1 : 0;
+  p.formT = spec && p.spr === 'yuelin' ? 1 : 0;
+  if(p.formT > 0){ S.ksT = (S.ksT || 0) - dt; if(S.ksT <= 0){ S.ksT = 0.16; p.cast = 0.16; p.ks = -(p.ks || 1); g.fx.push({ ks: true, x: p.x, y: p.y - 12, a: Math.atan2(p.aimY, p.aimX), side: p.ks, en: p.ent ? 1 : 0, life: 0.24, max: 0.24 }); } }
   p.en = spec ? 0 : Math.min(p.st.chg, (ct / 6.6) * p.st.chg);
   if(fire){
     S.fireT -= dt;
@@ -11005,7 +11120,7 @@ function gcDjShowFrame(ts) {
     }
   }
   g.bul = g.bul.filter((b) => { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; return b.life > 0; });
-  g.fx = g.fx.filter((q) => { q.life -= dt; if(q.x !== undefined && q.vx !== undefined){ q.x += q.vx * dt; q.y += q.vy * dt; } return q.life > 0 && q.sz; });
+  g.fx = g.fx.filter((q) => { q.life -= dt; if(q.x !== undefined && q.vx !== undefined){ q.x += q.vx * dt; q.y += q.vy * dt; } return q.life > 0 && (q.sz || q.ks); });
   // dessin
   const W = cv.width, H = cv.height;
   const x = cv.getContext('2d');
@@ -11022,10 +11137,12 @@ function gcDjShowFrame(ts) {
     x.fillStyle = (tx + ty) % 2 ? B.f1 : B.f2; x.fillRect(wx, wy, 40, 40);
     x.fillStyle = B.gl; x.fillRect(wx, wy, 40, 2); x.fillRect(wx, wy, 2, 40);
   }
-  g.fx.forEach((q) => { x.globalAlpha = Math.max(0, q.life / q.max); x.fillStyle = q.col; x.fillRect(q.x - q.sz / 2, q.y - q.sz / 2, q.sz, q.sz); });
+  g.fx.forEach((q) => { if(!q.sz) return; x.globalAlpha = Math.max(0, q.life / q.max); x.fillStyle = q.col; x.fillRect(q.x - q.sz / 2, q.y - q.sz / 2, q.sz, q.sz); });
   x.globalAlpha = 1;
   gcDjDrawHero(x, g, p);
+  g.fx.forEach((q) => { if(q.ks) gcDjDrawKs(x, q); });
   g.bul.forEach((b) => {
+    if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!p.ent); return; }
     if(p.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), 5, b.col); return; }
     if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, 6, g.t * 6); return; }
@@ -11040,6 +11157,135 @@ function gcDjShowFrame(ts) {
 }
 
 function gcDjMod(a, b) { const r = a % b; return r < 0 ? r + b : r; }
+
+// plume d'encre (tir de Yuelin)
+function gcDjFeather(x, px, py, a, k, en) {
+  x.save(); x.translate(px, py); x.rotate(a); x.scale(k, k);
+  x.fillStyle = '#0d0b14';
+  x.beginPath(); x.moveTo(11, 0); x.quadraticCurveTo(2, -6, -9, -2); x.lineTo(-12, 0); x.lineTo(-9, 2); x.quadraticCurveTo(2, 6, 11, 0); x.fill();
+  x.fillStyle = en ? '#c0283c' : '#3a2f6e';
+  x.beginPath(); x.moveTo(9, 0); x.quadraticCurveTo(2, -4, -7, -1); x.lineTo(-7, 1); x.quadraticCurveTo(2, 4, 9, 0); x.fill();
+  x.fillStyle = '#e8e4f4'; x.fillRect(-12, -0.5, 22, 1);
+  x.fillStyle = 'rgba(255,255,255,0.5)'; for(let i = -6; i < 7; i += 3){ x.fillRect(i, -3, 1, 2); x.fillRect(i, 1, 1, 2); }
+  x.restore();
+}
+// tirs de Yuelin : plumes d'encre et yin-yang qui tourne
+function gcDjInkBullet(x, g, b, en) {
+  const a = Math.atan2(b.vy, b.vx);
+  if(b.pk === 'yy'){
+    const r = b.r + 4, rot = g.t * 9;
+    gcDjAdd(x, en ? 'rgba(192,40,60,0.6)' : 'rgba(80,60,150,0.55)', b.x, b.y, r * 2.6);
+    gcDjYinYangDraw(x, b.x, b.y, r, rot, en);
+    for(let i = 0; i < 2; i++) g.fx.push({ x: b.x + (Math.random() - 0.5) * r, y: b.y + (Math.random() - 0.5) * r, vx: -b.vx * 0.15 + (Math.random() - 0.5) * 40, vy: -b.vy * 0.15 + (Math.random() - 0.5) * 40, life: 0.5, max: 0.5, col: en && Math.random() < 0.4 ? '#c0283c' : '#0d0b14', sz: 3 + Math.floor(Math.random() * 3) });
+    return;
+  }
+  gcDjAdd(x, en ? 'rgba(192,40,60,0.45)' : 'rgba(90,70,170,0.45)', b.x, b.y, 16);
+  gcDjFeather(x, b.x, b.y, a, 1.1, en);
+  if(Math.random() < 0.55) g.fx.push({ x: b.x - Math.cos(a) * 10, y: b.y - Math.sin(a) * 10, vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.5) * 18 + 10, life: 0.4, max: 0.4, col: en && Math.random() < 0.35 ? '#c0283c' : '#0d0b14', sz: 2 + Math.floor(Math.random() * 3) });
+}
+function gcDjYinYangDraw(x, cx, cy, r, rot, en) {
+  const dark = '#0d0b14', light = en ? '#f4ece8' : '#ece8f6', acc = en ? '#c0283c' : '#5a4c8c';
+  x.save(); x.translate(cx, cy); x.rotate(rot);
+  x.fillStyle = acc; x.beginPath(); x.arc(0, 0, r + 2, 0, Math.PI * 2); x.fill();
+  x.fillStyle = light; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
+  x.fillStyle = dark; x.beginPath(); x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); x.arc(0, r / 2, r / 2, Math.PI / 2, -Math.PI / 2, true); x.arc(0, -r / 2, r / 2, Math.PI / 2, -Math.PI / 2, false); x.fill();
+  x.fillStyle = light; x.beginPath(); x.arc(0, r / 2, r / 6, 0, Math.PI * 2); x.fill();
+  x.fillStyle = dark; x.beginPath(); x.arc(0, -r / 2, r / 6, 0, Math.PI * 2); x.fill();
+  x.restore();
+}
+// katana tenu par Yuelin transformée, qui balaie pendant les coups
+function gcDjKatanaHeld(x, g, p, hx, hy) {
+  const base = Math.atan2(p.aimY, p.aimX);
+  const sw = p.cast > 0 ? (p.cast / 0.16) : 0;
+  const a = base + (p.ks || 1) * (sw * 2.2 - 1.1) * (p.cast > 0 ? 1 : 0.35) - (p.cast > 0 ? 0 : 0.6 * (p.ks || 1));
+  x.save(); x.translate(hx, hy); x.rotate(a);
+  x.fillStyle = '#0d0b14'; x.fillRect(-9, -2.5, 10, 5);
+  x.fillStyle = p.ent ? '#c0283c' : '#d6a94c'; x.fillRect(-8, -1.5, 8, 3);
+  x.fillStyle = '#0d0b14'; x.fillRect(0, -4, 3, 8);
+  x.fillStyle = p.ent ? '#2a2430' : '#e2c06a'; x.fillRect(0.5, -3, 2, 6);
+  x.fillStyle = '#0d0b14'; x.beginPath(); x.moveTo(3, -2.5); x.lineTo(34, -2.5); x.lineTo(40, 0.5); x.lineTo(34, 2.5); x.lineTo(3, 2.5); x.fill();
+  x.fillStyle = p.ent ? '#f2eef0' : '#dfe6f4'; x.beginPath(); x.moveTo(3, -1.5); x.lineTo(34, -1.5); x.lineTo(38, 0.5); x.lineTo(34, 1.5); x.lineTo(3, 1.5); x.fill();
+  x.fillStyle = p.ent ? '#c0283c' : '#8ea0c8'; x.fillRect(4, 0.5, 29, 1);
+  x.restore();
+  if(p.cast > 0){ x.globalAlpha = 0.6; gcDjAdd(x, p.ent ? 'rgba(192,40,60,0.7)' : 'rgba(150,170,255,0.6)', hx + Math.cos(a) * 24, hy + Math.sin(a) * 24, 18); x.globalAlpha = 1; }
+}
+// coup de katana : arc de pinceau à l'encre
+function gcDjDrawKs(x, q) {
+  const k = 1 - q.life / q.max;
+  const s = q.side || 1;
+  const a0 = q.a - 1.15 * s, span = 2.3 * s;
+  const a1 = a0 + span * Math.min(1, k * 1.8);
+  const st = a0 + span * Math.max(0, k * 1.8 - 0.8);
+  x.save();
+  x.globalAlpha = Math.max(0, 1 - k * 0.9);
+  const R = 70;
+  const arc = (rad, w, col) => { x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.arc(q.x, q.y, rad, s > 0 ? st : a1, s > 0 ? a1 : st); x.stroke(); };
+  arc(R, 16, 'rgba(13,11,20,0.85)');
+  arc(R + 4, 6, q.en ? 'rgba(192,40,60,0.9)' : 'rgba(90,76,140,0.9)');
+  arc(R - 3, 3, '#ffffff');
+  x.restore();
+  if(k < 0.5){ x.globalAlpha = 0.5; x.fillStyle = '#0d0b14'; for(let i = 0; i < 3; i++){ const aa = a1 + (Math.random() - 0.5) * 0.3, rr = R + (Math.random() - 0.5) * 16; x.fillRect(q.x + Math.cos(aa) * rr - 2, q.y + Math.sin(aa) * rr - 2, 4, 4); } x.globalAlpha = 1; }
+}
+// éclaboussure d'encre (transformation, explosion du yin-yang)
+function gcDjDrawInk(x, g, p, q) {
+  const k = 1 - q;
+  const grow = Math.min(1, k * 4);
+  x.save();
+  x.globalAlpha = Math.min(1, q * 2.2);
+  x.fillStyle = 'rgba(13,11,20,0.82)';
+  p.bl.forEach((b) => { x.beginPath(); x.ellipse(p.x + b[0] * grow, p.y + b[1] * grow, b[2] * grow, b[2] * 0.7 * grow, b[3] * 3, 0, Math.PI * 2); x.fill(); });
+  if(p.en){ x.fillStyle = 'rgba(192,40,60,0.75)'; p.bl.forEach((b, i) => { if(i % 3) return; x.beginPath(); x.ellipse(p.x + b[0] * grow * 1.1, p.y + b[1] * grow * 1.1, b[2] * 0.45 * grow, b[2] * 0.3 * grow, 0, 0, Math.PI * 2); x.fill(); }); }
+  // anneau de pinceau
+  x.strokeStyle = 'rgba(13,11,20,' + (0.9 * q) + ')'; x.lineWidth = 10 * q + 2;
+  x.beginPath(); x.ellipse(p.x, p.y, p.r * (0.3 + k * 0.8), p.r * (0.3 + k * 0.8) * 0.7, 0, 0.2, Math.PI * 1.85); x.stroke();
+  if(p.en){ x.strokeStyle = 'rgba(192,40,60,' + q + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y, p.r * (0.36 + k * 0.8), p.r * (0.36 + k * 0.8) * 0.7, 0, 1.2, Math.PI * 2.6); x.stroke(); }
+  x.restore();
+  if(k < 0.35){ x.globalAlpha = 1 - k / 0.35; gcDjYinYangDraw(x, p.x, p.y - 10, 18 + k * 60, g.t * 6, p.en); x.globalAlpha = 1; }
+}
+// derrière Yuelin : volutes d'encre ; transformée, une traînée de pinceau la suit ; en Entropy, encre rouge et pétales
+function gcDjInkBack(x, g, p, fx, fy) {
+  const form = p.formT > 0, en = !!p.ent;
+  const tr = p.itr || (p.itr = []);
+  const L = tr[tr.length - 1];
+  if(!L || Math.hypot(L.x - fx, L.y - fy) > 5) tr.push({ x: fx, y: fy, t: g.t });
+  while(tr.length && (g.t - tr[0].t > (form ? 0.55 : 0.3) || tr.length > 22)) tr.shift();
+  if(form && tr.length > 2){
+    // traînée de pinceau qui s'affine
+    for(let pass = 0; pass < (en ? 2 : 1); pass++){
+      for(let i = 1; i < tr.length; i++){
+        const a = tr[i - 1], b = tr[i], f = i / tr.length;
+        x.strokeStyle = pass ? 'rgba(192,40,60,' + (0.8 * f) + ')' : 'rgba(13,11,20,' + (0.75 * f) + ')';
+        x.lineWidth = pass ? 4 * f + 1 : 22 * f + 2; x.lineCap = 'round';
+        const oy = pass ? -30 : -20;
+        x.beginPath(); x.moveTo(a.x, a.y + oy); x.lineTo(b.x, b.y + oy); x.stroke();
+      }
+    }
+  }
+  if(form || en){
+    // volutes d'encre qui tournent autour d'elle
+    const n = form ? 5 : 3;
+    for(let i = 0; i < n; i++){
+      const a = g.t * (form ? 2.4 : 1.4) + i * Math.PI * 2 / n;
+      const rx = form ? 30 : 24, ry = form ? 11 : 8;
+      x.strokeStyle = i % 2 && en ? 'rgba(192,40,60,0.75)' : 'rgba(13,11,20,0.7)';
+      x.lineWidth = form ? 5 : 3; x.lineCap = 'round';
+      x.beginPath(); x.ellipse(fx, fy - (form ? 6 : 2), rx, ry, 0, a, a + 0.9); x.stroke();
+    }
+    if(form){
+      gcDjAdd(x, en ? 'rgba(192,40,60,0.45)' : 'rgba(60,50,120,0.5)', fx, fy - 24, 50);
+      // grands coups de pinceau dans le dos, comme une calligraphie
+      for(let i = 0; i < 3; i++){
+        const ph = gcDjMod(g.t * 0.9 + i / 3, 1);
+        const bx = fx + (i - 1) * 22, by = fy - 30 - ph * 46;
+        x.strokeStyle = (i === 1 && en) ? 'rgba(192,40,60,' + (1 - ph) * 0.8 + ')' : 'rgba(13,11,20,' + (1 - ph) * 0.65 + ')';
+        x.lineWidth = 7 * (1 - ph) + 1;
+        x.beginPath(); x.moveTo(bx - 8, by + 10); x.quadraticCurveTo(bx + 10 * (i - 1), by - 8, bx + 6, by - 18); x.stroke();
+      }
+    }
+    if(en && Math.random() < (form ? 0.25 : 0.06)) g.fx.push({ petal: true, x: fx + (Math.random() - 0.5) * 50, y: fy - 50 - Math.random() * 20, vx: (Math.random() - 0.5) * 30, vy: 25 + Math.random() * 20, rot: Math.random() * 6, life: 1.4, max: 1.4, col: '#d8324a', sz: 3 });
+    if(form && Math.random() < 0.4) g.fx.push({ x: fx + (Math.random() - 0.5) * 30, y: fy - 10 - Math.random() * 40, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 30, life: 0.6, max: 0.6, col: en && Math.random() < 0.4 ? '#c0283c' : '#0d0b14', sz: 2 + Math.floor(Math.random() * 3) });
+  }
+}
 
 function gcSnd(_name) { /* silencieux */ }
 
