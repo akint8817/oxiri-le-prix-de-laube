@@ -10914,7 +10914,15 @@ function gcDjMusVolApply(): void {
 // le curseur suit l'oreille : le gain réel est le carré de la position (pas de « tout au début, rien à la fin »)
 function gcDjVolG(): number { const v = gcDjVol(); return v * v; }
 // niveau réglé par Aki pour un morceau (mixage) : 1 = normal
-function gcDjLvlOf(key: string): number { const n = Number(gcDjMusCfg()[key + '_v']); return n > 0.05 && n < 3 ? n : 1; }
+// niveaux mesurés par Claude (volume réel des morceaux SoundCloud, ramenés à -14,5 LUFS) : utilisés si Aki n'a pas réglé le morceau
+const GC_DJ_LVL_URL: Record<string, number> = { 'flan-la/luce-del-desiderio': 0.52, 'mihoyo-label/in-the-wild-north-18': 0.79, 'laparkita28/deep-castle-dx-mario-and-luigi-bowsers-inside-story-bowser-jrs-journey-ost': 0.71, 'miles-laniado/dimble-woods-1-mario-luigi': 1.78, 'user-496399228/ancient-arabian-music-desert-prince': 1.05 };
+function gcDjLvlOf(key: string): number {
+  const cfg = gcDjMusCfg();
+  const n = Number(cfg[key + '_v']);
+  if(n > 0.05 && n < 3) return n;
+  const u = String(cfg[key] || '').split('?')[0].replace(/^https?:\/\/(www\.)?soundcloud\.com\//i, '');
+  return GC_DJ_LVL_URL[u] || 1;
+}
 function gcDjExtVol(o: any): void {
   if(!o) return;
   const v = gcDjVolG() * (o.lvl || 1);
