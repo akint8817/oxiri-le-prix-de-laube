@@ -8677,6 +8677,7 @@ function gcDjEvApply(ev) {
   if(k === 'fl' && !g.host){ gcDjFloor(ev[1], ev[2]); }
   if(k === 'end') gcDjEndUi(!!ev[1]);
   if(k === 'mu') gcDjMusicPlay(g.bio, !!ev[1]);
+  if(k === 'yym'){ const q = g.P[ev[1]]; if(q) q.yyAt = g.t; }
   if(k === 'ink') gcDjInkFx(ev[1], ev[2], ev[3], !!ev[4], !!ev[5]);
   if(k === 'ks') g.fx.push({ ks: true, x: ev[1], y: ev[2], a: ev[3], side: ev[4], en: ev[5], life: 0.24, max: 0.24 });
   if(k === 'ray') g.fx.push({ ray: true, x: ev[1], y: ev[2], x2: ev[3], y2: ev[4], life: 0.22, max: 0.22 });
@@ -9166,6 +9167,7 @@ function gcDjStep(dt) {
   g.t += dt;
   g.P.forEach((p, i) => {
     ['dashCd', 'inv', 'shield', 'fireT', 'spT', 'lockPos', 'dashT', 'cast', 'slowT', 'formT', 'yyCd'].forEach(k => { p[k] = Math.max(0, p[k] - dt); });
+    if(p.yyT > 0){ p.yyT -= dt; if(p.yyT <= 0){ p.yyT = 0; gcDjYinYangBoom(p); } }
     p.sl.forEach((s) => { s.left = Math.max(0, s.left - dt); });
     if(p.down){
       // relevé par un allié proche
@@ -9587,14 +9589,22 @@ function gcDjKatana(p) {
   g.en.forEach((e) => { if(near(e.x, e.y, 104 + e.r)) gcDjHurt(e, d, Math.cos(a) * 160, Math.sin(a) * 160, p); });
   g.eb = g.eb.filter((b) => !near(b.x, b.y, 110));
 }
-// yin-yang d'encre : il tourne vers la cible puis explose
+// yin-yang d'encre : la marque apparaît en grand sous ses pieds, puis explose
 function gcDjYinYang(p) {
-  const g = gcDjG;
-  const w = p.wl[p.wi] || { dmg: 8 };
-  const a = Math.atan2(p.aimY, p.aimX);
   p.yyCd = 2.2;
   p.cast = 0.16;
-  g.bul.push({ x: p.x + Math.cos(a) * 20, y: p.y - 14 + Math.sin(a) * 20, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, d: Math.max(8, w.dmg) * p.st.pw * 4, r: 16, life: 0.75, col: p.ent ? '#c0283c' : '#1a1430', hit: [], o: g.P.indexOf(p), pk: 'yy', boom: 150 });
+  p.yyT = 0.55;
+  gcDjE(['yym', gcDjG.P.indexOf(p)]);
+}
+function gcDjYinYangBoom(p) {
+  const g = gcDjG;
+  const w = p.wl[p.wi] || { dmg: 8 };
+  const d = Math.max(8, w.dmg) * p.st.pw * 4;
+  const R = 175;
+  g.en.forEach((e) => { const dx = e.x - p.x, dy = e.y - p.y, dd = Math.hypot(dx, dy) || 1; if(dd < R + e.r) gcDjHurt(e, d, dx / dd * 420, dy / dd * 420, p); });
+  g.eb = g.eb.filter((b) => Math.hypot(b.x - p.x, b.y - p.y) > R);
+  gcDjE(['ink', Math.round(p.x), Math.round(p.y + 10), R, p.ent ? 1 : 0, 1]);
+  gcDjE(['sh', 12]);
 }
 // éclaboussure d'encre (transformation, explosion du yin-yang)
 function gcDjInkFx(x, y, r, en, big) {
@@ -10793,6 +10803,7 @@ function gcDjDraw() {
     x.globalAlpha = 1;
   });
   g.zones.forEach((z) => gcDjDrawZone(x, g, z, false));
+  g.P.forEach((p) => { if(p.spr === 'yuelin' && !p.gone) gcDjYyMark(x, g, p); });
   g.fx.forEach((p) => {
     if(p.tele){ const q = 1 - p.life / p.max; x.strokeStyle = p.col; x.globalAlpha = 0.4 + q * 0.6; x.lineWidth = 4; x.beginPath(); x.ellipse(p.x, p.y + 10, (p.k === 'boss' ? 60 : 24) * (1.6 - q * 0.6), (p.k === 'boss' ? 24 : 10) * (1.6 - q * 0.6), 0, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; }
     if(p.met){ const q = 1 - p.life / p.max; x.fillStyle = 'rgba(255,138,74,' + (0.15 + q * 0.25) + ')'; gcDjEll(x, p.x, p.y, p.r, p.r * 0.7); x.strokeStyle = '#ff8a4a'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y, p.r * q, p.r * q * 0.7, 0, 0, Math.PI * 2); x.stroke();
@@ -11107,6 +11118,7 @@ function gcDjShowFrame(ts) {
   p.cast = Math.max(0, (p.cast || 0) - dt);
   p.spT = spec ? 1 : 0;
   p.formT = spec && p.spr === 'yuelin' ? 1 : 0;
+  if(p.formT > 0 && ct > 7.1 && S.yyC !== cyc){ S.yyC = cyc; p.yyAt = g.t; }
   if(p.formT > 0){ S.ksT = (S.ksT || 0) - dt; if(S.ksT <= 0){ S.ksT = 0.16; p.cast = 0.16; p.ks = -(p.ks || 1); g.fx.push({ ks: true, x: p.x, y: p.y - 12, a: Math.atan2(p.aimY, p.aimX), side: p.ks, en: p.ent ? 1 : 0, life: 0.24, max: 0.24 }); } }
   p.en = spec ? 0 : Math.min(p.st.chg, (ct / 6.6) * p.st.chg);
   if(fire){
@@ -11140,6 +11152,7 @@ function gcDjShowFrame(ts) {
   g.fx.forEach((q) => { if(!q.sz) return; x.globalAlpha = Math.max(0, q.life / q.max); x.fillStyle = q.col; x.fillRect(q.x - q.sz / 2, q.y - q.sz / 2, q.sz, q.sz); });
   x.globalAlpha = 1;
   gcDjDrawHero(x, g, p);
+  if(p.spr === 'yuelin') gcDjYyMark(x, g, p, 0.3);
   g.fx.forEach((q) => { if(q.ks) gcDjDrawKs(x, q); });
   g.bul.forEach((b) => {
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!p.ent); return; }
@@ -11245,6 +11258,7 @@ function gcDjDrawInk(x, g, p, q) {
 // derrière Yuelin : volutes d'encre ; transformée, une traînée de pinceau la suit ; en Entropy, encre rouge et pétales
 function gcDjInkBack(x, g, p, fx, fy) {
   const form = p.formT > 0, en = !!p.ent;
+
   const tr = p.itr || (p.itr = []);
   const L = tr[tr.length - 1];
   if(!L || Math.hypot(L.x - fx, L.y - fy) > 5) tr.push({ x: fx, y: fy, t: g.t });
@@ -11284,6 +11298,25 @@ function gcDjInkBack(x, g, p, fx, fy) {
     }
     if(en && Math.random() < (form ? 0.25 : 0.06)) g.fx.push({ petal: true, x: fx + (Math.random() - 0.5) * 50, y: fy - 50 - Math.random() * 20, vx: (Math.random() - 0.5) * 30, vy: 25 + Math.random() * 20, rot: Math.random() * 6, life: 1.4, max: 1.4, col: '#d8324a', sz: 3 });
     if(form && Math.random() < 0.4) g.fx.push({ x: fx + (Math.random() - 0.5) * 30, y: fy - 10 - Math.random() * 40, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 30, life: 0.6, max: 0.6, col: en && Math.random() < 0.4 ? '#c0283c' : '#0d0b14', sz: 2 + Math.floor(Math.random() * 3) });
+  }
+}
+
+// marque du yin-yang qui grandit sous les pieds de Yuelin avant d'exploser (dessinée au sol)
+function gcDjYyMark(x, g, p, sc) {
+  const fx = p.x, fy = p.y + 13, en = !!p.ent;
+  const ya = p.yyAt !== undefined ? g.t - p.yyAt : 9;
+  if(ya >= 0 && ya < 0.6){
+    const k = Math.min(1, ya / 0.3), R = 175 * (sc || 1) * (0.35 + k * 0.65);
+    const pulse = ya > 0.4 ? (Math.floor(g.t * 30) % 2 ? 1 : 0.6) : 1;
+    x.save();
+    x.globalAlpha = 0.85 * pulse;
+    gcDjAdd(x, en ? 'rgba(192,40,60,0.55)' : 'rgba(90,70,170,0.55)', fx, fy, R * 1.1);
+    x.translate(fx, fy); x.scale(1, 0.5);
+    gcDjYinYangDraw(x, 0, 0, R, -g.t * 2.5 - ya * 6, en);
+    x.strokeStyle = en ? 'rgba(192,40,60,0.95)' : 'rgba(13,11,20,0.9)'; x.lineWidth = 6;
+    x.beginPath(); x.arc(0, 0, R + 10, 0, Math.PI * 2); x.stroke();
+    x.lineWidth = 2; x.setLineDash([10, 8]); x.beginPath(); x.arc(0, 0, R + 20, g.t * 3, g.t * 3 + Math.PI * 2); x.stroke(); x.setLineDash([]);
+    x.restore();
   }
 }
 
