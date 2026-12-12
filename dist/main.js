@@ -3665,7 +3665,7 @@ function renderGachaPage() {
         <button type="button" data-t="shop" onclick="gcSetTab('shop')">Shop</button>
         <button type="button" data-t="duel" onclick="gcSetTab('duel')">Duel</button>
         <button type="button" data-t="deck" onclick="gcSetTab('deck')">Deck</button>
-        ${gcDjOk() || gcDjNet ? `<button type="button" data-t="dj" onclick="gcSetTab('dj')">Donjon</button>` : ''}
+        ${gcDjOk() || gcDjNet ? `<button type="button" data-t="dj" onclick="gcSetTab('dj')">Donjon${GC_DJ_TEST}</button>` : ''}
         ${gcAllowed() ? `<button type="button" data-t="edit" onclick="gcSetTab('edit')">Modification</button>` : ''}
       </div>
       <div class="gc-view" id="gcView"></div>
@@ -7859,7 +7859,9 @@ function gcDjSprOf(c) {
   return '';
 }
 // accès au donjon : Aki et Pencry (et les amis qu'ils invitent)
-function gcDjOk() { return isAki() || gcMe() === 'pencry'; }
+// accès au donjon : ouvert à tous les joueurs connectés, en phase de test
+function gcDjOk() { return !!gcMe(); }
+const GC_DJ_TEST = ' (test)';
 function gcDjSpecOf(c) {
   const sp = gcDjSprOf(c);
   if(sp === 'alice') return 'meute';
@@ -8028,7 +8030,7 @@ function gcDjHtml() {
   const go = guest ? '' : `<button type="button" class="gc-sbtn dj-start" onclick="gcDjStart()"${hero && wl.length ? '' : ' disabled'}><span>${gcDjNet ? 'Lancer la partie à ' + gcDjParty().length : 'Entrer dans le donjon'}</span><small>${wl.length ? (gcDjNet ? 'Tous les joueurs connectés entrent ensemble' : 'Seul · étage 1') : 'Choisis au moins une arme'}</small></button>`;
   window.setTimeout(gcDjShowStart, 0);
   return `<section class="dj-hub">
-    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON</h2><p>Choisis un héros et jusqu’à 2 armes : elles renforcent ses stats (bonus en blanc).</p>
+    <header class="dj-head"><div class="dj-h1"><span>// ${guest ? 'INVITÉ PAR ' + esc(gcName(gcDjNet.hostU).toUpperCase()) : 'DONJON · ' + (gcDjNet ? 'SALON OUVERT' : GC_DJ_W.length + ' MONDES')}</span><h2>DONJON <small class="dj-test" style="font-size:.42em;opacity:.75;letter-spacing:.08em;vertical-align:middle">(test)</small></h2><p>Choisis un héros et jusqu’à 2 armes : elles renforcent ses stats (bonus en blanc).</p>
       ${hero ? (() => { const ent = gcDjMyLoad().ent; const sp = GC_DJ_SPEC[gcDjSpecOf(hero)]; const rk = hero.r === 'o' ? 'Oxirien' : '★'.repeat(Number(hero.r) || 3); return `<div class="dj-hero2${ent ? ' ent' : ''}" style="--c1:${sp.c1};--c2:${sp.c2}">
         <div class="dj-stage"><div class="dj-show"><canvas id="djShow" width="300" height="300"></canvas><span class="dj-show-w" id="djShowW"></span>${ent ? '<em class="dj-show-e">✦ ENTROPY</em>' : ''}</div></div>
         <div class="dj-sheet"><div class="dj-sheet-h"><div><b>${esc(hero.name)}</b><small>${esc(rk)}${ent ? ' · <em>Version Entropy</em>' : ''}</small></div>${gcDjHasEnt(hero) ? `<div class="dj-skin"><button type="button" class="${gcDjEntSel(hero) ? '' : 'on'}" onclick="gcDjSkin('o')">${hero.r === 'o' ? 'Oxirien' : 'Normal'}</button><button type="button" class="e${gcDjEntSel(hero) ? ' on' : ''}" onclick="gcDjSkin('e')">✦ Entropy</button></div>` : ''}</div>
@@ -8149,7 +8151,7 @@ function gcDjAccept(id) {
   const tabs = document.querySelector('.gc-tabs');
   if(tabs && !tabs.querySelector('[data-t="dj"]')){
     const b = document.createElement('button');
-    b.type = 'button'; b.dataset.t = 'dj'; b.textContent = 'Donjon';
+    b.type = 'button'; b.dataset.t = 'dj'; b.textContent = 'Donjon' + GC_DJ_TEST;
     b.onclick = () => gcSetTab('dj');
     tabs.appendChild(b);
   }
@@ -8341,7 +8343,7 @@ function gcModeUi() {
   if(b){
     b.hidden = !(gcDjOk() || gcDjNet);
     b.classList.toggle('on', dj);
-    b.innerHTML = dj ? `${GC_ICO_MODE.tcg}<span>TCG</span>` : `${GC_ICO_MODE.dj}<span>Donjon</span>`;
+    b.innerHTML = dj ? `${GC_ICO_MODE.tcg}<span>TCG</span>` : `${GC_ICO_MODE.dj}<span>Donjon${GC_DJ_TEST}</span>`;
     b.title = dj ? 'Revenir au mode TCG (duels, deck, effets des cartes)' : 'Passer en mode Donjon (stats et pouvoirs des cartes dans le Donjon)';
   }
   document.querySelectorAll('.gc-tabs button').forEach(t => {
