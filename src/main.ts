@@ -8372,6 +8372,14 @@ const GC_DJ_SPEC: Record<string, any> = {
   tour: { n: 'Le Grand Tour de Cartes', d: 'Un tourbillon de cartes l’entoure puis fond sur les ennemis ; pour finir, un Joker géant tombe du ciel et explose en confettis.', c1: '#9ff5ef', c2: '#c9a6ff' },
   encre: { n: 'Danse de l’Encre Pourpre', d: 'Yuelin se transforme et sort son katana : coups rapides au corps à corps. Pendant la transformation, R fait apparaître un grand yin-yang sous ses pieds, qui explose en encre.', c1: '#f0ecf8', c2: '#c0283c' },
   onde: { n: 'L’Onde Véritable', d: 'Edne ouvre ses ailes de papillon : un dôme d’ondes dorées détruit les tirs ennemis autour d’elle, ses spores endorment les ennemis proches (endormis, ils prennent plus de dégâts), puis douze papillons d’Onde fondent sur eux et le dôme explose.', c1: '#ffd36a', c2: '#4fb0aa' },
+  tombeau: { n: 'Le Tombeau des Étoiles', d: 'Aelys ouvre sa dimension : la salle devient un ciel d’étoiles, des chaînes surgissent du néant et immobilisent les ennemis, puis une pluie d’armes matérialisées s’abat sur eux.', c1: '#c9d4ff', c2: '#ffd36a' },
+  hiver: { n: 'Hiver de la Sorcière', d: 'Adeline lève sa baguette : un blizzard l’entoure et ralentit les ennemis, des pics de glace jaillissent sous eux et les gèlent, et sa régénération lui rend des PV.', c1: '#bfefff', c2: '#ff9a5a' },
+  surcharge: { n: 'Surcharge', d: 'Malory libère sa batterie de protection : blindage renforcé, éclairs qui rebondissent d’ennemi en ennemi et flammes du Briquet devant elle.', c1: '#7ff7ff', c2: '#ff8a3a' },
+  ames: { n: 'Comète d’Âmes', d: 'Nyx ouvre un portail spectral : quatre chevaliers spectraux combattent à ses côtés, puis une comète d’âmes compressées s’écrase sur l’ennemi le plus fort.', c1: '#9ff5ef', c2: '#b878ff' },
+  arsenal: { n: 'Arsenal Oxirien', d: 'Rosalie déploie trois prototypes d’armes oxiriennes qui tournent autour d’elle : un fusil rapide, un canon explosif et une lance perçante.', c1: '#ff9a5a', c2: '#ffe08f' },
+  essence: { n: 'Essence d’Oxiri', d: 'Camellya libère l’Essence : elle devient intouchable, des vrilles de corruption frappent les ennemis autour d’elle, puis tout est aspiré vers elle et explose.', c1: '#ff3b5c', c2: '#5a0a1a' },
+  proto: { n: 'Protocole Expérimental', d: 'La Professeure lance des fioles de sérum instable qui éclatent en nuages corrosifs, et s’injecte un stimulant qui la soigne.', c1: '#9dff6a', c2: '#e8f4ff' },
+  perdition: { n: 'Apoleia — La Perdition', d: 'Sariah libère son gène : une sphère de désintégration l’entoure, efface les tirs ennemis qui la touchent et ronge les ennemis à l’intérieur, puis implose.', c1: '#c8f0ff', c2: '#05040a' },
   orage: { n: 'Orage', d: 'La foudre s’abat sur les ennemis encore et encore.', c1: '#9feaff', c2: '#b878ff' },
 };
 
@@ -8397,6 +8405,15 @@ function gcDjSpecOf(c: any): string {
   if(sp === 'juliette') return 'tour';
   if(sp === 'yuelin') return 'encre';
   if(sp === 'edne') return 'onde';
+  const nm = (c.name || '') + ' ' + c.id;
+  if(/aelys/i.test(nm)) return 'tombeau';
+  if(/adeline/i.test(nm)) return 'hiver';
+  if(/malory|mc-1868/i.test(nm)) return 'surcharge';
+  if(/^nyx/i.test(c.name || '')) return 'ames';
+  if(/rosalie/i.test(nm)) return 'arsenal';
+  if(/camellya/i.test(nm)) return 'essence';
+  if(/professeur/i.test(nm)) return 'proto';
+  if(/sariah/i.test(nm)) return 'perdition';
   if(c.id === GC_TH_STAR || /sirin/i.test(c.name || '')) return 'rideau';
   const L = ['prisme', 'etoiles', 'jugement', 'sanctuaire', 'orage'];
   return L[Math.floor(tmSeeded(tmHash('dj-x-' + c.id))() * L.length)];
@@ -9144,7 +9161,7 @@ function gcDjMkPlayer(l: any): any {
   const wl = (l.eq || []).map((id: string) => gcDjCard(id)).filter((c: any) => c).map((c: any) => gcDjWeapon(c));
   if(!wl.length){ const c = gcPool().find(x => gcIsEquip(x)); if(c) wl.push(gcDjWeapon(c)); }
   const sl = (l.sp || []).map((id: string) => gcDjCard(id)).filter((c: any) => c).map((c: any) => gcDjSpell(c));
-  return { u: l.u, name: l.name || gcName(l.u), hero, st, ent, im, foc: ent ? gcEntFoc(hero) : [50, 20], spr: gcDjSprOf(hero), alice: gcDjSprOf(hero) === 'alice', pk: GC_DJ_PK[gcDjSprOf(hero)] || '', spec: gcDjSpecOf(hero),
+  return { u: l.u, name: l.name || gcName(l.u), hero, st, ent, im, foc: ent ? gcEntFoc(hero) : [50, 20], spr: gcDjSprOf(hero), alice: gcDjSprOf(hero) === 'alice', pk: GC_DJ_PK[gcDjSprOf(hero)] || GC_DJ_PKS[gcDjSpecOf(hero)] || '', spec: gcDjSpecOf(hero),
     x: 0, y: 0, hp: st.hp, hpMax: st.hp, ar: st.ar, arMax: st.ar, arT: 0, wl, wi: 0, sl, fireT: 0, burst: 0, burstT: 0, dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
     inv: 0, shield: 0, cast: 0, slowT: 0, formT: 0, yyCd: 0, ks: 1, en: 0, spT: 0, lockPos: 0, aimX: 1, aimY: 0, moving: false, down: false, rev: 0, inp: null, own: l.own || { e: [], s: [] }, kills: 0 };
 }
@@ -9401,6 +9418,7 @@ function gcDjEvApply(ev: any[]): void {
   if(k === 'cut') gcDjCutIn(ev[1]);
   if(k === 'tp'){ const p = g.P[ev[1]]; if(p && (ev[1] === g.me || g.host)){ p.x = ev[2]; p.y = ev[3]; } }
   if(k === 'gh') g.ghosts.push({ x: ev[1], y: ev[2], pi: ev[3], face: ev[4], life: 0.45, max: 0.45 });
+  if(k === 'ax') g.fx.push({ ax: ev[1], x: ev[2], y: ev[3], x2: ev[4], y2: ev[5], life: ev[6], max: ev[6] });
   if(k === 'zn') g.zones.push({ k: ev[1], pi: ev[2], x: ev[3], y: ev[4], a: ev[5], life: ev[6], max: ev[6], t0: g.t });
   if(k === 'pl') g.pillars.push({ x: ev[1], y: ev[2], h: ev[3], t0: g.t, life: 0.6, max: 0.6, lean: (Math.random() - 0.5) * 0.18, en: ev[5] });
   if(k === 'cres') g.fx.push({ cres: true, x: ev[1], y: ev[2], r: ev[3], life: 0.6, max: 0.6 });
@@ -9652,6 +9670,7 @@ function gcDjSpecial(p: any): void {
     g.lg.push({ k: 'tour', p, n: 28, t: 0.85, d: 12 * pw, jk: 2.5, t0: g.t });
     gcDjE(['zn', 'tour', pi, 0, 0, 0, 1.5]);
   }
+  if(GC_DJ_RPL[p.spec]) gcDjRpStart(p, pw);
   if(p.spec === 'onde'){
     p.spT = 5.2;
     g.lg.push({ k: 'onde', p, life: 5.2, t: 0, sp: false, nb: 0, bt: 0, d: 10 * pw });
@@ -9663,7 +9682,7 @@ function gcDjSpecial(p: any): void {
 function gcDjLogic(dt: number): void {
   const g = gcDjG;
   g.lg = g.lg.filter((L: any) => {
-    if(L.k === 'aube' || L.k === 'tour' || L.k === 'onde') return true;
+    if(L.k === 'aube' || L.k === 'tour' || L.k === 'onde' || GC_DJ_RPL[L.k]) return true;
     const p = L.p;
     if(L.k === 'tele'){ L.t -= dt; if(L.t <= 0){ gcDjAddEnemy(L.x, L.y, L.ek, L.f); return false; } return true; }
     if(L.k === 'met'){
@@ -9744,7 +9763,7 @@ function gcDjLogic(dt: number): void {
     }
     return false;
   });
-  g.lg = g.lg.filter((L: any) => L.k === 'onde' ? gcDjEdStep(L, dt) : L.k !== 'aube' && L.k !== 'tour' || gcDjLogic2(L, dt));
+  g.lg = g.lg.filter((L: any) => L.k === 'onde' ? gcDjEdStep(L, dt) : GC_DJ_RPL[L.k] ? gcDjRpStep(L, dt) : L.k !== 'aube' && L.k !== 'tour' || gcDjLogic2(L, dt));
   // illusions de Sirin
   g.clones = g.clones.filter((c: any) => {
     c.life -= dt; c.t -= dt;
@@ -9752,7 +9771,7 @@ function gcDjLogic(dt: number): void {
     if(p){ const a = c.a + g.t * 0.8; c.x += (p.x + Math.cos(a) * 80 - c.x) * Math.min(1, dt * 4); c.y += (p.y + Math.sin(a) * 56 - c.y) * Math.min(1, dt * 4); }
     if(c.t <= 0){
       const e = gcDjNearE(c.x, c.y, 520, []);
-      if(e){ const a = Math.atan2(e.y - c.y, e.x - c.x); g.bul.push({ x: c.x, y: c.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, d: c.d, r: 7, life: 1.4, col: '#d6b8ff', hit: [], home: true, o: c.pi }); }
+      if(e){ const a = Math.atan2(e.y - c.y, e.x - c.x); g.bul.push({ x: c.x, y: c.y - (c.k ? 20 : 0), vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, d: c.d, r: 7, life: 1.4, col: c.k ? '#9ff5ef' : '#d6b8ff', hit: [], home: true, o: c.pi, pk: c.k ? 'ny' : undefined }); }
       c.t = 0.3;
     }
     return c.life > 0;
@@ -9860,7 +9879,7 @@ function gcDjLoop(now: number): void {
 
 function gcDjStepFx(dt: number): void {
   const g = gcDjG;
-  g.fx = g.fx.filter((p: any) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.cres && !p.ray && !p.sun && !p.jk && !p.ks && !p.inkx && !p.brush){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
+  g.fx = g.fx.filter((p: any) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.cres && !p.ray && !p.sun && !p.jk && !p.ks && !p.inkx && !p.brush && !p.ax){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
   g.txt = g.txt.filter((t: any) => { t.life -= dt; t.y -= 40 * dt; return t.life > 0; });
   g.ghosts = g.ghosts.filter((q: any) => { q.life -= dt; return q.life > 0; });
   g.zones = g.zones.filter((z: any) => { z.life -= dt; return z.life > 0; });
@@ -10109,6 +10128,7 @@ function gcDjEnemy(e: any, dt: number): void {
   e.slow = Math.max(0, (e.slow || 0) - dt);
   e.vx *= 0.85; e.vy *= 0.85;
   if(e.frz > 0){ e.frz -= dt; gcDjSlide(e, e.vx * dt, e.vy * dt, e.r * 0.8); return; }
+  if(e.bnd > 0){ e.bnd -= dt; e.vx = 0; e.vy = 0; return; }
   if(e.slp > 0){ e.slp -= dt; gcDjSlide(e, e.vx * dt, e.vy * dt, e.r * 0.8); return; }
   const tg = gcDjNearP(e.x, e.y);
   if(!tg) return;
@@ -10189,13 +10209,13 @@ function gcDjSnap(): any {
   g.evq = [];
   return { t: 's', f: g.floor, sd: g.seed, l: g.lock ? g.map.rooms.indexOf(g.lock) : -1, rs: g.map.rooms.map((r: any) => (r.seen ? 1 : 0) + (r.done ? 2 : 0) + (r.opened ? 4 : 0)).join(''), tt: DJ_R2(g.t), k: g.kills, rm: g.rooms,
     P: g.P.map((p: any) => [DJ_R(p.x), DJ_R(p.y), p.hp, p.hpMax, p.ar, p.arMax, p.wi, DJ_R2(p.aimX), DJ_R2(p.aimY), p.moving ? 1 : 0, p.inv > 0 ? 1 : 0, p.shield > 0 ? 1 : 0, DJ_R(p.en), p.down ? 1 : 0, DJ_R2(p.rev), p.wl.map((w: any) => w.id).join('|'), p.sl.map((s: any) => s.id + '~' + DJ_R2(s.left)).join('|'), p.dashT > 0 ? 1 : 0, DJ_R2(p.spT), p.dashCd > 0 ? 1 : 0, p.gone ? 1 : 0, DJ_R2(p.slowT), DJ_R2(p.formT)]),
-    E: g.en.map((e: any) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t), e.el, e.wu > 0 ? 1 : 0, e.ch > 0 ? 1 : 0, e.slp > 0 ? 1 : 0]),
+    E: g.en.map((e: any) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t), e.el, e.wu > 0 ? 1 : 0, e.ch > 0 ? 1 : 0, e.slp > 0 ? 1 : 0, e.bnd > 0 ? 1 : 0]),
     B: g.bul.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col, b.pk || '']),
     EB: g.eb.map((b: any) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col]),
     PL: g.pools.map((q: any) => [DJ_R(q.x), DJ_R(q.y), q.r, DJ_R2(q.life), q.arm > 0 ? 1 : 0]),
     I: g.items.map((it: any) => [it.k, DJ_R(it.x), DJ_R(it.y), it.k === 'w' ? it.w.id : it.k === 's' ? it.s.id : '']),
     T: g.turrets.map((t: any) => [DJ_R(t.x), DJ_R(t.y)]),
-    C: g.clones.map((c: any) => [c.pi, DJ_R(c.x), DJ_R(c.y)]),
+    C: g.clones.map((c: any) => [c.pi, DJ_R(c.x), DJ_R(c.y), c.k || '']),
     po: g.portal ? [DJ_R(g.portal.x), DJ_R(g.portal.y)] : 0, ev };
 }
 // l'invité applique l'état envoyé par l'hôte
@@ -10225,13 +10245,13 @@ function gcDjApply(s: any): void {
   g.en.forEach((e: any) => { old[e.id] = e; });
   g.en = s.E.map((a: any) => {
     const o = old[a[0]] || { x: a[2], y: a[3] };
-    return { id: a[0], k: a[1], x: o.x, y: o.y, tx: a[2], ty: a[3], hp: a[4], max: a[5], r: a[6], fl: a[7] ? 0.1 : 0, frz: a[8] ? 1 : 0, ph: a[9], spin: a[10], t: a[11], el: a[12], wu: a[13], ch: a[14], slp: a[15] ? 1 : 0, col: gcDjECol(g.bio, a[1]) };
+    return { id: a[0], k: a[1], x: o.x, y: o.y, tx: a[2], ty: a[3], hp: a[4], max: a[5], r: a[6], fl: a[7] ? 0.1 : 0, frz: a[8] ? 1 : 0, ph: a[9], spin: a[10], t: a[11], el: a[12], wu: a[13], ch: a[14], slp: a[15] ? 1 : 0, bnd: a[16] ? 1 : 0, col: gcDjECol(g.bio, a[1]) };
   });
   g.bul = s.B.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5], pk: b[6] }));
   g.eb = s.EB.map((b: any) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5] }));
   g.items = s.I.map((a: any) => { const c = a[3] ? gcDjCard(a[3]) : null; return { k: a[0], x: a[1], y: a[2], w: a[0] === 'w' && c ? gcDjWeapon(c) : null, s: a[0] === 's' && c ? gcDjSpell(c) : null }; });
   g.turrets = s.T.map((t: any) => ({ x: t[0], y: t[1] }));
-  g.clones = s.C.map((c: any) => ({ pi: c[0], x: c[1], y: c[2] }));
+  g.clones = s.C.map((c: any) => ({ pi: c[0], x: c[1], y: c[2], k: c[3] || '' }));
   g.portal = s.po ? { x: s.po[0], y: s.po[1] } : null;
   g.pools = (s.PL || []).map((q: any) => ({ x: q[0], y: q[1], r: q[2], life: q[3], arm: q[4] ? 1 : 0 }));
   (s.ev || []).forEach((ev: any) => gcDjEvApply(ev));
@@ -11482,6 +11502,7 @@ function gcDjDrawEnemy(x: any, g: any, e: any): void {
   }
   x.restore();
   if(e.slp > 0) gcDjZzz(x, g, e);
+  if(e.bnd > 0) gcDjChains(x, g, e);
   if(k !== 'boss' && e.hp < e.max){
     const tv = GC_DJ_HPTOP[k] || 56;
     const top = zf && e.hpTop ? e.hpTop : tv < 10 ? R * tv : tv;
@@ -12562,6 +12583,491 @@ function gcDjSiShot(x: any, g: any, b: any, ent: boolean): void {
 }
 
 
+/* ----- Attaques tirées des pouvoirs RP : Aelys, Adeline, Malory, Nyx, Rosalie, Camellya, la Professeure ----- */
+// tir de chaque héros selon son attaque spéciale
+const GC_DJ_PKS: Record<string, string> = { tombeau: 'ae', hiver: 'ad', surcharge: 'ma', ames: 'ny', arsenal: 'ro', essence: 'cm', proto: 'pr', perdition: 'sa' };
+const GC_DJ_RPK: Record<string, number> = { ae: 1, ad: 1, ma: 1, ny: 1, ro: 1, cm: 1, pr: 1, sa: 1 };
+const GC_DJ_RPZ: Record<string, number> = { tombeau: 1, hiver: 1, surcharge: 1, flame: 1, essence: 1, perdition: 1 };
+const GC_DJ_RPL: Record<string, number> = { tombeau: 1, hiver: 1, surcharge: 1, ames: 1, arsenal: 1, essence: 1, proto: 1, perdition: 1 };
+function gcDjAx(k: string, x: number, y: number, x2: number, y2: number, life: number): void {
+  gcDjE(['ax', k, DJ_R(x), DJ_R(y), DJ_R(x2), DJ_R(y2), life]);
+}
+function gcDjRpLive(p: any, R: number): any[] {
+  return gcDjG.en.filter((e: any) => e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < R + e.r);
+}
+function gcDjRpHeal(p: any, n: number, txt: string, col: string): void {
+  if(p.hp >= p.hpMax) return;
+  p.hp = Math.min(p.hpMax, p.hp + n);
+  gcDjText(p.x, p.y - 34, txt, col);
+}
+// lancement de l'attaque spéciale
+function gcDjRpStart(p: any, pw: number): void {
+  const g = gcDjG;
+  const pi = g.P.indexOf(p);
+  const L: any = { k: p.spec, p, t: 0, d: 10 * pw, pend: [], acid: [], tk: 0, tk2: 0, tk3: 0, n: 0, st: 0 };
+  if(p.spec === 'tombeau'){ L.life = 4.8; p.spT = 4.8; gcDjE(['zn', 'tombeau', pi, 0, 0, 0, 4.8]); }
+  if(p.spec === 'hiver'){ L.life = 4.4; p.spT = 4.4; gcDjE(['zn', 'hiver', pi, 0, 0, 0, 4.4]); }
+  if(p.spec === 'surcharge'){ L.life = 3.8; p.spT = 3.8; p.shield = 1.4; gcDjE(['zn', 'surcharge', pi, 0, 0, 0, 3.8]); gcDjE(['zn', 'flame', pi, 0, 0, 0, 2.4]); }
+  if(p.spec === 'ames'){
+    L.life = 3.4; p.spT = 3.4;
+    gcDjAx('portal', p.x, p.y - 30, 0, 0, 1.4);
+    for(let i = 0; i < 4; i++){ const a = i / 4 * Math.PI * 2 + Math.PI / 4; g.clones.push({ pi, x: p.x + Math.cos(a) * 30, y: p.y + Math.sin(a) * 20, life: 6.5, t: 0.7 + i * 0.12, d: 7 * pw, a, k: 'nk' }); }
+  }
+  if(p.spec === 'arsenal'){ L.life = 5; p.spT = 5; }
+  if(p.spec === 'essence'){ L.life = 3.9; p.spT = 3.9; p.inv = Math.max(p.inv, 3.2); gcDjE(['zn', 'essence', pi, 0, 0, 0, 3.9]); }
+  if(p.spec === 'perdition'){ L.life = 4.2; p.spT = 4.2; gcDjE(['zn', 'perdition', pi, 0, 0, 0, 4.2]); }
+  if(p.spec === 'proto'){ L.life = 4.6; p.spT = 1.4; gcDjRpHeal(p, 1, 'STIMULANT +1 PV', '#9dff6a'); }
+  g.lg.push(L);
+}
+// une frame de l'attaque spéciale (renvoie false quand elle est finie)
+function gcDjRpStep(L: any, dt: number): boolean {
+  const g = gcDjG;
+  const p = L.p;
+  const pi = g.P.indexOf(p);
+  L.t += dt; L.life -= dt; L.tk -= dt; L.tk2 -= dt; L.tk3 -= dt;
+  // coups différés (armes qui tombent, pics, comète, fioles)
+  L.pend = L.pend.filter((q: any) => {
+    q.t -= dt;
+    if(q.t > 0) return true;
+    g.en.forEach((e: any) => { if(e.hp > 0 && Math.hypot(e.x - q.x, e.y - q.y) < q.r + e.r){ gcDjHurt(e, q.d, 0, 0, p); if(q.frz) e.frz = q.frz; } });
+    if(q.ring) gcDjE(['r', DJ_R(q.x), DJ_R(q.y), q.r, q.ring, 0.4]);
+    if(q.burst) gcDjBurst(q.x, q.y, q.burst, q.r * 1.4, 0.5, 3, 14);
+    if(q.sh) gcDjE(['sh', q.sh]);
+    if(q.acid){ L.acid.push({ x: q.x, y: q.y, life: 3, tk: 0 }); gcDjAx('acid', q.x, q.y, 0, 0, 3); }
+    return false;
+  });
+  if(L.k === 'tombeau'){
+    if(!L.st && L.t > 0.4){
+      L.st = 1;
+      gcDjRpLive(p, 380).forEach((e: any) => {
+        e.bnd = e.k === 'boss' ? 1.3 : 3.6;
+        const a = Math.random() * Math.PI * 2;
+        gcDjAx('chain', e.x, e.y - e.r * 0.6, e.x + Math.cos(a) * 90, e.y - 60 + Math.sin(a) * 40, e.bnd);
+      });
+    }
+    if(L.t > 0.8 && L.t < 3.9 && L.tk <= 0){
+      L.tk = 0.15;
+      const T = gcDjRpLive(p, 400);
+      if(T.length){
+        const e = T[L.n++ % T.length];
+        const x = e.x + (Math.random() - 0.5) * 20, y = e.y + (Math.random() - 0.5) * 12;
+        gcDjAx('blade', x, y, 0, 0, 0.45);
+        L.pend.push({ x, y, t: 0.45, r: 44, d: L.d * 1.5, burst: '#c9d4ff' });
+      }
+    }
+    if(L.st === 1 && L.life < 0.35){
+      L.st = 2;
+      gcDjE(['sh', 12]);
+      g.en.forEach((e: any) => { if(e.bnd > 0){ gcDjHurt(e, L.d * 2, 0, 0, p); gcDjBurst(e.x, e.y - e.r, '#ffd36a', 200, 0.5, 3, 14); } });
+    }
+  }
+  if(L.k === 'hiver'){
+    if(L.tk <= 0){ L.tk = 0.5; gcDjRpLive(p, 260).forEach((e: any) => { e.slow = 0.7; gcDjHurt(e, L.d * 0.35, 0, 0, p); }); }
+    if(L.n < 4 && L.t > 0.5 + L.n){
+      L.n++;
+      gcDjRpLive(p, 280).slice(0, 9).forEach((e: any) => {
+        gcDjAx('spike', e.x, e.y + e.r * 0.5, 0, 0, 0.8);
+        L.pend.push({ x: e.x, y: e.y, t: 0.22, r: 40, d: L.d * 1.7, frz: 0.8 });
+      });
+      if(L.n === 1 || L.n === 3) gcDjRpHeal(p, 1, '+1 PV', '#7dffb0');
+    }
+  }
+  if(L.k === 'surcharge'){
+    if(L.tk <= 0){
+      L.tk = 0.35;
+      // éclair qui rebondit d'ennemi en ennemi
+      let fx = p.x, fy = p.y - 24; const hit: any[] = [];
+      for(let j = 0; j < 4; j++){
+        let best: any = null, bd = 300;
+        g.en.forEach((e: any) => { if(e.hp <= 0 || hit.indexOf(e) >= 0) return; const d = Math.hypot(e.x - fx, e.y - fy); if(d < bd){ bd = d; best = e; } });
+        if(!best) break;
+        hit.push(best);
+        gcDjAx('zap', fx, fy, best.x, best.y - best.r * 0.6, 0.18);
+        gcDjHurt(best, L.d * 0.9, 0, 0, p);
+        fx = best.x; fy = best.y - best.r * 0.6;
+      }
+    }
+    if(L.t > 0.2 && L.t < 2.6 && L.tk2 <= 0){
+      L.tk2 = 0.12;
+      const a = Math.atan2(p.aimY, p.aimX);
+      g.en.forEach((e: any) => {
+        if(e.hp <= 0) return;
+        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+        let da = Math.atan2(dy, dx) - a; while(da > Math.PI) da -= Math.PI * 2; while(da < -Math.PI) da += Math.PI * 2;
+        if(d < 190 + e.r && Math.abs(da) < 0.55) gcDjHurt(e, L.d * 0.45, Math.cos(a) * 60, Math.sin(a) * 60, p);
+      });
+    }
+  }
+  if(L.k === 'ames'){
+    if(!L.st && L.t > 2.0){
+      L.st = 1;
+      const T = gcDjRpLive(p, 600).sort((u: any, v: any) => v.hp - u.hp);
+      const tg = T[0] || { x: p.x + p.aimX * 200, y: p.y + p.aimY * 200 };
+      gcDjAx('comet', tg.x, tg.y, 0, 0, 1.1);
+      L.pend.push({ x: tg.x, y: tg.y, t: 1.1, r: 150, d: L.d * 5, ring: '#9ff5ef', burst: '#b878ff', sh: 16 });
+    }
+  }
+  if(L.k === 'arsenal'){
+    const tg = gcDjNearE(p.x, p.y, 520, []);
+    const W = (i: number) => { const a = g.t * 2.2 + i * 2.094; return { x: p.x + Math.cos(a) * 44, y: p.y - 30 + Math.sin(a) * 26 }; };
+    if(tg && L.tk <= 0){ L.tk = 0.11; const w = W(0), a = Math.atan2(tg.y - w.y, tg.x - w.x); g.bul.push({ x: w.x, y: w.y, vx: Math.cos(a) * 820, vy: Math.sin(a) * 820, d: L.d * 0.55, r: 5, life: 1, col: '#ff9a5a', hit: [], o: pi, pk: 'ro' }); }
+    if(tg && L.tk2 <= 0){ L.tk2 = 0.8; const w = W(1), a = Math.atan2(tg.y - w.y, tg.x - w.x); g.bul.push({ x: w.x, y: w.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, d: L.d * 1.6, r: 12, life: 1.4, boom: 95, col: '#ffe08f', hit: [], o: pi, pk: 'ro' }); }
+    if(tg && L.tk3 <= 0){ L.tk3 = 1.0; const w = W(2), a = Math.atan2(tg.y - w.y, tg.x - w.x); g.bul.push({ x: w.x, y: w.y, vx: Math.cos(a) * 1100, vy: Math.sin(a) * 1100, d: L.d * 2.2, r: 9, life: 0.9, pierce: true, col: '#7ff7ff', hit: [], o: pi, pk: 'ro' }); }
+  }
+  if(L.k === 'essence'){
+    if(L.t < 3.0 && L.tk <= 0){
+      L.tk = 0.3;
+      const T = gcDjRpLive(p, 330);
+      for(let j = 0; j < 3 && T.length; j++){
+        const e = T[Math.floor(Math.random() * T.length)];
+        gcDjAx('tendril', p.x, p.y - 10, e.x, e.y - e.r * 0.5, 0.35);
+        gcDjHurt(e, L.d * 0.8, 0, 0, p); e.slow = 0.5;
+      }
+    }
+    if(L.st === 0 && L.t > 3.0){
+      L.st = 1;
+      gcDjRpLive(p, 360).forEach((e: any) => { if(e.k === 'boss') return; const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1; e.vx += dx / d * 520; e.vy += dy / d * 520; });
+    }
+    if(L.st === 1 && L.t > 3.55){
+      L.st = 2;
+      gcDjE(['r', DJ_R(p.x), DJ_R(p.y), 230, '#ff3b5c', 0.5]);
+      gcDjE(['sh', 16]);
+      gcDjBurst(p.x, p.y - 14, '#ff3b5c', 380, 0.7, 3, 40);
+      gcDjBurst(p.x, p.y - 14, '#2a0a14', 260, 0.6, 4, 24);
+      gcDjRpLive(p, 230).forEach((e: any) => gcDjHurt(e, L.d * 3, 0, 0, p));
+    }
+  }
+  if(L.k === 'perdition'){
+    // Apoleia : tout ce qui touche la sphère se désintègre (tirs ennemis compris)
+    const R = gcDjSaR(L.t, L.life);
+    g.eb = g.eb.filter((b: any) => {
+      if(Math.hypot(b.x - p.x, (b.y - p.y) / 0.66) > R) return true;
+      g.fx.push({ x: b.x, y: b.y, vx: 0, vy: -30, life: 0.35, max: 0.35, col: '#c8f0ff', sz: 3 });
+      return false;
+    });
+    if(L.tk <= 0){
+      L.tk = 0.2;
+      g.en.forEach((e: any) => {
+        if(e.hp <= 0 || Math.hypot(e.x - p.x, (e.y - p.y) / 0.66) > R + e.r) return;
+        gcDjHurt(e, L.d * 0.55, 0, 0, p);
+        for(let j = 0; j < 3; j++) g.fx.push({ x: e.x + (Math.random() - 0.5) * e.r * 2, y: e.y - Math.random() * e.r * 2, vx: (Math.random() - 0.5) * 30, vy: -60 - Math.random() * 60, life: 0.6, max: 0.6, col: j ? '#0d0b14' : '#c8f0ff', sz: 3 });
+      });
+    }
+    if(!L.st && L.life < 0.3){
+      L.st = 1;
+      gcDjE(['sh', 14]);
+      gcDjE(['r', DJ_R(p.x), DJ_R(p.y), 260, '#c8f0ff', 0.45]);
+      gcDjRpLive(p, 260).forEach((e: any) => gcDjHurt(e, L.d * 2.2, 0, 0, p));
+    }
+  }
+  if(L.k === 'proto'){
+    if(L.n < 6 && L.t > L.n * 0.18){
+      L.n++;
+      const T = gcDjRpLive(p, 420);
+      const e = T.length ? T[L.n % T.length] : null;
+      const tx = e ? e.x + (Math.random() - 0.5) * 30 : p.x + p.aimX * 180 + (Math.random() - 0.5) * 80;
+      const ty = e ? e.y + (Math.random() - 0.5) * 20 : p.y + p.aimY * 180 + (Math.random() - 0.5) * 60;
+      gcDjAx('vial', p.x, p.y - 20, tx, ty, 0.5);
+      L.pend.push({ x: tx, y: ty, t: 0.5, r: 56, d: L.d * 1.2, burst: '#9dff6a', acid: 1 });
+    }
+    L.acid = L.acid.filter((a: any) => {
+      a.life -= dt; a.tk -= dt;
+      if(a.tk <= 0){ a.tk = 0.4; g.en.forEach((e: any) => { if(e.hp > 0 && Math.hypot(e.x - a.x, e.y - a.y) < 70 + e.r){ gcDjHurt(e, L.d * 0.45, 0, 0, p); e.slow = 0.5; } }); }
+      return a.life > 0;
+    });
+    if(L.life <= 0 && L.acid.length) L.life = 0.05;
+  }
+  return L.life > 0 || L.pend.length > 0;
+}
+
+// rayon de la sphère de Sariah : elle grandit, tient, puis implose
+function gcDjSaR(t: number, life: number): number {
+  return 230 * Math.min(1, t / 0.6) * Math.min(1, life / 0.3 + 0.15);
+}
+/* ----- dessins ----- */
+function gcDjRpShot(x: any, g: any, b: any): void {
+  const a = Math.atan2(b.vy, b.vx), r = Math.max(5, b.r);
+  if(b.pk === 'ae'){
+    // lame matérialisée
+    gcDjAdd(x, 'rgba(201,212,255,0.7)', b.x, b.y, r * 2.6);
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(a);
+    x.fillStyle = '#0d0b14'; x.fillRect(-r * 1.6 - 1, -3, r * 3.4 + 2, 6);
+    x.fillStyle = '#e8ecff'; x.beginPath(); x.moveTo(r * 1.8, 0); x.lineTo(-r * 0.6, -2); x.lineTo(-r * 0.6, 2); x.fill();
+    x.fillStyle = '#ffd36a'; x.fillRect(-r * 0.9, -4, 2, 8); x.fillStyle = '#3a2f5a'; x.fillRect(-r * 1.6, -1.5, r * 0.7, 3);
+    x.restore(); return;
+  }
+  if(b.pk === 'ad'){
+    // flocon / éclat de glace
+    gcDjAdd(x, 'rgba(191,239,255,0.75)', b.x, b.y, r * 2.6);
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(g.t * 5 + b.x * 0.03);
+    x.strokeStyle = '#0d0b14'; x.lineWidth = 4; for(let i = 0; i < 3; i++){ x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(-r, 0); x.lineTo(r, 0); x.stroke(); }
+    x.strokeStyle = '#e8fbff'; x.lineWidth = 2; for(let i = 0; i < 3; i++){ x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(-r, 0); x.lineTo(r, 0); x.stroke(); }
+    x.restore();
+    if(Math.random() < 0.3) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 10, life: 0.4, max: 0.4, col: '#ffffff', sz: 2 });
+    return;
+  }
+  if(b.pk === 'ma'){
+    // décharge électrique
+    gcDjAdd(x, 'rgba(127,247,255,0.8)', b.x, b.y, r * 2.8);
+    x.strokeStyle = '#0d0b14'; x.lineWidth = 4; x.beginPath(); x.moveTo(b.x - Math.cos(a) * 14, b.y - Math.sin(a) * 14);
+    for(let i = 1; i <= 3; i++){ const k = -14 + i * 7, o = (Math.random() - 0.5) * 6; x.lineTo(b.x + Math.cos(a) * k - Math.sin(a) * o, b.y + Math.sin(a) * k + Math.cos(a) * o); } x.stroke();
+    x.strokeStyle = '#bffcff'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = '#ffffff'; x.fillRect(b.x - 2, b.y - 2, 4, 4);
+    return;
+  }
+  if(b.pk === 'ny'){
+    // esprit spectral (feu follet)
+    gcDjAdd(x, 'rgba(159,245,239,0.7)', b.x, b.y, r * 3);
+    for(let i = 3; i >= 0; i--){ x.globalAlpha = 0.25 + (3 - i) * 0.2; x.fillStyle = i % 2 ? '#b878ff' : '#9ff5ef'; gcDjEll(x, b.x - Math.cos(a) * i * 4, b.y - Math.sin(a) * i * 4, r - i * 0.8, r - i * 0.8); }
+    x.globalAlpha = 1; x.fillStyle = '#0d0b14'; x.fillRect(b.x - 2, b.y - 1, 1.5, 2); x.fillRect(b.x + 1, b.y - 1, 1.5, 2);
+    return;
+  }
+  if(b.pk === 'ro'){
+    // projectile d'arme oxirienne (couleur selon l'arme)
+    const c = b.col || '#ff9a5a';
+    gcDjAdd(x, c, b.x, b.y, r * 2.6);
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(a);
+    x.fillStyle = '#0d0b14'; x.fillRect(-r * 1.3 - 1, -r * 0.6 - 1, r * 2.6 + 2, r * 1.2 + 2);
+    x.fillStyle = c; x.fillRect(-r * 1.3, -r * 0.6, r * 2.6, r * 1.2);
+    x.fillStyle = '#ffffff'; x.fillRect(0, -r * 0.25, r * 1.1, r * 0.5);
+    x.restore(); return;
+  }
+  if(b.pk === 'cm'){
+    // orbe d'Essence corrompue
+    gcDjAdd(x, 'rgba(255,59,92,0.7)', b.x, b.y, r * 2.8);
+    x.fillStyle = '#0d0b14'; gcDjEll(x, b.x, b.y, r + 2, r + 2);
+    x.fillStyle = '#c0283c'; gcDjEll(x, b.x, b.y, r, r);
+    x.fillStyle = '#2a0a14'; gcDjEll(x, b.x + Math.sin(g.t * 9) * 1.5, b.y, r * 0.5, r * 0.5);
+    if(Math.random() < 0.4) g.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, life: 0.35, max: 0.35, col: Math.random() < 0.5 ? '#ff3b5c' : '#2a0a14', sz: 3 });
+    return;
+  }
+  if(b.pk === 'sa'){
+    // éclat de perdition : noyau noir, bord blanc glacé qui s'effrite
+    gcDjAdd(x, 'rgba(200,240,255,0.55)', b.x, b.y, r * 2.4);
+    x.fillStyle = '#c8f0ff'; gcDjEll(x, b.x, b.y, r + 2, r + 2);
+    x.fillStyle = '#05040a'; gcDjEll(x, b.x, b.y, r, r);
+    if(Math.random() < 0.5) g.fx.push({ x: b.x - b.vx * 0.01, y: b.y - b.vy * 0.01, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.3, max: 0.3, col: Math.random() < 0.5 ? '#c8f0ff' : '#0d0b14', sz: 2 });
+    return;
+  }
+  if(b.pk === 'pr'){
+    // seringue de sérum
+    gcDjAdd(x, 'rgba(157,255,106,0.6)', b.x, b.y, r * 2.4);
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(a);
+    x.fillStyle = '#0d0b14'; x.fillRect(-9, -3.5, 16, 7);
+    x.fillStyle = '#e8f4ff'; x.fillRect(-8, -2.5, 12, 5);
+    x.fillStyle = '#9dff6a'; x.fillRect(-6, -1.5, 9, 3);
+    x.fillStyle = '#c8ccdc'; x.fillRect(4, -0.5, 7, 1);
+    x.restore(); return;
+  }
+}
+// zones autour du héros
+function gcDjRpZone(x: any, g: any, z: any, p: any, el: number, top: boolean): void {
+  if(!p) return;
+  const fade = Math.min(1, z.life * 2.5), k = Math.min(1, el / 0.4);
+  if(z.k === 'tombeau' && !top){
+    // la dimension d'Aelys : un ciel d'étoiles et des fils qui relient tout
+    const R = 380 * k;
+    x.globalAlpha = fade * 0.55; x.fillStyle = '#05040e'; gcDjEll(x, p.x, p.y, R, R * 0.66);
+    x.globalAlpha = fade;
+    for(let i = 0; i < 70; i++){
+      const a = gcDjH(i, 3) * Math.PI * 2, d = Math.sqrt(gcDjH(i, 11)) * R;
+      const sx = p.x + Math.cos(a) * d, sy = p.y + Math.sin(a) * d * 0.66;
+      x.fillStyle = i % 4 ? '#c9d4ff' : '#ffd36a'; x.globalAlpha = fade * (0.4 + 0.6 * Math.abs(Math.sin(g.t * 3 + i)));
+      x.fillRect(Math.round(sx), Math.round(sy), i % 5 ? 2 : 3, i % 5 ? 2 : 3);
+    }
+    x.globalAlpha = fade * 0.35; x.strokeStyle = '#c9d4ff'; x.lineWidth = 1;
+    for(let i = 0; i < 10; i++){ const a1 = gcDjH(i, 5) * Math.PI * 2, a2 = a1 + 1.4 + gcDjH(i, 9); x.beginPath(); x.moveTo(p.x + Math.cos(a1) * R, p.y + Math.sin(a1) * R * 0.66); x.lineTo(p.x + Math.cos(a2) * R * 0.7, p.y + Math.sin(a2) * R * 0.46); x.stroke(); }
+    x.globalAlpha = fade; x.strokeStyle = '#ffd36a'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y, R, R * 0.66, 0, 0, Math.PI * 2); x.stroke();
+    x.globalAlpha = 1;
+  }
+  if(z.k === 'hiver' && !top){
+    const R = 260 * k;
+    x.globalAlpha = fade * 0.3; gcDjAdd(x, 'rgba(191,239,255,0.6)', p.x, p.y, R);
+    x.globalAlpha = fade * 0.8; x.strokeStyle = '#e8fbff'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(p.x, p.y, R, R * 0.62, 0, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    x.globalAlpha = fade;
+    for(let i = 0; i < 60; i++){
+      const a = gcDjH(i, 4) * Math.PI * 2 + g.t * (1.5 + gcDjH(i, 8)), d = (0.2 + gcDjH(i, 6) * 0.8) * R;
+      x.fillStyle = i % 3 ? '#ffffff' : '#bfefff';
+      x.fillRect(Math.round(p.x + Math.cos(a) * d), Math.round(p.y - 20 + Math.sin(a) * d * 0.6), 2, 2);
+    }
+    x.globalAlpha = 1;
+  }
+  if(z.k === 'surcharge' && top){
+    // arcs électriques autour de Malory
+    x.globalAlpha = fade;
+    for(let i = 0; i < 3; i++){
+      const a0 = g.t * 7 + i * 2.1;
+      x.strokeStyle = i % 2 ? '#7ff7ff' : '#ffffff'; x.lineWidth = 2; x.beginPath();
+      for(let j = 0; j <= 5; j++){ const a = a0 + j * 0.25, rr = 26 + (Math.random() - 0.5) * 8; const px = p.x + Math.cos(a) * rr, py = p.y - 22 + Math.sin(a) * rr * 0.9; if(j) x.lineTo(px, py); else x.moveTo(px, py); }
+      x.stroke();
+    }
+    gcDjAdd(x, 'rgba(127,247,255,0.35)', p.x, p.y - 22, 40);
+    x.globalAlpha = 1;
+  }
+  if(z.k === 'flame' && top){
+    // flammes du Briquet dans la direction visée
+    const a = Math.atan2(p.aimY, p.aimX);
+    for(let i = 0; i < 16; i++){
+      const q = ((g.t * 3 + i / 16) % 1), sp = (gcDjH(i, 2) - 0.5) * 0.9 * q;
+      const d = 20 + q * 170;
+      const fx = p.x + Math.cos(a + sp) * d, fy = p.y - 20 + Math.sin(a + sp) * d;
+      x.globalAlpha = fade * (1 - q);
+      gcDjAdd(x, q < 0.4 ? 'rgba(255,240,180,0.9)' : 'rgba(255,120,40,0.8)', fx, fy, 10 + q * 22);
+    }
+    x.globalAlpha = 1;
+  }
+  if(z.k === 'perdition'){
+    const R = gcDjSaR(el, z.life);
+    if(!top){
+      x.globalAlpha = 0.6; x.fillStyle = '#05040a'; gcDjEll(x, p.x, p.y, R, R * 0.66);
+      x.globalAlpha = 1;
+      // bord qui s'effrite
+      for(let i = 0; i < 48; i++){
+        const a = i / 48 * Math.PI * 2 + g.t * 0.7, j = Math.sin(g.t * 9 + i * 1.7) * 5;
+        x.fillStyle = i % 3 ? '#c8f0ff' : '#ffffff';
+        x.fillRect(Math.round(p.x + Math.cos(a) * (R + j)) - 1, Math.round(p.y + Math.sin(a) * (R + j) * 0.66) - 1, 3, 3);
+      }
+      x.strokeStyle = 'rgba(200,240,255,0.5)'; x.lineWidth = 2; x.beginPath(); x.ellipse(p.x, p.y, R * 0.97, R * 0.64, 0, 0, Math.PI * 2); x.stroke();
+    } else {
+      // particules aspirées vers le haut (matière désintégrée)
+      for(let i = 0; i < 22; i++){
+        const a = gcDjH(i, 7) * Math.PI * 2, d = gcDjH(i, 13) * R * 0.9, q = (g.t * 0.8 + gcDjH(i, 3)) % 1;
+        x.globalAlpha = 1 - q; x.fillStyle = i % 2 ? '#c8f0ff' : '#7a8aa8';
+        x.fillRect(Math.round(p.x + Math.cos(a) * d), Math.round(p.y + Math.sin(a) * d * 0.66 - q * 60), 2, 2);
+      }
+      x.globalAlpha = 1;
+    }
+  }
+  if(z.k === 'essence' && !top){
+    const R = 200 + Math.sin(g.t * 6) * 10;
+    x.globalAlpha = fade * 0.5; gcDjAdd(x, 'rgba(192,40,60,0.6)', p.x, p.y, R);
+    x.globalAlpha = fade * 0.7; x.fillStyle = '#2a0a14';
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2 + g.t * 0.6; const rr = 30 + Math.sin(g.t * 4 + i) * 8; gcDjEll(x, p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr * 0.6, 7, 4); }
+    x.globalAlpha = 1;
+  }
+}
+// effets ponctuels (synchronisés en multijoueur)
+function gcDjAxDraw(x: any, g: any, q: any, k: number): void {
+  const T = q.ax;
+  if(T === 'blade'){
+    const f = 1 - k, y = q.y - 300 * (1 - f * f);
+    x.globalAlpha = 0.5 * f; x.fillStyle = 'rgba(201,212,255,0.5)'; gcDjEll(x, q.x, q.y, 16 * f, 6 * f); x.globalAlpha = 1;
+    x.save(); x.translate(Math.round(q.x), Math.round(y));
+    gcDjAdd(x, 'rgba(201,212,255,0.7)', 0, -12, 22);
+    x.fillStyle = '#0d0b14'; x.fillRect(-4, -40, 8, 42);
+    x.fillStyle = '#e8ecff'; x.beginPath(); x.moveTo(0, 2); x.lineTo(-2.5, -26); x.lineTo(2.5, -26); x.fill(); x.fillRect(-2.5, -26, 5, 0.1);
+    x.fillStyle = '#ffd36a'; x.fillRect(-7, -29, 14, 3);
+    x.fillStyle = '#3a2f5a'; x.fillRect(-1.5, -38, 3, 9);
+    x.restore(); return;
+  }
+  if(T === 'chain'){
+    // chaîne qui sort d'un portail et retient l'ennemi
+    x.globalAlpha = Math.min(1, q.life * 3);
+    gcDjAdd(x, 'rgba(255,211,106,0.5)', q.x2, q.y2, 16);
+    x.strokeStyle = '#0d0b14'; x.lineWidth = 5; x.beginPath(); x.moveTo(q.x2, q.y2); x.lineTo(q.x, q.y); x.stroke();
+    const n = Math.max(3, Math.floor(Math.hypot(q.x - q.x2, q.y - q.y2) / 8));
+    for(let i = 0; i <= n; i++){ const t = i / n; x.fillStyle = i % 2 ? '#ffd36a' : '#c9a24a'; x.fillRect(q.x2 + (q.x - q.x2) * t - 2, q.y2 + (q.y - q.y2) * t - 2, 4, 4); }
+    x.strokeStyle = '#ffd36a'; x.lineWidth = 2; x.beginPath(); x.ellipse(q.x2, q.y2, 8, 4, 0, 0, Math.PI * 2); x.stroke();
+    x.globalAlpha = 1; return;
+  }
+  if(T === 'spike'){
+    const f = 1 - k, h = Math.min(1, f * 5) * (k < 0.25 ? k * 4 : 1);
+    x.save(); x.translate(Math.round(q.x), Math.round(q.y));
+    gcDjAdd(x, 'rgba(191,239,255,0.6)', 0, -16, 26 * h);
+    [[-10, 22], [0, 40], [10, 28], [-4, 16], [6, 18]].forEach((s: number[]) => { gcDjPoly(x, [s[0] - 5, 0, s[0], -s[1] * h, s[0] + 5, 0], '#bfefff', 0, 2); });
+    x.restore(); return;
+  }
+  if(T === 'zap'){
+    x.globalAlpha = Math.min(1, k * 2);
+    const n = 6;
+    const pts: number[][] = [];
+    for(let i = 0; i <= n; i++){ const t = i / n, o = i && i < n ? (Math.random() - 0.5) * 18 : 0; pts.push([q.x + (q.x2 - q.x) * t + o, q.y + (q.y2 - q.y) * t + o * 0.6]); }
+    [[6, '#0d0b14'], [3, '#7ff7ff'], [1.5, '#ffffff']].forEach((s: any[]) => { x.strokeStyle = s[1]; x.lineWidth = s[0]; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); });
+    gcDjAdd(x, 'rgba(127,247,255,0.7)', q.x2, q.y2, 22);
+    x.globalAlpha = 1; return;
+  }
+  if(T === 'portal'){
+    const f = 1 - k, s = Math.min(1, f * 4) * (k < 0.3 ? k / 0.3 : 1);
+    gcDjAdd(x, 'rgba(184,120,255,0.6)', q.x, q.y, 60 * s);
+    x.strokeStyle = '#0d0b14'; x.lineWidth = 6; x.beginPath(); x.ellipse(q.x, q.y, 40 * s, 52 * s, 0, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = '#9ff5ef'; x.lineWidth = 3; x.beginPath(); x.ellipse(q.x, q.y, 40 * s, 52 * s, 0, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = 'rgba(20,10,40,0.7)'; gcDjEll(x, q.x, q.y, 36 * s, 48 * s);
+    for(let i = 0; i < 8; i++){ const a = g.t * 3 + i * 0.8; x.fillStyle = i % 2 ? '#b878ff' : '#9ff5ef'; x.fillRect(q.x + Math.cos(a) * 26 * s, q.y + Math.sin(a) * 34 * s, 3, 3); }
+    return;
+  }
+  if(T === 'comet'){
+    const f = 1 - k;
+    x.globalAlpha = 0.3 + f * 0.5; x.strokeStyle = '#9ff5ef'; x.lineWidth = 3; x.beginPath(); x.ellipse(q.x, q.y, 150, 96, 0, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = 'rgba(159,245,239,0.12)'; gcDjEll(x, q.x, q.y, 150 * f, 96 * f); x.globalAlpha = 1;
+    const cx = q.x + (1 - f) * 220, cy = q.y - 480 * (1 - f);
+    for(let i = 6; i >= 0; i--){ x.globalAlpha = 0.15 + (6 - i) * 0.12; gcDjAdd(x, i % 2 ? 'rgba(184,120,255,0.8)' : 'rgba(159,245,239,0.8)', cx + i * 18, cy - i * 38, 30 - i * 2); }
+    x.globalAlpha = 1; x.fillStyle = '#ffffff'; gcDjEll(x, cx, cy, 12, 12);
+    x.fillStyle = '#0d0b14'; [[-4, -2], [3, -3], [0, 3]].forEach((o: number[]) => x.fillRect(cx + o[0], cy + o[1], 2, 2));
+    return;
+  }
+  if(T === 'tendril'){
+    x.globalAlpha = Math.min(1, k * 2.5);
+    const mx = (q.x + q.x2) / 2 + Math.sin(g.t * 20) * 20, my = (q.y + q.y2) / 2 - 40;
+    [[7, '#0d0b14'], [4, '#5a0a1a'], [1.5, '#ff3b5c']].forEach((s: any[]) => { x.strokeStyle = s[1]; x.lineWidth = s[0]; x.beginPath(); x.moveTo(q.x, q.y); x.quadraticCurveTo(mx, my, q.x2, q.y2); x.stroke(); });
+    gcDjAdd(x, 'rgba(255,59,92,0.7)', q.x2, q.y2, 18);
+    x.globalAlpha = 1; return;
+  }
+  if(T === 'vial'){
+    const f = 1 - k;
+    const vx = q.x + (q.x2 - q.x) * f, vy = q.y + (q.y2 - q.y) * f - Math.sin(f * Math.PI) * 90;
+    x.save(); x.translate(Math.round(vx), Math.round(vy)); x.rotate(g.t * 12);
+    x.fillStyle = '#0d0b14'; x.fillRect(-5, -7, 10, 13); x.fillStyle = '#e8f4ff'; x.fillRect(-4, -6, 8, 11); x.fillStyle = '#9dff6a'; x.fillRect(-4, -1, 8, 6); x.fillStyle = '#8a6a40'; x.fillRect(-2, -9, 4, 3);
+    x.restore(); return;
+  }
+  if(T === 'acid'){
+    const fade = Math.min(1, q.life * 2);
+    x.globalAlpha = fade * 0.55; gcDjAdd(x, 'rgba(157,255,106,0.6)', q.x, q.y, 74);
+    x.globalAlpha = fade;
+    for(let i = 0; i < 14; i++){ const a = gcDjH(i, q.x) * Math.PI * 2, d = gcDjH(i, q.y) * 60; const by = q.y + Math.sin(a) * d * 0.6 - ((g.t * 30 + i * 7) % 24); x.fillStyle = i % 2 ? '#9dff6a' : '#5ac83a'; x.fillRect(Math.round(q.x + Math.cos(a) * d), Math.round(by), 3, 3); }
+    x.globalAlpha = 1; return;
+  }
+}
+// ennemi retenu par les chaînes d'Aelys
+function gcDjChains(x: any, g: any, e: any): void {
+  const cy = e.y - e.r * 0.4;
+  x.strokeStyle = '#0d0b14'; x.lineWidth = 4;
+  [-0.3, 0.3].forEach(o => { x.beginPath(); x.ellipse(e.x, cy + o * e.r, e.r * 1.1, e.r * 0.35, o, 0, Math.PI * 2); x.stroke(); });
+  x.strokeStyle = '#ffd36a'; x.lineWidth = 2;
+  [-0.3, 0.3].forEach(o => { x.beginPath(); x.ellipse(e.x, cy + o * e.r, e.r * 1.1, e.r * 0.35, o, 0, Math.PI * 2); x.stroke(); });
+}
+// prototypes d'armes de Rosalie qui tournent autour d'elle
+function gcDjRoOrbit(x: any, g: any, p: any): void {
+  const C = ['#ff9a5a', '#ffe08f', '#7ff7ff'];
+  for(let i = 0; i < 3; i++){
+    const a = g.t * 2.2 + i * 2.094, wx = p.x + Math.cos(a) * 44, wy = p.y - 30 + Math.sin(a) * 26;
+    const tg = gcDjNearE(wx, wy, 520, []), aa = tg ? Math.atan2(tg.y - wy, tg.x - wx) : a;
+    gcDjAdd(x, C[i], wx, wy, 18);
+    x.save(); x.translate(Math.round(wx), Math.round(wy)); x.rotate(aa);
+    const L = i === 1 ? 14 : i === 2 ? 22 : 18, W = i === 1 ? 8 : 5;
+    x.fillStyle = '#0d0b14'; x.fillRect(-L / 2 - 1, -W / 2 - 1, L + 2, W + 2);
+    x.fillStyle = '#3a3448'; x.fillRect(-L / 2, -W / 2, L, W);
+    x.fillStyle = C[i]; x.fillRect(L / 2 - 4, -W / 2, 4, W); x.fillRect(-L / 2 + 2, -1, L * 0.5, 2);
+    x.restore();
+  }
+}
+// chevalier spectral de Nyx
+function gcDjNyKnight(x: any, g: any, c: any): void {
+  const fl = Math.sin(g.t * 3 + c.x * 0.05) * 2;
+  x.save(); x.translate(Math.round(c.x), Math.round(c.y - 4 + fl));
+  x.globalAlpha = 0.85;
+  gcDjAdd(x, 'rgba(159,245,239,0.5)', 0, -20, 30);
+  gcDjPoly(x, [-9, -2, -11, -24, 0, -30, 11, -24, 9, -2, 4, 2, -4, 2], '#3a4a7a', 0);
+  gcDjBall(x, 0, -34, 7, 7, '#5a6aa0', 0);
+  x.fillStyle = '#0d0b14'; x.fillRect(-5, -36, 10, 3);
+  x.fillStyle = '#9ff5ef'; x.fillRect(-4, -35.5, 3, 2); x.fillRect(1, -35.5, 3, 2);
+  gcDjPoly(x, [-1, -42, 0, -48, 1, -42], '#b878ff', 0, 2);
+  // épée spectrale
+  x.fillStyle = '#0d0b14'; x.fillRect(10, -34, 4, 26); x.fillStyle = '#bffcf8'; x.fillRect(11, -33, 2, 22); x.fillStyle = '#b878ff'; x.fillRect(8, -12, 8, 2);
+  x.globalAlpha = 1;
+  x.restore();
+}
+
+
 // Héros en pixel art (Alice, Isolde, Juliette), prérendus par pose
 let gcDjSprC: Record<string, any> = {};
 // palettes Entropy : cheveux irisés, tenue nuit profonde, liserés prisme, yeux qui brillent
@@ -12845,6 +13351,7 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
   }
   if(p.ent && p.spr !== 'yuelin') gcDjEntFront(x, g, p, fx, fy);
   if(p.spr === 'sirinr' && !p.down) gcDjSiHalo(x, g, p, fx, fy);
+  if(p.spec === 'arsenal' && p.spT > 0) gcDjRoOrbit(x, g, p);
   if(p.spr === 'edne' && p.spT > 0.4 && p.spec === 'onde') gcDjEdDome(x, g, p, fx, fy, Math.min(1, (5.2 - p.spT) * 3 + 0.2), Math.min(1, p.spT * 2));
   if(p.shield > 0){ x.strokeStyle = 'rgba(159,234,255,' + (0.5 + Math.sin(g.t * 10) * 0.3) + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y - 12, 26, 34, 0, 0, Math.PI * 2); x.stroke(); }
 }
@@ -13003,6 +13510,7 @@ function gcDjDrawZone(x: any, g: any, z: any, top: boolean): void {
   const el = g.t - z.t0;
   const q = z.life / z.max;
   if((z.k === 'onde' || z.k === 'spore') && !top){ gcDjEdZone(x, g, z, p, el); return; }
+  if(GC_DJ_RPZ[z.k]){ gcDjRpZone(x, g, z, p, el, top); return; }
   if(z.k === 'aube' && top && p){
     // huit miroirs dorés tournent autour d'Isolde
     const base = el * 1.6;
@@ -13183,6 +13691,7 @@ function gcDjDraw(): void {
   g.clones.forEach((c: any) => D.push({ y: c.y + 13, f: () => {
     const p = g.P[c.pi];
     if(!p) return;
+    if(c.k === 'nk'){ gcDjNyKnight(x, g, c); return; }
     x.globalAlpha = 0.55 + Math.sin(g.t * 6 + c.x) * 0.15;
     gcDjAdd(x, 'rgba(201,166,255,0.8)', c.x, c.y - 18, 34);
     const sv = { x: p.x, y: p.y, moving: p.moving, inv: p.inv, shield: p.shield, spT: p.spT, en: p.en, down: p.down };
@@ -13200,6 +13709,7 @@ function gcDjDraw(): void {
     const ow = g.P[b.o];
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!(ow && ow.ent)); return; }
     if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!(ow && ow.ent)); return; }
+    if(GC_DJ_RPK[b.pk]){ gcDjRpShot(x, g, b); return; }
     if(b.pk === 'sr' || b.pk === 'sg'){ gcDjSiShot(x, g, b, !!(ow && ow.ent)); return; }
     if(b.pk === 'bf'){ gcDjEdFly(x, g, b, !!(ow && ow.ent)); return; }
     if(ow && ow.ent){ gcDjEntBullet(x, g, b); return; }
@@ -13214,6 +13724,7 @@ function gcDjDraw(): void {
   g.fx.forEach((p: any) => {
     const q = p.life / p.max;
     if(p.ks){ gcDjDrawKs(x, p); return; }
+    if(p.ax){ gcDjAxDraw(x, g, p, q); return; }
     if(p.inkx){ gcDjDrawInk(x, g, p, q); return; }
     if(p.petal){ x.save(); x.globalAlpha = Math.min(1, q * 2); x.translate(p.x, p.y); x.rotate(p.rot + g.t * 3); x.fillStyle = p.col; x.beginPath(); x.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#ff8aa0'; x.fillRect(-1, -1, 2, 1); x.restore(); return; }
     if(p.slash){
@@ -13520,6 +14031,7 @@ function gcDjShowFrame(ts: number): void {
   g.bul.forEach((b: any) => {
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!p.ent); return; }
     if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!p.ent); return; }
+    if(GC_DJ_RPK[b.pk]){ gcDjRpShot(x, g, b); return; }
     if(b.pk === 'sr' || b.pk === 'sg'){ gcDjSiShot(x, g, b, !!p.ent); return; }
     if(p.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), 5, b.col); return; }
