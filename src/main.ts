@@ -9007,7 +9007,8 @@ function gcDjGen(floor: number, seed: number): any {
   const cells: any[] = [];
   const at = (x: number, y: number) => cells.find(c => c.x === x && c.y === y);
   cells.push({ x: 2, y: 2, k: 'start', links: [] });
-  const want = 7 + Math.min(3, floor - 1);
+  const st3 = gcDjStage(floor) === GC_DJ_LPW;
+  const want = (st3 ? 7 : 5) + Math.min(3, gcDjWi(floor));
   let guard = 0;
   while(cells.length < want && guard++ < 500){
     const base = cells[Math.floor(rnd() * cells.length)];
@@ -9025,7 +9026,7 @@ function gcDjGen(floor: number, seed: number): any {
     c.links.forEach((n: any) => { if(n.d === undefined){ n.d = c.d + 1; q.push(n); } });
   }
   const far = cells.slice().sort((a, b) => b.d - a.d);
-  far[0].k = 'boss';
+  far[0].k = st3 ? 'boss' : 'exit';
   const leaf = far.find(c => c.k === 'fight' && c.links.length === 1) || far.find(c => c.k === 'fight');
   if(leaf) leaf.k = 'chest';
   const W = DJ_N * (DJ_RW + DJ_GAP), H = DJ_N * (DJ_RH + DJ_GAP);
@@ -9064,7 +9065,7 @@ function gcDjGen(floor: number, seed: number): any {
   }));
   // obstacles (piliers, blocs) dans les salles de combat : jamais collés à un mur ni entre eux, la salle reste ouverte
   rooms.forEach((r: any) => {
-    if(r.k !== 'fight' && r.k !== 'boss') return;
+    if(r.k !== 'fight' && r.k !== 'boss' && r.k !== 'exit') return;
     const cx = r.x0 + Math.floor(r.w / 2), cy = r.y0 + Math.floor(r.h / 2);
     const lay = r.k === 'boss' ? 1 : Math.floor(rnd() * 4);
     const put: number[][] = [];
@@ -9087,7 +9088,7 @@ function gcDjGen(floor: number, seed: number): any {
   const B = gcDjBio(floor);
   const sp = B.hz === 'spikes' ? 1 : 0;
   rooms.forEach((r: any) => {
-    if(r.k !== 'fight' && r.k !== 'boss') return;
+    if(r.k !== 'fight' && r.k !== 'boss' && r.k !== 'exit') return;
     const nb = r.k === 'boss' ? 2 : 2 + Math.floor(rnd() * 3);
     const cx = r.x0 + Math.floor(r.w / 2), cy = r.y0 + Math.floor(r.h / 2);
     for(let b = 0; b < nb; b++){
@@ -9162,7 +9163,7 @@ function gcDjBoot(party: any[], me: number, host: boolean, seed: number): void {
   gcDjBind();
   gcDjResize();
   gcDjAmbInit();
-  gcDjMsg('MONDE 1 · ' + gcDjG.bio.n.toUpperCase(), party.length > 1 ? party.length + ' aventuriers · ' + gcDjG.bio.s : gcDjG.bio.s);
+  gcDjMsg(gcDjLvName(1), party.length > 1 ? party.length + ' aventuriers · ' + gcDjG.bio.s : gcDjG.bio.s);
   gcDjG.last = performance.now();
   gcDjG.raf = requestAnimationFrame(gcDjLoop);
 }
@@ -9729,16 +9730,18 @@ function gcDjLogic(dt: number): void {
 function gcDjSpawnRoom(room: any): void {
   const g = gcDjG;
   const np = g.P.length;
-  const f = (1 + (g.floor - 1) * 0.45) * (1 + (np - 1) * 0.35);
+  const lk = gcDjLvK(g.floor);
+  const f = (1 + lk * 0.45) * (1 + (np - 1) * 0.35);
   const cx = (room.x0 + room.w / 2) * DJ_T, cy = (room.y0 + room.h / 2) * DJ_T;
   if(room.k === 'boss'){
-    gcDjTele(cx, cy - 60, 'boss', f);
-    gcDjE(['m', g.bio.bn.toUpperCase(), 'Monde ' + g.floor + ' · ' + g.bio.n]);
+    const fin = g.bio.id === 'chateau';
+    gcDjTele(cx, cy - 60, 'boss', f * (fin ? 1.7 : 1));
+    gcDjE(['m', g.bio.bn.toUpperCase(), fin ? 'Boss final · ' + g.bio.n : 'Boss · ' + g.bio.n + ' · niveau ' + GC_DJ_LPW + '/' + GC_DJ_LPW]);
     gcDjMusicPlay(g.bio, true);
     if(g.net) g.evq.push(['mu', 1]);
     return;
   }
-  const n = Math.round((4 + Math.floor(Math.random() * 3) + g.floor) * (1 + (np - 1) * 0.5));
+  const n = Math.round((4 + Math.floor(Math.random() * 3) + Math.round(lk) + (room.k === 'exit' ? 1 : 0)) * (1 + (np - 1) * 0.5));
   for(let i = 0; i < n; i++){
     let x = 0, y = 0, k = 0;
     do { x = (room.x0 + 1.5 + Math.random() * (room.w - 3)) * DJ_T; y = (room.y0 + 1.5 + Math.random() * (room.h - 3)) * DJ_T; k++; } while((gcDjAlive().some((p: any) => Math.hypot(x - p.x, y - p.y) < 220) || !!gcDjHzAt(x, y) || !gcDjFree(x, y, 20)) && k < 40);
@@ -9756,20 +9759,24 @@ function gcDjTele(x: number, y: number, k: string, f: number): void {
   if(g.net) g.evq.push(['tl', Math.round(x), Math.round(y), k]);
 }
 function gcDjAddEnemy(x: number, y: number, k: string, f: number): void {
-  const D: any = { chaser: [30, 16, 135], charger: [40, 17, 95], shooter: [26, 15, 95], sentinel: [55, 19, 40], boss: [900, 46, 70] };
+  const D: any = { chaser: [30, 16, 135], charger: [40, 17, 95], shooter: [26, 15, 95], sentinel: [55, 19, 40], knight: [80, 19, 72], mage: [36, 15, 85], boss: [900, 46, 70] };
   const d = D[k];
   const g = gcDjG;
   // plus on avance dans les mondes, plus il y a de monstres d'élite (plus gros, plus résistants)
-  const el = k !== 'boss' && Math.random() < Math.min(0.3, 0.06 * (g.floor - 1)) ? 1 : 0;
+  const lk = gcDjLvK(g.floor);
+  const el = k !== 'boss' && Math.random() < Math.min(0.32, 0.06 * lk) ? 1 : 0;
   const hp = d[0] * f * (el ? 2.2 : 1);
-  g.en.push({ id: g.eid++, k, x, y, hp, max: hp, r: d[1] * (el ? 1.25 : 1), sp: d[2] * (1 + (g.floor - 1) * 0.04), col: gcDjECol(g.bio, k), t: Math.random() * 2, fl: 0, frz: 0, vx: 0, vy: 0, ph: 0, f, spin: 0, slow: 0, el, wu: 0, ch: 0 });
+  g.en.push({ id: g.eid++, k, x, y, hp, max: hp, r: d[1] * (el ? 1.25 : 1), sp: d[2] * (1 + lk * 0.04), col: gcDjECol(g.bio, k), t: Math.random() * 2, fl: 0, frz: 0, vx: 0, vy: 0, ph: 0, f, spin: 0, slow: 0, el, wu: 0, ch: 0 });
 }
 function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
   const g = gcDjG;
   if(e.hp <= 0) return;
   const crit = Math.random() * 100 < (p ? p.st.crit : 8);
-  const v = Math.max(1, Math.round(d * (crit ? 2 : 1)));
+  // chevalier en garde : son bouclier encaisse la plupart des dégâts
+  const grd = e.k === 'knight' && e.wu > 0;
+  const v = Math.max(1, Math.round(d * (crit ? 2 : 1) * (grd ? 0.3 : 1)));
   e.hp -= v;
+  if(grd && Math.random() < 0.3) gcDjText(e.x, e.y - e.r - 20, 'BLOQUÉ', '#9aa0b8');
   e.fl = 0.1;
   if(e.k !== 'boss'){ e.vx += kx; e.vy += ky; }
   gcDjText(e.x, e.y - e.r - 6, String(v), crit ? '#ffe08f' : '#fff');
@@ -9783,7 +9790,7 @@ function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
   }
 }
 function gcDjEShoot(e: any, a: number, sp: number, r: number, o: any): void {
-  const k = sp * (1 + (gcDjG.floor - 1) * 0.07);
+  const k = sp * (1 + gcDjLvK(gcDjG.floor) * 0.07);
   gcDjG.eb.push(Object.assign({ x: e.x, y: e.y, vx: Math.cos(a) * k, vy: Math.sin(a) * k, r, life: 4, col: e.col }, o || {}));
 }
 function gcDjHit(p: any, n: number): void {
@@ -9884,7 +9891,7 @@ function gcDjStep(dt: number): void {
     if(p.arT <= 0 && p.ar < p.arMax){ p.ar++; p.arT = 1.1; }
     // pièges qui blessent : lave, failles, pics sortis
     const hz = gcDjHzAt(p.x, p.y + 6);
-    if(p.dashT <= 0 && (hz === 'lava' || hz === 'void' || (hz === 'spikes' && gcDjSpikesUp(g.t)))) gcDjHit(p, 1);
+    if(p.dashT <= 0 && (hz === 'lava' || hz === 'void' || (hz === 'spikes' && gcDjSpikesUp(g.t)) || (hz === 'rune' && gcDjRuneOn(g.t)))) gcDjHit(p, 1);
     // flaques de lave du boss
     g.pools.forEach((q: any) => { if(q.arm <= 0 && p.dashT <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < q.r) gcDjHit(p, 1); });
     let fire = false;
@@ -9939,11 +9946,15 @@ function gcDjStep(dt: number): void {
       const cx = (r.x0 + r.w / 2) * DJ_T, cy = (r.y0 + r.h / 2) * DJ_T;
       g.P.forEach((p: any) => { if(p.down && !p.gone){ p.down = false; p.hp = 1; p.inv = 1.5; } });
       if(r.k === 'boss'){
-        g.portal = { x: cx, y: cy + 40 };
+        g.portal = { x: cx, y: cy + 40, t: g.t + 1.6 };
         g.items.push({ k: 'chest', x: cx, y: cy - 70 });
-        gcDjE(['m', g.bio.bn.toUpperCase() + ' VAINCU', g.floor < GC_DJ_W.length ? 'Un portail s’ouvre vers ' + gcDjBio(g.floor + 1).n : 'Le dernier portail s’ouvre']);
+        gcDjE(['m', g.bio.bn.toUpperCase() + ' VAINCU', g.floor < gcDjLast() ? 'Un portail s’ouvre vers ' + gcDjBio(g.floor + 1).n : 'Le trône est libéré · le dernier portail s’ouvre']);
         gcDjMusicPlay(g.bio, false);
         if(g.net) g.evq.push(['mu', 0]);
+      } else if(r.k === 'exit'){
+        g.portal = { x: cx, y: cy + 50, t: g.t + 1.6 };
+        if(Math.random() < 0.5) g.items.push({ k: 'chest', x: cx, y: cy - 70 });
+        gcDjE(['m', 'NIVEAU ' + gcDjStage(g.floor) + ' TERMINÉ', 'Un portail s’ouvre vers le niveau ' + gcDjStage(g.floor + 1) + ' · ' + g.bio.n]);
       } else {
         if(Math.random() < 0.35) g.items.push({ k: 'chest', x: cx, y: cy });
         gcDjE(['m', 'SALLE NETTOYÉE', '']);
@@ -9951,13 +9962,13 @@ function gcDjStep(dt: number): void {
     }
   }
   // portail
-  if(g.portal && gcDjAlive().some((p: any) => Math.hypot(g.portal.x - p.x, g.portal.y - p.y) < 34)){
-    if(g.floor >= GC_DJ_W.length){ gcDjE(['end', 1]); return; }
+  if(g.portal && !(g.portal.t > g.t) && gcDjAlive().some((p: any) => Math.hypot(g.portal.x - p.x, g.portal.y - p.y) < 34)){
+    if(g.floor >= gcDjLast()){ gcDjE(['end', 1]); return; }
     const seed = Math.floor(Math.random() * 1e9);
     gcDjFloor(g.floor + 1, seed);
     if(g.net) g.evq.push(['fl', g.floor, seed]);
     g.P.forEach((p: any, i: number) => { if(p.down && !p.gone){ p.down = false; p.hp = Math.ceil(p.hpMax / 2); } if(i !== g.me) gcDjE(['tp', i, Math.round(p.x), Math.round(p.y)]); });
-    gcDjE(['m', 'MONDE ' + g.floor + ' · ' + g.bio.n.toUpperCase(), g.bio.s + ' · ' + g.bio.hzN]);
+    gcDjE(['m', gcDjLvName(g.floor), gcDjStage(g.floor) === 1 ? g.bio.s + ' · ' + g.bio.hzN : gcDjStage(g.floor) === GC_DJ_LPW ? (g.bio.id === 'chateau' ? 'Le Souverain t’attend au bout' : 'Le boss du monde t’attend au bout') : g.bio.hzN]);
   }
   // objets au sol
   g.items = g.items.filter((it: any) => {
@@ -10050,7 +10061,7 @@ function gcDjOpenChest(it: any, p: any): void {
   const L = pickW ? E : S;
   gcDjBurst(it.x, it.y, '#ffe08f', 220, 0.6, 3, 30);
   if(!L.length){ g.items.push({ k: 'h', x: it.x, y: it.y }); return; }
-  const R = (g.floor - 1) * 0.5;
+  const R = gcDjLvK(g.floor) * 0.5;
   const wt = (c: any) => [6, 3, 1.4, 0.6][GC_DJ_RK[c.r] || 0] * (1 + (GC_DJ_RK[c.r] || 0) * R * 0.4);
   let r = Math.random() * L.reduce((s: number, c: any) => s + wt(c), 0);
   let c = L[0];
@@ -10089,7 +10100,32 @@ function gcDjEnemy(e: any, dt: number): void {
     mx = Math.cos(g.t * 0.7 + e.y) * 0.4; my = Math.sin(g.t * 0.7 + e.x) * 0.4;
     if(e.t <= 0){ const n = 8; for(let i = 0; i < n; i++) gcDjEShoot(e, i / n * Math.PI * 2 + g.t, 200, 8); e.t = 2.3 / Math.sqrt(e.f); }
   }
-  if(e.k === 'boss'){
+  if(e.k === 'knight'){
+    // chevalier : avance bouclier levé, puis baisse sa garde et fend l'air d'un coup d'épée
+    if(e.ch > 0){ e.ch -= dt; mx = e.dx; my = e.dy; spx = 430; if(e.ch <= 0.12 && !e.sw){ e.sw = 1; gcDjE(['r', Math.round(e.x + e.dx * 30), Math.round(e.y + e.dy * 30), 46, '#d8dce8', 0.2]); gcDjAlive().forEach((q: any) => { if(Math.hypot(q.x - (e.x + e.dx * 30), q.y - (e.y + e.dy * 30)) < 52) gcDjHit(q, 1); }); } }
+    else if(e.wu > 0){ e.wu -= dt; mx = dx / L * 0.55; my = dy / L * 0.55; if(e.wu <= 0) e.t = 0.9; }
+    else { mx = dx / L * 0.4; my = dy / L * 0.4; if(e.t <= 0){ if(L < 230){ e.ch = 0.32; e.sw = 0; e.dx = dx / L; e.dy = dy / L; e.t = 0.6; } else { e.wu = 2.2; } } }
+    if(!e.ch && !e.wu && e.t > 1.4) e.t = 1.4;
+  }
+  if(e.k === 'mage'){
+    // mage : garde ses distances, se téléporte, puis lance un anneau de magie et un orbe qui suit
+    const want = 240;
+    const s2 = L > want + 50 ? 0.7 : L < want - 50 ? -0.8 : 0;
+    mx = dx / L * s2; my = dy / L * s2;
+    if(e.t <= 0){
+      if(Math.random() < 0.5){
+        let nx = e.x, ny = e.y;
+        for(let k = 0; k < 12; k++){ const aa = Math.random() * Math.PI * 2; const tx2 = tg.x + Math.cos(aa) * 230, ty2 = tg.y + Math.sin(aa) * 170; if(gcDjFree(tx2, ty2, e.r) && !gcDjHzAt(tx2, ty2)){ nx = tx2; ny = ty2; break; } }
+        gcDjBurst(e.x, e.y, '#d6b8ff', 160, 0.4, 3, 18); e.x = nx; e.y = ny; gcDjBurst(e.x, e.y, '#ff4fd8', 160, 0.4, 3, 18);
+      }
+      const n = 10;
+      for(let i = 0; i < n; i++) gcDjEShoot(e, i / n * Math.PI * 2 + g.t, 170, 7, { col: '#d6b8ff' });
+      gcDjEShoot(e, a, 150, 10, { hm: 1, life: 3, col: '#ff4fd8' });
+      e.t = 2.8 / Math.sqrt(e.f) + 0.6;
+    }
+  }
+  if(e.k === 'boss' && g.bio.id === 'chateau'){ gcDjKing(e, dt, a, dx, dy, L); const sk = e.dash > 0 ? 540 : e.sp * (e.ph === 2 ? 1.3 : 1); mx = e.dash > 0 ? e.dx : dx / L * 0.45; my = e.dash > 0 ? e.dy : dy / L * 0.45; e.sp2 = sk; }
+  else if(e.k === 'boss'){
     const hp = e.hp / e.max;
     e.ph = hp > 0.66 ? 0 : hp > 0.33 ? 1 : 2;
     e.spin = (e.spin || 0) + dt * (1.4 + e.ph * 0.6);
@@ -10321,6 +10357,59 @@ function gcDjInkFx(x: number, y: number, r: number, en: boolean, big: boolean): 
   g.shake = Math.max(g.shake, big ? 12 : 8);
 }
 
+// le Souverain Déchu (boss final du Château) : plusieurs capacités qui changent selon sa vie
+function gcDjKing(e: any, dt: number, a: number, dx: number, dy: number, L: number): void {
+  const g = gcDjG;
+  const hp = e.hp / e.max;
+  const ph = hp > 0.66 ? 0 : hp > 0.33 ? 1 : 2;
+  if(ph !== e.ph){
+    e.ph = ph;
+    gcDjE(['m', ph === 1 ? 'LE SOUVERAIN SE RELÈVE' : 'COLÈRE DU SOUVERAIN', ph === 1 ? 'Sa garde royale entre dans la salle' : 'Il ne retient plus ses coups']);
+    gcDjE(['sh', 14]);
+    gcDjE(['r', Math.round(e.x), Math.round(e.y), 220, '#ff2a4a', 0.5]);
+    if(ph >= 1){ gcDjTele(e.x - 160, e.y + 60, 'knight', e.f / 1.7); gcDjTele(e.x + 160, e.y + 60, 'knight', e.f / 1.7); if(ph === 2) gcDjTele(e.x, e.y + 140, 'mage', e.f / 1.7); }
+  }
+  e.spin = (e.spin || 0) + dt * (1.2 + ph * 0.7);
+  if(e.dash > 0){ e.dash -= dt; if(e.dash <= 0){ for(let i = 0; i < 20; i++) gcDjEShoot(e, i / 20 * Math.PI * 2, 230, 8, { col: '#ffd27a' }); gcDjE(['sh', 8]); } }
+  // lames royales qui tournent en continu à partir de la 2e phase
+  if(ph >= 1 && Math.random() < dt * (ph === 2 ? 7 : 3.5)) [0, 1, 2].forEach(k => gcDjEShoot(e, e.spin * 1.6 + k * Math.PI * 2 / 3, 190, 7, { col: '#ff6a82' }));
+  if(e.t > 0) return;
+  const cd = ph === 2 ? 0.7 : ph === 1 ? 0.85 : 1;
+  const pat = Math.floor(Math.random() * (ph === 0 ? 3 : 5));
+  if(pat === 0){
+    // couronne d'épées : trois vagues d'épées en anneau
+    for(let k = 0; k < 3; k++) window.setTimeout(() => { if(e.hp > 0 && gcDjG === g) for(let i = 0; i < 18; i++) gcDjEShoot(e, i / 18 * Math.PI * 2 + e.spin + k * 0.17, 200 + k * 25, 9, { col: '#e6e2f2' }); }, k * 260);
+    e.t = 2.1 * cd;
+  } else if(pat === 1){
+    // jugement : des cercles de runes apparaissent sous les héros puis explosent
+    gcDjAlive().forEach((q: any) => { for(let k = 0; k < (ph === 2 ? 3 : 2); k++) g.pools.push({ x: q.x + (k ? (Math.random() - 0.5) * 160 : 0), y: q.y + (k ? (Math.random() - 0.5) * 110 : 0), r: 58, life: 1.9, arm: 1.0, rune: 1 }); });
+    gcDjE(['sh', 5]);
+    e.t = 2.0 * cd;
+  } else if(pat === 2){
+    // éventail de lames vers le héros le plus proche
+    for(let k = 0; k < 3; k++) window.setTimeout(() => { if(e.hp > 0 && gcDjG === g){ const q = gcDjNearP(e.x, e.y); if(q){ const b = Math.atan2(q.y - e.y, q.x - e.x); for(let i = -4; i <= 4; i++) gcDjEShoot(e, b + i * 0.11, 320, 8, { col: '#ff2a4a' }); } } }, k * 200);
+    e.t = 1.7 * cd;
+  } else if(pat === 3){
+    // charge royale : il fonce, puis une onde de lames part de l'impact
+    e.dash = 0.55; e.dx = dx / L; e.dy = dy / L;
+    gcDjE(['r', Math.round(e.x), Math.round(e.y), 90, '#ffd27a', 0.35]);
+    e.t = 2.0 * cd;
+  } else {
+    // pas de l'ombre : il disparaît et réapparaît près d'un héros, puis un anneau d'orbes qui suivent
+    const q = gcDjNearP(e.x, e.y);
+    if(q){
+      gcDjBurst(e.x, e.y, '#ff2a4a', 300, 0.5, 4, 40);
+      let nx = e.x, ny = e.y;
+      for(let k = 0; k < 14; k++){ const aa = Math.random() * Math.PI * 2; const tx2 = q.x + Math.cos(aa) * 210, ty2 = q.y + Math.sin(aa) * 150; if(gcDjFree(tx2, ty2, e.r)){ nx = tx2; ny = ty2; break; } }
+      e.x = nx; e.y = ny;
+      gcDjBurst(e.x, e.y, '#ff2a4a', 300, 0.5, 4, 40);
+      gcDjE(['r', Math.round(e.x), Math.round(e.y), 120, '#ff2a4a', 0.4]);
+      for(let i = 0; i < 6; i++) gcDjEShoot(e, i / 6 * Math.PI * 2, 140, 10, { hm: 1, life: 3.4, col: '#ff4fd8' });
+    }
+    e.t = 2.3 * cd;
+  }
+}
+
 const DJ_BS = 0.5;
 let gcDjGlowC: Record<string, HTMLCanvasElement> = {};
 function gcDjGlow(col: string): HTMLCanvasElement {
@@ -10439,7 +10528,23 @@ const GC_DJ_W: any[] = [
     mix: [['ch', 3], ['cg', 3], ['sh', 3], ['se', 3]],
     mus: { bpm: 120, root: 53, sc: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 5, 6], lead: 'square', bass: 'sawtooth', perc: 2, cut: 2000 } },
 ];
-const GC_DJ_KN: Record<string, string> = { ch: 'chaser', cg: 'charger', sh: 'shooter', se: 'sentinel' };
+// le Château de l'Aube Noire : le monde final, après tous les autres (pièges de runes, chevaliers, mages, boss final)
+const GC_DJ_CASTLE: any = { id: 'chateau', n: 'Le Château de l’Aube Noire', s: 'Le trône attend son dernier défi', hz: 'rune', hzN: 'Runes : explosent par intermittence', bn: 'Le Souverain Déchu',
+  f1: '#2a2230', f2: '#2f2636', gl: '#1e1824', wt: '#3a3040', wt2: '#4a3e52', wf: '#3a2e44', wl: '#2a2032', cap: '#c9a24a', bg: '#08050c', tc: 'rgba(255,90,110,0.45)', tf: '#ff8aa0', amb: 'ash', tint: 'rgba(160,20,50,0.06)',
+  ec: { ch: ['#8a1c33', '#c0283c', '#4a0f1c', '#ffd27a'], cg: ['#3a3040', '#5a4a62', '#1e1824', '#ff3b5c'], sh: ['#4a2a5a', '#2e1a3a', '#ff6a82'], se: ['#3a3040', '#c9a24a', '#1e1824', '#ff3b5c'],
+    kn: ['#9aa0b8', '#d8dce8', '#4a4f6e', '#ff3b5c', '#c9a24a'], mg: ['#3a1450', '#6a2a8a', '#d6b8ff', '#ff4fd8'], bo: ['#1a1018', '#3a1a28', '#0b0612', '#ff2a4a'] },
+  mix: [['ch', 2], ['cg', 2], ['sh', 2], ['se', 1], ['kn', 3], ['mg', 2]],
+  mus: { bpm: 116, root: 45, sc: [0, 2, 3, 5, 7, 8, 11], prog: [0, 5, 3, 4], lead: 'square', bass: 'sawtooth', perc: 2, cut: 2400 } };
+const GC_DJ_KN: Record<string, string> = { ch: 'chaser', cg: 'charger', sh: 'shooter', se: 'sentinel', kn: 'knight', mg: 'mage' };
+// 3 niveaux par monde (le boss au 3e), puis les 3 niveaux du Château (le boss final au dernier)
+const GC_DJ_LPW = 3;
+function gcDjAllW(): any[] { return GC_DJ_W.concat([GC_DJ_CASTLE]); }
+function gcDjLast(): number { return (GC_DJ_W.length + 1) * GC_DJ_LPW; }
+function gcDjWi(n: number): number { return Math.floor((n - 1) / GC_DJ_LPW); }
+function gcDjStage(n: number): number { return (n - 1) % GC_DJ_LPW + 1; }
+function gcDjLvK(n: number): number { return (n - 1) / GC_DJ_LPW + (gcDjWi(n) >= GC_DJ_W.length ? 0.6 : 0); }
+function gcDjLvName(n: number): string { const b = gcDjBio(n); return b.n.toUpperCase() + ' · NIVEAU ' + gcDjStage(n) + '/' + GC_DJ_LPW; }
+function gcDjRuneOn(t: number): boolean { return (t % 3) > 2.3; }
 // l'ordre des mondes change à chaque partie (même ordre pour tous les joueurs : il vient de la graine de la partie)
 let gcDjWO: number[] = GC_DJ_W.map((_b: any, i: number) => i);
 function gcDjWorldOrder(seed: number): void {
@@ -10448,7 +10553,7 @@ function gcDjWorldOrder(seed: number): void {
   for(let i = o.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); const t = o[i]; o[i] = o[j]; o[j] = t; }
   gcDjWO = o;
 }
-function gcDjBio(n: number): any { return GC_DJ_W[gcDjWO[Math.max(0, Math.min(GC_DJ_W.length - 1, n - 1))]]; }
+function gcDjBio(n: number): any { const w = gcDjWi(Math.max(1, n)); return w >= GC_DJ_W.length ? GC_DJ_CASTLE : GC_DJ_W[gcDjWO[w]]; }
 // couleur principale (et des tirs) d'un monstre selon le monde
 function gcDjECol(b: any, k: string): string {
   const E = b.ec;
@@ -10456,6 +10561,8 @@ function gcDjECol(b: any, k: string): string {
   if(k === 'charger') return E.cg[3];
   if(k === 'shooter') return E.sh[2];
   if(k === 'sentinel') return E.se[3];
+  if(k === 'knight') return E.kn ? E.kn[3] : E.se[3];
+  if(k === 'mage') return E.mg ? E.mg[3] : E.sh[2];
   return E.bo[3];
 }
 // case de piège sous une position (null s'il n'y en a pas)
@@ -10549,6 +10656,11 @@ function gcDjDeco(x: any, g: any, B: any, px: number, py: number, h: number, tx:
   } else if(id === 'glace'){
     if(h > 0.8){ x.fillStyle = 'rgba(255,255,255,0.22)'; x.fillRect(px + 6, py + 26, 4, 2); x.fillRect(px + 10, py + 22, 4, 2); x.fillRect(px + 14, py + 18, 4, 2); }
     if(h < 0.06){ x.fillStyle = '#e6f7ff'; x.fillRect(px + 22, py + 8, 6, 6); }
+  } else if(id === 'chateau'){
+    // dalles du château, tapis rouge et blasons dorés
+    if(tx % 6 === 3){ x.fillStyle = '#5a1424'; x.fillRect(px, py, DJ_T, DJ_T); x.fillStyle = '#c9a24a'; x.fillRect(px, py, 2, DJ_T); x.fillRect(px + DJ_T - 2, py, 2, DJ_T); }
+    if(h > 0.9){ x.fillStyle = '#c9a24a'; x.fillRect(px + 16, py + 14, 8, 2); x.fillRect(px + 19, py + 11, 2, 8); }
+    if(h < 0.04){ x.fillStyle = '#3a2e44'; x.fillRect(px + 6, py + 22, 12, 4); }
   } else if(id === 'lave'){
     if(h > 0.82){
       x.fillStyle = '#ff7a2a'; const o = Math.floor(h * 100) % 12;
@@ -10563,6 +10675,7 @@ function gcDjWallDeco(x: any, g: any, B: any, px: number, py: number, h: number,
   if(B.id === 'glace'){ x.fillStyle = '#f4fbff'; x.fillRect(px, py, T, 7); x.fillRect(px + (tx % 4) * 8, py + 7, 4, 5 + (tx % 3) * 3); x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(px + 6, py + T - 18, 3, 12); }
   if(B.id === 'lave'){ x.fillStyle = '#ff7a2a'; x.fillRect(px + (tx % 3) * 12 + 2, py + T - 20, 2, 9); x.globalAlpha = 0.4; gcDjAdd(x, 'rgba(255,110,30,0.6)', px + (tx % 3) * 12 + 3, py + T - 15, 12); x.globalAlpha = 1; }
   if(B.id === 'sable' && h < 0.3){ x.fillStyle = '#6a4c24'; x.fillRect(px + 14, py + T - 17, 10, 4); x.fillRect(px + 17, py + T - 13, 4, 3); }
+  if(B.id === 'chateau'){ if(tx % 4 === 1){ x.fillStyle = '#7a1a2c'; x.fillRect(px + 12, py + T - 30, 16, 22); x.fillStyle = '#c9a24a'; x.fillRect(px + 12, py + T - 30, 16, 3); x.beginPath(); x.moveTo(px + 12, py + T - 8); x.lineTo(px + 20, py + T - 3); x.lineTo(px + 28, py + T - 8); x.fill(); x.fillRect(px + 18, py + T - 22, 4, 8); } if(tx % 4 === 3){ x.fillStyle = '#ffb347'; x.fillRect(px + 18, py + T - 22, 4, 6); x.globalAlpha = 0.55 + Math.sin(g.t * 9 + tx) * 0.2; gcDjAdd(x, 'rgba(255,160,60,0.7)', px + 20, py + T - 22, 16); x.globalAlpha = 1; } }
   if(B.id === 'fracture' && h < 0.3){ x.fillStyle = '#ff3b5c'; x.fillRect(px + 18, py + T - 19, 2, 8); }
 }
 // pièges : ronces, pics, sables mouvants, glace, lave, failles
@@ -10600,6 +10713,16 @@ function gcDjHzTile(x: any, g: any, B: any, px: number, py: number, h: number, i
     x.fillStyle = '#ff7a2a'; x.fillRect(px + 4, py + 6 + f * 2, 14, 8); x.fillRect(px + 20, py + 22 - f * 2, 14, 8);
     x.fillStyle = '#ffd27a'; x.fillRect(px + 8, py + 8 + f * 2, 4, 3); x.fillRect(px + 26, py + 24 - f * 2, 4, 3);
     x.globalAlpha = 0.55; gcDjAdd(x, 'rgba(255,110,30,0.6)', px + T / 2, py + T / 2, 34); x.globalAlpha = 1;
+  } else if(z === 'rune'){
+    // cercle de runes : il s'allume puis explose
+    const tt = g.t % 3, on = gcDjRuneOn(g.t), warn = tt > 1.5 && !on;
+    x.fillStyle = '#1a1220'; x.fillRect(px + 2, py + 2, T - 4, T - 4);
+    x.strokeStyle = on ? '#ffffff' : warn ? '#ff3b5c' : '#6a3a52'; x.lineWidth = on ? 3 : 2;
+    x.beginPath(); x.arc(px + T / 2, py + T / 2, 14, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.arc(px + T / 2, py + T / 2, 7, g.t * 2, g.t * 2 + Math.PI * 1.4); x.stroke();
+    for(let k = 0; k < 4; k++){ const a = k * Math.PI / 2 + g.t * 0.8; x.fillStyle = x.strokeStyle; x.fillRect(px + T / 2 + Math.cos(a) * 14 - 2, py + T / 2 + Math.sin(a) * 14 - 2, 4, 4); }
+    if(warn){ x.globalAlpha = 0.25 + (tt - 1.5) * 0.6; gcDjAdd(x, 'rgba(255,59,92,0.7)', px + T / 2, py + T / 2, 26); x.globalAlpha = 1; }
+    if(on){ x.globalAlpha = 0.85; gcDjAdd(x, 'rgba(255,90,120,0.9)', px + T / 2, py + T / 2, 34); x.globalAlpha = 1; if(Math.random() < 0.15) g.fx.push({ x: px + T / 2, y: py + T / 2, vx: (Math.random() - 0.5) * 80, vy: -60 - Math.random() * 60, life: 0.4, max: 0.4, col: '#ffb3c2', sz: 3 }); }
   } else if(z === 'void'){
     x.fillStyle = '#05020c'; x.fillRect(px + 2, py + 2, T - 4, T - 4);
     x.fillStyle = '#8a4dff'; x.fillRect(px + 2, py + 2, T - 4, 2); x.fillRect(px + 2, py + T - 4, T - 4, 2);
@@ -10624,6 +10747,7 @@ function gcDjAmbNew(_f: boolean): any {
   if(k === 'sand'){ q.vx = 180 + Math.random() * 120; q.vy = 10 + Math.random() * 14; q.c = 'rgba(240,210,150,0.55)'; q.s = 2; q.w = 6 + Math.random() * 8; }
   if(k === 'snow'){ q.vx = (Math.random() - 0.5) * 16; q.vy = 36 + Math.random() * 36; q.c = 'rgba(255,255,255,0.85)'; }
   if(k === 'ember'){ q.vx = (Math.random() - 0.5) * 20; q.vy = -40 - Math.random() * 50; q.c = Math.random() < 0.5 ? '#ffb347' : '#ff7a2a'; q.glow = true; }
+  if(k === 'ash'){ q.vx = (Math.random() - 0.5) * 18; q.vy = 18 + Math.random() * 18; q.c = Math.random() < 0.3 ? '#ff6a82' : 'rgba(200,190,210,0.5)'; q.glow = q.c === '#ff6a82'; }
   if(k === 'void'){ q.vx = (Math.random() - 0.5) * 20; q.vy = (Math.random() - 0.5) * 20; q.c = Math.random() < 0.5 ? '#c9a6ff' : '#ff9ccf'; q.glow = true; }
   return q;
 }
@@ -10746,7 +10870,86 @@ function gcDjDrawEnemy(x: any, g: any, e: any): void {
     x.fillStyle = fl ? '#fff' : P[3]; x.fillRect(-6 + look * 2, -30, 8, 8);
     x.globalAlpha = pulse; gcDjAdd(x, P[3], look * 2 - 2, -26, 22); x.globalAlpha = 1;
   }
-  if(e.k === 'boss'){
+  if(e.k === 'knight'){
+    // chevalier en armure : bouclier levé quand il est en garde, épée qui fend l'air quand il charge
+    const P = E.kn || ['#9aa0b8', '#d8dce8', '#4a4f6e', '#ff3b5c', '#c9a24a'];
+    const gd = e.wu > 0, atk = e.ch > 0;
+    const step = Math.sin(g.t * 9 + e.x) * 2;
+    x.fillStyle = '#0b0912'; x.fillRect(-10, -14, 8, 14 + step); x.fillRect(2, -14, 8, 14 - step);
+    x.fillStyle = C(P[2]); x.fillRect(-9, -13, 6, 12 + step); x.fillRect(3, -13, 6, 12 - step);
+    x.fillStyle = '#0b0912'; x.fillRect(-14, -40, 28, 28);
+    x.fillStyle = C(P[0]); x.fillRect(-12, -38, 24, 24);
+    x.fillStyle = C(P[1]); x.fillRect(-12, -38, 24, 5);
+    x.fillStyle = C(P[4]); x.fillRect(-2, -33, 4, 18);
+    x.fillStyle = '#0b0912'; x.fillRect(-11, -58, 22, 20);
+    x.fillStyle = C(P[0]); x.fillRect(-9, -56, 18, 17);
+    x.fillStyle = C(P[1]); x.fillRect(-9, -56, 18, 4);
+    x.fillStyle = '#0b0912'; x.fillRect(-7 + look * 2, -49, 14, 4);
+    x.fillStyle = fl ? '#fff' : P[3]; x.fillRect(-5 + look * 2, -48, 3, 2); x.fillRect(2 + look * 2, -48, 3, 2);
+    x.fillStyle = C(P[3]); x.fillRect(-2, -64, 4, 8); x.fillRect(-4, -66, 8, 3);
+    // épée
+    x.save(); x.translate(look * 14, -30); x.rotate(atk ? look * (1.6 - e.ch * 6) : look * -0.5);
+    x.fillStyle = '#0b0912'; x.fillRect(-2, -34, 5, 36); x.fillStyle = C('#e6e8f2'); x.fillRect(-1, -32, 3, 30); x.fillStyle = C(P[4]); x.fillRect(-5, -2, 11, 3);
+    x.restore();
+    if(atk){ x.globalAlpha = 0.5; gcDjAdd(x, 'rgba(255,255,255,0.7)', look * 30, -30, 26); x.globalAlpha = 1; }
+    // bouclier
+    const sx = gd ? look * 16 : -look * 14;
+    x.fillStyle = '#0b0912'; x.fillRect(sx - 9, -44, 18, 26);
+    x.fillStyle = C(P[2]); x.fillRect(sx - 7, -42, 14, 22);
+    x.fillStyle = C(P[4]); x.fillRect(sx - 7, -42, 14, 3); x.fillRect(sx - 1, -39, 2, 16); x.fillRect(sx - 5, -33, 10, 2);
+    if(gd){ x.globalAlpha = 0.45 + Math.sin(g.t * 10) * 0.2; gcDjAdd(x, 'rgba(200,210,255,0.7)', sx, -31, 22); x.globalAlpha = 1; }
+  }
+  if(e.k === 'mage'){
+    // mage en robe, chapeau pointu, bâton à orbe qui brille avant le sort
+    const P = E.mg || ['#3a1450', '#6a2a8a', '#d6b8ff', '#ff4fd8'];
+    x.translate(0, -bob);
+    x.fillStyle = '#0b0912'; x.beginPath(); x.moveTo(-15, 0); x.lineTo(15, 0); x.lineTo(9, -34); x.lineTo(-9, -34); x.fill();
+    x.fillStyle = C(P[0]); x.beginPath(); x.moveTo(-13, -2); x.lineTo(13, -2); x.lineTo(8, -32); x.lineTo(-8, -32); x.fill();
+    x.fillStyle = C(P[1]); x.fillRect(-11, -8, 22, 3); x.fillRect(-2, -30, 4, 26);
+    x.fillStyle = '#0b0912'; x.fillRect(-9, -46, 18, 14);
+    x.fillStyle = C('#e8d8c8'); x.fillRect(-7, -44, 14, 11);
+    x.fillStyle = fl ? '#fff' : P[3]; x.fillRect(-4 + look * 2, -40, 3, 3); x.fillRect(2 + look * 2, -40, 3, 3);
+    x.fillStyle = '#0b0912'; x.beginPath(); x.moveTo(-14, -44); x.lineTo(14, -44); x.lineTo(2, -72); x.fill();
+    x.fillStyle = C(P[1]); x.beginPath(); x.moveTo(-11, -46); x.lineTo(11, -46); x.lineTo(2, -68); x.fill();
+    x.fillStyle = C(P[2]); x.fillRect(-11, -48, 22, 3);
+    const ch2 = Math.max(0, 1 - e.t);
+    x.fillStyle = '#4a2a1a'; x.fillRect(look * 18 - 1, -50, 3, 50);
+    x.globalAlpha = 0.6 + ch2 * 0.4; gcDjAdd(x, P[3], look * 18, -54, 14 + ch2 * 18); x.globalAlpha = 1;
+    x.fillStyle = P[2]; x.fillRect(look * 18 - 4, -58, 8, 8);
+  }
+  if(e.k === 'boss' && id === 'chateau'){
+    // le Souverain Déchu : armure noire, cape pourpre, couronne dorée, épée immense
+    const ph = e.ph || 0;
+    x.translate(0, -bob);
+    const cape = Math.sin(g.t * 3) * 6;
+    x.fillStyle = '#0b0912'; x.beginPath(); x.moveTo(-R * 1.05, -R * 1.6); x.lineTo(R * 1.05, -R * 1.6); x.lineTo(R * 1.3 + cape, 0); x.lineTo(-R * 1.3 + cape, 0); x.fill();
+    x.fillStyle = C(ph === 2 ? '#a0102a' : '#5a1424'); x.beginPath(); x.moveTo(-R * 0.98, -R * 1.55); x.lineTo(R * 0.98, -R * 1.55); x.lineTo(R * 1.2 + cape, -4); x.lineTo(-R * 1.2 + cape, -4); x.fill();
+    x.fillStyle = '#0b0912'; x.fillRect(-R * 0.7, -R * 1.75, R * 1.4, R * 1.5);
+    x.fillStyle = C('#1e1824'); x.fillRect(-R * 0.62, -R * 1.68, R * 1.24, R * 1.38);
+    x.fillStyle = C('#3a3040'); x.fillRect(-R * 0.62, -R * 1.68, R * 1.24, R * 0.18);
+    x.fillStyle = C('#c9a24a'); x.fillRect(-R * 0.62, -R * 0.95, R * 1.24, R * 0.08); x.fillRect(-R * 0.06, -R * 1.6, R * 0.12, R * 0.65);
+    // épaulières
+    [-1, 1].forEach(sd => { x.fillStyle = '#0b0912'; gcDjEll(x, sd * R * 0.72, -R * 1.6, R * 0.38, R * 0.26); x.fillStyle = C('#3a3040'); gcDjEll(x, sd * R * 0.72, -R * 1.62, R * 0.32, R * 0.2); x.fillStyle = C('#c9a24a'); x.fillRect(sd * R * 0.72 - 3, -R * 1.78, 6, 4); });
+    // casque et yeux
+    x.fillStyle = '#0b0912'; x.fillRect(-R * 0.42, -R * 2.3, R * 0.84, R * 0.65);
+    x.fillStyle = C('#2a2230'); x.fillRect(-R * 0.36, -R * 2.24, R * 0.72, R * 0.55);
+    x.fillStyle = '#0b0912'; x.fillRect(-R * 0.3, -R * 2.02, R * 0.6, R * 0.12);
+    x.fillStyle = fl ? '#fff' : '#ff2a4a'; x.fillRect(-R * 0.24 + look * 3, -R * 2.0, R * 0.14, R * 0.08); x.fillRect(R * 0.1 + look * 3, -R * 2.0, R * 0.14, R * 0.08);
+    gcDjAdd(x, 'rgba(255,42,74,' + (0.5 + ph * 0.2) + ')', look * 3, -R * 1.96, R * 0.6);
+    // couronne
+    x.fillStyle = '#0b0912'; x.fillRect(-R * 0.46, -R * 2.48, R * 0.92, R * 0.22);
+    x.fillStyle = C('#ffd27a'); x.fillRect(-R * 0.42, -R * 2.44, R * 0.84, R * 0.15);
+    [-0.36, -0.12, 0.12, 0.36].forEach((k, i) => { x.fillStyle = C('#ffd27a'); x.beginPath(); x.moveTo(k * R - 5, -R * 2.42); x.lineTo(k * R, -R * 2.72 - (i % 3 ? 0 : 6)); x.lineTo(k * R + 5, -R * 2.42); x.fill(); });
+    x.fillStyle = '#ff2a4a'; x.fillRect(-3, -R * 2.4, 6, 5);
+    // épée immense
+    x.save(); x.translate(look * R * 0.95, -R * 1.0); x.rotate(look * (e.dash > 0 ? 1.2 : 0.25 + Math.sin(g.t * 2) * 0.08));
+    x.fillStyle = '#0b0912'; x.fillRect(-5, -R * 2.0, 10, R * 2.1);
+    x.fillStyle = C(ph === 2 ? '#ffb3c2' : '#d8dce8'); x.fillRect(-3, -R * 1.95, 6, R * 1.95);
+    x.fillStyle = C('#ff2a4a'); x.fillRect(-1, -R * 1.8, 2, R * 1.6);
+    x.fillStyle = C('#c9a24a'); x.fillRect(-12, -4, 24, 6); x.fillRect(-3, 2, 6, 12);
+    x.restore();
+    if(ph >= 1){ x.globalAlpha = 0.35 + Math.sin(g.t * 6) * 0.15; gcDjAdd(x, ph === 2 ? 'rgba(255,42,74,0.8)' : 'rgba(200,60,90,0.6)', 0, -R, R * 2.2); x.globalAlpha = 1; }
+  } else if(e.k === 'boss'){
     const P = E.bo;
     x.translate(0, -bob);
     x.fillStyle = '#0b0912'; x.fillRect(-R * 0.95, -R * 1.9, R * 1.9, R * 1.9);
@@ -10953,7 +11156,7 @@ function gcDjExtKill(o: any): void {
 function gcDjMusSave(): void {
   if(!isAki()) return;
   const mus: any = {};
-  GC_DJ_W.forEach((b: any) => { const el: any = document.getElementById('djMus-' + b.id); const v = el ? String(el.value || '').trim() : ''; if(v) mus[b.id] = v; });
+  gcDjAllW().forEach((b: any) => { const el: any = document.getElementById('djMus-' + b.id); const v = el ? String(el.value || '').trim() : ''; if(v) mus[b.id] = v; });
   writeCityPatch('gcdj-cfg', { mus }).then(() => gcToast('Musiques des mondes enregistrées')).catch(() => gcToast('Impossible d’enregistrer.'));
   const d: any = cityPagesCache;
   d['gcdj-cfg'] = Object.assign({}, d['gcdj-cfg'] || {}, { mus });
@@ -10970,11 +11173,11 @@ function gcDjTurnSave(): void {
 }
 function gcDjWorldsHtml(): string {
   const cfg = gcDjMusCfg();
-  return `<section class="dj-worlds"><h3 class="dj-h">Les mondes <small>l’ordre change à chaque partie · plus tu traverses de mondes, plus c’est dur</small>
+  return `<section class="dj-worlds"><h3 class="dj-h">Les mondes <small>3 niveaux par monde, le boss au 3e · l’ordre change à chaque partie · puis le Château final</small>
       <button type="button" class="dj-mu-t${gcDjMusicOn() ? '' : ' off'}" onclick="gcDjMusicToggle()">♪ Musique ${gcDjMusicOn() ? 'activée' : 'coupée'}</button></h3>
-    <div class="dj-wl">${GC_DJ_W.map((b: any, i: number) => `<div class="dj-w w-${b.id}"><i>${['🌲', '🗝', '☀', '❄', '🔥', '✦'][i] || '?'}</i><b>${esc(b.n)}</b><small>${esc(b.s)}</small><em>⚠ ${esc(b.hzN)}</em><em>☠ ${esc(b.bn)}</em>${cfg[b.id] ? '<em>♪ musique personnalisée</em>' : ''}</div>`).join('')}</div>
+    <div class="dj-wl">${gcDjAllW().map((b: any, i: number) => `<div class="dj-w w-${b.id}"><i>${['🌲', '🗝', '☀', '❄', '🔥', '✦', '♛'][i] || '?'}</i><b>${esc(b.n)}</b><small>${esc(b.s)}</small><em>⚠ ${esc(b.hzN)}</em><em>☠ ${esc(b.bn)}</em>${cfg[b.id] ? '<em>♪ musique personnalisée</em>' : ''}</div>`).join('')}</div>
     ${isAki() ? `<details class="dj-mus"><summary>♪ Choisir la musique de chaque monde</summary><p>Colle le lien d’une piste <b>SoundCloud</b> (la page du morceau), d’une vidéo <b>YouTube</b>, ou d’un fichier audio (par exemple <b>ost/mon-morceau.mp3</b>). Laisse vide pour la musique composée par le jeu.</p>
-      ${GC_DJ_W.map((b: any) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="https://soundcloud.com/… (vide = musique du jeu)"></label>`).join('')}
+      ${gcDjAllW().map((b: any) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="https://soundcloud.com/… (vide = musique du jeu)"></label>`).join('')}
       <button type="button" class="gc-btn" onclick="gcDjMusSave()">Enregistrer</button></details>
     <details class="dj-mus"><summary>⇄ Relais du multijoueur (si des amis n’arrivent pas à se connecter)</summary><p>Certains réseaux (4G/5G, wifi d’école ou d’entreprise) bloquent la connexion directe entre deux joueurs. Un serveur relais « TURN » règle ça. ${gcDjHasTurn() ? '<b>Relais activé.</b>' : '<b>Aucun relais pour l’instant.</b>'}</p>
       <label><span>Adresses (urls)</span><input id="djTurnU" type="text" value="${escAttr((gcDjCfg().turn || {}).urls || '')}" placeholder="turn:… turns:…"></label>
@@ -11497,6 +11700,26 @@ function gcDjDraw(): void {
     for(let i = 0; i < 3; i++){ x.strokeStyle = ['#d6b8ff', '#9feaff', '#ff9ccf'][i]; x.lineWidth = 4; x.beginPath(); x.ellipse(p.x, p.y, 30 - i * 8, 18 - i * 5, 0, g.t * (2 + i), g.t * (2 + i) + 4.5); x.stroke(); }
   }
   g.pools.forEach((q: any) => {
+    if(g.bio.id === 'chateau'){
+      // cercles de jugement du Souverain : runes qui s'allument puis explosent
+      x.save(); x.translate(q.x, q.y); x.scale(1, 0.62);
+      if(q.arm > 0){
+        x.strokeStyle = 'rgba(255,42,74,' + (0.55 + Math.sin(g.t * 24) * 0.3) + ')'; x.lineWidth = 3;
+        x.beginPath(); x.arc(0, 0, q.r, 0, Math.PI * 2); x.stroke();
+        x.beginPath(); x.arc(0, 0, q.r * 0.62, -g.t * 3, -g.t * 3 + Math.PI * 1.5); x.stroke();
+        for(let k = 0; k < 6; k++){ const a = k * Math.PI / 3 + g.t * 1.5; x.fillStyle = '#ff6a82'; x.fillRect(Math.cos(a) * q.r * 0.82 - 3, Math.sin(a) * q.r * 0.82 - 3, 6, 6); }
+        x.fillStyle = 'rgba(255,42,74,0.12)'; x.beginPath(); x.arc(0, 0, q.r, 0, Math.PI * 2); x.fill();
+      } else {
+        const f = Math.min(1, q.life * 2.5);
+        x.globalAlpha = f;
+        gcDjAdd(x, 'rgba(255,90,120,0.9)', 0, 0, q.r * 1.3);
+        x.fillStyle = 'rgba(255,220,230,0.85)'; x.beginPath(); x.arc(0, 0, q.r * 0.8, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = '#ffffff'; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, q.r, 0, Math.PI * 2); x.stroke();
+        if(Math.random() < 0.3) g.fx.push({ x: q.x + (Math.random() - 0.5) * q.r, y: q.y, vx: 0, vy: -120 - Math.random() * 80, life: 0.4, max: 0.4, col: '#ffb3c2', sz: 3 });
+      }
+      x.restore(); x.globalAlpha = 1;
+      return;
+    }
     if(q.arm > 0){ x.strokeStyle = 'rgba(255,122,42,' + (0.5 + Math.sin(g.t * 20) * 0.3) + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(q.x, q.y, q.r, q.r * 0.62, 0, 0, Math.PI * 2); x.stroke(); return; }
     const f = Math.min(1, q.life * 2);
     x.globalAlpha = f;
@@ -11682,7 +11905,7 @@ function gcDjDraw(): void {
   m.rooms.forEach((r: any) => {
     if(!r.seen && !r.cell.links.some((n: any) => n.room.seen)) return;
     const px = ox + r.cell.x * (ms + mp), py = oy + r.cell.y * (ms + mp);
-    M.fillStyle = r === g.cur ? '#fff' : r.seen ? (r.k === 'boss' ? '#ff3b5c' : r.k === 'chest' ? '#ffc85a' : '#6d5cc4') : 'rgba(109,92,196,0.3)';
+    M.fillStyle = r === g.cur ? '#fff' : r.seen ? (r.k === 'boss' ? '#ff3b5c' : r.k === 'exit' ? '#7dffb0' : r.k === 'chest' ? '#ffc85a' : '#6d5cc4') : 'rgba(109,92,196,0.3)';
     M.fillRect(px, py, ms, ms);
   });
   const boss = g.en.find((e: any) => e.k === 'boss');
@@ -11730,7 +11953,7 @@ function gcDjHud(): void {
     h.innerHTML = `<div class="dj-me${p.spr ? ' ' + p.spr : ''}"><div class="dj-pt" style="background-image:url('${gcCssU(p.im.src)}')"></div><div><b>${esc(p.hero.name)}</b>
         <div class="dj-hp">${Array.from({ length: p.hpMax }, (_v, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join('')}</div>
         <div class="dj-ar">${Array.from({ length: p.arMax }, (_v, i) => `<i class="${i < p.ar ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="dj-en"><i></i></div><small>MONDE ${g.floor} · ${esc(g.bio.n.toUpperCase())}${g.P.length > 1 ? ' · ' + g.P.length + ' JOUEURS' : ''}</small></div></div>
+        <div class="dj-en"><i></i></div><small>${esc(gcDjLvName(g.floor))}${g.P.length > 1 ? ' · ' + g.P.length + ' JOUEURS' : ''}</small></div></div>
       ${g.P.length > 1 ? `<div class="dj-party">${g.P.map((q: any, i: number) => i === g.me ? '' : `<div class="${q.down ? 'down' : ''}${q.gone ? ' gone' : ''}"><i style="background-image:url('${gcCssU(q.im.src)}')"></i><b>${esc(q.name)}</b><em><u style="width:${Math.round(q.hp / q.hpMax * 100)}%"></u></em></div>`).join('')}</div>` : ''}
       <div class="dj-slots">
         ${p.wl.map((w: any, i: number) => `<div class="dj-slot w${i === p.wi ? ' on' : ''}" title="${escAttr(GC_DJ_WDESC[w.t])}"><div class="dj-mini">${gcCardHtml(w.c, {})}</div><em>${esc(GC_DJ_WNAME[w.t])}</em></div>`).join('')}
