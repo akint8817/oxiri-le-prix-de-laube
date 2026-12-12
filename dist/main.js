@@ -7858,6 +7858,7 @@ function gcDjSprOf(c) {
   if(/juliette/i.test(c.id + ' ' + (c.name || ''))) return 'juliette';
   if(/yuelin/i.test(c.id + ' ' + (c.name || ''))) return 'yuelin';
   if(/edne|gehlal/i.test(c.name || '')) return 'edne';
+  if(/sirin/i.test(c.name || '')) return c.r === 'o' || /reine/i.test(c.name || '') ? 'sirinr' : 'sirin';
   return '';
 }
 // accès au donjon : ouvert à tous les joueurs connectés, en phase de test
@@ -8486,6 +8487,14 @@ const GC_DJ_SPRD = {
     h: ['.....kkkkkkkkkk.....', 'kk.kkhhhhhhhhhhkk.kk', 'kakkhhhHhhhhHhhhkkak', 'kAaakhhhhhhhhhhkaaAk', '.kaahHhhhhhhhhHhaak.', '.khhHhthhhhhhohhHhk.', 'khhHhhthhhhhhohhhHhk', 'khHhhhhhhhhhhhhhhHhk', 'khHhkeeesssseeekHhhk', 'khHhkeEGssssGEekHhhk', 'ktHhksesssssseskHhok', 'ktHhksssssmsssskHhok', 'ktHhkkSssssssSkkHhok'],
     b: ['ktHhkSkbbrbbbkSkHhok', 'ktHcckwwWwwWwwkccHok', 'kthcCCkwWwwWwkCCchok', 'kTtcOcckwWWwkccOctok', '.kTccOcckWWkccOcctk.', '.ktccccOccccOccCctk.', '..kcCcckbbbbkccCOck.', '..kcOcckbbbbkccccCk.', '..kcccCkbBBbkCcOcck.', '..kTtTtkbbbbkTtTtTk.', '..kcOcOkbbbbkOcOck..', '...kckckbbbbkckck...'],
     l: { st: ['......kbbkkbbk......', '......kbbkkbbk......', '.....kbbk..kbbk.....', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], w1: ['......kbbkkbbk......', '......kbbkkbbk......', '....kbbk....kbbk....', '...knnk......kkk....', '...kkk..............'], w2: ['......kbbkkbbk......', '......kbbkkbbk......', '.....kbbk..kbbk.....', '......kkk...knnk....', '.............kkk....'] } },
+  sirin: { p: {'k': '#0d0b14', 'g': '#2a1420', 'h': '#c4b8f4', 'H': '#9888dc', 'D': '#6a5cb4', 'f': '#3a4a9c', 'F': '#7ab0ff', 'y': '#ffe08f', 's': '#f8e4da', 'S': '#debeb4', 'E': '#ff9a3a', 'G': '#ffd08a', 'm': '#c0485a', 'r': '#e04a5a', 'R': '#e8708a', 'n': '#1e1a3a', 'N': '#2e2a5a', 'w': '#f4f2f8', 'W': '#c8c6d8'},
+    h: ['...........kFk......', '.....kkkkkkfFkk.....', '...kkhhhhhhkfyhkk...', '..khhhhhhhhhhhhhhk..', '..khhhhhhhhhhhhhhhk.', '.khhHhhhhhhhhhhHhhk.', '.khHhhHhhhhhHhhhHhk.', 'khhHhhHhhhhhHhhHhhk.', 'khHhsshssssshsshHhk.', 'khHksssssssssssskHhk', 'khHksgggssssgggskHhk', 'khHksEEGssssGEEskHhk', 'khDksSssssmmsssSkDhk'],
+    b: ['khHkkSssssssssSkkHhk', 'khHkssssrrrrsssskHhk', 'khHnrnkwwwwwwknrnHhk', 'khnrNnkwwyywwknNrnhk', 'khnNrnnkwwwwknnrNnhk', 'kHknrnkssssssknrnkHk', '.kHknnkssssssknnkHk.', '..kHknnnnwwnnnnkHk..', '..kHknRnnnnnnRnkHk..', '..kHkWnRnnnnRnWkHk..', '..kkWwnRnnnnRnwWkk..', '...kWwwnRnnRnwwWk...'],
+    l: { st: ['....kWwwwnnnnwwwWk..', '.....kkkkWwwWkkkk...', '........knnk........', '........knnk........', '.........kk.........'], w1: ['....kWwwwnnnnwwwWk..', '.....kkkkWwwWkkkk...', '........knnk........', '........knnk........', '.........kk.........'], w2: ['....kWwwwnnnnwwwWk..', '.....kkkkWwwWkkkk...', '........knnk........', '........knnk........', '.........kk.........'] } },
+  sirinr: { p: {'k': '#0d0b14', 'g': '#2a1420', 'h': '#eeedf6', 'H': '#c0bfd4', 'D': '#8a88a6', 'y': '#ffd25a', 's': '#f2e2dc', 'S': '#d8c4c0', 'E': '#ffcc4a', 'G': '#fff3b0', 'm': '#a04050', 'w': '#f4f3fa', 'W': '#bdbcd2', 'p': '#9a6ad8', 'P': '#6a3cb0', 'b': '#a8dcf4', 'B': '#6ab0d8'},
+    h: ['....kyk....kyk......', '....kykkkkkkykk.....', '...kkhhhhhhhhhhkk...', '..khhyhhhhhhhhhhhk..', '..kyyyhhhhhhhhhhhhk.', '.khhyhhhhhhhhhhHhhk.', '.khHhhHhhhhhHhhhHhk.', 'khhHhhHhhhhhHhhHhhk.', 'khHhsshssssshsshHhk.', 'khHksssssssssssskHhk', 'khHksgggssssgggskHhk', 'khHksEEGssssGEEskHhk', 'khDksSssssmmsssSkDhk'],
+    b: ['khHkkSssssssssSkkHhk', 'khHkkyksssssskykkHhk', 'kwWwkpPPssssPPpkwWwk', 'kwwWkpPPPyyPPPpkWwwk', '.kWkkpPPPPPPPPpkkWk.', '.khkwwpPPPPPPpwwkhk.', '.kHkwWwyyyyyywWwkHk.', '..kHkpPwwwywwwPpkHk.', '..kHpPPwwyyywwPPpHk.', '..kpPPPwwwywwwPPPpk.', '..kpPPPPwwwwwPPPPpk.', '.kbpPPPPPwwwPPPPPpbk'],
+    l: { st: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'], w1: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'], w2: ['.kbbBbbBbbbbBbbBbbk.', '..kbkbkbkWWkbkbkbk..', '........kwwk........', '........kwwk........', '.........kk.........'] } },
 };
 
 /* ----- Partie ----- */
@@ -8598,7 +8607,7 @@ function gcDjGen(floor, seed) {
   return { W, H, tiles, rooms, start: cells[0].room };
 }
 
-const GC_DJ_PK = { alice: 'cr', isolde: 'li', juliette: 'ca', yuelin: 'pl', edne: 'on' };
+const GC_DJ_PK = { alice: 'cr', isolde: 'li', juliette: 'ca', yuelin: 'pl', edne: 'on', sirin: 'sr', sirinr: 'sg' };
 // Un joueur de la partie à partir de son chargement (héros, armes, sorts).
 function gcDjMkPlayer(l) {
   const hero = gcDjCard(l.hero) || gcPool()[0];
@@ -8979,6 +8988,8 @@ function gcDjBulCol(p) {
   if(p.spr === 'isolde') return ['#fff3c4', '#ffe08f', '#ffffff'][Math.floor(Math.random() * 3)];
   if(p.spr === 'juliette') return ['#ffffff', '#9ff5ef', '#c9a6ff'][Math.floor(Math.random() * 3)];
   if(p.spr === 'yuelin') return p.ent ? ['#0d0b14', '#1a1430', '#c0283c'][Math.floor(Math.random() * 3)] : ['#1a1430', '#2a2050', '#3a2f6e'][Math.floor(Math.random() * 3)];
+  if(p.spr === 'sirin') return ['#e6dcff', '#c4b8f4', '#ffffff'][Math.floor(Math.random() * 3)];
+  if(p.spr === 'sirinr') return p.ent ? '#ff4fd8' : '#ffd25a';
   if(p.spr === 'edne') return p.ent ? ['#ff4fd8', '#7ff7ff', '#c9b6ff'][Math.floor(Math.random() * 3)] : ['#ffd36a', '#fff3c4', '#ffe08f'][Math.floor(Math.random() * 3)];
   return p.ent ? 'hsl(' + Math.floor((gcDjG.t * 240) % 360) + ',100%,72%)' : p.wl[p.wi].col;
 }
@@ -11918,12 +11929,120 @@ function gcDjEdStep(L, dt) {
 }
 
 
+/* ----- Sirin : elle lévite. Forme de base (cheveux lavande, plume étoilée) et Reine Fantasmagorique (cheveux blancs, auréole, lignes dorées, globe qui glitche) ----- */
+function gcDjIsSirin(p) { return p.spr === 'sirin' || p.spr === 'sirinr'; }
+// hauteur de lévitation (en pixels écran, négatif = vers le haut)
+function gcDjFloat(g, p) { return -8 + Math.round(Math.sin(g.t * 2.6 + (p.x || 0) * 0.01) * 2) * 2; }
+// auréole dorée au-dessus de la Reine (rose / cyan en Entropy)
+function gcDjSiHalo(x, g, p, fx, fy) {
+  const ent = !!p.ent;
+  const hy = fy + gcDjFloat(g, p) - 66 + Math.round(Math.sin(g.t * 2) * 1);
+  const c1 = ent ? '#ff4fd8' : '#ffd25a', c2 = ent ? '#7ff7ff' : '#fff3b0';
+  x.globalAlpha = 0.7; gcDjAdd(x, ent ? 'rgba(255,79,216,0.6)' : 'rgba(255,210,90,0.6)', fx, hy, 20); x.globalAlpha = 1;
+  x.strokeStyle = '#0d0b14'; x.lineWidth = 5; x.beginPath(); x.ellipse(fx, hy, 13, 4, -0.12, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = c1; x.lineWidth = 3; x.beginPath(); x.ellipse(fx, hy, 13, 4, -0.12, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = c2; x.lineWidth = 1; x.beginPath(); x.ellipse(fx, hy, 13, 4, -0.12, Math.PI * 1.1, Math.PI * 1.7); x.stroke();
+}
+// sous ses pieds : une ombre qui respire et quelques étincelles qui tombent
+function gcDjSiUnder(x, g, p, fx, fy) {
+  const k = 0.8 + Math.sin(g.t * 2.6 + (p.x || 0) * 0.01) * 0.12;
+  x.fillStyle = 'rgba(0,0,0,0.32)'; gcDjEll(x, fx, fy, 10 * k, 3.5 * k);
+  const col = p.spr === 'sirinr' ? (p.ent ? '#ff4fd8' : '#ffd25a') : '#c9b6ff';
+  if(Math.random() < (p.moving ? 0.7 : 0.25) && g.fx) g.fx.push({ x: fx + (Math.random() - 0.5) * 14, y: fy - 6, vx: (Math.random() - 0.5) * 10, vy: 18, life: 0.5, max: 0.5, col, sz: 2 });
+}
+// dans sa main : une étoile de lumière (base) ou un petit globe terrestre qui glitche (Reine)
+function gcDjSiHand(x, g, p, hx, hy, k) {
+  if(p.spr === 'sirin'){
+    x.globalAlpha = 0.85; gcDjAdd(x, 'rgba(180,200,255,0.9)', hx, hy, 18 * k); x.globalAlpha = 1;
+    gcDjSpark(x, hx, hy, 6 * k, g.t * 2);
+    return;
+  }
+  gcDjSiStaff(x, g, p, hx, hy, k);
+}
+// sceptre de la Reine : long bâton sombre, croissant violet et losange de lumière
+function gcDjSiStaff(x, g, p, hx, hy, k) {
+  const ent = !!p.ent;
+  const a = -Math.PI / 2 + p.aimX * 0.35;
+  const ux = Math.cos(a), uy = Math.sin(a);
+  const bx = hx - ux * 16, by = hy - uy * 16, tx = hx + ux * 30, ty = hy + uy * 30;
+  x.lineCap = 'round';
+  x.strokeStyle = '#0d0b14'; x.lineWidth = 5; x.beginPath(); x.moveTo(bx, by); x.lineTo(tx, ty); x.stroke();
+  x.strokeStyle = '#3a2f5a'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(bx, by); x.lineTo(tx, ty); x.stroke();
+  x.lineCap = 'butt';
+  // croissant
+  x.save(); x.translate(tx, ty); x.rotate(a + Math.PI / 2);
+  x.strokeStyle = '#0d0b14'; x.lineWidth = 5; x.beginPath(); x.arc(0, -4, 8, Math.PI * 0.15, Math.PI * 0.85, true); x.stroke();
+  x.strokeStyle = ent ? '#ff9cf0' : '#9a6ad8'; x.lineWidth = 3; x.beginPath(); x.arc(0, -4, 8, Math.PI * 0.15, Math.PI * 0.85, true); x.stroke();
+  // losange de lumière au centre
+  const c1 = ent ? '#ff4fd8' : '#ff8a2a', c2 = ent ? '#7ff7ff' : '#ffd25a';
+  x.globalAlpha = 0.8 + Math.sin(g.t * 6) * 0.2; gcDjAdd(x, ent ? 'rgba(255,79,216,0.8)' : 'rgba(255,160,60,0.8)', 0, -6, 14 * k); x.globalAlpha = 1;
+  x.fillStyle = '#0d0b14'; x.beginPath(); x.moveTo(0, -14); x.lineTo(5, -6); x.lineTo(0, 2); x.lineTo(-5, -6); x.fill();
+  x.fillStyle = c1; x.beginPath(); x.moveTo(0, -12); x.lineTo(3.5, -6); x.lineTo(0, 0); x.lineTo(-3.5, -6); x.fill();
+  x.fillStyle = c2; x.fillRect(-1, -8, 2, 4);
+  x.restore();
+}
+// ailes d'énergie de la Reine : losanges de lumière orange qui flottent derrière elle
+function gcDjSiWings(x, g, p, fx, fy) {
+  const ent = !!p.ent;
+  const c1 = ent ? '#ff4fd8' : '#ff8a2a', c2 = ent ? '#7ff7ff' : '#ffd25a', gw = ent ? 'rgba(255,79,216,0.5)' : 'rgba(255,140,40,0.5)';
+  const by = fy + gcDjFloat(g, p) - 34;
+  const W = [[20, -14, 15, 7, -0.5], [17, 6, 10, 5, 0.45]];
+  [-1, 1].forEach(sd => W.forEach((w, i) => {
+    const fl = Math.sin(g.t * 3 + i * 1.3) * 2;
+    const cx = fx + sd * (w[0] + fl), cy = by + w[1] + fl * 0.5;
+    x.save(); x.translate(Math.round(cx), Math.round(cy)); x.rotate(sd * w[4]);
+    x.globalAlpha = 0.7; gcDjAdd(x, gw, 0, 0, w[2] * 1.6); x.globalAlpha = 1;
+    const L = w[2], T = w[3];
+    x.fillStyle = '#0d0b14'; x.beginPath(); x.moveTo(sd * (L + 2), 0); x.lineTo(0, -T - 2); x.lineTo(-sd * (L * 0.4 + 2), 0); x.lineTo(0, T + 2); x.fill();
+    x.fillStyle = c1; x.beginPath(); x.moveTo(sd * L, 0); x.lineTo(0, -T); x.lineTo(-sd * L * 0.4, 0); x.lineTo(0, T); x.fill();
+    x.fillStyle = c2; x.beginPath(); x.moveTo(sd * L * 0.55, 0); x.lineTo(0, -T * 0.4); x.lineTo(-sd * L * 0.15, 0); x.lineTo(0, T * 0.4); x.fill();
+    x.restore();
+  }));
+}
+function gcDjSiGlobeUnused(x, g, p, hx, hy, k) {
+  const r = 5 * k;
+  x.globalAlpha = 0.8; gcDjAdd(x, p.ent ? 'rgba(255,79,216,0.6)' : 'rgba(110,180,255,0.7)', hx, hy, 16 * k); x.globalAlpha = 1;
+  const gl = gcDjMod(g.t, 1.3) < 0.12 ? (Math.random() < 0.5 ? -3 : 3) : 0;
+  x.fillStyle = '#0d0b14'; gcDjEll(x, hx + gl, hy, r + 1.5, r + 1.5);
+  x.fillStyle = '#2a6ad8'; gcDjEll(x, hx + gl, hy, r, r);
+  x.fillStyle = '#5ac87a'; x.fillRect(hx + gl - r * 0.6, hy - r * 0.4, r * 0.7, r * 0.5); x.fillRect(hx + gl + r * 0.1, hy + r * 0.1, r * 0.5, r * 0.5);
+  x.fillStyle = 'rgba(255,255,255,0.8)'; x.fillRect(hx + gl - r * 0.5, hy - r * 0.8, r * 0.6, 1.5);
+  if(gl){ x.fillStyle = p.ent ? '#ff4fd8' : '#9feaff'; x.fillRect(hx - r - 4, hy - 1, r * 2 + 8, 2); }
+}
+// tirs : étoiles lavande (base) ; éclats dorés qui glitchent (Reine)
+function gcDjSiShot(x, g, b, ent) {
+  if(b.pk === 'sr'){
+    gcDjAdd(x, 'rgba(201,182,255,0.75)', b.x, b.y, b.r * 3);
+    x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(g.t * 8 + b.x * 0.02);
+    const s = Math.max(5, b.r) * 1.2;
+    x.fillStyle = '#0d0b14'; x.beginPath(); x.moveTo(0, -s - 2); x.lineTo(2.5, -2.5); x.lineTo(s + 2, 0); x.lineTo(2.5, 2.5); x.lineTo(0, s + 2); x.lineTo(-2.5, 2.5); x.lineTo(-s - 2, 0); x.lineTo(-2.5, -2.5); x.fill();
+    x.fillStyle = b.col || '#e6dcff'; x.beginPath(); x.moveTo(0, -s); x.lineTo(1.5, -1.5); x.lineTo(s, 0); x.lineTo(1.5, 1.5); x.lineTo(0, s); x.lineTo(-1.5, 1.5); x.lineTo(-s, 0); x.lineTo(-1.5, -1.5); x.fill();
+    x.fillStyle = '#fff'; x.fillRect(-1, -1, 2, 2);
+    x.restore();
+    if(Math.random() < 0.4) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.3, max: 0.3, col: '#e6dcff', sz: 2 });
+    return;
+  }
+  const c1 = ent ? '#ff4fd8' : '#ffd25a', c2 = ent ? '#7ff7ff' : '#ff9a2a';
+  const a = Math.atan2(b.vy, b.vx), r = Math.max(5, b.r);
+  gcDjAdd(x, ent ? 'rgba(255,79,216,0.7)' : 'rgba(255,190,80,0.7)', b.x, b.y, r * 2.8);
+  const gl = Math.random() < 0.15 ? (Math.random() - 0.5) * 8 : 0;
+  x.save(); x.translate(Math.round(b.x + gl), Math.round(b.y)); x.rotate(a);
+  x.fillStyle = '#0d0b14'; x.beginPath(); x.moveTo(r * 2 + 2, 0); x.lineTo(0, r * 0.9 + 2); x.lineTo(-r * 1.2 - 2, 0); x.lineTo(0, -r * 0.9 - 2); x.fill();
+  x.fillStyle = c1; x.beginPath(); x.moveTo(r * 2, 0); x.lineTo(0, r * 0.9); x.lineTo(-r * 1.2, 0); x.lineTo(0, -r * 0.9); x.fill();
+  x.fillStyle = c2; x.fillRect(-r * 0.6, -1, r * 1.8, 2);
+  x.restore();
+  if(gl){ x.fillStyle = c2; x.fillRect(b.x - 10, b.y - 1, 20, 2); }
+  if(Math.random() < 0.4) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.3, max: 0.3, col: c1, sz: 2 });
+}
+
+
 // Héros en pixel art (Alice, Isolde, Juliette), prérendus par pose
 let gcDjSprC = {};
 // palettes Entropy : cheveux irisés, tenue nuit profonde, liserés prisme, yeux qui brillent
 const GC_DJ_ENTP = {
   alice: { w: '#f6f2ff', h: '#c9b6ff', H: '#7f74e8', b: '#120a24', B: '#2a1850', r: '#ff4fd8', R: '#7a1fb0', t: '#5ef0ff', m: '#ff4fd8', y: '#9ff5ff', E: '#241a5c', G: '#7ff7ff', f: '#8f7cff', F: '#5a3fb0', n: '#1c1238', l: '#dcd2ff', g: '#0c0818' },
   isolde: { y: '#fff6ff', Y: '#ffc9f2', O: '#b88cff', L: '#9fe8ff', v: '#9ff5ff', E: '#4a2a9a', G: '#ff9cf0', g: '#7ff7ff', r: '#ff9cf0', R: '#b07cff', n: '#5a3c8c', W: '#c8c4ff' },
+  sirinr: { y: '#7ff7ff', E: '#ff4fd8', G: '#7ff7ff', P: '#2a1850', p: '#5a2a9a', b: '#ff9cf0', B: '#b07cff', H: '#c9b6ff', D: '#8f7cff' },
   edne: { h: '#f6f2ff', H: '#c9b6ff', D: '#8f7cff', t: '#5ef0ff', T: '#2a8aa8', o: '#ff4fd8', a: '#120a24', A: '#9ff5ff', c: '#2a1850', C: '#1a1036', O: '#ff4fd8', E: '#ff4fd8', G: '#7ff7ff', r: '#ff4fd8', w: '#dcd2ff', W: '#a898e0', b: '#0c0818', B: '#1c1238', n: '#0c0818' },
   juliette: { h: '#f4ecff', H: '#c8b4ff', D: '#8a74c8', e: '#ff9cf0', E: '#241a5c', G: '#7ff7ff', b: '#120a24', B: '#2a1850', c: '#ff5ee0', C: '#9a2fd0', x: '#3a0f5e', t: '#7ff7ff', y: '#9ff5ff', p: '#3a2a5c', n: '#1c1238', g: '#0c0818' },
 };
@@ -11946,7 +12065,7 @@ function gcDjSpr(key, ent) {
         const ch = r.charAt(i);
         const col = EP[ch] || D.p[ch];
         if(!col) continue;
-        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (key.indexOf('yuelin') === 0 ? '#1a1430' : ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : key === 'edne' ? '#ffd36a' : '#2fb5b0') : '#ffffff') : col;
+        x.fillStyle = typeof white === 'string' ? white : white ? (ch === 'k' ? (key.indexOf('yuelin') === 0 ? '#1a1430' : ent ? '#ff4fd8' : key === 'alice' ? '#ff3b5c' : key === 'isolde' ? '#ffb347' : key === 'edne' ? '#ffd36a' : key === 'sirin' ? '#c9a6ff' : key === 'sirinr' ? '#ffd25a' : '#2fb5b0') : '#ffffff') : col;
         x.fillRect(i, y, 1, 1);
       }
     });
@@ -11964,20 +12083,23 @@ function gcDjSpr(key, ent) {
   return S;
 }
 // couleurs du pan qui flotte (cape d'Alice, rubans d'Isolde, cape à damier de Juliette)
-const GC_DJ_FLAP = { edne: ['#bca57e', '#e6d4b4'], yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
-const GC_DJ_GLOW = { edne: ['rgba(255,211,106,0.4)', 'rgba(79,176,170,0.7)'], yuelin: ['rgba(30,20,48,0.85)', 'rgba(156,146,206,0.75)'], alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
+const GC_DJ_FLAP = { sirin: ['#9888dc', '#c4b8f4'], sirinr: ['#c0bfd4', '#eeedf6'], edne: ['#bca57e', '#e6d4b4'], yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
+const GC_DJ_GLOW = { sirin: ['rgba(201,182,255,0.6)', 'rgba(255,154,58,0.6)'], sirinr: ['rgba(255,210,90,0.5)', 'rgba(255,154,42,0.6)'], edne: ['rgba(255,211,106,0.4)', 'rgba(79,176,170,0.7)'], yuelin: ['rgba(30,20,48,0.85)', 'rgba(156,146,206,0.75)'], alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
 
 function gcDjDrawSpr(x, g, p, fx, fy, face, alpha) {
   const S = gcDjSpr(gcDjSprKey(p), !!p.ent);
   const yu = p.spr === 'yuelin';
   const ph = (((Math.floor(g.t * 9) % 4) + 4) % 4) || 0;
-  const fk = p.down ? 'st' : p.moving ? ['st', 'w1', 'st', 'w2'][ph] : 'st';
+  const fl = gcDjIsSirin(p);
+  const fk = p.down || fl ? 'st' : p.moving ? ['st', 'w1', 'st', 'w2'][ph] : 'st';
   // animation : au repos la tête respire (elle descend d'un pixel), en marche le corps saute à chaque pas et la tête suit avec un temps de retard
   let hb = 0, bob = 0;
   if(!p.down && p.moving){ bob = fk === 'st' ? 0 : -2; hb = fk === 'st' ? 1 : 0; }
   else if(!p.down) hb = Math.sin(g.t * 4.2 + (p.x || 0) * 0.01) > 0.15 ? 1 : 0;
+  // Sirin ne marche pas : elle lévite
+  if(fl && !p.down){ bob = gcDjFloat(g, p); hb = Math.sin(g.t * 2.6 + (p.x || 0) * 0.01) > 0 ? 1 : 0; }
   const fr = gcDjComp(S, '', fk, hb);
-  if(p.moving && !p.down && fk !== 'st' && p._dph !== ph && g.fx){
+  if(!fl && p.moving && !p.down && fk !== 'st' && p._dph !== ph && g.fx){
     p._dph = ph;
     g.fx.push({ x: fx + (fk === 'w1' ? -5 : 5) - face * 4, y: fy - 1, vx: -face * 22, vy: -10, life: 0.35, max: 0.35, col: 'rgba(225,215,205,0.55)', sz: 4 });
   }
@@ -12004,7 +12126,7 @@ function gcDjDrawSpr(x, g, p, fx, fy, face, alpha) {
     x.drawImage(gcDjComp(S, 'c', fk, hb), -20 + d, -60, 40, 60);
     x.globalAlpha = alpha;
   }
-  const gl = p.ent && !yu && gcDjMod(g.t, 1.9) < 0.09;
+  const gl = (p.ent || p.spr === 'sirinr') && !yu && gcDjMod(g.t, p.ent ? 1.9 : 2.7) < 0.09;
   if(gl){
     // glitch : la silhouette se découpe en bandes décalées
     const sc = fr.width / 20; for(let i = 0; i < 5; i++){ const o = (i % 2 ? 1 : -1) * (2 + (i * 3) % 4) * 2; x.drawImage(fr, 0, i * 6 * sc, 20 * sc, 6 * sc, -20 + o, -60 + i * 12, 40, 12); }
@@ -12136,13 +12258,15 @@ function gcDjDrawHero(x, g, p) {
     if(p.rev > 0){ x.strokeStyle = '#7dffb0'; x.beginPath(); x.arc(fx, fy - 10, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.rev / 2.2)); x.stroke(); }
     return;
   }
-  x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, fx, fy, 12, 4);
+  if(gcDjIsSirin(p) && !p.down) gcDjSiUnder(x, g, p, fx, fy);
+  else { x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, fx, fy, 12, 4); }
   const full = p.en >= p.st.chg;
   const GL = GC_DJ_GLOW[p.spr] || ['rgba(255,60,92,0.7)', 'rgba(255,224,143,0.6)'];
   if(p.spT > 0) gcDjAdd(x, GL[0], fx, fy - 24, 50);
   else if(full) { x.globalAlpha = 0.6 + Math.sin(g.t * 8) * 0.3; gcDjAdd(x, GL[1], fx, fy - 24, 44); x.globalAlpha = 1; }
   if(p.spr === 'yuelin') gcDjInkBack(x, g, p, fx, fy);
   else if(p.ent) gcDjEntBack(x, g, p, fx, fy);
+  if(p.spr === 'sirinr' && !p.down) gcDjSiWings(x, g, p, fx, fy);
   if(p.spr === 'edne' && p.spT > 0 && p.spec === 'onde') gcDjEdWings(x, g, p, fx, fy, Math.min(1, (5.2 - p.spT) * 4 + 0.3));
   if(p.spr){
     if(p.aimY < -0.35) gcDjDrawHand(x, g, p);
@@ -12194,13 +12318,14 @@ function gcDjDrawHero(x, g, p) {
     if(p.aimY >= -0.35) gcDjDrawWeapon(x, p, 0);
   }
   if(p.ent && p.spr !== 'yuelin') gcDjEntFront(x, g, p, fx, fy);
+  if(p.spr === 'sirinr' && !p.down) gcDjSiHalo(x, g, p, fx, fy);
   if(p.spr === 'edne' && p.spT > 0.4 && p.spec === 'onde') gcDjEdDome(x, g, p, fx, fy, Math.min(1, (5.2 - p.spT) * 3 + 0.2), Math.min(1, p.spT * 2));
   if(p.shield > 0){ x.strokeStyle = 'rgba(159,234,255,' + (0.5 + Math.sin(g.t * 10) * 0.3) + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y - 12, 26, 34, 0, 0, Math.PI * 2); x.stroke(); }
 }
 
 // main d'Alice : un cristal se forme au bout des doigts, tourné vers la visée
 function gcDjDrawHand(x, g, p) {
-  const hx = p.x + p.aimX * 16, hy = p.y - 16 + p.aimY * 12;
+  const hx = p.x + p.aimX * 16, hy = p.y - 16 + p.aimY * 12 + (gcDjIsSirin(p) && !p.down ? gcDjFloat(g, p) : 0);
   const k = p.cast > 0 ? 1.4 : 1;
   if(p.spr === 'isolde'){
     // une petite étoile de lumière dans sa paume
@@ -12218,6 +12343,7 @@ function gcDjDrawHand(x, g, p) {
     return;
   }
   if(p.spr === 'edne'){ gcDjEdHand(x, g, p, hx, hy, k); return; }
+  if(gcDjIsSirin(p)){ gcDjSiHand(x, g, p, hx, hy, k); return; }
   if(p.spr === 'juliette'){
     // trois cartes en éventail entre ses doigts
     const a = Math.atan2(p.aimY, p.aimX);
@@ -12548,6 +12674,7 @@ function gcDjDraw() {
     const ow = g.P[b.o];
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!(ow && ow.ent)); return; }
     if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!(ow && ow.ent)); return; }
+    if(b.pk === 'sr' || b.pk === 'sg'){ gcDjSiShot(x, g, b, !!(ow && ow.ent)); return; }
     if(b.pk === 'bf'){ gcDjEdFly(x, g, b, !!(ow && ow.ent)); return; }
     if(ow && ow.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), Math.max(4, b.r * 0.9), b.col); if(Math.random() < 0.35) g.fx.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: '#dff0ff', sz: 2 }); return; }
@@ -12867,6 +12994,7 @@ function gcDjShowFrame(ts) {
   g.bul.forEach((b) => {
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!p.ent); return; }
     if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!p.ent); return; }
+    if(b.pk === 'sr' || b.pk === 'sg'){ gcDjSiShot(x, g, b, !!p.ent); return; }
     if(p.ent){ gcDjEntBullet(x, g, b); return; }
     if(b.pk === 'cr'){ gcDjAdd(x, 'rgba(160,210,255,0.55)', b.x, b.y, b.r * 2.4); gcDjCrystal(x, b.x, b.y, Math.atan2(b.vy, b.vx), 5, b.col); return; }
     if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, 6, g.t * 6); return; }
