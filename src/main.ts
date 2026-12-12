@@ -9193,7 +9193,7 @@ function gcDjBoot(party: any[], me: number, host: boolean, seed: number): void {
   ov.id = 'djOv';
   ov.innerHTML = `<canvas id="djCv"></canvas><div class="dj-hud" id="djHud"></div><div class="dj-cuts" id="djCuts"></div><div class="dj-touch" id="djTouch"><i class="jl"><b></b></i><i class="jr"><b></b></i>
     <div class="dj-tb"><button type="button" data-k="dash">DASH</button><button type="button" data-k="sp">R</button><button type="button" data-k="sw">⇄</button><button type="button" data-k="take">F</button></div></div>
-    <div class="dj-msg" id="djMsg"></div><div class="dj-loot" id="djLoot"></div>`;
+    <div class="dj-msg" id="djMsg"></div><div class="dj-loot" id="djLoot"></div>${gcDjVolHtml('ig')}`;
   gcDjArmCss();
   document.body.appendChild(ov);
   document.body.classList.add('dj-on');
@@ -9364,7 +9364,7 @@ function gcDjPause(on: boolean): void {
   if(!m) return;
   if(on){
     m.className = 'dj-msg menu';
-    m.innerHTML = `<b>PAUSE</b>${g.net ? '<small>La partie continue pour les autres joueurs.</small>' : ''}<div class="dj-mb"><button type="button" class="gc-sbtn" onclick="gcDjPause(false)"><span>Reprendre</span></button><button type="button" class="gc-btn ghost" onclick="gcDjLeave()">Quitter le donjon</button></div>`;
+    m.innerHTML = `<b>PAUSE</b>${g.net ? '<small>La partie continue pour les autres joueurs.</small>' : ''}${gcDjVolHtml('pz')}<div class="dj-mb"><button type="button" class="gc-sbtn" onclick="gcDjPause(false)"><span>Reprendre</span></button><button type="button" class="gc-btn ghost" onclick="gcDjLeave()">Quitter le donjon</button></div>`;
   } else { m.className = 'dj-msg'; m.innerHTML = ''; }
 }
 function gcDjLeave(): void {
@@ -9423,7 +9423,7 @@ function gcDjEvApply(ev: any[]): void {
   if(k === 'cut') gcDjCutIn(ev[1]);
   if(k === 'tp'){ const p = g.P[ev[1]]; if(p && (ev[1] === g.me || g.host)){ p.x = ev[2]; p.y = ev[3]; } }
   if(k === 'gh') g.ghosts.push({ x: ev[1], y: ev[2], pi: ev[3], face: ev[4], life: 0.45, max: 0.45 });
-  if(k === 'cry' || k === 'eqc' || k === 'wpk') gcDjLootEv(ev);
+  if(k === 'cry' || k === 'eqc' || k === 'wpk' || k === 'hpd') gcDjLootEv(ev);
   if(k === 'ax') g.fx.push({ ax: ev[1], x: ev[2], y: ev[3], x2: ev[4], y2: ev[5], life: ev[6], max: ev[6] });
   if(k === 'zn') g.zones.push({ k: ev[1], pi: ev[2], x: ev[3], y: ev[4], a: ev[5], life: ev[6], max: ev[6], t0: g.t });
   if(k === 'pl') g.pillars.push({ x: ev[1], y: ev[2], h: ev[3], t0: g.t, life: 0.6, max: 0.6, lean: (Math.random() - 0.5) * 0.18, en: ev[5] });
@@ -10876,6 +10876,33 @@ function gcDjAmbDraw(x: any, g: any): void {
 /* ----- Musique : un morceau composé à la volée pour chaque monde (ou un fichier audio choisi par Aki) ----- */
 let gcDjMus: any = null;
 function gcDjMusicOn(): boolean { try { return localStorage.getItem('djMusic') !== '0'; } catch(e){ return true; } }
+// volume de la musique, propre à chaque joueur (la musique elle-même est la même pour tous)
+function gcDjVol(): number { try { const v = localStorage.getItem('djVol'); const n = v === null ? 1 : Number(v); return n >= 0 && n <= 1 ? n : 1; } catch(e){ return 1; } }
+function gcDjSetVol(v: number): void {
+  v = Math.max(0, Math.min(1, Number(v) || 0));
+  try { localStorage.setItem('djVol', String(Math.round(v * 100) / 100)); } catch(e){ /* rien */ }
+  gcDjMusVolApply();
+  document.querySelectorAll<HTMLInputElement>('.dj-volr').forEach(el => { if(Math.abs(Number(el.value) - v * 100) > 0.5) el.value = String(Math.round(v * 100)); });
+  document.querySelectorAll<HTMLElement>('.dj-volv').forEach(el => { el.textContent = Math.round(v * 100) + ' %'; });
+}
+function gcDjVolHtml(cls: string): string {
+  const v = Math.round(gcDjVol() * 100);
+  return `<label class="dj-vol ${cls}" title="Volume de la musique"><span>♪</span><input class="dj-volr" type="range" min="0" max="100" step="1" value="${v}" oninput="gcDjSetVol(Number(this.value) / 100)" onchange="this.blur()"><em class="dj-volv">${v} %</em></label>`;
+}
+function gcDjMusVolApply(): void {
+  const M = gcDjMus;
+  if(!M) return;
+  const v = gcDjVol();
+  if(M.out) M.out.gain.value = 0.22 * v;
+  gcDjExtVol(M.au);
+}
+function gcDjExtVol(o: any): void {
+  if(!o) return;
+  const v = gcDjVol();
+  if(o.audio) o.audio.volume = 0.5 * v;
+  if(o.w && o.ready){ try { o.w.setVolume(Math.round(55 * v)); } catch(e){ /* rien */ } }
+  if(o.kind === 'yt' && o.fr && o.fr.contentWindow){ try { o.fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [Math.round(70 * v)] }), '*'); } catch(e){ /* rien */ } }
+}
 function gcDjMusCfg(): any { const d: any = cityPagesCache; return (d['gcdj-cfg'] || {}).mus || {}; }
 function gcDjMusicToggle(): void {
   const on = !gcDjMusicOn();
@@ -10968,7 +10995,7 @@ function gcDjMusicPlay(bio: any, boss: boolean): void {
       if(!AC) return;
       const ctx = new AC();
       const out = ctx.createGain();
-      out.gain.value = 0.22;
+      out.gain.value = 0.22 * gcDjVol();
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       out.connect(lp); lp.connect(ctx.destination);
@@ -11015,20 +11042,22 @@ function gcDjExtNew(url: string): any {
     document.body.appendChild(host);
     if(yt){
       host.innerHTML = `<iframe allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1&loop=1&playlist=${yt[1]}&controls=0&enablejsapi=1"></iframe>`;
-      return { kind: 'yt', host, fr: host.querySelector('iframe') };
+      const o: any = { kind: 'yt', host, fr: host.querySelector('iframe') };
+      if(o.fr) o.fr.addEventListener('load', () => { [300, 1200, 3000].forEach(ms => window.setTimeout(() => { if(!o.dead) gcDjExtVol(o); }, ms)); });
+      return o;
     }
     host.innerHTML = `<iframe allow="autoplay" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=true&show_artwork=false"></iframe>`;
     const o: any = { kind: 'sc', host, fr: host.querySelector('iframe'), w: null, ready: false };
     if(W.SC && W.SC.Widget && o.fr){
       const w = W.SC.Widget(o.fr);
       o.w = w;
-      w.bind(W.SC.Widget.Events.READY, () => { o.ready = true; w.setVolume(55); if(!o.dead) w.play(); });
+      w.bind(W.SC.Widget.Events.READY, () => { o.ready = true; w.setVolume(Math.round(55 * gcDjVol())); if(!o.dead) w.play(); });
       w.bind(W.SC.Widget.Events.FINISH, () => { if(!o.dead){ w.seekTo(0); w.play(); } });
     }
     return o;
   }
   const a = new Audio(url);
-  a.loop = true; a.volume = 0.5;
+  a.loop = true; a.volume = 0.5 * gcDjVol();
   a.play().catch(() => { /* attend un geste */ });
   return { kind: 'audio', audio: a };
 }
@@ -11066,7 +11095,7 @@ function gcDjTurnSave(): void {
 function gcDjWorldsHtml(): string {
   const cfg = gcDjMusCfg();
   return `<section class="dj-worlds"><h3 class="dj-h">Les mondes <small>3 niveaux par monde, le boss au 3e · l’ordre change à chaque partie · puis le Château final</small>
-      <button type="button" class="dj-mu-t${gcDjMusicOn() ? '' : ' off'}" onclick="gcDjMusicToggle()">♪ Musique ${gcDjMusicOn() ? 'activée' : 'coupée'}</button></h3>
+      <button type="button" class="dj-mu-t${gcDjMusicOn() ? '' : ' off'}" onclick="gcDjMusicToggle()">♪ Musique ${gcDjMusicOn() ? 'activée' : 'coupée'}</button>${gcDjVolHtml('hub')}</h3>
     <div class="dj-wl">${gcDjAllW().map((b: any, i: number) => `<div class="dj-w w-${b.id}"><i>${['🌲', '🗝', '☀', '❄', '🔥', '✦', '♛'][i] || '?'}</i><b>${esc(b.n)}</b><small>${esc(b.s)}</small><em>⚠ ${esc(b.hzN)}</em><em>☠ ${esc(b.bn)}</em>${GC_DJ_MN[b.id] ? '<em class="dj-mn">🐾 ' + esc(Object.keys(GC_DJ_MN[b.id]).map((q: string) => GC_DJ_MN[b.id][q]).join(' · ')) + '</em>' : ''}${cfg[b.id] ? '<em>♪ musique personnalisée</em>' : ''}</div>`).join('')}</div>
     ${isAki() ? `<details class="dj-mus"><summary>♪ Choisir la musique de chaque monde</summary><p>Colle le lien d’une piste <b>SoundCloud</b> (la page du morceau), d’une vidéo <b>YouTube</b>, ou d’un fichier audio (par exemple <b>ost/mon-morceau.mp3</b>). Laisse vide pour la musique composée par le jeu.</p>
       ${gcDjAllW().map((b: any) => `<label><span>${esc(b.n)}</span><input id="djMus-${b.id}" type="text" value="${escAttr(cfg[b.id] || '')}" placeholder="https://soundcloud.com/… (vide = musique du jeu)"></label>`).join('')}
@@ -13263,7 +13292,8 @@ function gcDjChestLoot(it: any, p: any): void {
     const w = gcDjArmMake(GC_DJ_ARMK[Math.floor(Math.random() * GC_DJ_ARMK.length)], r);
     g.items.push({ k: 'w', w, x: it.x, y: it.y });
     if(r >= 2) gcDjBurst(it.x, it.y - 10, GC_DJ_RAR[r].c, 260, 0.8, 3, 26);
-    gcDjE(['m', 'COFFRE · ' + p.name, w.name + ' · ' + GC_DJ_RAR[r].n]);
+    gcDjE(['wpk', pi, w.id, 1]);
+    gcDjE(['m', 'COFFRE · ' + p.name, 'Arme : ' + w.name + ' · ' + GC_DJ_RAR[r].n]);
     return;
   }
   if(roll < 0.68){
@@ -13275,6 +13305,7 @@ function gcDjChestLoot(it: any, p: any): void {
       p.ceq = (p.ceq || []).concat([c.id]);
       gcDjE(['eqc', pi, c.id, b.pw, b.ar, b.hp, b.crit]);
       gcDjText(p.x, p.y - 40, 'ÉQUIPEMENT', '#ffe08f');
+      gcDjE(['m', 'COFFRE · ' + p.name, 'Équipement : ' + c.name]);
       return;
     }
   }
@@ -13283,9 +13314,12 @@ function gcDjChestLoot(it: any, p: any): void {
     gcDjE(['cry', pi, n]);
     gcDjBurst(it.x, it.y - 10, '#9feaff', 240, 0.7, 3, 26);
     gcDjText(p.x, p.y - 40, '+' + n + ' CRISTAUX', '#9feaff');
+    gcDjE(['m', 'COFFRE · ' + p.name, '+' + n + ' cristaux d’Essence']);
     return;
   }
   [-26, 0, 26].forEach(o => g.items.push({ k: 'h', x: it.x + o, y: it.y + (o ? 10 : -6) }));
+  gcDjE(['hpd', pi, 3]);
+  gcDjE(['m', 'COFFRE · ' + p.name, '3 cœurs de soin']);
 }
 // gain de cristaux et d'équipement : affichés sur l'écran du joueur concerné
 function gcDjLootEv(ev: any[]): void {
@@ -13313,7 +13347,14 @@ function gcDjLootEv(ev: any[]): void {
     const w = gcDjWpById(ev[2]);
     if(!w) return;
     const rc = gcDjRC(w);
-    gcDjLootShow(`<div class="dj-lt" style="--rc:${rc}"><div class="dj-lt-ic"><img src="${gcDjArmIcoUrl(w)}" alt=""></div><div><small>${esc(GC_DJ_CLS[w.cls] || 'ARME')} · ${esc(w.base ? 'ARME DE BASE' : GC_DJ_RAR[w.r].n.toUpperCase())}</small><b style="color:${rc}">${esc(w.name)}</b><ul><li>Dégâts ${w.dmg}</li><li>${(1 / w.rate).toFixed(1)} coups/s</li></ul><em>${esc(GC_DJ_TDESC[w.t] || '')}${w.leg ? ' ' + esc(GC_DJ_PERK[w.cls]) : ''}</em></div></div>`);
+    const found = !!ev[3];
+    const me = g.P[g.me];
+    const cmp = found && me ? gcDjCmpTxt(w, me) : '';
+    gcDjLootShow(`<div class="dj-lt" style="--rc:${rc}"><div class="dj-lt-ic"><img src="${gcDjArmIcoUrl(w)}" alt=""></div><div><small>${found ? 'ARME TROUVÉE · ' : 'ARME ÉQUIPÉE · '}${esc((GC_DJ_CLS[w.cls] || 'arme').toUpperCase())} · ${esc(w.base ? 'BASE' : GC_DJ_RAR[w.r].n.toUpperCase())}</small><b style="color:${rc}">${esc(w.name)}</b><ul><li>Dégâts ${w.dmg}</li><li>${(1 / w.rate).toFixed(1)} coups/s</li><li>${esc(GC_DJ_TDESC[w.t] || '')}</li></ul>${cmp}${w.leg ? `<em class="lg">${esc(GC_DJ_PERK[w.cls])}</em>` : ''}${found ? '<em>Elle est posée au sol : approche-toi et appuie sur F (bouton F sur mobile) pour la prendre.</em>' : ''}</div></div>`);
+  }
+  if(k === 'hpd'){
+    if(ev[1] !== g.me) return;
+    gcDjLootShow(`<div class="dj-lt" style="--rc:#ff4d6d"><div class="dj-lt-ic hp"><svg viewBox="0 0 24 24">${GC_DJ_ICO.hp}</svg></div><div><small>SOINS</small><b>${ev[2]} cœurs au sol</b><ul><li>+1 PV chacun</li></ul><em>Marche dessus pour te soigner (seulement s’il te manque des PV). Tes alliés peuvent aussi les prendre.</em></div></div>`);
   }
 }
 function gcDjLootShow(html: string): void {
@@ -13325,9 +13366,21 @@ function gcDjLootShow(html: string): void {
   const card = el.firstElementChild;
   if(!card) return;
   box.appendChild(card);
-  window.setTimeout(() => card.classList.add('out'), 3800);
-  window.setTimeout(() => card.remove(), 4400);
+  window.setTimeout(() => card.classList.add('out'), 5200);
+  window.setTimeout(() => card.remove(), 5800);
   while(box.children.length > 3){ const f = box.firstElementChild; if(f) f.remove(); else break; }
+}
+// puissance d'une arme (dégâts par seconde estimés) et comparaison avec l'arme qu'elle remplacerait
+const GC_DJ_DPSM: Record<string, number> = { blaster: 1, spread: 2, burst: 3, rail: 1.3, orb: 1.6, homing: 1, shotgun: 3.5, boomerang: 1.4, slash: 1.4, axe: 1.6, spear: 1.3, dagger: 1, hammer: 1.8, zap: 2, frost: 1.1 };
+function gcDjDps(w: any): number { return w ? w.dmg * (GC_DJ_DPSM[w.t] || 1) / Math.max(0.05, w.rate) * (w.leg ? 1.15 : 1) : 0; }
+function gcDjCmpTxt(w: any, p: any): string {
+  const old = p.wl.length >= 2 ? p.wl[1] : p.wl[0];
+  if(!old || old.id === w.id) return '';
+  const a = gcDjDps(w), b = gcDjDps(old);
+  if(!(b > 0)) return '';
+  const d = Math.round((a / b - 1) * 100);
+  const vs = p.wl.length >= 2 ? 'que ' + gcDjWName(old) + ' (elle la remplacera)' : 'que ton arme de base (que tu gardes)';
+  return `<em class="cmp ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲ +' + d : '▼ ' + d} % de dégâts par seconde ${esc(vs)}</em>`;
 }
 // les cristaux de la partie sont ajoutés au compte (victoire, défaite ou abandon)
 function gcDjCryBank(): void {
@@ -13361,6 +13414,16 @@ function gcDjArmCss(): void {
 .dj-diff div{display:flex;gap:6px}.dj-diff button{flex:1;padding:8px 6px;border-radius:8px;border:1px solid color-mix(in srgb,var(--dc) 45%,transparent);background:rgba(255,255,255,.04);color:#cfc4f0;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .dj-diff button.on{background:color-mix(in srgb,var(--dc) 22%,transparent);color:#fff;border-color:var(--dc);box-shadow:0 0 14px color-mix(in srgb,var(--dc) 40%,transparent)}
 .dj-diff button:disabled{cursor:default}.dj-diff p{margin:0;font:italic 13px 'EB Garamond',Georgia,serif;color:#cfc4f0}
+.dj-lt em.cmp{font:700 12px 'Share Tech Mono',monospace;font-style:normal}.dj-lt em.cmp.up{color:#7dffb0}.dj-lt em.cmp.dn{color:#ff8aa0}.dj-lt em.lg{color:#ffc23a;font-style:normal;font-weight:700}
+.dj-lt-ic.hp svg{width:40px;height:40px;fill:#ff4d6d}
+.dj-vol{display:inline-flex;align-items:center;gap:8px;pointer-events:auto;font:700 12px 'Share Tech Mono',monospace;color:#fff}
+.dj-vol span{font-size:15px}.dj-vol em{min-width:40px;font-style:normal;color:#9feaff}
+.dj-vol input{width:110px;accent-color:#9feaff;cursor:pointer}
+.dj-vol.ig{position:absolute;right:114px;top:14px;height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:rgba(8,6,18,0.7);z-index:4}
+.dj-vol.ig input{width:90px}
+.dj-vol.pz{padding:8px 16px;border-radius:12px;background:rgba(8,6,18,0.7);border:1px solid rgba(159,234,255,0.4);font-size:14px}.dj-vol.pz input{width:180px}
+.dj-vol.hub{margin-left:10px}
+@media (max-width:760px){.dj-vol.ig{right:104px;padding:0 8px}.dj-vol.ig input{width:60px}.dj-vol.ig em{display:none}}
 .dj-wbase{display:flex;align-items:center;gap:10px}.dj-wbase img{width:46px;height:46px;image-rendering:pixelated;flex:none}
 @media (max-width:700px){.dj-loot{right:8px;top:auto;bottom:150px;transform:none;width:min(300px,72vw)}.dj-lt-c{width:58px}.dj-lt-ic{width:48px;height:48px}.dj-lt-ic img{width:48px;height:48px}}`;
   document.head.appendChild(s);
@@ -13481,13 +13544,21 @@ function gcDjArmPanel(M: any, px: number, py: number, w: any): void {
   const rc = gcDjRC(w);
   const l1 = 'F · ' + w.name;
   const l2 = (GC_DJ_CLS[w.cls] || '') + ' · ' + (w.base ? 'Base' : GC_DJ_RAR[w.r].n) + ' · ' + w.dmg + ' dégâts · ' + (1 / w.rate).toFixed(1) + '/s';
+  const g = gcDjG, me = g ? g.P[g.me] : null;
+  let l3 = '', up = true;
+  if(me){
+    const old = me.wl.length >= 2 ? me.wl[1] : me.wl[0];
+    if(old && old.id !== w.id){ const d = Math.round((gcDjDps(w) / Math.max(0.01, gcDjDps(old)) - 1) * 100); up = d >= 0; l3 = (up ? '▲ +' + d : '▼ ' + d) + ' % dégâts/s vs ' + gcDjWName(old); }
+  }
   M.font = 'bold 14px "Share Tech Mono", monospace';
   const t1 = M.measureText(l1).width;
   M.font = '12px "Share Tech Mono", monospace';
-  const t2 = M.measureText(l2).width;
+  const t2 = Math.max(M.measureText(l2).width, l3 ? M.measureText(l3).width : 0);
   const tw = Math.max(t1, t2) + 22;
-  M.fillStyle = 'rgba(8,6,18,0.9)'; M.fillRect(px - tw / 2, py - 38, tw, 44);
-  M.fillStyle = rc; M.fillRect(px - tw / 2, py - 38, 3, 44); M.fillRect(px - tw / 2, py - 38, tw, 2);
+  const bh = l3 ? 60 : 44;
+  M.fillStyle = 'rgba(8,6,18,0.9)'; M.fillRect(px - tw / 2, py - 38, tw, bh);
+  M.fillStyle = rc; M.fillRect(px - tw / 2, py - 38, 3, bh); M.fillRect(px - tw / 2, py - 38, tw, 2);
+  if(l3){ M.font = 'bold 12px "Share Tech Mono", monospace'; M.fillStyle = up ? '#7dffb0' : '#ff8aa0'; M.fillText(l3, px, py + 15); }
   M.font = 'bold 14px "Share Tech Mono", monospace'; M.fillStyle = rc; M.fillText(l1, px, py - 20);
   M.font = '12px "Share Tech Mono", monospace'; M.fillStyle = '#e0d6ff'; M.fillText(l2, px, py - 2);
 }
