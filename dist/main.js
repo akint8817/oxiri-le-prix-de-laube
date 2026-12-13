@@ -12685,6 +12685,100 @@ function gcDjBossShieldDraw(M, g) {
 }
 
 
+/* ----- Cinématique d'attaque spéciale (ult) : bande des yeux qui s'ouvre en grand panneau ----- */
+function gcDjCutIn(pi) {
+  const g = gcDjG;
+  const p = g && g.P[pi];
+  const box = document.getElementById('djCuts');
+  if(!p || !box) return;
+  gcDjUlCss();
+  const sp = GC_DJ_SPEC[p.spec];
+  const me = pi === g.me;
+  if(p.ent) g.entFl = 0.9;
+  // une seule cinématique à la fois par joueur
+  box.querySelectorAll('.dj-ul[data-p="' + pi + '"]').forEach((o) => o.remove());
+  const el = document.createElement('div');
+  el.className = 'dj-ul ' + p.spec + (me ? ' me' : ' ally') + (p.ent ? ' ent' : '');
+  el.dataset.p = String(pi);
+  el.style.setProperty('--c1', sp.c1);
+  el.style.setProperty('--c2', sp.c2);
+  const pos = p.ent ? gcEntPos(p.hero) : (p.hero.pos || 'center 20%');
+  const nm = esc(sp.n);
+  el.innerHTML = (me ? `<i class="dj-ul-dim"></i><i class="dj-ul-lines"></i><div class="dj-ul-echo">${nm} · ${nm} · ${nm} · ${nm}</div>` : '')
+    + `<div class="dj-ul-pan"><i class="dj-ul-bg" style="background-image:url('${gcCssU(p.im.src)}');background-position:${escAttr(String(pos))}"></i><i class="dj-ul-art" style="background-image:url('${gcCssU(p.im.src)}')"></i><i class="dj-ul-scan"></i>${p.ent ? '<i class="dj-ul-holo"></i>' : ''}<i class="dj-ul-sh"></i><span class="dj-ul-tag">◆ ULTIME</span></div>`
+    + (me ? '<i class="dj-ul-slash"></i>' : '')
+    + `<div class="dj-ul-t"><small>// ${esc(p.name)}${p.ent ? ' · <em>ENTROPY</em>' : ''}</small><b>${nm}</b><span>${esc(p.hero.name)}</span><i class="dj-ul-bar"></i></div>`;
+  box.appendChild(el);
+  window.setTimeout(() => el.remove(), me ? 1600 : 1300);
+}
+function gcDjUlCss() {
+  if(document.getElementById('djUlCss')) return;
+  const st = document.createElement('style');
+  st.id = 'djUlCss';
+  // panneau : parallélogramme à coins coupés ; même nombre de points pour animer bande → panneau
+  const F = 'polygon(10% 0, 97% 0, 100% 6%, 90% 100%, 3% 100%, 0 94%)';
+  const S = 'polygon(6% 34%, 96.5% 34%, 97.5% 35.5%, 93.5% 47%, 3% 47%, 2% 45.5%)';
+  const Z = 'polygon(5% 40%, 96% 40%, 96% 40%, 95% 41%, 4% 41%, 4% 41%)';
+  st.textContent = `
+.dj-ul{ position:absolute; inset:0; pointer-events:none; --d:1.5s; }
+.dj-ul.ally{ --d:1.2s; }
+.dj-ul *{ animation-duration: var(--d) !important; animation-fill-mode: both; }
+.dj-ul-dim{ position:absolute; inset:0; background: radial-gradient(ellipse at 28% 50%, rgba(2,8,14,.2), rgba(2,8,14,.82)); animation-name: djUlDim; }
+.dj-ul-lines{ position:absolute; inset:-30%; transform-origin: 44% 50%; opacity:.4;
+  background: repeating-conic-gradient(from 0deg at 44% 50%, transparent 0 3deg, var(--c2) 3deg 3.35deg, transparent 3.35deg 6.5deg);
+  -webkit-mask-image: radial-gradient(circle at 44% 50%, transparent 18%, #000 55%); mask-image: radial-gradient(circle at 44% 50%, transparent 18%, #000 55%); animation-name: djUlLines; animation-timing-function: linear; }
+.dj-ul-echo{ position:absolute; left:0; top:50%; white-space:nowrap; font: 900 clamp(64px, 13vw, 190px)/1 'Orbitron', sans-serif; letter-spacing:.04em; color:transparent; -webkit-text-stroke: 1.5px var(--c2); opacity:.22; animation-name: djUlEcho; animation-timing-function: linear; }
+.dj-ul-pan{ position:absolute; left:3%; top:50%; width:min(46vw, 600px); height:min(66vh, 500px); margin-top: calc(min(66vh, 500px) / -2); overflow:hidden; background:#05101a;
+  box-shadow: inset 0 3px 0 var(--c2), inset 0 -3px 0 var(--c1); animation-name: djUlPan; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+.dj-ul-bg{ position:absolute; inset:-12%; background-size: cover; filter: blur(14px) brightness(.5) saturate(1.3); }
+.dj-ul-art{ position:absolute; inset:3% 4% 0; background-size: contain; background-repeat:no-repeat; background-position: center bottom; transform-origin: 50% 40%; -webkit-mask-image: linear-gradient(0deg, transparent, #000 10%); mask-image: linear-gradient(0deg, transparent, #000 10%); animation-name: djUlArt; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+.dj-ul-scan{ position:absolute; inset:0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px), linear-gradient(90deg, rgba(5,16,26,.55), transparent 22%, transparent 70%, rgba(5,16,26,.75)); }
+.dj-ul-sh{ position:absolute; inset:0; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.6) 49%, var(--c2) 51%, transparent 60%); background-size: 260% 100%; mix-blend-mode: screen; animation-name: djUlSh; }
+.dj-ul-tag{ position:absolute; left:9%; top:7%; padding:3px 10px 3px 8px; font: 700 11px 'Share Tech Mono', monospace; letter-spacing:.3em; color:#021219; background: var(--c2);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); animation-name: djUlTag; }
+.dj-ul-slash{ position:absolute; left:-10%; right:-10%; top:50%; height:4px; background:#fff; box-shadow: 0 0 16px var(--c2), 0 0 44px var(--c2); transform-origin: 0 50%; animation-name: djUlSlash; }
+.dj-ul-t{ position:absolute; right:4%; top:58%; transform: translateY(-50%); max-width:44vw; padding:14px 22px 16px 20px; text-align:right;
+  background: rgba(4,9,14,.9); box-shadow: inset 0 0 0 1px rgba(111,231,255,.22), inset -3px 0 0 var(--c2);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); animation-name: djUlT; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+.dj-ul-t small{ display:block; font: 12px 'Share Tech Mono', monospace; letter-spacing:.3em; color:#6fe7ff; text-transform:uppercase; }
+.dj-ul-t small em{ font-style:normal; font-weight:900; background: linear-gradient(90deg, #ff4fd8, #ffe27a, #7ff7ff, #8f7cff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.dj-ul-t b{ display:block; margin:6px 0 4px; font: 900 clamp(24px, 4.2vw, 56px)/1.04 'Orbitron', sans-serif; color:#fff; text-transform:uppercase; letter-spacing:.04em; transform-origin: 100% 50%; text-shadow: 0 0 22px var(--c2), 0 2px 0 rgba(0,0,0,.6); animation-name: djUlB; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+.dj-ul-t span{ display:block; font: 600 13px 'Barlow Condensed', sans-serif; letter-spacing:.16em; text-transform:uppercase; color: var(--c2); }
+.dj-ul-bar{ display:block; height:3px; margin-top:10px; background: linear-gradient(90deg, var(--c1), var(--c2)); transform-origin: 100% 50%; animation-name: djUlBar; }
+.dj-ul.ent .dj-ul-lines{ opacity:.5; background: repeating-conic-gradient(from 0deg at 44% 50%, transparent 0 3deg, #ff4fd8 3deg 3.3deg, transparent 3.3deg 6deg, #7ff7ff 6deg 6.3deg, transparent 6.3deg 9deg, #ffe27a 9deg 9.3deg, transparent 9.3deg 12deg); }
+.dj-ul.ent .dj-ul-pan{ box-shadow: inset 0 3px 0 #ff2a6a, inset 0 6px 0 rgba(255,226,122,.7), inset 0 -3px 0 #2af0ff; }
+.dj-ul.ent .dj-ul-art{ animation-name: djUlArtE; }
+.dj-ul-holo{ position:absolute; inset:0; background: linear-gradient(110deg, transparent 20%, rgba(255,79,216,.35) 35%, rgba(255,226,122,.35) 45%, rgba(127,247,255,.35) 55%, rgba(143,124,255,.35) 65%, transparent 80%); background-size:250% 100%; mix-blend-mode: screen; animation-name: djUlSh; }
+.dj-ul.ent .dj-ul-t b{ text-shadow: -3px 0 0 rgba(255,42,106,.85), 3px 0 0 rgba(42,240,255,.85), 0 0 24px rgba(255,79,216,.8); }
+.dj-ul.ent .dj-ul-t{ box-shadow: inset 0 0 0 1px rgba(255,79,216,.35), inset -3px 0 0 #7ff7ff; }
+/* allié : petit panneau en haut à droite, la vue reste dégagée */
+.dj-ul.ally .dj-ul-pan{ left:auto; right:10px; top:86px; width:min(300px, 62vw); height:120px; margin-top:0; }
+.dj-ul.ally .dj-ul-tag{ font-size:9px; left:7%; }
+.dj-ul.ally .dj-ul-t{ right:10px; top:212px; transform:none; max-width:62vw; padding:8px 14px 10px 12px; animation-name: djUlTa; }
+.dj-ul.ally .dj-ul-t b{ font-size:18px; }
+.dj-ul.ally .dj-ul-t small{ font-size:10px; }
+.dj-ul.ally .dj-ul-t span{ font-size:11px; }
+@keyframes djUlDim{ 0%{ opacity:0; } 10%,80%{ opacity:1; } 100%{ opacity:0; } }
+@keyframes djUlLines{ 0%{ opacity:0; transform: rotate(0) scale(1.15); } 12%{ opacity:.45; } 80%{ opacity:.35; } 100%{ opacity:0; transform: rotate(14deg) scale(1); } }
+@keyframes djUlEcho{ 0%{ opacity:0; transform: translate(6%, -50%) skewX(-12deg); } 20%,80%{ opacity:.22; } 100%{ opacity:0; transform: translate(-28%, -50%) skewX(-12deg); } }
+@keyframes djUlPan{ 0%{ clip-path:${Z}; transform: translateX(-6%); } 9%{ clip-path:${S}; transform: translateX(0); } 22%{ clip-path:${S}; } 32%{ clip-path:${F}; } 84%{ clip-path:${F}; transform: translateX(1.5%); } 100%{ clip-path:${Z}; transform: translateX(4%); } }
+@keyframes djUlArt{ 0%{ transform: scale(1.5) translateX(-3%); filter: brightness(1.8) saturate(.6); } 22%{ transform: scale(1.4); filter: brightness(1.05); } 36%{ transform: scale(1.04); } 100%{ transform: scale(1) translateX(2%); } }
+@keyframes djUlArtE{ 0%{ transform: scale(1.5); filter: hue-rotate(120deg) saturate(2); } 12%{ filter: hue-rotate(-60deg) saturate(1.6); } 24%{ transform: scale(1.4); filter: hue-rotate(0) saturate(1.3); } 36%{ transform: scale(1.04); } 100%{ transform: scale(1) translateX(2%); filter: saturate(1.3); } }
+@keyframes djUlSh{ 0%,26%{ background-position: 130% 0; opacity:0; } 30%{ opacity:1; } 52%{ background-position: -30% 0; opacity:1; } 100%{ background-position: -30% 0; opacity:0; } }
+@keyframes djUlTag{ 0%,28%{ opacity:0; transform: translateX(-12px); } 36%,84%{ opacity:1; transform: none; } 100%{ opacity:0; } }
+@keyframes djUlSlash{ 0%,24%{ opacity:0; transform: rotate(-7deg) scaleX(0); } 30%{ opacity:1; transform: rotate(-7deg) scaleX(1); height:5px; } 44%{ opacity:0; transform: rotate(-7deg) scaleX(1); height:1px; } 100%{ opacity:0; } }
+@keyframes djUlT{ 0%,26%{ opacity:0; transform: translate(14%, -50%); } 36%{ opacity:1; transform: translate(0, -50%); } 84%{ opacity:1; transform: translate(-2%, -50%); } 100%{ opacity:0; transform: translate(-6%, -50%); } }
+@keyframes djUlTa{ 0%,20%{ opacity:0; transform: translateX(20px); } 32%,84%{ opacity:1; transform: none; } 100%{ opacity:0; } }
+@keyframes djUlB{ 0%,28%{ transform: scaleX(1.6) translateX(8%); opacity:0; filter: blur(4px); } 40%{ transform: scaleX(.97); opacity:1; filter: blur(0); } 46%,100%{ transform: none; opacity:1; } }
+@keyframes djUlBar{ 0%,32%{ transform: scaleX(0); } 70%,100%{ transform: scaleX(1); } }
+@media (max-width: 760px){
+  .dj-ul.me .dj-ul-pan{ left:2%; width:96vw; top:38%; height:46vh; margin-top:-23vh; }
+  .dj-ul.me .dj-ul-t{ right:4%; top:auto; bottom:12%; max-width:88vw; animation-name: djUlTa; transform:none; }
+}`;
+  document.head.appendChild(st);
+}
+
+
 /* ----- Attaques tirées des pouvoirs RP : Aelys, Adeline, Malory, Nyx, Rosalie, Camellya, la Professeure ----- */
 // tir de chaque héros selon son attaque spéciale
 const GC_DJ_PKS = { tombeau: 'ae', hiver: 'ad', surcharge: 'ma', ames: 'ny', arsenal: 'ro', essence: 'cm', proto: 'pr', perdition: 'sa' };
@@ -14618,7 +14712,7 @@ function gcDjDraw() {
 }
 
 // Séquence d'attaque spéciale : bandeau avec l'illustration du héros et le nom de l'attaque
-function gcDjCutIn(pi) {
+function gcDjCutInOld(pi) {
   const g = gcDjG;
   const p = g && g.P[pi];
   const box = document.getElementById('djCuts');
