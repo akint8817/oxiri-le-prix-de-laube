@@ -10032,9 +10032,11 @@ function gcDjH(a, b) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 function gcDjEll(x, cx, cy, rx, ry) {
+  if(gcDjOut && x === gcDjOut.t && String(x.fillStyle).indexOf('rgba(0, 0, 0,') === 0){ const fs = x.fillStyle; gcDjOutRedirect(x, (m) => { m.fillStyle = fs; m.beginPath(); m.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2); m.fill(); }); return; }
   x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.fill();
 }
 function gcDjAdd(x, col, cx, cy, r) {
+  if(gcDjOut && x === gcDjOut.t){ const ga = gcDjOut.a; gcDjOutRedirect(x, (m) => { m.globalAlpha *= ga; m.globalCompositeOperation = 'lighter'; m.drawImage(gcDjGlow(col), cx - r, cy - r, r * 2, r * 2); }); return; }
   x.globalCompositeOperation = 'lighter';
   x.drawImage(gcDjGlow(col), cx - r, cy - r, r * 2, r * 2);
   x.globalCompositeOperation = 'source-over';
@@ -10354,7 +10356,7 @@ function gcDjHzTile(x, g, B, px, py, h, i) {
     x.fillStyle = '#ff8a2a'; gcDjEll(x, px + 12 + f * 3, py + 14, 10, 5); gcDjEll(x, px + 28 - f * 3, py + 28, 11, 5);
     x.fillStyle = '#ffd27a'; gcDjEll(x, px + 11 + f * 3, py + 13, 4, 2); gcDjEll(x, px + 29 - f * 3, py + 27, 4, 2);
     const bt = (t * 0.8 + h * 3) % 1;
-    if(bt < 0.4){ x.strokeStyle = '#ffd27a'; x.lineWidth = 1.5; x.beginPath(); x.arc(px + 10 + h * 20, py + 20 + h * 8, 2 + bt * 8, 0, Math.PI * 2); x.stroke(); }
+    if(bt < 0.4){ x.strokeStyle = '#ffd27a'; x.lineWidth = 1.5; x.beginPath(); x.arc(px + 10 + h * 20, py + 20 + h * 8, Math.max(0.5, 2 + bt * 8), 0, Math.PI * 2); x.stroke(); }
     x.restore();
     x.globalAlpha = 0.5 + f * 0.1; gcDjAdd(x, 'rgba(255,110,30,0.6)', cx, cy, 36); x.globalAlpha = 1;
     if(Math.random() < 0.02) g.fx.push({ x: px + Math.random() * T, y: py + Math.random() * T, vx: 0, vy: -50, life: 0.7, max: 0.7, col: '#ffb347', sz: 2 });
@@ -12895,6 +12897,74 @@ function gcDjFsCss() {
 }
 
 
+/* ===== Rendu « marqué » : les tirs, les objets au sol et le décor du camp reçoivent un contour sombre net
+   d'un pixel et des bords durcis ; leur lueur passe dessous, plus douce ===== */
+// pendant un passage net : t = calque où l'on dessine, m = image principale, a = force des lueurs
+let gcDjOut = null;
+function gcDjLayer(g, k) {
+  const B = g.buf;
+  let L = g['ly' + k];
+  if(!L || L.c.width !== B.width || L.c.height !== B.height){
+    const c = document.createElement('canvas');
+    c.width = B.width; c.height = B.height;
+    L = { c, x: c.getContext('2d') };
+    g['ly' + k] = L;
+  }
+  return L;
+}
+// lueur ou ombre demandée sur le calque : on la pose sur l'image principale (dessous, sans contour)
+function gcDjOutRedirect(x, fn) {
+  const O = gcDjOut;
+  if(!O || x !== O.t) return false;
+  const m = O.m;
+  m.save();
+  m.setTransform(x.getTransform());
+  m.globalAlpha = x.globalAlpha;
+  fn(m);
+  m.restore();
+  return true;
+}
+// dessine draw(calque) puis le pose avec un contour d'un pixel ; cx, cy, R (monde) limitent la zone traitée
+function gcDjCrisp(g, main, draw, glowA, cx, cy, R) {
+  const L = gcDjLayer(g, 'a'), T = gcDjLayer(g, 'b');
+  const W = L.c.width, H = L.c.height;
+  let rx = 0, ry = 0, rw = W, rh = H;
+  if(R !== undefined && cx !== undefined && cy !== undefined){
+    const ox = g.offX || 0, oy = g.offY || 0;
+    rx = Math.max(0, Math.floor((cx - R) * DJ_BS + ox) - 2); ry = Math.max(0, Math.floor((cy - R) * DJ_BS + oy) - 2);
+    rw = Math.min(W, Math.ceil((cx + R) * DJ_BS + ox) + 2) - rx; rh = Math.min(H, Math.ceil((cy + R) * DJ_BS + oy) + 2) - ry;
+    if(rw <= 0 || rh <= 0) return;
+  }
+  const lx = L.x;
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over';
+  lx.clearRect(rx, ry, rw, rh);
+  lx.setTransform(DJ_BS, 0, 0, DJ_BS, g.offX || 0, g.offY || 0);
+  lx.imageSmoothingEnabled = false;
+  const prev = gcDjOut;
+  gcDjOut = { t: lx, m: main, a: glowA };
+  try { draw(lx); } catch(e){ console.error('Donjon : rendu net', e); }
+  gcDjOut = prev;
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over';
+  // silhouette sombre
+  const tx = T.x;
+  tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over';
+  tx.clearRect(rx, ry, rw, rh);
+  tx.drawImage(L.c, rx, ry, rw, rh, rx, ry, rw, rh);
+  tx.globalCompositeOperation = 'source-in';
+  tx.fillStyle = 'rgba(9,7,16,0.92)';
+  tx.fillRect(rx, ry, rw, rh);
+  tx.globalCompositeOperation = 'source-over';
+  main.save();
+  main.setTransform(1, 0, 0, 1, 0, 0);
+  main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; main.imageSmoothingEnabled = false;
+  const P = (c, dx, dy) => main.drawImage(c, rx, ry, rw, rh, rx + dx, ry + dy, rw, rh);
+  P(T.c, -1, 0); P(T.c, 1, 0); P(T.c, 0, -1); P(T.c, 0, 1);
+  // posé deux fois : les bords à moitié transparents deviennent nets
+  P(L.c, 0, 0); P(L.c, 0, 0);
+  main.restore();
+}
+
+
 /* ===== Donjon : écran titre « OXIRI — Le Prix de l'Aube » et camp (nouvel accueil du mode) ===== */
 let gcDjTi = null;
 let gcDjTiSkip = false;
@@ -13808,12 +13878,14 @@ function gcDjCampD(D, x, g) {
   GC_DJ_CAMPS.forEach((s) => {
     if(s.k === 'go') return;
     const cx = s.tx * DJ_T, cy = s.ty * DJ_T;
-    D.push({ y: cy + 6, f: () => gcDjCampObj(x, g, s, cx, cy) });
+    D.push({ y: cy + 6, f: () => gcDjCrisp(g, x, (lx) => gcDjCampObj(lx, g, s, cx, cy), 0.75, cx, cy - 30, 80) });
   });
 }
 function gcDjCampObj(x, g, s, cx, cy) {
   const t = g.t, near = g.campNear === s.k;
-  const R = (c, px, py, w, h) => { x.fillStyle = c; x.fillRect(Math.round(px), Math.round(py), w, h); };
+  // tout tombe sur la grille des pixels du jeu (2 unités) : pas de bord flou
+  const Q = (v) => Math.round(v / 2) * 2;
+  const R = (c, px, py, w, h) => { x.fillStyle = c; x.fillRect(Q(px), Q(py), Math.max(2, Q(w)), Math.max(2, Q(h))); };
   x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, cx, cy + 8, s.r + 4, 7);
   if(s.k === 'fire'){
     // anneau de pierres, bûches croisées, flammes en couches
@@ -15723,6 +15795,7 @@ function gcDjDraw() {
   const bw = g.buf.width, bh = g.buf.height;
   const x = g.bctx;
   const offX = Math.round(bw / 2 - g.cam.x * DJ_BS), offY = Math.round(bh / 2 - g.cam.y * DJ_BS);
+  g.offX = offX; g.offY = offY;
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.fillStyle = g.bio.bg;
   x.fillRect(0, 0, bw, bh);
@@ -15787,7 +15860,7 @@ function gcDjDraw() {
   g.P.forEach((p, i) => { if(p.dashT > 0 && !p.gone && Math.random() < 0.7) g.ghosts.push({ x: p.x, y: p.y, pi: i, face: p.aimX < 0 ? -1 : 1, life: 0.22, max: 0.22, k: 1 }); });
   g.ghosts.forEach((q) => gcDjDrawGhost(x, g, q));
   const D = [];
-  g.items.forEach((it) => D.push({ y: it.y, f: () => gcDjDrawItem(x, g, it) }));
+  g.items.forEach((it) => D.push({ y: it.y, f: () => gcDjCrisp(g, x, (lx) => gcDjDrawItem(lx, g, it), 0.7, it.x, it.y - 20, 80) }));
   g.turrets.forEach((tu) => D.push({ y: tu.y, f: () => {
     x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, tu.x, tu.y + 8, 12, 4);
     x.fillStyle = '#0b0912'; x.fillRect(tu.x - 10, tu.y - 22, 20, 30);
@@ -15813,7 +15886,7 @@ function gcDjDraw() {
   if(g.camp) gcDjCampD(D, x, g);
   D.sort((a, b) => a.y - b.y).forEach(d => d.f());
   gcDjLight(x, g, bw, bh, offX, offY);
-  g.bul.forEach((b) => {
+  gcDjCrisp(g, x, (x) => g.bul.forEach((b) => {
     const ow = g.P[b.o];
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!(ow && ow.ent)); return; }
     if(b.pk === 'on'){ gcDjEdShot(x, g, b, !!(ow && ow.ent)); return; }
@@ -15826,7 +15899,7 @@ function gcDjDraw() {
     if(b.pk === 'li'){ gcDjAdd(x, 'rgba(255,224,143,0.8)', b.x, b.y, b.r * 3.2); gcDjSpark(x, b.x, b.y, Math.max(5, b.r), g.t * 6 + b.x * 0.01); if(Math.random() < 0.5) g.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.3, max: 0.3, col: Math.random() < 0.5 ? '#fff3c4' : '#ffcf6e', sz: 2 }); return; }
     if(b.pk === 'ca'){ gcDjAdd(x, b.col === '#ffffff' ? 'rgba(201,166,255,0.5)' : b.col, b.x, b.y, b.r * 2.2); gcDjCard2(x, b.x, b.y, g.t * 16 + b.x * 0.05, 1.1, Math.floor(b.x + b.y) % 3); return; }
     gcDjAdd(x, b.col, b.x, b.y, b.r * 2.6); x.fillStyle = '#fff'; x.fillRect(b.x - b.r * 0.5, b.y - b.r * 0.5, b.r, b.r);
-  });
+  }), 0.6);
   g.eb.forEach((b) => { gcDjAdd(x, b.col, b.x, b.y, b.r * 2.4); x.fillStyle = '#0b0912'; gcDjEll(x, b.x, b.y, b.r + 1, b.r + 1); x.fillStyle = b.col; gcDjEll(x, b.x, b.y, b.r, b.r); x.fillStyle = '#fff'; gcDjEll(x, b.x - 1, b.y - 1, b.r * 0.45, b.r * 0.45); });
   g.zones.forEach((z) => gcDjDrawZone(x, g, z, true));
   gcDjAmbDraw(x, g);
