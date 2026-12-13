@@ -9300,13 +9300,13 @@ function gcDjSpawnRoom(room) {
   const g = gcDjG;
   const np = Math.max(1, g.P.filter((q) => !q.gone).length);
   const lk = gcDjLvK(g.floor);
-  const f = (1 + lk * 0.45) * (1 + (np - 1) * 0.4);
+  const f = gcDjLvF(lk) * (1 + (np - 1) * 0.4);
   const cx = (room.x0 + room.w / 2) * DJ_T, cy = (room.y0 + room.h / 2) * DJ_T;
   if(room.k === 'boss'){
     const fin = g.bio.id === 'chateau';
     gcDjTele(cx, cy - 60, 'boss', f * (fin ? 1.7 : 1) * (1 + (np - 1) * 0.45));
     // petite cinématique d'apparition (tous les joueurs), puis le combat commence
-    gcDjE(['bi', DJ_R(cx), DJ_R(cy - 60), g.bio.bn, fin ? 'Boss final · ' + g.bio.n : 'Boss · ' + g.bio.n, DJ_INTRO_D]);
+    gcDjE(['bi', DJ_R(cx), DJ_R(cy - 60), g.bio.bn, (fin ? 'Boss final · ' : 'Boss · ') + 'passif ' + gcDjBossPas().n, DJ_INTRO_D]);
     gcDjMusicPlay(g.bio, true);
     if(g.net) g.evq.push(['mu', 1]);
     return;
@@ -9345,8 +9345,10 @@ function gcDjHurt(e, d, kx, ky, p) {
   const crit = Math.random() * 100 < (p ? p.st.crit : 8);
   // chevalier en garde : son bouclier encaisse la plupart des dégâts
   const grd = e.k === 'knight' && e.wu > 0;
-  const v = Math.max(1, Math.round(d * (crit ? 2 : 1) * (grd ? 0.3 : 1) * (e.slp > 0 ? 1.5 : 1)));
+  let v = Math.max(1, Math.round(d * (crit ? 2 : 1) * (grd ? 0.3 : 1) * (e.slp > 0 ? 1.5 : 1)));
+  if(e.k === 'boss'){ v = gcDjBossDmg(e, v); if(v <= 0){ e.fl = 0.05; return; } }
   e.hp -= v;
+  if(e.k === 'boss') gcDjBossPhase(e);
   if(grd && Math.random() < 0.3) gcDjText(e.x, e.y - e.r - 20, 'BLOQUÉ', '#9aa0b8');
   e.fl = 0.1;
   if(e.k !== 'boss'){ e.vx += kx; e.vy += ky; }
@@ -9369,6 +9371,8 @@ function gcDjHit(p, n) {
   if(p.down || p.inv > 0 || p.shield > 0 || p.dashT > 0) return;
   p.inv = 0.7; p.arT = 3.2 * gcDjDf().art;
   if(p === g.P[g.me]) g.shake = 10;
+  // fin de partie : les coups font plus mal
+  if(gcDjLvK(g.floor) >= 5) n += 1;
   for(let k = 0; k < n; k++){ if(p.ar > 0) p.ar--; else p.hp--; }
   gcDjBurst(p.x, p.y, '#ff4d6d', 180, 0.4, 3, 14);
   if(p.hp <= 0){
@@ -9645,6 +9649,7 @@ function gcDjEnemy(e, dt) {
   const g = gcDjG;
   e.fl = Math.max(0, e.fl - dt);
   e.slow = Math.max(0, (e.slow || 0) - dt);
+  if(e.k === 'boss') gcDjBossTick(e, dt);
   e.vx *= 0.85; e.vy *= 0.85;
   if(e.frz > 0){ e.frz -= dt; gcDjSlide(e, e.vx * dt, e.vy * dt, e.r * 0.8); return; }
   if(e.bnd > 0){ e.bnd -= dt; e.vx = 0; e.vy = 0; return; }
@@ -9728,7 +9733,7 @@ function gcDjSnap() {
   g.evq = [];
   return { t: 's', f: g.floor, sd: g.seed, l: g.lock ? g.map.rooms.indexOf(g.lock) : -1, rs: g.map.rooms.map((r) => (r.seen ? 1 : 0) + (r.done ? 2 : 0) + (r.opened ? 4 : 0)).join(''), tt: DJ_R2(g.t), k: g.kills, rm: g.rooms,
     P: g.P.map((p) => [DJ_R(p.x), DJ_R(p.y), p.hp, p.hpMax, p.ar, p.arMax, p.wi, DJ_R2(p.aimX), DJ_R2(p.aimY), p.moving ? 1 : 0, p.inv > 0 ? 1 : 0, p.shield > 0 ? 1 : 0, DJ_R(p.en), p.down ? 1 : 0, DJ_R2(p.rev), p.wl.map((w) => w.id).join('|'), p.sl.map((s) => s.id + '~' + DJ_R2(s.left)).join('|'), p.dashT > 0 ? 1 : 0, DJ_R2(p.spT), p.dashCd > 0 ? 1 : 0, p.gone ? 1 : 0, DJ_R2(p.slowT), DJ_R2(p.formT)]),
-    E: g.en.map((e) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t), e.el, e.wu > 0 ? 1 : 0, e.ch > 0 ? 1 : 0, e.slp > 0 ? 1 : 0, e.bnd > 0 ? 1 : 0]),
+    E: g.en.map((e) => [e.id, e.k, DJ_R(e.x), DJ_R(e.y), DJ_R(e.hp), DJ_R(e.max), e.r, e.fl > 0 ? 1 : 0, e.frz > 0 ? 1 : 0, e.ph, DJ_R2(e.spin || 0), DJ_R2(e.t), e.el, e.wu > 0 ? 1 : 0, e.ch > 0 ? 1 : 0, e.slp > 0 ? 1 : 0, e.bnd > 0 ? 1 : 0, e.shT > 0 ? 1 : 0]),
     B: g.bul.map((b) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col, b.pk || '']),
     EB: g.eb.map((b) => [DJ_R(b.x), DJ_R(b.y), DJ_R(b.vx), DJ_R(b.vy), b.r, b.col]),
     PL: g.pools.map((q) => [DJ_R(q.x), DJ_R(q.y), q.r, DJ_R2(q.life), q.arm > 0 ? 1 : 0]),
@@ -9764,7 +9769,7 @@ function gcDjApply(s) {
   g.en.forEach((e) => { old[e.id] = e; });
   g.en = s.E.map((a) => {
     const o = old[a[0]] || { x: a[2], y: a[3] };
-    return { id: a[0], k: a[1], x: o.x, y: o.y, tx: a[2], ty: a[3], hp: a[4], max: a[5], r: a[6], fl: a[7] ? 0.1 : 0, frz: a[8] ? 1 : 0, ph: a[9], spin: a[10], t: a[11], el: a[12], wu: a[13], ch: a[14], slp: a[15] ? 1 : 0, bnd: a[16] ? 1 : 0, col: gcDjECol(g.bio, a[1]) };
+    return { id: a[0], k: a[1], x: o.x, y: o.y, tx: a[2], ty: a[3], hp: a[4], max: a[5], r: a[6], fl: a[7] ? 0.1 : 0, frz: a[8] ? 1 : 0, ph: a[9], spin: a[10], t: a[11], el: a[12], wu: a[13], ch: a[14], slp: a[15] ? 1 : 0, bnd: a[16] ? 1 : 0, shT: a[17] ? 1 : 0, col: gcDjECol(g.bio, a[1]) };
   });
   g.bul = s.B.map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5], pk: b[6] }));
   g.eb = s.EB.map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], r: b[4], col: b[5] }));
@@ -12346,13 +12351,13 @@ function gcDjTestPlan(seed) {
 /* ----- Cartes de bonus des coffres : 3 cartes apparaissent, on en choisit une (1 ou 2 stats), et menu Sac (stats, armes, objets) ----- */
 // valeur de chaque stat selon la rareté (Commune, Rare, Épique, Légendaire)
 const GC_DJ_BST = {
-  hp: { n: 'PV max', ic: '♥', c: '#ff4d6d', v: [1, 2, 2, 3], cn: 'Cœur robuste' },
-  ar: { n: 'Armure', ic: '⛨', c: '#59c9ff', v: [1, 1, 2, 3], cn: 'Écorce de fer' },
-  pw: { n: 'Puissance', ic: '✦', c: '#ffb347', v: [0.06, 0.1, 0.15, 0.22], cn: 'Rage de l’Aube' },
-  crit: { n: 'Critique', ic: '◎', c: '#ffe08f', v: [3, 5, 8, 12], cn: 'Œil du faucon' },
-  spd: { n: 'Vitesse', ic: '»', c: '#9f8cff', v: [8, 14, 20, 28], cn: 'Pas du vent' },
-  chg: { n: 'Charge du spécial', ic: 'ϟ', c: '#7ff7ff', v: [4, 7, 10, 15], cn: 'Flux d’Essence' },
-  rt: { n: 'Cadence de tir', ic: '➶', c: '#ff8ad8', v: [5, 8, 12, 16], cn: 'Main agile' },
+  hp: { n: 'PV max', ic: '♥', c: '#ff4d6d', v: [1, 1, 2, 2], cn: 'Cœur robuste' },
+  ar: { n: 'Armure', ic: '⛨', c: '#59c9ff', v: [1, 1, 1, 2], cn: 'Écorce de fer' },
+  pw: { n: 'Puissance', ic: '✦', c: '#ffb347', v: [0.04, 0.06, 0.09, 0.13], cn: 'Rage de l’Aube' },
+  crit: { n: 'Critique', ic: '◎', c: '#ffe08f', v: [2, 3, 5, 7], cn: 'Œil du faucon' },
+  spd: { n: 'Vitesse', ic: '»', c: '#9f8cff', v: [6, 9, 13, 18], cn: 'Pas du vent' },
+  chg: { n: 'Charge du spécial', ic: 'ϟ', c: '#7ff7ff', v: [3, 5, 7, 10], cn: 'Flux d’Essence' },
+  rt: { n: 'Cadence de tir', ic: '➶', c: '#ff8ad8', v: [3, 5, 7, 10], cn: 'Main agile' },
 };
 const GC_DJ_BSK = ['hp', 'ar', 'pw', 'crit', 'spd', 'chg', 'rt'];
 // texte d'un bonus (+0.10 Puissance, −7 charge…)
@@ -12394,10 +12399,11 @@ function gcDjBcApply(p, code) {
     if(k === 'hp'){ p.hpMax += v; p.hp += v; }
     if(k === 'ar'){ p.arMax += v; p.ar += v; }
     if(k === 'pw') p.st.pw = Math.round((p.st.pw + v) * 100) / 100;
-    if(k === 'crit') p.st.crit += v;
-    if(k === 'spd') p.st.spd += v;
-    if(k === 'chg') p.st.chg = Math.max(40, p.st.chg - v);
-    if(k === 'rt') p.st.rt = (p.st.rt || 0) + v;
+    // plafonds : le héros progresse mais ne devient pas intouchable
+    if(k === 'crit') p.st.crit = Math.min(60, p.st.crit + v);
+    if(k === 'spd') p.st.spd = Math.min(360, p.st.spd + v);
+    if(k === 'chg') p.st.chg = Math.max(55, p.st.chg - v);
+    if(k === 'rt') p.st.rt = Math.min(70, (p.st.rt || 0) + v);
     p.gc[k] = Math.round(((p.gc[k] || 0) + v) * 100) / 100;
   });
 }
@@ -12603,6 +12609,79 @@ function gcDjUnstick(p) {
   if(!g || !g.lock || p.down || gcDjFree(p.x, p.y, 10)) return;
   const sp = gcDjSafeIn(g.lock, p.x, p.y);
   p.x = sp[0]; p.y = sp[1];
+}
+
+
+/* ----- Équilibrage : force des monstres selon le niveau, passifs des boss ----- */
+// multiplicateur de force des monstres selon l'avancée (plus fort qu'avant en fin de partie)
+function gcDjLvF(lk) { return 1 + lk * 0.6 + lk * lk * 0.05; }
+// passif propre au boss de chaque monde (en plus des passifs communs : bouclier de phase, rage, coups plafonnés)
+const GC_DJ_BPAS = {
+  foret: { n: 'Sève ancienne', d: 'se régénère s’il n’est pas touché' },
+  donjon: { n: 'Peau de pierre', d: '−30 % de dégâts subis' },
+  sable: { n: 'Mirage', d: 'esquive une partie des coups' },
+  glace: { n: 'Cœur de givre', d: 'ralentit les héros proches' },
+  lave: { n: 'Brasier', d: 'enflamme le sol sous les héros' },
+  fracture: { n: 'Écho du vide', d: 'invoque des échos sans arrêt' },
+  chateau: { n: 'Souverain', d: '−20 % de dégâts, se régénère, 3 boucliers' },
+};
+function gcDjBossPas() { const g = gcDjG; return GC_DJ_BPAS[g && g.bio ? g.bio.id : ''] || { n: 'Colosse', d: '' }; }
+// dégâts reçus par un boss : bouclier, esquive, réduction, plafond par coup (fini les boss tués en un instant)
+function gcDjBossDmg(e, v) {
+  const g = gcDjG, id = g.bio.id;
+  e.hurtT = 0;
+  if(e.shT > 0){ if(Math.random() < 0.12) gcDjText(e.x, e.y - e.r - 24, 'BOUCLIER', '#9feaff'); return 0; }
+  if(id === 'sable' && Math.random() < 0.22){ if(Math.random() < 0.4) gcDjText(e.x, e.y - e.r - 24, 'MIRAGE', '#ffd38a'); return 0; }
+  if(id === 'donjon') v *= 0.7;
+  if(id === 'chateau') v *= 0.8;
+  const cap = e.max * (id === 'chateau' ? 0.022 : 0.032);
+  return Math.max(1, Math.round(Math.min(v, cap)));
+}
+// seuils de vie : bouclier de quelques secondes + renforts
+function gcDjBossPhase(e) {
+  const g = gcDjG;
+  const T = g.bio.id === 'chateau' ? [0.75, 0.5, 0.25] : [0.66, 0.33];
+  const r = e.hp / e.max;
+  e.phs = e.phs || 0;
+  if(e.phs >= T.length || r > T[e.phs] || e.hp <= 0) return;
+  e.phs++;
+  e.shT = 2.6;
+  const lk = gcDjLvK(g.floor);
+  const np = Math.max(1, g.P.filter((q) => !q.gone).length);
+  const n = Math.round((2 + Math.round(lk / 2)) * (1 + (np - 1) * 0.4));
+  const kk = GC_DJ_KN[g.bio.mix[Math.floor(Math.random() * g.bio.mix.length)][0]] || 'chaser';
+  for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const x = e.x + Math.cos(a) * 150, y = e.y + Math.sin(a) * 120; if(gcDjFree(x, y, 18)) gcDjTele(x, y, kk, e.f * 0.55); }
+  gcDjE(['r', Math.round(e.x), Math.round(e.y), 140, '#9feaff', 0.6]);
+  gcDjE(['sh', 10]);
+  gcDjE(['m', 'BOUCLIER DE PHASE', g.bio.bn + ' appelle des renforts']);
+}
+// à chaque image (hôte) : timers, rage, passif du monde
+function gcDjBossTick(e, dt) {
+  const g = gcDjG, id = g.bio.id;
+  e.shT = Math.max(0, (e.shT || 0) - dt);
+  e.hurtT = (e.hurtT || 0) + dt;
+  e.pasT = (e.pasT || 0) - dt;
+  // rage sous un tiers de vie : attaque plus souvent
+  if(e.hp / e.max < 0.33) e.t -= dt * 0.45;
+  if((id === 'foret' && e.hurtT > 2.5) || (id === 'chateau' && e.hurtT > 3)) e.hp = Math.min(e.max, e.hp + e.max * (id === 'foret' ? 0.012 : 0.006) * dt);
+  if(id === 'glace') gcDjAlive().forEach((p) => { if(Math.hypot(p.x - e.x, p.y - e.y) < 190) p.slowT = Math.max(p.slowT || 0, 0.35); });
+  if(e.pasT > 0) return;
+  if(id === 'lave'){ e.pasT = 4.2; gcDjAlive().forEach((q) => g.pools.push({ x: q.x, y: q.y, r: 46, life: 3.6, arm: 0.9 })); }
+  else if(id === 'fracture'){ e.pasT = 5.5; for(let i = 0; i < 2; i++){ const a = Math.random() * Math.PI * 2; const x = e.x + Math.cos(a) * 130, y = e.y + Math.sin(a) * 110; if(gcDjFree(x, y, 18)) gcDjTele(x, y, 'chaser', e.f * 0.4); } }
+  else e.pasT = 3;
+}
+// bulle du bouclier de phase (dessinée par-dessus, en coordonnées écran)
+function gcDjBossShieldDraw(M, g) {
+  const b = g.en.find((e) => e.k === 'boss');
+  if(!b || !(b.shT > 0)) return;
+  const z = g.zoom || 1;
+  const sx = (b.x - g.cam.x) * z + g.vw / 2, sy = (b.y - g.cam.y) * z + g.vh / 2;
+  const R = (b.r + 26) * z * (1 + Math.sin(g.t * 9) * 0.03);
+  M.save();
+  M.globalAlpha = 0.25; M.fillStyle = '#6fe7ff'; M.beginPath(); M.arc(sx, sy, R, 0, Math.PI * 2); M.fill();
+  M.globalAlpha = 0.9; M.strokeStyle = '#c9f6ff'; M.lineWidth = 3;
+  M.beginPath(); for(let i = 0; i <= 6; i++){ const a = i / 6 * Math.PI * 2 + g.t * 0.8; const x = sx + Math.cos(a) * R, y = sy + Math.sin(a) * R; if(i) M.lineTo(x, y); else M.moveTo(x, y); } M.stroke();
+  M.restore();
 }
 
 
@@ -14525,7 +14604,12 @@ function gcDjDraw() {
     M.fillStyle = 'rgba(0,0,0,0.6)'; M.fillRect(g.vw / 2 - bw2 / 2, by, bw2, 12);
     M.fillStyle = '#ff2a4a'; M.fillRect(g.vw / 2 - bw2 / 2, by, bw2 * Math.max(0, boss.hp / boss.max), 12);
     M.font = 'bold 12px Orbitron, sans-serif'; M.fillStyle = '#fff'; M.textAlign = 'center'; M.fillText(g.bio.bn.toUpperCase(), g.vw / 2, by - 8);
+    const ps = gcDjBossPas();
+    const st = ['◆ ' + ps.n.toUpperCase()];
+    if(boss.shT > 0) st.push('BOUCLIER'); if(boss.hp / boss.max < 0.33) st.push('ENRAGÉ');
+    M.font = '11px "Share Tech Mono", monospace'; M.fillStyle = boss.shT > 0 ? '#9feaff' : boss.hp / boss.max < 0.33 ? '#ff8a8a' : '#c9b6ff'; M.fillText(st.join(' · '), g.vw / 2, by + 26);
   }
+  gcDjBossShieldDraw(M, g);
   if(me.down && !g.over){
     M.font = 'bold 15px "Share Tech Mono", monospace'; M.fillStyle = '#ff8aa0'; M.textAlign = 'center';
     M.fillText(g.P.length > 1 ? 'À TERRE · un allié peut te relever' : 'À TERRE', g.vw / 2, g.vh * 0.7);
