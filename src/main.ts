@@ -8597,7 +8597,7 @@ function gcDjHtml(): string {
         ${gcDjDiffHtml()}
         ${gcDjTestHtml()}
         ${go}
-        <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · I ou Tab sac (stats, armes, cartes) · 1 2 3 choisir une carte · Échap pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
+        <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · I ou Tab sac (stats, armes, cartes) · 1 2 3 choisir une carte · Échap ou P pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
       </div>
     </header>
     ${gcDjWorldsHtml()}
@@ -9214,7 +9214,7 @@ function gcDjBoot(party: any[], me: number, host: boolean, seed: number, tl?: an
   ov.id = 'djOv';
   ov.innerHTML = `<canvas id="djCv"></canvas><div class="dj-hud" id="djHud"></div><div class="dj-cuts" id="djCuts"></div><div class="dj-touch" id="djTouch"><i class="jl"><b></b></i><i class="jr"><b></b></i>
     <div class="dj-tb"><button type="button" data-k="dash">DASH</button><button type="button" data-k="sp">R</button><button type="button" data-k="sw">⇄</button><button type="button" data-k="take">F</button></div></div>
-    <div class="dj-msg" id="djMsg"></div><div class="dj-loot" id="djLoot"></div><div class="dj-cho" id="djCho"></div><div class="dj-inv" id="djInv"></div>${gcDjVolHtml('ig')}`;
+    <div class="dj-msg" id="djMsg"></div><div class="dj-loot" id="djLoot"></div><div class="dj-cho" id="djCho"></div><div class="dj-inv" id="djInv"></div>${gcDjVolHtml('ig')}${gcDjFsBtn('ig')}`;
   gcDjArmCss();
   document.body.appendChild(ov);
   document.body.classList.add('dj-on');
@@ -9297,6 +9297,8 @@ function gcDjBind(): void {
     const k = e.code;
     if(g.camp && (k === 'Escape' || g.campWin)) return;
     if(k === 'Escape'){ if(g.invOpen) gcDjInvToggle(false); else gcDjPause(!g.pause); e.preventDefault(); return; }
+    // P : pause (en plein écran, Échap est pris par le navigateur pour sortir du plein écran)
+    if(k === 'KeyP' && !g.camp && !g.over){ if(g.invOpen) gcDjInvToggle(false); gcDjPause(!g.pause); e.preventDefault(); return; }
     // choix d'une carte : touches 1, 2, 3
     if(g.choOpen && /^(Digit|Numpad)[123]$/.test(k)){ e.preventDefault(); gcDjChoPick(Number(k.slice(-1)) - 1); return; }
     // sac : I ou Tab
@@ -13344,6 +13346,81 @@ function gcDjUlCss(): void {
 }
 
 
+/* ===== Plein écran du Donjon : automatique à l'entrée (si le joueur ne l'a pas coupé), bouton ⛶ partout ===== */
+function gcDjFsOk(): boolean {
+  const d: any = document;
+  return !!(d.fullscreenEnabled || d.webkitFullscreenEnabled);
+}
+function gcDjFsIs(): boolean {
+  const d: any = document;
+  return !!(d.fullscreenElement || d.webkitFullscreenElement);
+}
+function gcDjFsWant(): boolean { try { return localStorage.getItem('djFs') !== '0'; } catch(e){ return true; } }
+function gcDjFsOn(): void {
+  if(!gcDjFsOk() || gcDjFsIs()) return;
+  const el: any = document.documentElement;
+  try {
+    const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null;
+    if(r && r.catch) r.catch(() => { /* refusé (pas de geste) : on reste en fenêtre */ });
+  } catch(e){ /* rien */ }
+}
+function gcDjFsOff(): void {
+  if(!gcDjFsIs()) return;
+  const d: any = document;
+  try {
+    const r = d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen ? d.webkitExitFullscreen() : null;
+    if(r && r.catch) r.catch(() => { /* rien */ });
+  } catch(e){ /* rien */ }
+}
+// à l'entrée du Donjon (clic sur l'onglet) : plein écran si le joueur ne l'a pas coupé
+function gcDjFsAuto(): void { if(gcDjFsWant()) gcDjFsOn(); }
+// bouton ⛶ : bascule et retient le choix
+function gcDjFsToggle(): void {
+  const on = !gcDjFsIs();
+  try { localStorage.setItem('djFs', on ? '1' : '0'); } catch(e){ /* rien */ }
+  if(on) gcDjFsOn(); else gcDjFsOff();
+}
+const GC_DJ_FS_IC = {
+  on: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  off: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>'
+};
+function gcDjFsBtn(cls: string): string {
+  if(!gcDjFsOk()) return '';
+  gcDjFsCss();
+  const on = gcDjFsIs();
+  return `<button type="button" class="dj-fs-b ${cls}${on ? ' on' : ''}" onclick="gcDjFsToggle()" title="Plein écran">${on ? GC_DJ_FS_IC.off : GC_DJ_FS_IC.on}</button>`;
+}
+function gcDjFsSync(): void {
+  const on = gcDjFsIs();
+  document.querySelectorAll('.dj-fs-b').forEach((b: any) => { b.classList.toggle('on', on); b.innerHTML = on ? GC_DJ_FS_IC.off : GC_DJ_FS_IC.on; });
+}
+let gcDjFsInit = false;
+function gcDjFsCss(): void {
+  if(!gcDjFsInit){
+    gcDjFsInit = true;
+    document.addEventListener('fullscreenchange', gcDjFsSync);
+    document.addEventListener('webkitfullscreenchange', gcDjFsSync);
+  }
+  if(document.getElementById('djFsCss')) return;
+  const st = document.createElement('style');
+  st.id = 'djFsCss';
+  st.textContent = `
+.dj-fs-b{ width:40px; height:40px; padding:0; border:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:#e8f6ff;
+  background: rgba(4,9,14,.86); box-shadow: inset 0 0 0 1px rgba(111,231,255,.35); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.dj-fs-b:hover{ background: rgba(111,231,255,.18); }
+.dj-fs-b svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:square; }
+.dj-fs-b.on{ color:#6fe7ff; }
+.dj-fs-b.ig{ position:absolute; right:162px; top:14px; z-index:4; border-radius:0; }
+.dj-ov .dj-vol.ig{ right:210px; }
+.dj-ov.demo .dj-fs-b, .dj-ov.camp .dj-fs-b{ display:none !important; }
+.dj-fs-b.ti{ position:absolute; right:18px; top:16px; z-index:5; }
+.dj-ti.sc-camp .dj-fs-b.ti{ display:none; }
+.dj-ca-res .dj-fs-b{ height:auto; align-self:stretch; min-height:36px; }
+@media (max-width:760px){ .dj-fs-b.ig{ right:150px; } .dj-ov .dj-vol.ig{ right:196px; } }`;
+  document.head.appendChild(st);
+}
+
+
 /* ===== Donjon : écran titre « OXIRI — Le Prix de l'Aube » et camp (nouvel accueil du mode) ===== */
 let gcDjTi: any = null;
 let gcDjTiSkip = false;
@@ -13351,6 +13428,8 @@ let gcDjTiSkip = false;
 // ouvre l'écran titre (fondu au noir). tog : on vient du bouton de mode ; sc : scène de départ
 function gcDjTitleOpen(tog: boolean, sc?: string): boolean {
   if(gcDjTiSkip || gcDjTi || (gcDjG && !gcDjG.demo)) return false;
+  // entrée par l'onglet Donjon : plein écran tout de suite (il faut le geste du clic)
+  if(!sc) gcDjFsAuto();
   gcDjTiCss();
   const ov = document.createElement('div');
   ov.id = 'djTi';
@@ -13453,7 +13532,7 @@ function gcDjTiTitleHtml(): string {
   const L = 'OXIRI'.split('').map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
   const rays = Array.from({ length: 16 }, (_v, i) => { const a = i / 16 * Math.PI * 2, r1 = i % 2 ? 30 : 26, r2 = i % 2 ? 40 : 47; return `<line x1="${(50 + Math.cos(a) * r1).toFixed(1)}" y1="${(50 + Math.sin(a) * r1).toFixed(1)}" x2="${(50 + Math.cos(a) * r2).toFixed(1)}" y2="${(50 + Math.sin(a) * r2).toFixed(1)}"/>`; }).join('');
   const mu = gcDjMusicOn();
-  return `<i class="dj-ti-dim"></i><i class="dj-ti-cut" id="djTiCut"></i><div class="dj-ti-lab" id="djTiLab"></div><div class="dj-ti-logo">
+  return `${gcDjFsBtn('ti')}<i class="dj-ti-dim"></i><i class="dj-ti-cut" id="djTiCut"></i><div class="dj-ti-lab" id="djTiLab"></div><div class="dj-ti-logo">
       <svg class="dj-ti-emb" viewBox="0 0 100 100"><g class="r">${rays}</g><circle cx="50" cy="50" r="19"/><path d="M31 54 H69 M50 31 L56 50 L50 69 L44 50 Z"/></svg>
       <small class="dj-ti-pre">// MODE DONJON · ROGUELITE</small>
       <h1 class="dj-ti-h">${L}</h1>
@@ -13467,7 +13546,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('mus')"><b>♪ BANDE-SON</b><small>Titre · camp</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v362 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v363 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -13496,7 +13575,7 @@ function gcDjTiClose(to: string): void {
   if(!T || T.busy) return;
   gcDjTiGo('', () => {
     gcDjTiEnd();
-    if(to === 'quit'){ gcDjTiMusic(false); if(T.tog || gcIsDj()) gcSetMode('tcg'); gcTab = 'banner'; gcRenderView(); if(typeof gcModeUi === 'function') gcModeUi(); }
+    if(to === 'quit'){ gcDjFsOff(); gcDjTiMusic(false); if(T.tog || gcIsDj()) gcSetMode('tcg'); gcTab = 'banner'; gcRenderView(); if(typeof gcModeUi === 'function') gcModeUi(); }
     else { gcDjTiMusic(false); gcRenderView(); window.scrollTo(0, 0); }
   });
 }
@@ -13540,7 +13619,7 @@ function gcDjTiCampHtml(): string {
   const ico = (d: string) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
   return `<div class="dj-ca-top">
       <div class="dj-ca-me"${sp ? ` style="--c1:${sp.c1};--c2:${sp.c2}"` : ''}><i style="background-image:url('${gcCssU(im)}')"></i><div><small>// ${esc(gcName(gcMe()).toUpperCase())}</small><b>${hero ? esc(hero.name) : 'Aucun héros'}</b><em>${sp ? esc(sp.n) : ''}</em></div></div>
-      <div class="dj-ca-res"><span>◆ ${Number(st.cur) || 0}</span><button type="button" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${gcDjMusicOn() ? 'ON' : 'OFF'}</b></button>${isAki() ? '<button type="button" onclick="gcDjCwOpen(\'mus\')" title="Choisir les musiques"><b>♪ OST</b></button>' : ''}<button type="button" onclick="gcDjTiGo('title')"><b>◂ TITRE</b></button></div>
+      <div class="dj-ca-res"><span>◆ ${Number(st.cur) || 0}</span><button type="button" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${gcDjMusicOn() ? 'ON' : 'OFF'}</b></button>${isAki() ? '<button type="button" onclick="gcDjCwOpen(\'mus\')" title="Choisir les musiques"><b>♪ OST</b></button>' : ''}${gcDjFsBtn('')}<button type="button" onclick="gcDjTiGo('title')"><b>◂ TITRE</b></button></div>
     </div>
     <div class="dj-ca-col l">
       <button type="button" class="dj-ca-b" onclick="gcDjTiAct('hero')">${ico('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9c0-4 3-6 7-6s7 2 7 6')}<b>HÉROS</b><small>Changer de héros</small></button>
