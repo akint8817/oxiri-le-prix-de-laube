@@ -8874,8 +8874,14 @@ function gcDjPause(on) {
 function gcDjLeave() {
   const g = gcDjG;
   if(g && !g.host) gcDjNetQuit();
+  gcDjBackCamp();
+}
+// en sortant d'une partie on revient au camp (un invité encore dans un salon attend l'hôte sur l'écran Donjon)
+function gcDjBackCamp() {
   gcDjStop();
-  if(gcTab === 'dj') gcRenderView();
+  if(gcTab !== 'dj') return;
+  gcRenderView();
+  if(!(gcDjNet && !gcDjNet.host)){ try { gcDjTitleOpen(false, 'camp'); } catch(e){ /* reste sur l'écran Donjon */ } }
 }
 
 function gcDjEndUi(win) {
@@ -8891,7 +8897,7 @@ function gcDjEndUi(win) {
   const tm = Math.floor(g.t);
   m.className = 'dj-msg menu ' + g.over;
   m.innerHTML = `<b>${win ? 'VICTOIRE' : g.P.length > 1 ? 'L’ÉQUIPE EST TOMBÉE' : 'TU ES TOMBÉ'}</b><small>Étage ${g.floor} · ${g.kills} ennemis vaincus · ${g.rooms} salles nettoyées · ${Math.floor(tm / 60)} min ${String(tm % 60).padStart(2, '0')}</small>
-    <div class="dj-mb">${g.host ? '<button type="button" class="gc-sbtn" onclick="gcDjStart()"><span>Rejouer</span></button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDjStop(); if(gcTab === \\'dj\\') gcRenderView();">Retour</button></div>`;
+    <div class="dj-mb">${g.host ? '<button type="button" class="gc-sbtn" onclick="gcDjStart()"><span>Rejouer</span></button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDjBackCamp()">Retour au camp</button></div>`;
   if(g.cry > 0){ gcDjArmCss(); const s = document.createElement('small'); s.className = 'dj-cryw'; s.innerHTML = gcCrystal() + ' +' + g.cry + ' cristaux d’Essence ajoutés à ton compte'; m.insertBefore(s, m.querySelector('.dj-mb')); }
 }
 
@@ -12935,7 +12941,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('mus')"><b>♪ BANDE-SON</b><small>Titre · camp</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v361 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v362 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
