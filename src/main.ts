@@ -11208,15 +11208,20 @@ function gcDjExtKill(o: any): void {
   if(o.host) o.host.remove();
 }
 // Aki choisit une musique (fichier audio) pour chaque monde ; vide = musique composée par le jeu
+// les cases de musique existent aussi dans l'écran Donjon caché derrière l'écran titre : on lit celles de la fenêtre ouverte
+function gcDjMusEl(id: string): any {
+  const w = document.getElementById('djCw');
+  return (w && w.querySelector('[id="' + id + '"]')) || document.getElementById(id);
+}
 function gcDjMusSave(): void {
   if(!isAki()) return;
   const mus: any = Object.assign({}, gcDjMusCfg());
   const put = (k: string, inId: string) => {
-    const el: any = document.getElementById(inId);
+    const el: any = gcDjMusEl(inId);
     if(!el) return;
     const v = String(el.value || '').trim();
     if(v) mus[k] = v; else delete mus[k];
-    const r: any = document.getElementById('djMusV-' + k);
+    const r: any = gcDjMusEl('djMusV-' + k);
     const n = r ? Number(r.value) / 100 : 1;
     if(n > 0 && Math.abs(n - 1) > 0.001) mus[k + '_v'] = Math.round(n * 100) / 100; else delete mus[k + '_v'];
   };
@@ -11239,7 +11244,7 @@ function gcDjMusPrevStop(): void {
   if(!gcDjPrev) return;
   gcDjExtKill(gcDjPrev.o);
   window.clearTimeout(gcDjPrev.to);
-  const b = document.getElementById('djPrev-' + gcDjPrev.key);
+  const b = gcDjMusEl('djPrev-' + gcDjPrev.key);
   if(b) b.textContent = '▶';
   gcDjPrev = null;
 }
@@ -11247,18 +11252,18 @@ function gcDjMusPrev(key: string, inId: string): void {
   const same = gcDjPrev && gcDjPrev.key === key;
   gcDjMusPrevStop();
   if(same) return;
-  const el: any = document.getElementById(inId);
+  const el: any = gcDjMusEl(inId);
   const url = el ? String(el.value || '').trim() : '';
   if(!url){ gcToast('Pas de lien : c’est la musique composée par le jeu (niveau automatique).'); return; }
-  const r: any = document.getElementById('djMusV-' + key);
+  const r: any = gcDjMusEl('djMusV-' + key);
   const o = gcDjExtNew(url, r ? Number(r.value) / 100 : 1);
   gcDjPrev = { key, o, to: window.setTimeout(gcDjMusPrevStop, 30000) };
-  const b = document.getElementById('djPrev-' + key);
+  const b = gcDjMusEl('djPrev-' + key);
   if(b) b.textContent = '■';
 }
 function gcDjMusLvlIn(key: string, r: any): void {
   const n = Number(r.value) / 100;
-  const t = document.getElementById('djMusVt-' + key);
+  const t = gcDjMusEl('djMusVt-' + key);
   if(t) t.textContent = Math.round(n * 100) + ' %';
   if(gcDjPrev && gcDjPrev.key === key){ gcDjPrev.o.lvl = n; gcDjExtVol(gcDjPrev.o); }
 }
@@ -13378,10 +13383,13 @@ function gcDjTiInit(T: any): void {
   T.onMove = (e: any) => { T.mx = e.clientX / innerWidth - 0.5; T.my = e.clientY / innerHeight - 0.5; gcDjTiHover(T, e.clientX, e.clientY); };
   T.onKey = (e: any) => {
     if(!gcDjTi || T.busy) return;
-    if(T.sc === 'title' && !T.menu && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); gcDjTiPress(); return; }
+    if(T.sc === 'title' && !T.menu && !gcDjCw && ['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'F5', 'F11', 'F12'].indexOf(e.key) < 0 && !e.ctrlKey && !e.metaKey){ e.preventDefault(); gcDjTiPress(); return; }
     if(e.key === 'Escape'){ e.preventDefault(); if(gcDjCw) gcDjCwClose(); else if(T.drw) gcDjTiDrawer(false); else if(T.sc === 'camp') gcDjTiGo('title'); }
   };
-  T.onClick = (e: any) => { if(T.sc === 'camp' && T.hov && !(e.target && e.target.closest && e.target.closest('button,.dj-ca-drw,.dj-cw-wrap'))) gcDjTiAct(T.hov); };
+  T.onClick = (e: any) => {
+    // écran titre : un clic n'importe où fait apparaître le menu
+    if(T.sc === 'title' && !T.menu && !T.busy && !(e.target && e.target.closest && e.target.closest('button,.dj-cw-wrap'))){ gcDjTiPress(); return; }
+    if(T.sc === 'camp' && T.hov && !(e.target && e.target.closest && e.target.closest('button,.dj-ca-drw,.dj-cw-wrap'))) gcDjTiAct(T.hov); };
   T.ov.addEventListener('mousemove', T.onMove);
   T.ov.addEventListener('click', T.onClick);
   window.addEventListener('keydown', T.onKey, true);
@@ -13453,7 +13461,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('mus')"><b>♪ BANDE-SON</b><small>Titre · camp</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v360 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v361 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
