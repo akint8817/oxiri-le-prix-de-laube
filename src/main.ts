@@ -8715,6 +8715,9 @@ function gcDjAccept(id: string): void {
   }
   gcSetTab('dj');
   gcDjJoinTimer(gcDjNet);
+  // l'invité arrive au camp : il y verra son hôte dès que la connexion est établie
+  gcDjCampPend = null;
+  try { if(!gcDjTi) gcDjTitleOpen(false, 'camp'); else if(gcDjTi.sc !== 'camp') gcDjTiGo('camp'); } catch(e){ /* reste sur l'écran Donjon */ }
 }
 // si l'hôte ne répond pas du tout (page fermée, hors ligne)
 function gcDjJoinTimer(N: any): void {
@@ -8835,6 +8838,7 @@ function gcDjLobbyPush(): void {
   if(!gcDjNet || !gcDjNet.host) return;
   const L = gcDjParty().map((l: any) => ({ u: l.u, name: l.name, heroN: (gcDjCard(l.hero) || { name: '' }).name }));
   gcDjBcast({ t: 'lobby', L, df: gcDjDiff });
+  try { gcDjCampSync(); } catch(e){ /* rien */ }
   if(gcTab === 'dj' && !gcDjG) gcRenderView();
 }
 function gcDjMsgIn(u: string, m: any): void {
@@ -8852,8 +8856,10 @@ function gcDjMsgIn(u: string, m: any): void {
     if(m.t === 'act') gcDjDo(pl, m.k);
   } else {
     if(m.t === 'lobby'){ N.lobby = m.L; N.lobbyDf = m.df || 0; if(gcTab === 'dj' && !gcDjG) gcRenderView(); }
+    if(m.t === 'camp') gcDjCampIn(m);
     if(m.t === 'start') gcDjStartClient(m);
-    if(m.t === 's' && gcDjG) gcDjApply(m);
+    // l'état du camp ne s'applique qu'au camp, celui de la partie qu'à la partie
+    if(m.t === 's' && gcDjG && !gcDjG.host && !gcDjG.camp === !m.cp) gcDjApply(m);
   }
 }
 function gcDjNetEnd(): void {
@@ -8864,7 +8870,9 @@ function gcDjNetEnd(): void {
     try { if(N.dc && N.dc.relay){ N.dc.onclose = null; N.dc.close(); } } catch(e){ /* rien */ }
     if(N.peers) Object.keys(N.peers).forEach(u => { const q = N.peers[u]; try { if(q.pc) q.pc.close(); } catch(e){ /* rien */ } try { if(q.dc && q.dc.relay){ q.dc.onclose = null; q.dc.close(); } } catch(e){ /* rien */ } });
   }
-  if(gcDjG && !gcDjG.host) gcDjStop();
+  gcDjCampPend = null;
+  if(gcDjG && !gcDjG.host){ const wasCamp = !!gcDjG.camp; gcDjStop(); if(wasCamp && gcDjTi) gcDjTiScene('camp'); }
+  else if(gcDjG && gcDjG.camp) gcDjCampSync();
   if(gcTab === 'dj') gcRenderView();
 }
 function gcDjNetQuit(): void {
@@ -9200,6 +9208,9 @@ function gcDjStart(): void {
   }
 }
 function gcDjStartClient(m: any): void {
+  // l'invité quitte le camp avec tout le monde
+  gcDjCampPend = null;
+  if(gcDjTi){ gcDjCwClose(); gcDjTiEnd(); gcDjTiMusic(false); gcRenderView(); }
   gcDjBoot(m.party, m.me, false, m.seed, m.tl || null);
   if(gcDjG) gcDjG.df = m.df || 0;
 }
@@ -9208,6 +9219,8 @@ function gcDjBoot(party: any[], me: number, host: boolean, seed: number, tl?: an
   gcDjMusPrevStop();
   try { gcBgStop(false); } catch(e){ /* rien */ }
   gcDjStop();
+  // une vraie partie joue la musique de ses mondes (jamais celle du camp ou de l'écran titre)
+  if(!gcDjTiMuOk) gcDjMusKey = '';
   gcDjWorldOrder(seed);
   // test admin : le monde choisi est mis à sa place et la partie commence à l'étage voulu
   if(tl && tl.wo && tl.wo.length === GC_DJ_W.length) gcDjWO = tl.wo.slice();
@@ -9414,7 +9427,8 @@ function gcDjBackCamp(): void {
   gcDjStop();
   if(gcTab !== 'dj') return;
   gcRenderView();
-  if(!(gcDjNet && !gcDjNet.host)){ try { gcDjTitleOpen(false, 'camp'); } catch(e){ /* reste sur l'écran Donjon */ } }
+  gcDjCampPend = null;
+  try { gcDjTitleOpen(false, 'camp'); } catch(e){ /* reste sur l'écran Donjon */ }
 }
 
 function gcDjEndUi(win: boolean): void {
@@ -9494,6 +9508,7 @@ function gcDjAct(k: string): void {
   if(!g || g.pause || g.over) return;
   const p = g.P[g.me];
   if(p.down) return;
+  if(g.camp && k === 'take'){ gcDjCampUse(); return; }
   if(g.host){ gcDjDo(p, k); return; }
   // l'invité déplace lui-même son héros : le dash part tout de suite chez lui
   if(k === 'dash' && p.dashCd <= 0) gcDjDashStart(p);
@@ -9510,7 +9525,7 @@ function gcDjDashStart(p: any): void {
 function gcDjDo(p: any, k: string): void {
   const g = gcDjG;
   if(g && k.indexOf('pk') === 0){ gcDjBcPick(p, Number(k.slice(2)) || 0); return; }
-  if(g && g.camp && k === 'take'){ gcDjCampUse(); return; }
+  if(g && g.camp && k === 'take'){ if(p === g.P[g.me]) gcDjCampUse(); return; }
   if(!g || p.down || g.over) return;
   if(k === 'dash' && p.dashCd <= 0){
     gcDjDashStart(p);
@@ -10100,7 +10115,7 @@ function gcDjStep(dt: number): void {
     }
   }
   // portail
-  if(g.portal && !(g.portal.t > g.t) && gcDjAlive().some((p: any) => Math.hypot(g.portal.x - p.x, g.portal.y - p.y) < 34)){
+  if(g.portal && !(g.portal.t > g.t) && (g.camp ? [g.P[g.me]] : gcDjAlive()).some((p: any) => Math.hypot(g.portal.x - p.x, g.portal.y - p.y) < 34)){
     if(g.camp){ g.portal.t = g.t + 1e9; gcDjTiAct('go'); return; }
     if(g.floor >= gcDjLast()){ gcDjE(['end', 1]); return; }
     const seed = Math.floor(Math.random() * 1e9);
@@ -10300,7 +10315,7 @@ function gcDjSnap(): any {
     I: g.items.map((it: any) => [it.k, DJ_R(it.x), DJ_R(it.y), it.k === 'w' ? it.w.id : it.k === 's' ? it.s.id : '', it.ow === undefined ? -1 : it.ow]),
     T: g.turrets.map((t: any) => [DJ_R(t.x), DJ_R(t.y)]),
     C: g.clones.map((c: any) => [c.pi, DJ_R(c.x), DJ_R(c.y), c.k || '']),
-    po: g.portal ? [DJ_R(g.portal.x), DJ_R(g.portal.y)] : 0, ev };
+    po: g.portal ? [DJ_R(g.portal.x), DJ_R(g.portal.y)] : 0, cp: g.camp ? 1 : 0, ev };
 }
 // l'invité applique l'état envoyé par l'hôte
 function gcDjApply(s: any): void {
@@ -13761,7 +13776,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v369 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v370 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -14481,30 +14496,43 @@ function gcDjCampMap(): any {
   const room: any = { cell: { x: 0, y: 0, links: [] }, x0, y0, w, h, k: 'start', done: true, seen: true, doors: [], wave: 0 };
   return { W, H, tiles, rooms: [room], start: room, camp: 1 };
 }
+// salon multijoueur : l'hôte envoie le camp à ses amis, qui y apparaissent avec lui
+let gcDjCampPend: any = null;
 function gcDjCampStart(): boolean {
   if(gcDjG) return false;
-  if(gcDjNet && !gcDjNet.host) return false;
   if(!gcDjHero){ const H = gcDjOwned('unit'); if(H.length) gcDjHero = H[0].id; }
   if(!gcDjHero) return false;
+  const guest = !!(gcDjNet && !gcDjNet.host);
+  if(guest){
+    // l'invité attend que l'hôte lui envoie le camp (il le redemande en renvoyant son choix)
+    if(!gcDjCampPend){ if(gcDjNet.st === 'on') gcDjSend(gcDjNet, { t: 'load', load: gcDjMyLoad() }); return false; }
+    return gcDjCampBuild(gcDjCampPend.party, gcDjCampPend.me, false);
+  }
+  const party = gcDjNet && gcDjNet.host ? gcDjParty() : [gcDjMyLoad()];
+  const ok = gcDjCampBuild(party, 0, true);
+  if(ok && party.length > 1) gcDjCampSend(party);
+  return ok;
+}
+function gcDjCampBuild(party: any[], me: number, host: boolean): boolean {
   const wo = GC_DJ_W.map((_w: any, i: number) => i);
   gcDjTiMuOk = true;
   try {
-    gcDjBoot([gcDjMyLoad()], 0, true, 1, { f: 1, wo });
+    gcDjBoot(party, me, host, 1, { f: 1, wo });
   } catch(e){ gcDjTiMuOk = false; gcDjStop(); return false; }
   gcDjTiMuOk = false;
   const g = gcDjG;
   if(!g) return false;
   g.camp = 1; g.test = 1;
-  // le camp est local : rien n'est envoyé aux amis du salon
-  g.net = false;
+  // seul au camp, rien ne part sur le réseau ; à plusieurs, l'hôte fait tourner le camp pour tout le monde
+  g.net = !host || party.length > 1;
   g.bio = GC_DJ_W.find((b: any) => b.id === 'foret') || g.bio;
   g.map = gcDjCampMap();
   g.cur = g.map.start; g.lock = null; g.portal = null;
   g.items = []; g.en = []; g.lg = [];
   const st = GC_DJ_CAMPS.find((s: any) => s.k === 'go');
   g.portal = { x: st.tx * DJ_T, y: st.ty * DJ_T, t: 0 };
-  const p = g.P[0];
-  p.x = 12.5 * DJ_T; p.y = 12 * DJ_T; p.aimX = 0; p.aimY = -1;
+  g.P.forEach((q: any, i: number) => { q.x = (12.5 + (i - (g.P.length - 1) / 2) * 1.3) * DJ_T; q.y = 12 * DJ_T; q.aimX = 0; q.aimY = -1; });
+  const p = g.P[g.me];
   g.cam.x = p.x; g.cam.y = p.y;
   gcDjAmbInit();
   const ov: any = document.getElementById('djOv');
@@ -14521,7 +14549,9 @@ function gcDjCampStop(): void {
 // à chaque image : le héros ne peut pas mourir au camp, et on repère la station la plus proche
 function gcDjCampTick(): void {
   const g = gcDjG;
-  const p = g.P[0];
+  const p = g.P[g.me];
+  // l'invité ouvre lui-même la fenêtre du portail quand il marche dessus
+  if(!g.host && g.portal && !g.campWin && !(g.campGoT > g.t) && Math.hypot(g.portal.x - p.x, g.portal.y - p.y) < 34){ g.campGoT = g.t + 1e9; gcDjTiAct('go'); }
   p.hp = p.hpMax; p.ar = p.arMax; p.down = false;
   let best = '', bd = 1e9;
   GC_DJ_CAMPS.forEach((s: any) => {
@@ -14617,11 +14647,11 @@ function gcDjCampPrompt(M: any, g: any, S: any): void {
 function gcDjCampHero(): void {
   const g = gcDjG;
   if(!g || !g.camp) return;
-  const o = g.P[0];
+  const o = g.P[g.me];
   try {
     const p = gcDjMkPlayer(gcDjMyLoad());
     p.x = o.x; p.y = o.y; p.aimX = o.aimX; p.aimY = o.aimY;
-    g.P[0] = p;
+    g.P[g.me] = p;
     gcDjBurst(p.x, p.y - 10, '#9feaff', 220, 0.6, 3, 30);
   } catch(e){ /* on garde l'ancien */ }
 }
@@ -14776,6 +14806,63 @@ function gcDjCampAtmos(x: any, g: any, bw: number, bh: number): void {
   x.restore();
 }
 
+// clé d'un joueur du salon : on ne recrée son héros que s'il a changé de héros, de version ou d'équipement
+function gcDjCampLk(l: any): string { return [l.u, l.hero, (l.eq || []).join(','), l.ent ? 1 : 0, l.gw || ''].join('|'); }
+function gcDjCampSend(party: any[]): void {
+  const N = gcDjNet;
+  if(!N || !N.host) return;
+  Object.keys(N.peers).forEach(u => {
+    const q = N.peers[u];
+    const i = party.findIndex((l: any) => l.u === u);
+    if(i > 0 && q.st === 'on') gcDjSend(q, { t: 'camp', party, me: i });
+  });
+}
+// recompose les héros du camp (arrivée, départ ou changement de héros d'un ami)
+function gcDjCampParty(party: any[], me: number): void {
+  const g = gcDjG;
+  if(!g || !g.camp) return;
+  const old: any = {};
+  g.P.forEach((p: any) => { old[p.u] = p; });
+  const fx = GC_DJ_CAMPS[0].tx * DJ_T, fy = GC_DJ_CAMPS[0].ty * DJ_T;
+  g.P = party.map((l: any, i: number) => {
+    const o = old[l.u];
+    if(o && o.lk === gcDjCampLk(l)) return o;
+    const p = gcDjMkPlayer(l);
+    p.lk = gcDjCampLk(l);
+    if(o){ p.x = o.x; p.y = o.y; p.aimX = o.aimX; p.aimY = o.aimY; }
+    else { p.x = fx + (i % 2 ? 70 : -70); p.y = fy + 70; p.aimX = 0; p.aimY = -1; gcDjBurst(p.x, p.y - 10, '#6fe7ff', 220, 0.6, 3, 30); }
+    return p;
+  });
+  g.me = me;
+  if(g.host) g.net = g.P.length > 1;
+}
+// hôte : quelqu'un arrive, part ou change de héros → le camp suit et les amis le reçoivent
+function gcDjCampSync(): void {
+  const g = gcDjG;
+  if(!g || !g.camp || !g.host) return;
+  const party = gcDjNet && gcDjNet.host ? gcDjParty() : [gcDjMyLoad()];
+  gcDjCampParty(party, 0);
+  gcDjCampSend(party);
+}
+// invité : l'hôte envoie le camp
+function gcDjCampIn(m: any): void {
+  gcDjCampPend = m;
+  const g = gcDjG;
+  if(g && g.camp && !g.host){ gcDjCampParty(m.party, m.me); return; }
+  // il était seul dans son propre camp : il rejoint celui de l'hôte
+  if(g && g.camp && g.host && gcDjTi && !gcDjTi.busy){ gcDjCampStop(); gcDjTiScene('camp'); return; }
+  if(g) return;
+  // pas encore au camp : on y va directement
+  const go = () => {
+    if(gcDjG || !gcDjNet || gcDjNet.host) return;
+    const T = gcDjTi;
+    if(!T){ try { gcDjTitleOpen(false, 'camp'); } catch(e){ /* rien */ } return; }
+    if(T.busy){ window.setTimeout(go, 300); return; }
+    gcDjTiGo('camp');
+  };
+  go();
+}
+
 
 /* ===== Fenêtres du camp : une fenêtre propre à chaque station (héros, arsenal, salon, portail) ===== */
 let gcDjCw = '';
@@ -14820,7 +14907,7 @@ function gcDjCwClose(): void {
   if(was === 'mus' || was === 'adm') gcDjMusPrevStop();
   gcDjCw = '';
   const g = gcDjG;
-  if(g){ g.campWin = 0; g.keys = {}; if(was === 'go' && g.portal){ g.portal.t = g.t + 1.2; const p = g.P[0]; if(Math.hypot(p.x - g.portal.x, p.y - g.portal.y) < 60) p.x -= 64; } }
+  if(g){ g.campWin = 0; g.keys = {}; if(was === 'go' && g.portal){ g.portal.t = g.t + 1.2; g.campGoT = g.t + 1.2; const p = g.P[g.me]; if(Math.hypot(p.x - g.portal.x, p.y - g.portal.y) < 60) p.x -= 64; } }
 }
 function gcDjCwLoadKey(): string { const L = gcDjMyLoad(); return gcDjHero + '|' + gcDjEq.join(',') + '|' + (L.ent ? 1 : 0) + '|' + (L.gw || ''); }
 let gcDjCwForce = false;
@@ -14887,10 +14974,10 @@ function gcDjCwHtml(k: string): string {
   } else {
     tag = 'PORTAIL'; title = 'Prêt pour l’aventure ?'; sub = 'Vérifie ton équipement, choisis la difficulté et franchis le portail.'; col = '#c9a6ff';
     const wl = gcDjEq.map((id: string) => gcDjCard(id)).filter((c: any) => c);
-    const party = gcDjNet ? gcDjParty().length : 1;
+    const party = gcDjNet ? (gcDjNet.host ? gcDjParty().length : Math.max(1, (gcDjNet.lobby || []).length)) : 1;
     body = `<div class="dj-cw-g2"><div class="dj-cw-l">${show}${hero ? `<div class="dj-sum"><em class="w">⚔ ${esc(gcDjBaseOf(hero).name)} · ${esc(GC_DJ_CLS[gcDjBaseOf(hero).cls])}</em>${wl.map((c: any) => `<em>✚ ${esc(c.name)}</em>`).join('')}</div>` : ''}</div>
       <div class="dj-cw-r">${gcDjDiffHtml()}${gcDjTestHtml()}
-      <button type="button" class="dj-cw-go" onclick="gcDjCwLaunch()"${hero ? '' : ' disabled'}><b>FRANCHIR LE PORTAIL</b><small>${party > 1 ? party + ' joueurs' : 'Seul'} · étage 1 · ${esc(GC_DJ_DF[gcDjDiff].n)}</small></button></div></div>`;
+      <button type="button" class="dj-cw-go" onclick="gcDjCwLaunch()"${hero ? '' : ' disabled'}><b>${gcDjNet && !gcDjNet.host ? 'EN ATTENTE DE L’HÔTE' : 'FRANCHIR LE PORTAIL'}</b><small>${gcDjNet && !gcDjNet.host ? esc(gcName(gcDjNet.hostU)) + ' lance la partie · ' : ''}${party > 1 ? party + ' joueurs' : 'Seul'} · étage 1 · ${esc(GC_DJ_DF[gcDjDiff].n)}</small></button></div></div>`;
   }
   return `<div class="dj-cw" style="--c2:${col}">${head(tag, title, sub)}<div class="dj-cw-b">${body}</div></div>`;
 }
@@ -14898,6 +14985,7 @@ function gcDjCwHtml(k: string): string {
 function gcDjCwLaunch(): void {
   const T = gcDjTi;
   if(!T || T.busy) return;
+  if(gcDjNet && !gcDjNet.host){ gcToast('C’est ' + gcName(gcDjNet.hostU) + ' qui lance la partie : attends-le au portail.'); return; }
   gcDjTiGo('', () => {
     gcDjCwClose();
     gcDjTiEnd();
@@ -15937,6 +16025,7 @@ function gcDjArmPanel(M: any, px: number, py: number, w: any): void {
 }
 // projectiles des armes trouvées
 function gcDjArmShot(x: any, g: any, b: any): void {
+  if(b.pk && b.pk.indexOf('g:') === 0){ gcDjGunShot(x, g, b); return; }
   const a = Math.atan2(b.vy, b.vx), c = b.col || '#ffd36a';
   if(b.pk === 'fb'){
     gcDjAdd(x, c, b.x, b.y, 14);
@@ -16043,11 +16132,8 @@ function gcDjGunFire(p: any, w: any, a: number, d: number): boolean {
   const G = GC_DJ_GUNS[w.k];
   if(!G || w.base) return false;
   const g = gcDjG;
-  if(w.am === undefined) w.am = G.mag;
-  if(w.rlE && g.t < w.rlE){ p.cast = 0; return true; }
-  if(w.rlE){ w.rlE = 0; w.am = G.mag; }
-  if(w.am <= 0){ gcDjGunReload(p, w); p.cast = 0; return true; }
-  w.am--; w.st = g.t;
+  // pas de chargeur : les armes du pack tirent sans fin, à leur cadence (comme les autres armes)
+  w.rlE = 0; w.st = g.t;
   const face = p.aimX < 0 ? -1 : 1, ca = Math.cos(a), sa = Math.sin(a);
   const lx = (G.mx - G.hx) * 2, ly = (G.my - G.hy) * 2 * face;
   const hx = p.x + face * 10 - p.aimX * 8, hy = p.y - 4;
@@ -16063,7 +16149,6 @@ function gcDjGunFire(p: any, w: any, a: number, d: number): boolean {
     gcDjE(['sh', 6]);
     for(let i = 0; i < 10; i++) g.fx.push({ x: hx - ca * 50, y: hy - sa * 50, vx: -ca * (80 + Math.random() * 120) + (Math.random() - 0.5) * 60, vy: -sa * (80 + Math.random() * 120) + (Math.random() - 0.5) * 60, life: 0.5, max: 0.5, col: 'rgba(210,200,190,0.7)', sz: 4 });
   } else if(w.k === 'revolver') gcDjE(['sh', 3]);
-  if(w.am <= 0) gcDjGunReload(p, w);
   return true;
 }
 // douilles : sautent de l'arme, rebondissent et restent un moment au sol (effet local)
@@ -16107,7 +16192,6 @@ function gcDjGunDraw(x: any, g: any, p: any, w: any, hx: number, hy: number): bo
   x.imageSmoothingEnabled = false;
   x.drawImage(im, fr * G.fw, row * G.fh, G.fw, G.fh, -G.hx * 2, -G.hy * 2, G.fw * 2, G.fh * 2);
   x.restore();
-  if(gcDjG && p === g.P[g.me]) gcDjGunAmmo(x, g, p, w);
   return true;
 }
 // munitions sous le héros : une case par balle (ou une barre), barre jaune pendant le rechargement
@@ -16131,11 +16215,26 @@ function gcDjGunAmmo(x: any, g: any, p: any, w: any): void {
 function gcDjGunShot(x: any, g: any, b: any): void {
   const k = b.pk.slice(2), G = GC_DJ_GUNS[k], im = gcDjGunImg(k);
   const a = Math.atan2(b.vy, b.vx);
-  gcDjAdd(x, G && G.boom ? 'rgba(255,170,80,0.8)' : 'rgba(255,220,140,0.7)', b.x, b.y, G && G.boom ? 22 : 10);
+  const boom = !!(G && G.boom), big = k === 'revolver' || k === 'ak';
+  gcDjAdd(x, boom ? 'rgba(255,170,80,0.85)' : 'rgba(255,214,120,0.8)', b.x, b.y, boom ? 30 : big ? 22 : 18);
   x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(a);
-  if(G && im){ x.imageSmoothingEnabled = false; x.drawImage(im, 0, G.fh * 2, G.bw, G.bh, -G.bw * 2, -G.bh, G.bw * 2, G.bh * 2); }
-  else { x.fillStyle = '#ffe08f'; x.fillRect(-6, -2, 8, 4); }
-  if(G && !G.boom){ x.fillStyle = 'rgba(255,240,200,0.55)'; x.fillRect(-G.bw * 2 - 10, -1, 10, 2); }
+  x.imageSmoothingEnabled = false;
+  if(boom){
+    // roquette : l'image du pack en plus grand, flamme derrière
+    x.fillStyle = 'rgba(255,120,40,0.55)'; x.fillRect(-70, -4, 40, 8);
+    x.fillStyle = 'rgba(255,220,120,0.8)'; x.fillRect(-48, -2, 20, 4);
+    if(im) x.drawImage(im, 0, G.fh * 2, G.bw, G.bh, -G.bw * 3, -G.bh * 1.5, G.bw * 3, G.bh * 3);
+    else { x.fillStyle = '#5a6a4a'; x.fillRect(-30, -4, 34, 8); }
+  } else {
+    // balle : longue traînée qui s'efface, puis un cœur clair bordé de noir (lisible sur tous les sols)
+    const L = big ? 64 : 50, h = big ? 4 : 3;
+    x.fillStyle = 'rgba(255,200,90,0.18)'; x.fillRect(-L, -h, L * 0.45, h * 2);
+    x.fillStyle = 'rgba(255,210,110,0.38)'; x.fillRect(-L * 0.55, -h, L * 0.3, h * 2);
+    x.fillStyle = 'rgba(255,230,160,0.65)'; x.fillRect(-L * 0.25, -h + 1, L * 0.25, h * 2 - 2);
+    x.fillStyle = '#1a1006'; x.fillRect(-14, -h - 2, 20, h * 2 + 4);
+    x.fillStyle = '#ffd36a'; x.fillRect(-12, -h, 16, h * 2);
+    x.fillStyle = '#fffbe8'; x.fillRect(-6, -h + 1, 10, h * 2 - 2);
+  }
   x.restore();
   if(G && G.boom && Math.random() < 0.7) g.fx.push({ x: b.x - Math.cos(a) * 30, y: b.y - Math.sin(a) * 30, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.45, max: 0.45, col: Math.random() < 0.4 ? '#ffb347' : 'rgba(200,190,180,0.6)', sz: 4 });
 }
@@ -16209,6 +16308,24 @@ const GC_DJ_AGUNCSS = `
 .dj-agun-r button{ flex:1; padding:4px 6px; background:rgba(10,8,18,0.7); border:1px solid rgba(255,255,255,0.12); color:var(--rc); cursor:pointer; font:11px 'Share Tech Mono', monospace; }
 .dj-agun-r button.on{ border-color:var(--rc); background:color-mix(in srgb, var(--rc) 18%, transparent); }
 `;
+
+// aide à la visée : une ligne de points part du canon quand on tient une arme à feu (seulement pour soi)
+function gcDjGunAim(x: any, g: any): void {
+  const p = g.P[g.me];
+  if(!p || p.down || p.gone || g.over) return;
+  const w = p.wl[p.wi];
+  if(!gcDjIsGun(w)) return;
+  const G = GC_DJ_GUNS[w.k];
+  const n = G.boom ? 9 : 7, st = G.boom ? 30 : 28;
+  x.save();
+  for(let i = 0; i < n; i++){
+    const d = 46 + i * st, px = Math.round((p.x + p.aimX * d) / 2) * 2, py = Math.round((p.y - 6 + p.aimY * d) / 2) * 2;
+    x.globalAlpha = 0.55 * (1 - i / n);
+    x.fillStyle = '#1a1006'; x.fillRect(px - 3, py - 3, 6, 6);
+    x.fillStyle = G.boom ? '#ffb347' : '#ffe08f'; x.fillRect(px - 2, py - 2, 4, 4);
+  }
+  x.restore();
+}
 
 
 /* ----- Boss secret : le NightBorne (planche d'Aki, 80 x 80 par image, dessiné x4).
@@ -17232,6 +17349,7 @@ function gcDjDraw(): void {
   D.push({ y: -1e9, f: () => gcDjGunCasDraw(x, g) });
   D.push({ y: -1e9 + 1, f: () => gcDjNbGround(x, g) });
   D.push({ y: 1e9, f: () => gcDjNbTop(x, g) });
+  D.push({ y: 1e9 - 1, f: () => gcDjGunAim(x, g) });
   g.turrets.forEach((tu: any) => D.push({ y: tu.y, f: () => {
     x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, tu.x, tu.y + 8, 12, 4);
     x.fillStyle = '#0b0912'; x.fillRect(tu.x - 10, tu.y - 22, 20, 30);
