@@ -8678,6 +8678,7 @@ function gcDjStartClient(m) {
 
 function gcDjBoot(party, me, host, seed, tl) {
   gcDjMusPrevStop();
+  try { gcBgStop(false); } catch(e){ /* rien */ }
   gcDjStop();
   gcDjWorldOrder(seed);
   // test admin : le monde choisi est mis à sa place et la partie commence à l'étage voulu
@@ -10754,7 +10755,7 @@ function gcDjMusLvlIn(key, r) {
 function gcDjCfg() { const d = cityPagesCache; return d['gcdj-cfg'] || {}; }
 function gcDjTurnSave() {
   if(!isAki()) return;
-  const v = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  const v = (id) => { const el = gcDjMusEl(id); return el ? String(el.value || '').trim() : ''; };
   const turn = { urls: v('djTurnU'), u: v('djTurnN'), c: v('djTurnC') };
   writeCityPatch('gcdj-cfg', { turn }).then(() => { gcToast('Relais du multijoueur enregistré'); }).catch(() => gcToast('Impossible d’enregistrer.'));
   const d = cityPagesCache;
@@ -12965,6 +12966,131 @@ function gcDjCrisp(g, main, draw, glowA, cx, cy, R) {
 }
 
 
+/* ===== Logo de l'écran titre en pixel art : lettres dessinées pixel par pixel, dégradé d'aube en paliers, contour et ombre ===== */
+// grandes lettres du titre (2 pixels d'épaisseur)
+const GC_DJ_PXB = {
+  O: ['.######.', '########', '##....##', '##....##', '##....##', '##....##', '##....##', '##....##', '########', '.######.'],
+  X: ['##....##', '##....##', '.##..##.', '..####..', '...##...', '...##...', '..####..', '.##..##.', '##....##', '##....##'],
+  I: ['######', '######', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '######', '######'],
+  R: ['#######.', '########', '##....##', '##....##', '########', '#######.', '##..##..', '##...##.', '##....##', '##....##']
+};
+// petite police 5 × 7 (sous-titre, bandeau)
+const GC_DJ_PXS = {
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
+  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'],
+  I: ['###', '.#.', '.#.', '.#.', '.#.', '.#.', '###'],
+  J: ['..###', '...#.', '...#.', '...#.', '#..#.', '#..#.', '.##..'],
+  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
+  N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
+  '/': ['....#', '...#.', '...#.', '..#..', '.#...', '.#...', '#....'],
+  '·': ['.', '.', '.', '#', '.', '.', '.'],
+  "'": ['#', '#', '.', '.', '.', '.', '.'],
+  ' ': ['..', '..', '..', '..', '..', '..', '..']
+};
+// dégradé d'aube, du haut (crème lumineux) vers le bas (rose braise)
+const GC_DJ_PXRAMP = ['#fff8e6', '#ffeab8', '#ffd795', '#ffc07c', '#ffa96f', '#f8906b', '#ea786c', '#d66372', '#bf5376', '#a34777'];
+const gcDjPxCache = {};
+// grille de pixels → image (contour sombre, ombre portée, reflet sur les bords du haut)
+function gcDjPxImg(rows, col, sh) {
+  const h = rows.length, w = rows[0].length;
+  const on = (x, y) => y >= 0 && y < h && x >= 0 && x < w && rows[y][x] === '#';
+  const c = document.createElement('canvas');
+  c.width = w + 2; c.height = h + 2 + sh;
+  const x = c.getContext('2d');
+  if(!x) return '';
+  const near = (px, py) => { for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++) if(on(px + dx, py + dy)) return true; return false; };
+  // ombre portée puis contour
+  // ombre : la forme elle-même, décalée vers le bas (sous le contour)
+  if(sh) for(let py = 0; py < h; py++) for(let px = 0; px < w; px++){
+    if(!on(px, py)) continue;
+    x.fillStyle = '#3a1438'; x.fillRect(px + 1, py + 1 + sh, 1, 1);
+    x.fillStyle = '#14091c'; x.fillRect(px + 1, py + 2 + sh, 1, 1);
+  }
+  for(let py = -1; py <= h; py++) for(let px = -1; px <= w; px++){
+    if(!near(px, py) || on(px, py)) continue;
+    x.fillStyle = '#14091c'; x.fillRect(px + 1, py + 1, 1, 1);
+  }
+  for(let py = 0; py < h; py++) for(let px = 0; px < w; px++){
+    if(!on(px, py)) continue;
+    let f = typeof col === 'string' ? col : col[Math.min(col.length - 1, Math.floor(py / h * col.length))];
+    // reflet sur la première ligne seulement
+    if(py === 0) f = '#ffffff';
+    x.fillStyle = f; x.fillRect(px + 1, py + 1, 1, 1);
+  }
+  return c.toDataURL();
+}
+function gcDjPxBig(ch) {
+  const k = 'B' + ch;
+  if(!gcDjPxCache[k]) gcDjPxCache[k] = gcDjPxImg(GC_DJ_PXB[ch] || GC_DJ_PXB.O, GC_DJ_PXRAMP, 2);
+  return gcDjPxCache[k];
+}
+// une ligne de texte en petite police (sp = pixels entre les lettres)
+const GC_DJ_PXWHITE = ['#ffffff', '#ffffff', '#ffffff', '#f2f5f9', '#e3e9f0', '#d2dae4', '#c0cad6'];
+function gcDjPxText(s, col, sp, bold) {
+  const k = 'T' + s + String(col) + sp + (bold ? 'b' : '');
+  if(gcDjPxCache[k]) return gcDjPxCache[k];
+  const rows = ['', '', '', '', '', '', ''];
+  s.toUpperCase().split('').forEach((ch, i) => {
+    const g = GC_DJ_PXS[ch] || GC_DJ_PXS[' '];
+    for(let r = 0; r < 7; r++) rows[r] += (i ? '.'.repeat(sp) : '') + (bold ? (g[r] + '.').split('').map((q, j, A) => q === '#' || A[j - 1] === '#' ? '#' : '.').join('') : g[r]);
+  });
+  gcDjPxCache[k] = gcDjPxImg(rows, col, 1);
+  return gcDjPxCache[k];
+}
+// soleil de l'emblème (anneau, rayons longs et courts, cœur en losange)
+function gcDjPxSun() {
+  if(gcDjPxCache.sun) return gcDjPxCache.sun;
+  const N = 25, C = 12;
+  const rows = [];
+  for(let y = 0; y < N; y++){
+    let r = '';
+    for(let x = 0; x < N; x++){
+      const dx = x - C, dy = y - C, d = Math.hypot(dx, dy);
+      const a = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI / 4);
+      const ray = Math.min(a, Math.PI / 4 - a) < 0.13;
+      const longR = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 2 === 0;
+      let o = d >= 5.2 && d <= 6.8;
+      if(ray && d >= 8.4 && d <= (longR ? 12.2 : 10.4)) o = true;
+      if(Math.abs(dx) + Math.abs(dy) <= 2) o = true;
+      r += o ? '#' : '.';
+    }
+    rows.push(r);
+  }
+  gcDjPxCache.sun = gcDjPxImg(rows, ['#fff3cf', '#ffe2a8', '#ffd08a', '#ffbf7a', '#ffb070'], 1);
+  return gcDjPxCache.sun;
+}
+function gcDjPxLogoHtml() {
+  const L = 'OXIRI'.split('').map((c, i) => `<span style="--i:${i}"><img src="${gcDjPxBig(c)}" alt="${c}"></span>`).join('');
+  return `<img class="dj-ti-emb px" src="${gcDjPxSun()}" alt="">
+      <img class="dj-ti-pre px" src="${gcDjPxText('// MODE DONJON · ROGUELITE', '#6fe7ff', 2)}" alt="// MODE DONJON · ROGUELITE">
+      <h1 class="dj-ti-h px" aria-label="OXIRI">${L}</h1>
+      <div class="dj-ti-sub px"><i></i><img src="${gcDjPxText('LE PRIX DE L\'AUBE', '#ffe9cf', 3)}" alt="LE PRIX DE L’AUBE"><i></i></div>`;
+}
+const GC_DJ_PXCSS = `
+.dj-ti-h, .dj-ti.demo .dj-ti-h{ font-size: clamp(72px, 12.5vw, 172px) !important; line-height:.95 !important; }
+.dj-ti.demo.menu .dj-ti-h{ font-size: clamp(60px, 9.5vw, 132px) !important; }
+.dj-ti-h{ font-family:'Sancreek', 'Anton', Georgia, serif !important; font-weight:400 !important; letter-spacing:.03em !important; padding-left:.03em !important; }
+.dj-ti-h span{ background:none !important; color:#0a090e !important; -webkit-text-fill-color:#0a090e; -webkit-text-stroke: .025em #d9b36c;
+  filter: drop-shadow(0 0 22px rgba(255,214,160,.32)) drop-shadow(0 .05em 0 rgba(0,0,0,.6)) !important; animation: djTiL 1.1s calc(.35s + var(--i) * .13s) cubic-bezier(.2,.8,.2,1) both !important; }
+.dj-ti-sub b{ font-family:'Cinzel', Georgia, serif !important; font-weight:700 !important; color:#e2c288 !important; text-shadow: 0 2px 0 rgba(0,0,0,.6) !important; letter-spacing:.42em !important; padding-left:.42em !important; }
+.dj-ti-sub i{ background: linear-gradient(90deg, transparent, #d9b36c) !important; }
+.dj-ti-sub i:last-child{ background: linear-gradient(90deg, #d9b36c, transparent) !important; }
+.dj-ti-press.px{ text-shadow:none; letter-spacing:0; padding:6px 10px; cursor:pointer; }
+.dj-ti-press.px img{ display:block; height:clamp(18px, 2.1vw, 28px); width:auto; image-rendering: pixelated; }
+@media (max-width:760px){ .dj-ti.menu .dj-ti-lab{ display:none; } }`;
+
+
 /* ===== Donjon : écran titre « OXIRI — Le Prix de l'Aube » et camp (nouvel accueil du mode) ===== */
 let gcDjTi = null;
 let gcDjTiSkip = false;
@@ -12972,6 +13098,8 @@ let gcDjTiSkip = false;
 // ouvre l'écran titre (fondu au noir). tog : on vient du bouton de mode ; sc : scène de départ
 function gcDjTitleOpen(tog, sc) {
   if(gcDjTiSkip || gcDjTi || (gcDjG && !gcDjG.demo)) return false;
+  // la musique de fond du gacha se tait pendant tout le Donjon
+  try { gcBgStop(false); } catch(e){ /* rien */ }
   // entrée par l'onglet Donjon : plein écran tout de suite (il faut le geste du clic)
   if(!sc) gcDjFsAuto();
   gcDjTiCss();
@@ -13082,15 +13210,15 @@ function gcDjTiTitleHtml() {
       <h1 class="dj-ti-h">${L}</h1>
       <div class="dj-ti-sub"><i></i><b>LE PRIX DE L’AUBE</b><i></i></div>
     </div>
-    <button type="button" class="dj-ti-press" onclick="gcDjTiPress()">APPUIE POUR COMMENCER</button>
+    <button type="button" class="dj-ti-press px" onclick="gcDjTiPress()" aria-label="Appuie pour commencer"><img src="${gcDjPxText('APPUIE POUR COMMENCER', GC_DJ_PXWHITE, 2, true)}" alt=""></button>
     <nav class="dj-ti-menu">
       <button type="button" class="pri" style="--i:0" onclick="gcDjTiGo('camp')"><b>JOUER</b><small>Le camp · héros · aventure</small></button>
       <button type="button" style="--i:1" onclick="gcDjTiSalon()"><b>SALON MULTIJOUEUR</b><small>Jusqu’à 4 joueurs</small></button>
       <button type="button" style="--i:2" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${mu ? 'ON' : 'OFF'}</b><small>Thèmes des mondes</small></button>
-      ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('mus')"><b>♪ BANDE-SON</b><small>Titre · camp</small></button>` : ''}
+      ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v363 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v365 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -13119,7 +13247,7 @@ function gcDjTiClose(to) {
   if(!T || T.busy) return;
   gcDjTiGo('', () => {
     gcDjTiEnd();
-    if(to === 'quit'){ gcDjFsOff(); gcDjTiMusic(false); if(T.tog || gcIsDj()) gcSetMode('tcg'); gcTab = 'banner'; gcRenderView(); if(typeof gcModeUi === 'function') gcModeUi(); }
+    if(to === 'quit'){ gcDjFsOff(); gcDjTiMusic(false); window.setTimeout(() => { try { gcBgStart(); } catch(e){ /* rien */ } }, 400); if(T.tog || gcIsDj()) gcSetMode('tcg'); gcTab = 'banner'; gcRenderView(); if(typeof gcModeUi === 'function') gcModeUi(); }
     else { gcDjTiMusic(false); gcRenderView(); window.scrollTo(0, 0); }
   });
 }
@@ -13163,7 +13291,7 @@ function gcDjTiCampHtml() {
   const ico = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
   return `<div class="dj-ca-top">
       <div class="dj-ca-me"${sp ? ` style="--c1:${sp.c1};--c2:${sp.c2}"` : ''}><i style="background-image:url('${gcCssU(im)}')"></i><div><small>// ${esc(gcName(gcMe()).toUpperCase())}</small><b>${hero ? esc(hero.name) : 'Aucun héros'}</b><em>${sp ? esc(sp.n) : ''}</em></div></div>
-      <div class="dj-ca-res"><span>◆ ${Number(st.cur) || 0}</span><button type="button" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${gcDjMusicOn() ? 'ON' : 'OFF'}</b></button>${isAki() ? '<button type="button" onclick="gcDjCwOpen(\'mus\')" title="Choisir les musiques"><b>♪ OST</b></button>' : ''}${gcDjFsBtn('')}<button type="button" onclick="gcDjTiGo('title')"><b>◂ TITRE</b></button></div>
+      <div class="dj-ca-res"><span>◆ ${Number(st.cur) || 0}</span><button type="button" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${gcDjMusicOn() ? 'ON' : 'OFF'}</b></button>${isAki() ? '<button type="button" onclick="gcDjCwOpen(\'adm\')" title="Édition : musiques, mondes, relais"><b>⚙ ÉDITION</b></button>' : ''}${gcDjFsBtn('')}<button type="button" onclick="gcDjTiGo('title')"><b>◂ TITRE</b></button></div>
     </div>
     <div class="dj-ca-col l">
       <button type="button" class="dj-ca-b" onclick="gcDjTiAct('hero')">${ico('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9c0-4 3-6 7-6s7 2 7 6')}<b>HÉROS</b><small>Changer de héros</small></button>
@@ -13662,6 +13790,9 @@ body.dj-ti-on{ overflow:hidden; }
   .dj-ca-res .dj-ti-mu{ display:none; }
   .dj-ca-obj em{ display:none; }
 }`;
+  st.textContent += GC_DJ_PXCSS;
+  // police du titre (style affiche western)
+  if(!document.getElementById('djTiFont')){ const l = document.createElement('link'); l.id = 'djTiFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Sancreek&display=swap'; document.head.appendChild(l); }
   document.head.appendChild(st);
 }
 
@@ -13991,14 +14122,14 @@ function gcDjCwClose() {
   const el = document.getElementById('djCw');
   if(el) el.remove();
   const was = gcDjCw;
-  if(was === 'mus') gcDjMusPrevStop();
+  if(was === 'mus' || was === 'adm') gcDjMusPrevStop();
   gcDjCw = '';
   const g = gcDjG;
   if(g){ g.campWin = 0; g.keys = {}; if(was === 'go' && g.portal){ g.portal.t = g.t + 1.2; const p = g.P[0]; if(Math.hypot(p.x - g.portal.x, p.y - g.portal.y) < 60) p.x -= 64; } }
 }
 function gcDjCwLoadKey() { return gcDjHero + '|' + gcDjEq.join(',') + '|' + (gcDjMyLoad().ent ? 1 : 0); }
 function gcDjCwRefresh() {
-  if(!gcDjCw || gcDjCw === 'mus') return;
+  if(!gcDjCw || gcDjCw === 'mus' || gcDjCw === 'adm') return;
   const el = document.getElementById('djCw');
   if(!el) return;
   const k = gcDjCwLoadKey();
@@ -14039,6 +14170,9 @@ function gcDjCwHtml(k) {
     const wl = gcDjEq.map((id) => gcDjCard(id)).filter((c) => c);
     body = `<div class="dj-cw-g2"><div class="dj-cw-l">${hero ? `<div class="dj-sum"><em class="w">⚔ ${esc(gcDjBaseOf(hero).name)} · ${esc(GC_DJ_CLS[gcDjBaseOf(hero).cls])}</em>${wl.map((c) => `<em>✚ ${esc(c.name)}</em>`).join('')}</div>` : ''}${hero ? gcDjStatBars(hero) : ''}</div>
       <div class="dj-cw-r"><h4>Tes équipements <small>${gcDjEq.length} / 2 équipés</small></h4>${grid(E, 'e', gcDjEq, "gcDjPick('e', 'ID')")}</div></div>`;
+  } else if(k === 'adm'){
+    tag = 'ADMIN · ÉDITION'; title = 'Édition du Donjon'; sub = 'Musiques (titre, camp, chaque monde et chaque boss), mondes et relais du multijoueur. Visible seulement pour toi.'; col = '#ffd36a';
+    body = `<div class="dj-cw-g1 dj-cw-adm">${gcDjWorldsHtml()}</div>`;
   } else if(k === 'mus'){
     tag = 'BANDE-SON'; title = 'Musiques du titre et du camp'; sub = 'Lien SoundCloud, YouTube ou fichier audio (ost/mon-morceau.mp3). Vide = musique composée par le jeu.'; col = '#ffd36a';
     body = `<div class="dj-cw-g1 dj-cw-mus"><div class="dj-mus">${gcDjMusRowsTi(gcDjMusCfg())}</div>
@@ -14087,7 +14221,10 @@ function gcDjCwCss() {
 .dj-cw-b{ overflow:auto; padding:18px 22px 22px 24px; }
 .dj-cw-g2{ display:grid; grid-template-columns: minmax(300px, 400px) 1fr; gap:22px; align-items:start; }
 .dj-cw-g1{ max-width:620px; }
-.dj-cw-g1.dj-cw-mus{ max-width:none; }
+.dj-cw-g1.dj-cw-mus, .dj-cw-g1.dj-cw-adm{ max-width:none; }
+.dj-cw-adm .dj-mus[open], .dj-cw-adm .dj-mus{ margin-top:12px; }
+.dj-cw-adm .dj-mus label{ grid-template-columns: 170px 1fr 150px 40px; }
+.dj-cw-adm .dj-mus input[type=range]{ padding:0; border:0; background:none; height:18px; }
 .dj-cw-mus .dj-mus{ margin:0 0 12px; }
 .dj-cw-mus .dj-mus input[type=range]{ padding:0; border:0; background:none; height:18px; }
 .dj-cw-mus .dj-mus label{ grid-template-columns: 150px 1fr 150px 40px !important; }
@@ -16862,6 +16999,7 @@ function gcBgVol() {
 
 function gcBgStart() {
   if(!gcAllowed()) return;
+  if(gcDjTi || gcDjG) return;
   const st = gcLoad();
   if(st.smusicOff || gcSm || document.getElementById('gd3') || !document.getElementById('gcPage')) return;
   const token = { pending: true };
