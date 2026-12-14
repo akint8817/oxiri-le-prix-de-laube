@@ -7978,7 +7978,7 @@ function gcDjSkin(k) {
 // Chargement du joueur local : héros, armes, sorts et cartes possédées (pour les coffres).
 function gcDjMyLoad() {
   const hero = gcDjCard(gcDjHero);
-  return { u: gcMe(), name: gcName(gcMe()), hero: gcDjHero, eq: gcDjEq.slice(), sp: [], ent: gcDjEntSel(hero),
+  return { u: gcMe(), name: gcName(gcMe()), hero: gcDjHero, eq: gcDjEq.slice(), sp: [], ent: gcDjEntSel(hero), gw: gcDjAdmGunId(),
     own: { e: gcDjOwned('equip').map(c => c.id), s: [] } };
 }
 
@@ -8649,9 +8649,11 @@ function gcDjMkPlayer(l) {
   const im = new Image();
   im.src = ent ? gcEntImg(hero) : hero.img;
   const wl = [gcDjBaseOf(hero)];
+  // arme du pack choisie par l'admin (héros à arme à feu seulement)
+  if(l.gw && wl[0].cls === 'feu'){ const gw = gcDjWpById(l.gw); if(gw && GC_DJ_GUNS[gw.k]) wl.push(gw); }
   const sl = (l.sp || []).map((id) => gcDjCard(id)).filter((c) => c).map((c) => gcDjSpell(c));
   return { u: l.u, name: l.name || gcName(l.u), hero, st, ent, im, foc: ent ? gcEntFoc(hero) : [50, 20], spr: gcDjSprOf(hero), alice: gcDjSprOf(hero) === 'alice', pk: GC_DJ_PK[gcDjSprOf(hero)] || GC_DJ_PKS[gcDjSpecOf(hero)] || '', spec: gcDjSpecOf(hero),
-    x: 0, y: 0, hp: st.hp, hpMax: st.hp, ar: st.ar, arMax: st.ar, arT: 0, wl, wi: 0, sl, fireT: 0, burst: 0, burstT: 0, dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
+    x: 0, y: 0, hp: st.hp, hpMax: st.hp, ar: st.ar, arMax: st.ar, arT: 0, wl, wi: wl.length - 1, sl, fireT: 0, burst: 0, burstT: 0, dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
     inv: 0, shield: 0, cast: 0, slowT: 0, formT: 0, yyCd: 0, ks: 1, en: 0, spT: 0, lockPos: 0, aimX: 1, aimY: 0, moving: false, down: false, rev: 0, inp: null, own: l.own || { e: [], s: [] }, eqIds: (l.eq || []).slice(), ceq: [], st0: Object.assign({}, st), cards: [], gc: {}, ge: {}, swing: 0, dg: 1, kills: 0 };
 }
 
@@ -12390,6 +12392,7 @@ function gcDjTestSet(k, v) {
   if(k === 's') T.s = Math.max(1, Math.min(GC_DJ_LPW, (Number(v) || 0) + 1));
   if(k === 'o') T.o = Math.max(1, Math.min(GC_DJ_W.length, (Number(v) || 0) + 1));
   gcRenderView();
+  try { gcDjCwForce = true; gcDjCwRefresh(); } catch(e){ /* rien */ }
 }
 // plan de départ : ordre des mondes (le monde choisi mis à sa place) et étage de départ
 function gcDjTestPlan(seed) {
@@ -13232,7 +13235,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v368 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v369 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -14262,8 +14265,11 @@ function gcDjCwOpen(k) {
   if(!el){ el = document.createElement('div'); el.id = 'djCw'; T.ui.appendChild(el); }
   el.className = 'dj-cw-wrap';
   el.innerHTML = gcDjCwHtml(k);
+  el._cwh = '';
   // après chaque clic dans la fenêtre : on la redessine (les choix changent l'écran Donjon derrière)
-  el.onclick = (e) => { if(e.target === el) gcDjCwClose(); else window.setTimeout(gcDjCwRefresh, 40); };
+  // fermer en cliquant à côté : seulement si le clic a commencé à côté (pas en relâchant après une liste déroulante)
+  el.onmousedown = (e) => { el._dn = e.target === el; };
+  el.onclick = (e) => { if(e.target === el){ if(el._dn) gcDjCwClose(); el._dn = false; } else if(!(e.target && e.target.tagName === 'SELECT')) window.setTimeout(gcDjCwRefresh, 40); };
   window.setTimeout(gcDjShowStart, 0);
   // le salon se met à jour tout seul quand les amis se connectent
   if(gcDjCwIv) window.clearInterval(gcDjCwIv);
@@ -14290,7 +14296,8 @@ function gcDjCwClose() {
   const g = gcDjG;
   if(g){ g.campWin = 0; g.keys = {}; if(was === 'go' && g.portal){ g.portal.t = g.t + 1.2; const p = g.P[0]; if(Math.hypot(p.x - g.portal.x, p.y - g.portal.y) < 60) p.x -= 64; } }
 }
-function gcDjCwLoadKey() { return gcDjHero + '|' + gcDjEq.join(',') + '|' + (gcDjMyLoad().ent ? 1 : 0); }
+function gcDjCwLoadKey() { const L = gcDjMyLoad(); return gcDjHero + '|' + gcDjEq.join(',') + '|' + (L.ent ? 1 : 0) + '|' + (L.gw || ''); }
+let gcDjCwForce = false;
 function gcDjCwRefresh() {
   if(!gcDjCw || gcDjCw === 'mus' || gcDjCw === 'adm') return;
   const el = document.getElementById('djCw');
@@ -14303,9 +14310,16 @@ function gcDjCwRefresh() {
     const T = gcDjTi;
     if(T){ const top = T.ui.querySelector('.dj-ca-top'); if(top){ const tmp = document.createElement('div'); tmp.innerHTML = gcDjTiCampHtml(); const nt = tmp.querySelector('.dj-ca-top'); if(nt) top.replaceWith(nt); } }
   }
+  // pas de redessin pendant un choix dans une liste, ni si rien n'a changé (sinon la liste ouverte se referme)
+  const ae = document.activeElement;
+  if(ae && el.contains(ae) && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && !gcDjCwForce) return;
+  gcDjCwForce = false;
+  const html = gcDjCwHtml(gcDjCw);
+  if(el._cwh === html) return;
   const sc = el.querySelector('.dj-cw-b');
   const y = sc ? sc.scrollTop : 0;
-  el.innerHTML = gcDjCwHtml(gcDjCw);
+  el.innerHTML = html;
+  el._cwh = html;
   const sc2 = el.querySelector('.dj-cw-b');
   if(sc2) sc2.scrollTop = y;
   window.setTimeout(gcDjShowStart, 0);
@@ -14331,7 +14345,7 @@ function gcDjCwHtml(k) {
   } else if(k === 'gear'){
     tag = 'RÂTELIER · ARSENAL'; title = 'Équipements'; sub = 'Jusqu’à 2 équipements : ils renforcent les stats du héros (bonus en blanc).'; col = '#ffd38a';
     const wl = gcDjEq.map((id) => gcDjCard(id)).filter((c) => c);
-    body = `<div class="dj-cw-g2"><div class="dj-cw-l">${hero ? `<div class="dj-sum"><em class="w">⚔ ${esc(gcDjBaseOf(hero).name)} · ${esc(GC_DJ_CLS[gcDjBaseOf(hero).cls])}</em>${wl.map((c) => `<em>✚ ${esc(c.name)}</em>`).join('')}</div>` : ''}${hero ? gcDjStatBars(hero) : ''}</div>
+    body = `<div class="dj-cw-g2"><div class="dj-cw-l">${hero ? `<div class="dj-sum"><em class="w">⚔ ${esc(gcDjBaseOf(hero).name)} · ${esc(GC_DJ_CLS[gcDjBaseOf(hero).cls])}</em>${(() => { const gw = gcDjAdmGunId() && hero && gcDjBaseOf(hero).cls === 'feu' ? gcDjWpById(gcDjAdmGunId()) : null; return gw ? `<em class="w" style="color:${GC_DJ_RAR[gw.r].c}">🔫 ${esc(gw.name)}</em>` : ''; })()}${wl.map((c) => `<em>✚ ${esc(c.name)}</em>`).join('')}</div>` : ''}${gcDjAdmGunHtml(hero)}${hero ? gcDjStatBars(hero) : ''}</div>
       <div class="dj-cw-r"><h4>Tes équipements <small>${gcDjEq.length} / 2 équipés</small></h4>${grid(E, 'e', gcDjEq, "gcDjPick('e', 'ID')")}</div></div>`;
   } else if(k === 'adm'){
     tag = 'ADMIN · ÉDITION'; title = 'Édition du Donjon'; sub = 'Musiques (titre, camp, chaque monde et chaque boss), mondes et relais du multijoueur. Visible seulement pour toi.'; col = '#ffd36a';
@@ -14416,6 +14430,7 @@ function gcDjCwCss() {
   .dj-cw-h b{ font-size:18px; }
   .dj-cw .dj-grid{ grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 }`;
+  st.textContent += GC_DJ_AGUNCSS;
   document.head.appendChild(st);
 }
 
@@ -15628,6 +15643,46 @@ function gcDjGunDrop(p) {
   g.items.push({ k: 'w', w, x: p.x, y: p.y + 30 });
   if(p === g.P[g.me]) gcDjMsg('Arme lâchée', gcDjWName(w));
 }
+/* ----- Admin (Aki) : équiper une arme du pack dès le départ, sur un héros à arme à feu ----- */
+const gcDjAdmGun = (() => { try { const o = JSON.parse(localStorage.getItem('djAdmGun') || '{}'); return { k: GC_DJ_GUNS[o.k] ? o.k : '', r: o.r >= 0 && o.r <= 3 ? o.r : 3 }; } catch(e){ return { k: '', r: 3 }; } })();
+function gcDjAdmGunId() { return isAki() && gcDjAdmGun.k ? 'W:' + gcDjAdmGun.k + ':' + gcDjAdmGun.r : ''; }
+function gcDjAdmGunSet(k, r) {
+  if(!isAki()) return;
+  if(k !== '*') gcDjAdmGun.k = GC_DJ_GUNS[k] ? (gcDjAdmGun.k === k ? '' : k) : '';
+  if(r >= 0 && r <= 3) gcDjAdmGun.r = r;
+  try { localStorage.setItem('djAdmGun', JSON.stringify(gcDjAdmGun)); } catch(e){ /* rien */ }
+  if(gcDjNet && !gcDjNet.host) gcDjSend(gcDjNet, { t: 'load', load: gcDjMyLoad() });
+  if(gcDjNet && gcDjNet.host) gcDjLobbyPush();
+  gcDjCwForce = true;
+  gcDjCwRefresh();
+}
+function gcDjAdmGunHtml(hero) {
+  if(!isAki() || !hero) return '';
+  GC_DJ_GUNK.forEach(k => gcDjGunImg(k));
+  const gun = gcDjBaseOf(hero).cls === 'feu';
+  if(!gun) return `<div class="dj-agun off"><h4>🛠 Armes du pack · admin</h4><p>Réservé aux héros à arme à feu (Malory, l’Arsenal, le Prototype…).</p></div>`;
+  const A = gcDjAdmGun;
+  const it = (k) => { const w = gcDjArmMake(k, A.r), u = gcDjGunIcoUrl(w); return `<button type="button" class="${A.k === k ? 'on' : ''}" onclick="gcDjAdmGunSet('${k}', -1)" style="--rc:${GC_DJ_RAR[A.r].c}">${u ? `<img src="${u}" alt="">` : '<i></i>'}<span>${esc(w.name)}</span></button>`; };
+  return `<div class="dj-agun"><h4>🛠 Armes du pack · admin <small>${A.k ? 'équipée au départ' : 'aucune'}</small></h4>
+    <div class="dj-agun-l">${GC_DJ_GUNK.map(it).join('')}</div>
+    <div class="dj-agun-r">${GC_DJ_RAR.map((q, i) => `<button type="button" class="${A.r === i ? 'on' : ''}" style="--rc:${q.c}" onclick="gcDjAdmGunSet('*', ${i})">${esc(q.n)}</button>`).join('')}</div>
+    <p>Le héros commence la partie avec cette arme en main (X ou molette pour revenir à son arme de base, G pour la lâcher). Clique encore dessus pour l’enlever.</p></div>`;
+}
+const GC_DJ_AGUNCSS = `
+.dj-agun{ border:1px solid rgba(255,211,106,0.35); background:rgba(40,30,10,0.35); padding:10px 12px; clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.dj-agun h4{ margin:0 0 8px; font:700 12px 'Share Tech Mono', monospace; letter-spacing:.12em; color:#ffd36a; }
+.dj-agun h4 small{ color:#c8ccd8; font-weight:400; margin-left:6px; }
+.dj-agun p{ margin:8px 0 0; font-size:12px; color:#b9b4c8; }
+.dj-agun.off p{ margin:0; }
+.dj-agun-l{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+.dj-agun-l button{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px; background:rgba(10,8,18,0.7); border:1px solid rgba(255,255,255,0.12); color:#e8e4f0; cursor:pointer; font:11px 'Share Tech Mono', monospace; }
+.dj-agun-l button img{ width:48px; height:48px; image-rendering:pixelated; }
+.dj-agun-l button i{ display:block; width:48px; height:48px; }
+.dj-agun-l button.on{ border-color:var(--rc); box-shadow:0 0 0 1px var(--rc) inset, 0 0 12px color-mix(in srgb, var(--rc) 45%, transparent); }
+.dj-agun-r{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.dj-agun-r button{ flex:1; padding:4px 6px; background:rgba(10,8,18,0.7); border:1px solid rgba(255,255,255,0.12); color:var(--rc); cursor:pointer; font:11px 'Share Tech Mono', monospace; }
+.dj-agun-r button.on{ border-color:var(--rc); background:color-mix(in srgb, var(--rc) 18%, transparent); }
+`;
 
 
 /* ----- Boss secret : le NightBorne (planche d'Aki, 80 x 80 par image, dessiné x4).
