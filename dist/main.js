@@ -8071,7 +8071,7 @@ function gcDjHtml() {
         ${gcDjDiffHtml()}
         ${gcDjTestHtml()}
         ${go}
-        <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · I ou Tab sac (stats, armes, cartes) · 1 2 3 choisir une carte · Échap ou P pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
+        <div class="dj-keys"><b>Clavier</b> ZQSD / WASD bouger · souris viser · clic gauche tirer · Espace dash · R attaque spéciale (jauge pleine) · X ou molette changer d’arme · F prendre · G lâcher l’arme · I ou Tab sac (stats, armes, cartes) · 1 2 3 choisir une carte · Échap ou P pause<br><b>Mobile</b> joystick gauche bouger · joystick droit viser et tirer · boutons à droite</div>
       </div>
     </header>
     ${gcDjWorldsHtml()}
@@ -8789,6 +8789,7 @@ function gcDjBind() {
     if(k === 'KeyR') gcDjAct('sp');
     if(k === 'KeyX') gcDjAct('sw');
     if(k === 'KeyF') gcDjAct('take');
+    if(k === 'KeyG') gcDjAct('drop');
   };
   const ku = (e) => { if(gcDjG) g.keys[e.code] = false; };
   const mm = (e) => { g.mx = e.clientX; g.my = e.clientY; g.mouse = true; };
@@ -8993,6 +8994,7 @@ function gcDjDo(p, k) {
   if(k === 'sp' && p.formT > 0){ if(p.yyCd <= 0) gcDjYinYang(p); return; }
   if(k === 'sp' && p.en >= p.st.chg && p.spT <= 0) gcDjSpecial(p);
   if(k === 'sw' && p.wl.length > 1){ p.wi = (p.wi + 1) % p.wl.length; }
+  if(k === 'drop'){ gcDjGunDrop(p); return; }
   if(k === 'take'){
     const it = gcDjNearItem(p);
     if(!it) return;
@@ -9016,7 +9018,7 @@ function gcDjNearItem(p) {
   const g = gcDjG;
   let best = null, bd = 60;
   const pi = g.P.indexOf(p);
-  g.items.forEach((it) => { if((it.k === 'w' || it.k === 's') && (it.ow === undefined || it.ow < 0 || it.ow === pi)){ const d = Math.hypot(it.x - p.x, it.y - p.y); if(d < bd){ bd = d; best = it; } } });
+  g.items.forEach((it) => { if((it.k === 'w' || it.k === 's') && (it.ow === undefined || it.ow < 0 || it.ow === pi) && !(it.k === 'w' && gcDjIsGun(it.w) && !gcDjGunHero(p))){ const d = Math.hypot(it.x - p.x, it.y - p.y); if(d < bd){ bd = d; best = it; } } });
   return best;
 }
 function gcDjMove() {
@@ -13220,7 +13222,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v366 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v367 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -15019,6 +15021,7 @@ function gcDjArcHit(p, a, R, ha, d, kb, eat) {
 function gcDjArmFire(p, w, a, d, col) {
   const g = gcDjG;
   const pi = g.P.indexOf(p);
+  if(gcDjIsGun(w) && gcDjGunFire(p, w, a, d)) return true;
   const R = w.rad || 62;
   let melee = false;
   if(w.t === 'slash'){ melee = true; gcDjE(['sl', DJ_R(p.x), DJ_R(p.y), DJ_R2(a), col, R]); gcDjArcHit(p, a, R + 30, 1.1, d, 220, true); }
@@ -15102,7 +15105,7 @@ function gcDjChestLoot(it, p) {
   if(roll < 0.34){ gcDjBcChest(p); return; }
   if(roll < 0.58){
     const r = gcDjRarRoll();
-    const w = gcDjArmMake(GC_DJ_ARMK[Math.floor(Math.random() * GC_DJ_ARMK.length)], r);
+    const w = gcDjArmMake(gcDjGunLootKey(p), r);
     // coffre partagé : l'arme est réservée à son joueur
     g.items.push({ k: 'w', w, x: it.x, y: it.y, ow: g.chestQ ? pi : -1 });
     if(r >= 2) gcDjBurst(it.x, it.y - 10, GC_DJ_RAR[r].c, 260, 0.8, 3, 26);
@@ -15248,6 +15251,7 @@ function gcDjArmCss() {
 function gcDjArmIsBook(w) { return !!w && w.cls === 'livre'; }
 // icône pixel art d'une arme (pointe vers +x), ou d'un livre (de face)
 function gcDjArmIco(x, w, t, fl) {
+  if(gcDjIsGun(w) && gcDjGunIco(x, w)) return;
   const k = w.k || (w.cls === 'feu' ? 'pistolet' : w.cls === 'melee' ? 'epee' : 'livre');
   const A = GC_DJ_ARMS[k] || {};
   const c = w.col || '#ffd36a', rc = gcDjRC(w), O = '#0d0b14';
@@ -15300,6 +15304,8 @@ function gcDjArmHeld(x, g, p, w, hx, hy) {
   if(gcDjArmIsBook(w)){
     x.translate(Math.round(hx + face * 4), Math.round(hy - 6 + Math.sin(g.t * 3) * 2));
     gcDjArmIco(x, w, g.t, fl);
+  } else if(gcDjIsGun(w) && gcDjGunDraw(x, g, p, w, hx, hy)){
+    // arme du pack : dessinée par gcDjGunDraw
   } else {
     const sw = (p.swing || 0) > 0 ? (p.swing / 0.18) : 0;
     x.translate(Math.round(hx - p.aimX * 8), Math.round(hy));
@@ -15324,6 +15330,7 @@ const GC_DJ_ICOC = {};
 function gcDjArmIcoUrl(w) {
   const key = w.id + '|' + (w.col || '');
   if(GC_DJ_ICOC[key]) return GC_DJ_ICOC[key];
+  if(gcDjIsGun(w)){ const u = gcDjGunIcoUrl(w); if(u) GC_DJ_ICOC[key] = u; return u; }
   const cv = document.createElement('canvas');
   cv.width = 48; cv.height = 48;
   const x = cv.getContext('2d');
@@ -15349,7 +15356,7 @@ function gcDjDrawItem(x, g, it) {
   x.strokeStyle = rc; x.globalAlpha = 0.7; x.lineWidth = 2; x.beginPath(); x.ellipse(it.x, it.y + 12, 18 + Math.sin(g.t * 5) * 2, 5, 0, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1;
   gcDjAdd(x, rc, it.x, it.y - 6 + b, 24);
   x.save(); x.translate(Math.round(it.x), Math.round(it.y - 8 + b));
-  if(!gcDjArmIsBook(w)){ x.rotate(-0.5); x.translate(-10, 0); }
+  if(!gcDjArmIsBook(w)){ x.rotate(-0.5); if(!gcDjIsGun(w)) x.translate(-10, 0); }
   gcDjArmIco(x, w, g.t, 0);
   x.restore();
   if(w.r === 3 && Math.random() < 0.3) g.fx.push({ x: it.x + (Math.random() - 0.5) * 30, y: it.y + (Math.random() - 0.5) * 10, vx: 0, vy: -40, life: 0.7, max: 0.7, col: rc, sz: 2 });
@@ -15433,6 +15440,183 @@ function gcDjArmAx(x, g, q, k) {
     x.globalAlpha = 1; return true;
   }
   return false;
+}
+
+
+/* ----- Armes à feu du pack d'Aki (test) : Glock, Colt 45, MP5, AK-47, bazookas.
+   Elles remplacent les armes à feu des coffres ; seuls les héros à arme à feu peuvent les prendre, s'en servir et les lâcher (G).
+   Planches : ligne 1 = tir (avec le flash), ligne 2 = rechargement, ligne 3 = projectile. 1 pixel = 2 unités du jeu. ----- */
+const GC_DJ_GUNS = {
+  glock: { fw: 32, fh: 24, ns: 12, nr: 32, bw: 2, bh: 2, hx: 11, hy: 10, mx: 23, my: 5, box: [9, 4, 24, 14], mag: 15, rl: 1.1, fps: 36, sp: 0.04, v: 820, cs: 1 },
+  revolver: { fw: 32, fh: 16, ns: 10, nr: 58, bw: 2, bh: 2, hx: 4, hy: 10, mx: 23, my: 6, box: [2, 5, 24, 15], mag: 6, rl: 2.1, fps: 30, sp: 0.02, v: 980, cs: 0 },
+  mp5: { fw: 40, fh: 24, ns: 12, nr: 28, bw: 2, bh: 2, hx: 9, hy: 9, mx: 29, my: 3, box: [1, 1, 30, 15], mag: 30, rl: 1.4, fps: 60, sp: 0.13, v: 780, cs: 1 },
+  ak: { fw: 48, fh: 24, ns: 12, nr: 28, bw: 3, bh: 2, hx: 13, hy: 9, mx: 38, my: 4, box: [1, 2, 40, 14], mag: 30, rl: 1.7, fps: 50, sp: 0.07, v: 900, cs: 1 },
+  bazooka: { fw: 96, fh: 16, ns: 8, nr: 16, bw: 15, bh: 2, hx: 42, hy: 9, mx: 74, my: 6, box: [17, 4, 75, 16], mag: 1, rl: 1.5, fps: 20, sp: 0.01, v: 470, boom: 110, cs: 0 },
+  bazookaxl: { fw: 96, fh: 16, ns: 8, nr: 16, bw: 15, bh: 3, hx: 42, hy: 9, mx: 74, my: 6, box: [17, 3, 75, 16], mag: 1, rl: 1.9, fps: 20, sp: 0.01, v: 430, boom: 145, cs: 0 }
+};
+const GC_DJ_GUNK = Object.keys(GC_DJ_GUNS);
+Object.assign(GC_DJ_ARMS, {
+  glock: { cls: 'feu', t: 'blaster', n: ['Glock P80', 'Glock P80 gravé', 'Glock P80 d’Essence', 'Glock P80 de l’Aube'], dmg: 8, rate: 0.19, col: '#ffe08f', body: '#3a3a40', gun: 1 },
+  revolver: { cls: 'feu', t: 'rail', n: ['Colt 45', 'Colt 45 gravé', 'Colt 45 d’Essence', 'Colt 45 de l’Aube'], dmg: 19, rate: 0.42, col: '#ffe08f', body: '#9a9aa8', gun: 1 },
+  mp5: { cls: 'feu', t: 'blaster', n: ['MP5A3', 'MP5A3 gravée', 'MP5A3 d’Essence', 'MP5A3 de l’Aube'], dmg: 4.6, rate: 0.075, col: '#ffe08f', body: '#2e2e34', gun: 1 },
+  ak: { cls: 'feu', t: 'blaster', n: ['AK-47', 'AK-47 gravé', 'AK-47 d’Essence', 'AK-47 de l’Aube'], dmg: 7, rate: 0.1, col: '#ffe08f', body: '#6a3a22', gun: 1 },
+  bazooka: { cls: 'feu', t: 'orb', n: ['Bazooka M20', 'Bazooka M20 gravé', 'Bazooka M20 d’Essence', 'Bazooka M20 de l’Aube'], dmg: 30, rate: 0.9, col: '#ffb347', body: '#3e5a2e', gun: 1 },
+  bazookaxl: { cls: 'feu', t: 'orb', n: ['Bazooka M20 lourd', 'Bazooka lourd gravé', 'Bazooka lourd d’Essence', 'Bazooka lourd de l’Aube'], dmg: 42, rate: 1.1, col: '#ff8a3a', body: '#3e5a2e', gun: 1 }
+});
+GC_DJ_GUNK.forEach(k => { GC_DJ_APK['g:' + k] = 1; });
+const GC_DJ_GIMG = {};
+function gcDjGunImg(k) {
+  let im = GC_DJ_GIMG[k];
+  if(!im){ im = new Image(); im.src = 'assets/dj-guns/' + k + '.png?v=1'; GC_DJ_GIMG[k] = im; }
+  return im.complete && im.naturalWidth ? im : null;
+}
+function gcDjIsGun(w) { return !!w && !w.base && !!GC_DJ_GUNS[w.k]; }
+// héros à arme à feu : son arme de base tire des balles (Malory, l'Arsenal, le Prototype…)
+function gcDjGunHero(p) { const b = p && p.wl && p.wl[0]; return !!b && b.cls === 'feu'; }
+// arme d'un coffre : un des pistolets / fusils du pack pour un héros à arme à feu, sinon livre ou arme de mêlée
+function gcDjGunLootKey(p) {
+  GC_DJ_GUNK.forEach(k => gcDjGunImg(k));
+  if(gcDjGunHero(p)) return GC_DJ_GUNK[Math.floor(Math.random() * GC_DJ_GUNK.length)];
+  const L = GC_DJ_ARMK.filter(k => GC_DJ_ARMS[k].cls !== 'feu');
+  return L[Math.floor(Math.random() * L.length)];
+}
+function gcDjGunReload(p, w) {
+  const g = gcDjG, G = GC_DJ_GUNS[w.k];
+  if(!G || (w.rlE && g.t < w.rlE)) return;
+  w.rlS = g.t + 0.14; w.rlE = w.rlS + G.rl;
+  // le revolver vide son barillet : 6 douilles tombent
+  if(w.k === 'revolver'){ const face = p.aimX < 0 ? -1 : 1; for(let i = 0; i < 6; i++) gcDjGunCase(g, p.x + face * 14, p.y - 6, face, 0.4); }
+}
+// tir : munitions, rechargement automatique, balle qui sort du canon, douille éjectée
+function gcDjGunFire(p, w, a, d) {
+  const G = GC_DJ_GUNS[w.k];
+  if(!G || w.base) return false;
+  const g = gcDjG;
+  if(w.am === undefined) w.am = G.mag;
+  if(w.rlE && g.t < w.rlE){ p.cast = 0; return true; }
+  if(w.rlE){ w.rlE = 0; w.am = G.mag; }
+  if(w.am <= 0){ gcDjGunReload(p, w); p.cast = 0; return true; }
+  w.am--; w.st = g.t;
+  const face = p.aimX < 0 ? -1 : 1, ca = Math.cos(a), sa = Math.sin(a);
+  const lx = (G.mx - G.hx) * 2, ly = (G.my - G.hy) * 2 * face;
+  const hx = p.x + face * 10 - p.aimX * 8, hy = p.y - 4;
+  const bx = hx + ca * lx - sa * ly, by = hy + sa * lx + ca * ly;
+  const an = a + (Math.random() - 0.5) * G.sp * 2;
+  const o = { x: bx, y: by, vx: Math.cos(an) * G.v, vy: Math.sin(an) * G.v, d, r: G.boom ? 11 : 5, life: G.boom ? 1.6 : 1, col: G.boom ? '#ffb347' : '#ffe08f', hit: [], o: g.P.indexOf(p), pk: 'g:' + w.k };
+  if(G.boom) o.boom = G.boom;
+  if(w.k === 'revolver' || w.leg) o.pierce = true;
+  g.bul.push(o);
+  if(G.cs) gcDjGunCase(g, hx + ca * 6, hy + sa * 6 - 4, face, 1);
+  // recul : petite secousse, plus forte au bazooka (et souffle derrière)
+  if(G.boom){
+    gcDjE(['sh', 6]);
+    for(let i = 0; i < 10; i++) g.fx.push({ x: hx - ca * 50, y: hy - sa * 50, vx: -ca * (80 + Math.random() * 120) + (Math.random() - 0.5) * 60, vy: -sa * (80 + Math.random() * 120) + (Math.random() - 0.5) * 60, life: 0.5, max: 0.5, col: 'rgba(210,200,190,0.7)', sz: 4 });
+  } else if(w.k === 'revolver') gcDjE(['sh', 3]);
+  if(w.am <= 0) gcDjGunReload(p, w);
+  return true;
+}
+// douilles : sautent de l'arme, rebondissent et restent un moment au sol (effet local)
+function gcDjGunCase(g, x, y, face, k) {
+  if(!g.cas) g.cas = [];
+  g.cas.push({ x, y, z: 8, vx: (-face * (18 + Math.random() * 30)) * k + (Math.random() - 0.5) * 18, vy: (Math.random() - 0.3) * 22, vz: (70 + Math.random() * 50) * k, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 24, life: 7, st: 0 });
+  if(g.cas.length > 90) g.cas.shift();
+}
+function gcDjGunCasDraw(x, g) {
+  if(!g.cas || !g.cas.length) return;
+  const dt = Math.max(0, Math.min(0.05, g.t - (g.casT || g.t)));
+  g.casT = g.t;
+  g.cas = g.cas.filter((c) => {
+    c.life -= dt;
+    if(!c.st){
+      c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.vz -= 520 * dt; c.rot += c.vr * dt;
+      if(c.z <= 0){ c.z = 0; c.vz *= -0.35; c.vx *= 0.45; c.vy *= 0.45; c.vr *= 0.5; if(Math.abs(c.vz) < 25){ c.st = 1; c.rot = Math.round(c.rot / (Math.PI / 2)) * (Math.PI / 2); } }
+    }
+    x.globalAlpha = Math.min(1, c.life);
+    x.save(); x.translate(Math.round(c.x / 2) * 2, Math.round((c.y - c.z) / 2) * 2); x.rotate(c.rot);
+    x.fillStyle = '#2a1c0a'; x.fillRect(-4, -2, 8, 4);
+    x.fillStyle = '#e0a83a'; x.fillRect(-3, -1, 6, 2);
+    x.fillStyle = '#fff0b0'; x.fillRect(-1, -1, 2, 1);
+    x.restore();
+    return c.life > 0;
+  });
+  x.globalAlpha = 1;
+}
+// arme tenue : animation de tir ou de rechargement, tournée vers la visée
+function gcDjGunDraw(x, g, p, w, hx, hy) {
+  const G = GC_DJ_GUNS[w.k], im = gcDjGunImg(w.k);
+  if(!G || !im) return false;
+  const a = Math.atan2(p.aimY, p.aimX), face = p.aimX < 0 ? -1 : 1;
+  let row = 0, fr = 0;
+  if(w.rlE && g.t < w.rlE && g.t >= w.rlS){ row = 1; fr = Math.min(G.nr - 1, Math.floor((g.t - w.rlS) / (w.rlE - w.rlS) * G.nr)); }
+  else if(w.st !== undefined && g.t - w.st >= 0 && g.t - w.st < G.ns / G.fps) fr = Math.floor((g.t - w.st) * G.fps);
+  x.save();
+  x.translate(Math.round(hx - p.aimX * 8), Math.round(hy));
+  x.rotate(a);
+  if(face < 0) x.scale(1, -1);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(im, fr * G.fw, row * G.fh, G.fw, G.fh, -G.hx * 2, -G.hy * 2, G.fw * 2, G.fh * 2);
+  x.restore();
+  if(gcDjG && p === g.P[g.me]) gcDjGunAmmo(x, g, p, w);
+  return true;
+}
+// munitions sous le héros : une case par balle (ou une barre), barre jaune pendant le rechargement
+function gcDjGunAmmo(x, g, p, w) {
+  const G = GC_DJ_GUNS[w.k], am = w.am === undefined ? G.mag : w.am;
+  const W = 40, y = Math.round((p.y + 18) / 2) * 2, x0 = Math.round((p.x - W / 2) / 2) * 2;
+  x.fillStyle = '#0d0b14'; x.fillRect(x0 - 2, y - 2, W + 4, 8);
+  if(w.rlE && g.t < w.rlE){
+    const k = Math.max(0, Math.min(1, (g.t - w.rlS + 0.14) / (w.rlE - w.rlS + 0.14)));
+    x.fillStyle = '#3a3040'; x.fillRect(x0, y, W, 4);
+    x.fillStyle = '#ffd36a'; x.fillRect(x0, y, Math.round(W * k / 2) * 2, 4);
+  } else if(G.mag <= 15){
+    const s = W / G.mag;
+    for(let i = 0; i < G.mag; i++){ x.fillStyle = i < am ? '#ffe9b0' : '#3a3040'; x.fillRect(Math.round(x0 + i * s), y, Math.max(2, Math.floor(s) - (s > 3 ? 2 : 0)), 4); }
+  } else {
+    x.fillStyle = '#3a3040'; x.fillRect(x0, y, W, 4);
+    x.fillStyle = '#ffe9b0'; x.fillRect(x0, y, Math.round(W * am / G.mag / 2) * 2, 4);
+  }
+}
+// projectile du pack : balle (ou roquette avec fumée)
+function gcDjGunShot(x, g, b) {
+  const k = b.pk.slice(2), G = GC_DJ_GUNS[k], im = gcDjGunImg(k);
+  const a = Math.atan2(b.vy, b.vx);
+  gcDjAdd(x, G && G.boom ? 'rgba(255,170,80,0.8)' : 'rgba(255,220,140,0.7)', b.x, b.y, G && G.boom ? 22 : 10);
+  x.save(); x.translate(Math.round(b.x), Math.round(b.y)); x.rotate(a);
+  if(G && im){ x.imageSmoothingEnabled = false; x.drawImage(im, 0, G.fh * 2, G.bw, G.bh, -G.bw * 2, -G.bh, G.bw * 2, G.bh * 2); }
+  else { x.fillStyle = '#ffe08f'; x.fillRect(-6, -2, 8, 4); }
+  if(G && !G.boom){ x.fillStyle = 'rgba(255,240,200,0.55)'; x.fillRect(-G.bw * 2 - 10, -1, 10, 2); }
+  x.restore();
+  if(G && G.boom && Math.random() < 0.7) g.fx.push({ x: b.x - Math.cos(a) * 30, y: b.y - Math.sin(a) * 30, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.45, max: 0.45, col: Math.random() < 0.4 ? '#ffb347' : 'rgba(200,190,180,0.6)', sz: 4 });
+}
+// icône (au sol, dans le butin) : la première image de l'arme, centrée
+function gcDjGunIco(x, w) {
+  const G = GC_DJ_GUNS[w.k], im = gcDjGunImg(w.k);
+  if(!G || !im) return false;
+  const B = G.box, cx = Math.round((B[0] + B[2]) / 2), cy = Math.round((B[1] + B[3]) / 2);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(im, 0, 0, G.fw, G.fh, -cx, -cy, G.fw, G.fh);
+  return true;
+}
+function gcDjGunIcoUrl(w) {
+  const G = GC_DJ_GUNS[w.k], im = gcDjGunImg(w.k);
+  if(!G || !im) return '';
+  const cv = document.createElement('canvas');
+  cv.width = 48; cv.height = 48;
+  const x = cv.getContext('2d');
+  if(!x) return '';
+  const B = G.box, bw = B[2] - B[0], bh = B[3] - B[1], s = Math.min(2, 44 / bw, 40 / bh);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(im, B[0], B[1], bw, bh, Math.round(24 - bw * s / 2), Math.round(24 - bh * s / 2), Math.round(bw * s), Math.round(bh * s));
+  return cv.toDataURL();
+}
+// lâcher l'arme en main (G) : elle tombe au sol, l'arme de base revient
+function gcDjGunDrop(p) {
+  const g = gcDjG;
+  if(!p || p.wi <= 0 || !p.wl[p.wi]) return;
+  const w = p.wl.splice(p.wi, 1)[0];
+  p.wi = 0;
+  g.items.push({ k: 'w', w, x: p.x, y: p.y + 30 });
+  if(p === g.P[g.me]) gcDjMsg('Arme lâchée', gcDjWName(w));
 }
 
 
@@ -16149,6 +16333,7 @@ function gcDjDraw() {
   g.ghosts.forEach((q) => gcDjDrawGhost(x, g, q));
   const D = [];
   g.items.forEach((it) => D.push({ y: it.y, f: () => gcDjCrisp(g, x, (lx) => gcDjDrawItem(lx, g, it), 0.7, it.x, it.y - 20, 80) }));
+  D.push({ y: -1e9, f: () => gcDjGunCasDraw(x, g) });
   g.turrets.forEach((tu) => D.push({ y: tu.y, f: () => {
     x.fillStyle = 'rgba(0,0,0,0.4)'; gcDjEll(x, tu.x, tu.y + 8, 12, 4);
     x.fillStyle = '#0b0912'; x.fillRect(tu.x - 10, tu.y - 22, 20, 30);
