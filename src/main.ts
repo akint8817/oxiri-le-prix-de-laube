@@ -11598,7 +11598,7 @@ function gcDjHole(): any {
   return c;
 }
 function gcDjLight(x: any, g: any, bw: number, bh: number, offX: number, offY: number): void {
-  const D = GC_DJ_DARK[g.bio.id] || [0, 0, 0, 0.4];
+  const D = g.camp ? [3, 6, 18, 0.93] : GC_DJ_DARK[g.bio.id] || [0, 0, 0, 0.4];
   if(!g.lc) g.lc = document.createElement('canvas');
   const s = 0.25, lw = Math.ceil(bw * s), lh = Math.ceil(bh * s);
   if(g.lc.width !== lw || g.lc.height !== lh){ g.lc.width = lw; g.lc.height = lh; }
@@ -11613,9 +11613,10 @@ function gcDjLight(x: any, g: any, bw: number, bh: number, offX: number, offY: n
   L.setTransform(DJ_BS * s, 0, 0, DJ_BS * s, offX * s, offY * s);
   const H = gcDjHole();
   const lit = (wx: number, wy: number, r: number, a: number) => { L.globalAlpha = a; L.drawImage(H, wx - r, wy - r, r * 2, r * 2); };
-  g.P.forEach((p: any) => { if(!p.gone) lit(p.x, p.y - 20, p.down ? 160 : 290, 1); });
+  g.P.forEach((p: any) => { if(!p.gone) lit(p.x, p.y - 20, g.camp ? 120 : p.down ? 160 : 290, g.camp ? 0.5 : 1); });
+  if(g.camp) gcDjCampLit(L, g, lit);
   (g.lights || []).forEach((l: number[]) => lit(l[0], l[1], l[2], l[3]));
-  if(g.portal) lit(g.portal.x, g.portal.y, 230, 1);
+  if(g.portal) lit(g.portal.x, g.portal.y, g.camp ? 170 : 230, g.camp ? 0.75 : 1);
   g.bul.forEach((b: any) => lit(b.x, b.y, 70, 0.45));
   g.eb.forEach((b: any) => lit(b.x, b.y, 50, 0.4));
   g.en.forEach((e: any) => { if(e.k === 'boss') lit(e.x, e.y - e.r, 210, 0.75); else if(e.el) lit(e.x, e.y - e.r, 70, 0.4); });
@@ -11633,6 +11634,7 @@ function gcDjLight(x: any, g: any, bw: number, bh: number, offX: number, offY: n
 }
 // ambiance par monde, par-dessus l'éclairage : rayons de soleil, brume, chaleur, brouillard du vide
 function gcDjAtmos(x: any, g: any, bw: number, bh: number): void {
+  if(g.camp){ gcDjCampAtmos(x, g, bw, bh); return; }
   const id = g.bio.id, t = g.t;
   x.save();
   x.setTransform(1, 0, 0, 1, 0, 0);
@@ -13744,7 +13746,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v365 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v366 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -14548,14 +14550,13 @@ function gcDjCampObj(x: any, g: any, s: any, cx: number, cy: number): void {
     // anneau de pierres, bûches croisées, flammes en couches
     for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2; R(i % 2 ? '#5d686b' : '#78858a', cx + Math.cos(a) * 20 - 5, cy + Math.sin(a) * 9 - 3, 10, 7); R('#9aa6aa', cx + Math.cos(a) * 20 - 4, cy + Math.sin(a) * 9 - 3, 8, 2); }
     R('#5a3a22', cx - 16, cy - 3, 32, 6); R('#6e4a2c', cx - 12, cy - 7, 24, 6); R('#8a6040', cx - 12, cy - 7, 24, 2);
-    const fl = (k: number, c: string, h: number) => {
-      x.fillStyle = c; x.beginPath(); x.moveTo(cx - 12 * k, cy - 4);
-      x.quadraticCurveTo(cx - 14 * k, cy - 4 - h * 0.55, cx + Math.sin(t * 9) * 3 * k, cy - 4 - h - Math.sin(t * 13) * 3);
-      x.quadraticCurveTo(cx + 14 * k, cy - 4 - h * 0.55, cx + 12 * k, cy - 4); x.fill();
-    };
-    fl(1, '#ff6a2a', 36 + Math.sin(t * 7) * 4); fl(0.68, '#ffb347', 26 + Math.sin(t * 11) * 3); fl(0.36, '#fff1b8', 14 + Math.sin(t * 15) * 2);
-    gcDjAdd(x, 'rgba(255,140,60,0.22)', cx, cy - 18, 170 + Math.sin(t * 12) * 8);
-    gcDjAdd(x, 'rgba(255,190,110,0.3)', cx, cy - 18, 40);
+    // flammes en pixel art : une image de l'animation à la fois (≈ 9 images/s), 1 pixel = 4 unités
+    const F = gcDjFireFrames();
+    const fr = F[Math.floor(t * 9) % F.length], ps = 4;
+    x.drawImage(fr, Q(cx - fr.width * ps / 2), Q(cy - 2 - fr.height * ps), fr.width * ps, fr.height * ps);
+    const fk = gcDjCampFlick(t);
+    gcDjAdd(x, 'rgba(255,140,60,0.22)', cx, cy - 18, 150 + fk * 20);
+    gcDjAdd(x, 'rgba(255,190,110,0.3)', cx, cy - 22, 44);
     return;
   }
   if(near){ x.strokeStyle = 'rgba(159,234,255,' + (0.5 + Math.sin(t * 6) * 0.3) + ')'; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, cy + 8, s.r + 10, 9, 0, 0, Math.PI * 2); x.stroke(); }
@@ -14608,6 +14609,156 @@ function gcDjCampHero(): void {
     g.P[0] = p;
     gcDjBurst(p.x, p.y - 10, '#9feaff', 220, 0.6, 3, 30);
   } catch(e){ /* on garde l'ancien */ }
+}
+
+// vacillement du feu par paliers (pas de mouvement continu : effet pixel)
+function gcDjCampFlick(t: number): number {
+  const k = Math.floor(t * 9);
+  return [0.2, 0.7, 0.45, 1, 0.55, 0.3, 0.85, 0.6][k % 8];
+}
+// images de l'animation du feu, générées une fois (contour rouge sombre, orange, jaune, cœur clair, étincelles)
+let gcDjFireF: any[] = [];
+function gcDjFireFrames(): any[] {
+  if(gcDjFireF.length) return gcDjFireF;
+  const W = 13, H = 15, N = 6, C = 6;
+  for(let f = 0; f < N; f++){
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    if(!x) continue;
+    const rnd = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7 + f * 74.7) * 43758.5453; return v - Math.floor(v); };
+    for(let y = 0; y < H; y++){
+      const up = (H - 1 - y) / (H - 1);
+      const hw = 5.4 * Math.pow(1 - up, 1.05) * (up < 0.12 ? 0.85 + up : 1);
+      const sw = Math.round(Math.sin(f / N * Math.PI * 2 + up * 4.2) * up * 1.6);
+      for(let px = 0; px < W; px++){
+        const dx = px - C - sw;
+        const edge = hw + (rnd(px, y) - 0.5) * 1.6 * up;
+        if(Math.abs(dx) > edge) continue;
+        if(up > 0.55 && rnd(px + 3, y + 9) < up * 0.7) continue;
+        const r = Math.abs(dx) / Math.max(0.6, edge);
+        let col = up > 0.7 ? '#8e2a1e' : '#c8361c';
+        if(r < 0.72 && up < 0.7) col = '#f2622a';
+        if(r < 0.48 && up < 0.48) col = '#ffa640';
+        if(r < 0.26 && up < 0.26) col = '#ffe7a8';
+        x.fillStyle = col; x.fillRect(px, y, 1, 1);
+      }
+    }
+    // braises au pied et étincelles détachées
+    { const sx = Math.floor(rnd(1, 50) * 7) + 3, sy = Math.floor(rnd(1, 60) * 3); x.fillStyle = '#ff9a4a'; x.fillRect(sx, sy, 1, 1); }
+    gcDjFireF.push(c);
+  }
+  return gcDjFireF;
+}
+// canopée du camp (d'après le dessin d'Aki) : trois grosses masses de feuillage partent des bords,
+// la lune éclaire un grand passage en croix au milieu. Coordonnées en fraction de la clairière.
+const GC_DJ_CANOPY = [
+  [[-0.4, -0.4], [-0.4, 0.09], [0.06, 0.14], [0.12, 0.24], [0.2, 0.25], [0.27, 0.32], [0.27, 0.4], [0.3, 0.49], [0.24, 0.58], [0.17, 0.62], [0.12, 0.73], [0.05, 0.75], [-0.4, 0.8], [-0.4, 1.4], [-0.4, 1.4]],
+  [[0.51, -0.4], [0.51, 0], [0.48, 0.14], [0.53, 0.22], [0.6, 0.3], [0.67, 0.3], [0.7, 0.26], [0.83, 0.4], [0.93, 0.49], [1.4, 0.5], [1.4, -0.4]],
+  [[0.53, 1.4], [0.49, 1], [0.47, 0.88], [0.49, 0.75], [0.49, 0.58], [0.57, 0.6], [0.7, 0.6], [0.72, 0.58], [0.87, 0.6], [0.96, 0.64], [0.97, 0.68], [1.4, 0.7], [1.4, 1.4]],
+];
+const GC_DJ_CAN = { x: 120, y: 120, w: 760, h: 560, s: 4 };
+let gcDjMoonC: any = null;
+// texture de lumière de lune (1 pixel = 8 unités) : pleine lumière, moins les masses de feuillage
+// au bord festonné (grosses feuilles) qui se balancent un peu, avec quelques trouées de lumière dedans
+function gcDjMoonTex(t: number): any {
+  const step = Math.floor(t * 2);
+  if(gcDjMoonC && gcDjMoonC.step === step) return gcDjMoonC;
+  const MW = 1000, MH = 840, S = GC_DJ_CAN.s, cw = MW / S, ch = MH / S;
+  if(!gcDjMoonC){ const c = document.createElement('canvas'); c.width = cw; c.height = ch; gcDjMoonC = { c, step: -1, pts: [] }; }
+  gcDjMoonC.step = step;
+  const x = gcDjMoonC.c.getContext('2d', { willReadFrequently: true });
+  x.globalCompositeOperation = 'source-over';
+  x.clearRect(0, 0, cw, ch);
+  x.fillStyle = 'rgb(150,182,255)';
+  x.fillRect(0, 0, cw, ch);
+  x.globalCompositeOperation = 'destination-out';
+  x.fillStyle = '#000';
+  const C = GC_DJ_CAN, hs = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 1e4; return v - Math.floor(v); };
+  const P = (p: number[]) => [(C.x + p[0] * C.w) / S, (C.y + p[1] * C.h) / S];
+  GC_DJ_CANOPY.forEach((poly: number[][], pi: number) => {
+    x.beginPath();
+    poly.forEach((p: number[], i: number) => { const q = P(p); if(i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); });
+    x.closePath(); x.fill();
+    // bord en grosses feuilles : bosses le long du contour, légèrement balancées
+    for(let i = 0; i < poly.length - 1; i++){
+      const a = P(poly[i]), b = P(poly[i + 1]), d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const n = Math.ceil(d / 6);
+      for(let j = 0; j < n; j++){
+        const k = pi * 400 + i * 20 + j, u = j / n;
+        const sw = Math.sin(step * 0.5 + k * 0.7) * 1.2;
+        const r = 3.2 + hs(k) * 4.4;
+        x.beginPath(); x.arc(a[0] + (b[0] - a[0]) * u + sw, a[1] + (b[1] - a[1]) * u + (hs(k + 7) - 0.5) * 4, r, 0, Math.PI * 2); x.fill();
+      }
+    }
+  });
+  // trouées : un peu de lumière passe entre les feuilles, près des bords des masses
+  x.globalCompositeOperation = 'source-over';
+  x.fillStyle = 'rgba(150,182,255,0.55)';
+  const data = x.getImageData(0, 0, cw, ch).data;
+  const lit = (px: number, py: number) => { px = Math.floor(px); py = Math.floor(py); return px >= 0 && py >= 0 && px < cw && py < ch && data[(py * cw + px) * 4 + 3] > 100; };
+  for(let i = 0; i < 110; i++){
+    const px = Math.floor(hs(i * 3 + 900) * cw), py = Math.floor(hs(i * 3 + 901) * ch);
+    if(lit(px, py)) continue;
+    if(!(lit(px + 10, py) || lit(px - 10, py) || lit(px, py + 10) || lit(px, py - 10))) continue;
+    const on = (step + i) % 5 !== 0;
+    if(on) x.fillRect(px, py, 2 + (i % 2) * 2, 2);
+  }
+  // points pour les reflets de lune au sol (seulement dans la lumière)
+  const pts: number[][] = [];
+  for(let i = 0; i < 60; i++){
+    const px = hs(i * 5 + 300) * cw, py = hs(i * 5 + 301) * ch;
+    if(lit(px, py) && lit(px + 4, py) && lit(px - 4, py) && px * S > 100 && px * S < 900 && py * S > 100 && py * S < 700) pts.push([px * S, py * S]);
+  }
+  gcDjMoonC.pts = pts;
+  return gcDjMoonC;
+}
+// trous dans l'obscurité : feu (vacillant), autel, lune
+function gcDjCampLit(L: any, g: any, lit: any): void {
+  const f = GC_DJ_CAMPS[0], fk = gcDjCampFlick(g.t);
+  lit(f.tx * DJ_T, f.ty * DJ_T - 16, 260 + fk * 30, 1);
+  lit(f.tx * DJ_T, f.ty * DJ_T - 16, 120, 0.9);
+  const h = GC_DJ_CAMPS.find((q: any) => q.k === 'hero');
+  if(h) lit(h.tx * DJ_T, h.ty * DJ_T - 30, 100, 0.45);
+  const M = gcDjMoonTex(g.t);
+  L.globalAlpha = 0.42;
+  L.drawImage(M.c, 0, 0, 1000, 840);
+  L.globalAlpha = 1;
+}
+// ambiance du camp par-dessus l'éclairage : lune bleutée, reflets, chaleur du feu, vignette froide
+function gcDjCampAtmos(x: any, g: any, bw: number, bh: number): void {
+  const t = g.t, ox = g.offX || 0, oy = g.offY || 0;
+  x.save();
+  x.setTransform(DJ_BS, 0, 0, DJ_BS, ox, oy);
+  x.imageSmoothingEnabled = false;
+  x.globalCompositeOperation = 'lighter';
+  const M = gcDjMoonTex(t);
+  x.globalAlpha = 0.2;
+  x.drawImage(M.c, 0, 0, 1000, 840);
+  // reflets de lune sur le sol (petits éclats qui scintillent par paliers, seulement dans la lumière)
+  const st = Math.floor(t * 4);
+  x.fillStyle = '#dbe8ff';
+  M.pts.forEach((p: number[], i: number) => {
+    const on = (st + i * 3) % 7;
+    if(on > 2) return;
+    x.globalAlpha = on === 1 ? 0.9 : 0.45;
+    x.fillRect(Math.round(p[0] / 2) * 2, Math.round(p[1] / 2) * 2, 4, 2);
+  });
+  // chaleur orangée autour du feu
+  const f = GC_DJ_CAMPS[0], fk = gcDjCampFlick(t), fx = f.tx * DJ_T, fy = f.ty * DJ_T - 16;
+  x.globalAlpha = 0.1 + fk * 0.04;
+  const gr = x.createRadialGradient(fx, fy, 10, fx, fy, 280);
+  gr.addColorStop(0, 'rgba(255,150,70,0.9)'); gr.addColorStop(1, 'rgba(255,110,40,0)');
+  x.fillStyle = gr; x.fillRect(fx - 280, fy - 280, 560, 560);
+  x.restore();
+  // vignette froide (le feu reste au centre de la chaleur)
+  x.save();
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const sx = fx * DJ_BS + ox, sy = fy * DJ_BS + oy, R = Math.max(bw, bh) * 0.75;
+  const vg = x.createRadialGradient(sx, sy, R * 0.18, sx, sy, R);
+  vg.addColorStop(0, 'rgba(6,10,24,0)'); vg.addColorStop(0.4, 'rgba(8,14,32,0.3)'); vg.addColorStop(1, 'rgba(3,5,14,0.8)');
+  x.fillStyle = vg; x.fillRect(0, 0, bw, bh);
+  x.restore();
 }
 
 
