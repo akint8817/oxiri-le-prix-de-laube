@@ -8744,6 +8744,7 @@ function gcDjFloor(n, seed) {
 
 function gcDjStop() {
   if(gcDjG){
+    if(gcDjG.story) gcDjStSndOff();
     gcDjCryBank();
     cancelAnimationFrame(gcDjG.raf);
     if(gcDjG.unbind) gcDjG.unbind();
@@ -8787,6 +8788,7 @@ function gcDjBind() {
     if(!gcDjG || gcDjG.demo) return;
     const k = e.code;
     if(g.camp && (k === 'Escape' || g.campWin)) return;
+    if(g.story && gcDjStKey(k, e)) return;
     if(k === 'Escape'){ if(g.invOpen) gcDjInvToggle(false); else gcDjPause(!g.pause); e.preventDefault(); return; }
     // P : pause (en plein écran, Échap est pris par le navigateur pour sortir du plein écran)
     if(k === 'KeyP' && !g.camp && !g.over){ if(g.invOpen) gcDjInvToggle(false); gcDjPause(!g.pause); e.preventDefault(); return; }
@@ -8918,7 +8920,7 @@ function gcDjEndUi(win) {
   const tm = Math.floor(g.t);
   m.className = 'dj-msg menu ' + g.over;
   m.innerHTML = `<b>${win ? 'VICTOIRE' : g.P.length > 1 ? 'L’ÉQUIPE EST TOMBÉE' : 'TU ES TOMBÉ'}</b><small>Étage ${g.floor} · ${g.kills} ennemis vaincus · ${g.rooms} salles nettoyées · ${Math.floor(tm / 60)} min ${String(tm % 60).padStart(2, '0')}</small>
-    <div class="dj-mb">${g.host ? '<button type="button" class="gc-sbtn" onclick="gcDjStart()"><span>Rejouer</span></button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDjBackCamp()">Retour au camp</button></div>`;
+    <div class="dj-mb">${g.story ? '<button type="button" class="gc-sbtn" onclick="gcDjStRetry()"><span>Recommencer le chapitre</span></button>' : g.host ? '<button type="button" class="gc-sbtn" onclick="gcDjStart()"><span>Rejouer</span></button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDjBackCamp()">Retour au camp</button></div>`;
   if(g.cry > 0){ gcDjArmCss(); const s = document.createElement('small'); s.className = 'dj-cryw'; s.innerHTML = gcCrystal() + ' +' + g.cry + ' cristaux d’Essence ajoutés à ton compte'; m.insertBefore(s, m.querySelector('.dj-mb')); }
 }
 
@@ -8983,6 +8985,7 @@ function gcDjAct(k) {
   const p = g.P[g.me];
   if(p.down) return;
   if(g.camp && k === 'take'){ gcDjCampUse(); return; }
+  if(g.story && k === 'take' && g.stNear){ gcDjStUse(); return; }
   if(g.host){ gcDjDo(p, k); return; }
   // l'invité déplace lui-même son héros : le dash part tout de suite chez lui
   if(k === 'dash' && p.dashCd <= 0) gcDjDashStart(p);
@@ -9044,6 +9047,7 @@ function gcDjMove() {
   const g = gcDjG;
   if(g.demo) return gcDjDemoMv();
   if(g.camp){ gcDjCampTick(); if(g.campWin) return [0, 0]; }
+  if(g.story && (g.stWin || g.stCin)) return [0, 0];
   const K = g.keys;
   let dx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
   let dy = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0);
@@ -9059,6 +9063,7 @@ function gcDjSolid(x, y) {
   const i = ty * m.W + tx;
   if(!m.tiles[i]) return true;
   if(m.camp && gcDjCampSolid(x, y)) return true;
+  if(m.story && gcDjStSolid(x, y, i)) return true;
   if(g.lock && g.lock.doors.indexOf(i) >= 0) return true;
   return false;
 }
@@ -9237,6 +9242,7 @@ function gcDjSpecial(p) {
 function gcDjLogic(dt) {
   const g = gcDjG;
   gcDjNbTick(dt);
+  gcDjStTick(dt);
   g.lg = g.lg.filter((L) => {
     if(L.k === 'aube' || L.k === 'tour' || L.k === 'onde' || GC_DJ_RPL[L.k]) return true;
     const p = L.p;
@@ -9345,7 +9351,7 @@ function gcDjSpawnRoom(room) {
     const fin = g.bio.id === 'chateau';
     gcDjTele(cx, cy - 60, 'boss', f * (fin ? 1.7 : 1) * (1 + (np - 1) * 0.45));
     // petite cinématique d'apparition (tous les joueurs), puis le combat commence
-    gcDjE(['bi', DJ_R(cx), DJ_R(cy - 60), g.bio.bn, (fin ? 'Boss final · ' : 'Boss · ') + 'passif ' + gcDjBossPas().n, DJ_INTRO_D]);
+    gcDjE(['bi', DJ_R(cx), DJ_R(cy - 60), g.bio.bn, g.story ? gcDjStCh().boss.sub : (fin ? 'Boss final · ' : 'Boss · ') + 'passif ' + gcDjBossPas().n, DJ_INTRO_D]);
     gcDjMusicPlay(g.bio, true);
     if(g.net) g.evq.push(['mu', 1]);
     return;
@@ -9444,6 +9450,7 @@ function gcDjLoop(now) {
 
 function gcDjStepFx(dt) {
   const g = gcDjG;
+  if(g.story) gcDjStFrame(dt);
   g.fx = g.fx.filter((p) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.cres && !p.ray && !p.sun && !p.jk && !p.ks && !p.inkx && !p.brush && !p.ax){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
   g.txt = g.txt.filter((t) => { t.life -= dt; t.y -= 40 * dt; return t.life > 0; });
   g.ghosts = g.ghosts.filter((q) => { q.life -= dt; return q.life > 0; });
@@ -9471,6 +9478,7 @@ function gcDjFiring() {
   const g = gcDjG;
   if(g.demo) return gcDjDemoFire();
   if(g.camp && g.campWin) return false;
+  if(g.story && (g.stWin || g.stCin)) return false;
   return !g.pause && (g.mdown || !!(g.touch.am && Math.hypot(g.touch.am.dx, g.touch.am.dy) > 0.2));
 }
 // déplacement d'un héros piloté sur cette machine
@@ -9570,7 +9578,8 @@ function gcDjStep(dt) {
       gcDjBcRoomClear();
       const cx = (r.x0 + r.w / 2) * DJ_T, cy = (r.y0 + r.h / 2) * DJ_T;
       g.P.forEach((p) => { if(p.down && !p.gone){ p.down = false; p.hp = 1; p.inv = 1.5; } });
-      if(r.k === 'boss' && g.nbFight) gcDjNbWin(cx, cy);
+      if(r.k === 'boss' && g.story) gcDjStBossWin();
+      else if(r.k === 'boss' && g.nbFight) gcDjNbWin(cx, cy);
       else if(r.k === 'boss'){
         g.portal = { x: cx, y: cy + 40, t: g.t + 1.6 };
         gcDjNbRift(r, cx, cy);
@@ -11100,7 +11109,7 @@ function gcDjHole() {
   return c;
 }
 function gcDjLight(x, g, bw, bh, offX, offY) {
-  const D = g.camp ? [3, 6, 18, 0.93] : GC_DJ_DARK[g.bio.id] || [0, 0, 0, 0.4];
+  const D = g.camp ? [3, 6, 18, 0.93] : g.story ? [2, 1, 4, 0.965] : GC_DJ_DARK[g.bio.id] || [0, 0, 0, 0.4];
   if(!g.lc) g.lc = document.createElement('canvas');
   const s = 0.25, lw = Math.ceil(bw * s), lh = Math.ceil(bh * s);
   if(g.lc.width !== lw || g.lc.height !== lh){ g.lc.width = lw; g.lc.height = lh; }
@@ -11115,7 +11124,7 @@ function gcDjLight(x, g, bw, bh, offX, offY) {
   L.setTransform(DJ_BS * s, 0, 0, DJ_BS * s, offX * s, offY * s);
   const H = gcDjHole();
   const lit = (wx, wy, r, a) => { L.globalAlpha = a; L.drawImage(H, wx - r, wy - r, r * 2, r * 2); };
-  g.P.forEach((p) => { if(!p.gone) lit(p.x, p.y - 20, g.camp ? 120 : p.down ? 160 : 290, g.camp ? 0.5 : 1); });
+  g.P.forEach((p) => { if(!p.gone) lit(p.x, p.y - 20, g.camp ? 120 : g.story ? gcDjStLr(g) : p.down ? 160 : 290, g.camp ? 0.5 : 1); });
   if(g.camp) gcDjCampLit(L, g, lit);
   (g.lights || []).forEach((l) => lit(l[0], l[1], l[2], l[3]));
   if(g.portal) lit(g.portal.x, g.portal.y, g.camp ? 170 : 230, g.camp ? 0.75 : 1);
@@ -11137,6 +11146,7 @@ function gcDjLight(x, g, bw, bh, offX, offY) {
 // ambiance par monde, par-dessus l'éclairage : rayons de soleil, brume, chaleur, brouillard du vide
 function gcDjAtmos(x, g, bw, bh) {
   if(g.camp){ gcDjCampAtmos(x, g, bw, bh); return; }
+  if(g.story){ gcDjStAtmos(x, g, bw, bh); return; }
   const id = g.bio.id, t = g.t;
   x.save();
   x.setTransform(1, 0, 0, 1, 0, 0);
@@ -12548,7 +12558,7 @@ function gcDjChoPick(i) {
   else gcDjSend(gcDjNet, { t: 'act', k: 'pk' + i });
 }
 // en solo, le jeu se fige pendant un choix de carte ou quand le sac est ouvert
-function gcDjUiFreeze() { const g = gcDjG; return !!g && !g.net && !!(g.choOpen || g.invOpen); }
+function gcDjUiFreeze() { const g = gcDjG; return !!g && ((!g.net && !!(g.choOpen || g.invOpen)) || !!(g.story && (g.stWin || g.stCin))); }
 
 /* ----- Menu Sac : stats (départ → maintenant, d'où viennent les gains), armes, cartes, équipements ----- */
 function gcDjInvToggle(on) {
@@ -13247,10 +13257,10 @@ function gcDjTiTitleHtml() {
       <button type="button" class="pri" style="--i:0" onclick="gcDjTiGo('camp')"><b>JOUER</b><small>Le camp · héros · aventure</small></button>
       <button type="button" style="--i:1" onclick="gcDjTiSalon()"><b>SALON MULTIJOUEUR</b><small>Jusqu’à 4 joueurs</small></button>
       <button type="button" style="--i:2" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${mu ? 'ON' : 'OFF'}</b><small>Thèmes des mondes</small></button>
-      ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
+      ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjStGo()"><b>📖 HISTOIRE</b><small>Chapitre 1 · enquête</small></button><button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v370 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v371 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -15938,7 +15948,7 @@ function gcDjNbTick(dt) {
 // après un boss de monde : la faille peut s'ouvrir à côté du portail
 function gcDjNbRift(r, cx, cy) {
   const g = gcDjG;
-  if(g.demo || g.camp) return;
+  if(g.demo || g.camp || g.story) return;
   const test = !!(gcDjTL && gcDjTL.on && isAki());
   if(!test && Math.random() > 1 / 3) return;
   let x = cx + 190, y = cy - 30;
@@ -16104,6 +16114,808 @@ function gcDjNbTop(x, g) {
     return true;
   });
   x.globalAlpha = 1;
+}
+
+
+/* ===== Mode Histoire (Aki seulement) : enquêtes d'horreur en chapitres.
+   Chapitre 1 : un manoir plongé dans le noir. On explore, on examine les indices (dossier), on parle au Chat,
+   on répond à l'énigme de la porte, une Présence rôde, cinématiques, puis le boss.
+   Tous les textes, noms et images s'écrivent dans l'éditeur ✎ (document « gcdj-story », images à part). ===== */
+const GC_DJ_ST_DEF = {
+  t: 'Chapitre 1 · Le dernier goûter',
+  intro: '(Écris l’introduction du chapitre dans ✎ Éditer.)',
+  end: '(Écris la fin du chapitre dans ✎ Éditer.)',
+  c: {
+    c1: { n: 'Lettre froissée', txt: '(Texte de l’indice à écrire dans ✎ Éditer.)' },
+    c2: { n: 'La table du goûter', txt: '(Texte de l’indice à écrire dans ✎ Éditer.)' },
+    c3: { n: 'Dessin d’enfant', txt: '(Texte de l’indice à écrire dans ✎ Éditer.)' },
+    c4: { n: 'Montre à gousset', txt: '(Texte de l’indice à écrire dans ✎ Éditer.)' },
+    c5: { n: 'Dossier de l’institut', txt: '(Texte de l’indice à écrire dans ✎ Éditer.)' }
+  },
+  cat: { n: 'Le Chat du Cheshire', lines: '(Dialogue du Chat : une réplique par ligne, à écrire dans ✎ Éditer.)' },
+  q: { txt: 'Pourquoi n’y avait-il que cinq places occupées ?', ok: 'c4', hint: 'Il te manque peut-être un indice…' },
+  s1: 'Il manque quelqu’un à table…', s2: 'Six invités. Cinq tasses.', s3: 'Ne te retourne pas.',
+  pr: 'La Présence',
+  boss: { n: 'Le Lapin Blanc', sub: 'Gardien du temps' },
+  cin: { intro: '', tea: '', boss: '', end: '' }
+};
+const GC_DJ_ST_CK = ['c1', 'c2', 'c3', 'c4', 'c5'];
+// emplacements (en cases) : indices, Chat, porte à énigme, bougies et décor
+const GC_DJ_ST_SL = [
+  { k: 'c1', p: 'letter', tx: 6, ty: 17.5 },
+  { k: 'c2', p: 'table', tx: 30.5, ty: 20.5 },
+  { k: 'c3', p: 'drawing', tx: 35.5, ty: 14.4 },
+  { k: 'c4', p: 'watch', tx: 52.5, ty: 6.5 },
+  { k: 'c5', p: 'file', tx: 48, ty: 26.6 },
+  { k: 'cat', p: 'grin', tx: 24.5, ty: 15.2 },
+  { k: 'gate', p: 'gate', tx: 59.2, ty: 29.5 }
+];
+const GC_DJ_ST_CANDLE = [[4.5, 16], [14.5, 23.6], [23, 25.6], [37.5, 25.6], [30.5, 19.7], [56.2, 25.2], [46.2, 33.6]];
+const GC_DJ_ST_BRAZ = [[65, 20], [80, 20], [65, 34], [80, 34]];
+const GC_DJ_ST_CLOCK = [[46.5, 3.4], [50, 3.4], [55, 3.4], [58.5, 3.4]];
+let gcDjStAu = null;
+
+function gcDjStCfg() { const d = cityPagesCache; return d['gcdj-story'] || {}; }
+// le chapitre 1 : ce qu'Aki a écrit, complété par les textes par défaut
+function gcDjStCh() {
+  const c = gcDjStCfg().ch1 || {};
+  const D = GC_DJ_ST_DEF;
+  const o = Object.assign({}, D, c);
+  o.c = {};
+  GC_DJ_ST_CK.forEach(k => { o.c[k] = Object.assign({}, D.c[k], (c.c || {})[k] || {}); });
+  o.cat = Object.assign({}, D.cat, c.cat || {});
+  o.q = Object.assign({}, D.q, c.q || {});
+  o.boss = Object.assign({}, D.boss, c.boss || {});
+  o.cin = Object.assign({}, D.cin, c.cin || {});
+  return o;
+}
+function gcDjStImg(k) { const d = cityPagesCache; const o = d['gcdj-stimg-ch1-' + k]; return o && o.img ? o.img : ''; }
+
+/* ----- Carte du chapitre 1 : hall, salle du goûter, couloir des horloges, bureau, porte, terrier ----- */
+function gcDjStMap() {
+  const W = 84, H = 40;
+  const tiles = new Array(W * H).fill(0);
+  const box = (x0, y0, x1, y1) => { for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) tiles[y * W + x] = 1; };
+  const R = [[3, 15, 13, 10, 'start'], [22, 13, 17, 14, 'tea'], [45, 3, 15, 12, 'fight'], [45, 24, 13, 11, 'study'], [64, 19, 17, 16, 'boss']].map((q) => ({ x0: q[0], y0: q[1], w: q[2], h: q[3], k: q[4] }));
+  R.forEach(r => box(r.x0, r.y0, r.x0 + r.w - 1, r.y0 + r.h - 1));
+  box(16, 19, 21, 21); box(39, 18, 52, 20); box(50, 15, 52, 23); box(58, 28, 63, 30);
+  const cells = R.map((r) => ({ x: 0, y: 0, links: [] }));
+  const rooms = R.map((r, i) => {
+    const doors = [];
+    for(let x = r.x0 - 1; x <= r.x0 + r.w; x++) for(let y = r.y0 - 1; y <= r.y0 + r.h; y++){
+      const ring = x === r.x0 - 1 || x === r.x0 + r.w || y === r.y0 - 1 || y === r.y0 + r.h;
+      if(ring && tiles[y * W + x] === 1) doors.push(y * W + x);
+    }
+    const room = { cell: cells[i], x0: r.x0, y0: r.y0, w: r.w, h: r.h, k: r.k, done: r.k !== 'fight' && r.k !== 'boss', seen: i === 0, doors, wave: 0 };
+    cells[i].room = room;
+    return room;
+  });
+  return { W, H, tiles, rooms, start: rooms[0], story: 1 };
+}
+
+/* ----- Lancer le chapitre (depuis l'écran titre) ----- */
+function gcDjStGo() {
+  const T = gcDjTi;
+  if(!T || T.busy || !isAki()) return;
+  gcDjTiGo('', () => {
+    gcDjCwClose();
+    gcDjTiEnd();
+    gcDjTiMusic(false);
+    gcRenderView();
+    window.setTimeout(() => { try { gcDjStStart(); } catch(e){ console.error('Histoire', e); } }, 60);
+  });
+}
+function gcDjStStart() {
+  if(!gcDjOk() || !isAki()) return;
+  if(!gcDjCard(gcDjHero)){ const H = gcDjOwned('unit'); if(H.length) gcDjHero = H[0].id; }
+  if(!gcDjCard(gcDjHero)) return;
+  const wo = GC_DJ_W.map((_w, i) => i);
+  gcDjBoot([gcDjMyLoad()], 0, true, 7, { f: 1, wo });
+  const g = gcDjG;
+  if(!g) return;
+  const C = gcDjStCh();
+  g.story = 1; g.test = 1; g.net = false;
+  const b0 = GC_DJ_W.find((b) => b.id === 'donjon') || g.bio;
+  g.bio = Object.assign({}, b0, { bn: C.boss.n || 'Boss', s: C.t });
+  g.map = gcDjStMap();
+  g.cur = g.map.start; g.lock = null; g.portal = null;
+  g.items = []; g.en = []; g.lg = [];
+  const p = g.P[0];
+  p.x = 9.5 * DJ_T; p.y = 21 * DJ_T; p.aimX = 1; p.aimY = 0;
+  g.cam.x = p.x; g.cam.y = p.y;
+  g.stFound = []; g.stDone = {}; g.stGate = 0; g.stFl = 1; g.stFlT = 2; g.stBlk = 0; g.stFlash = 0; g.stFade = 1; g.stBars = 0; g.stTxt = null;
+  g.stPr = { on: 0, x: 0, y: 0, hid: 0 }; g.stAmb = 6; g.stBeat = 0; g.stNear = '';
+  gcDjAmbInit();
+  gcDjMusicStop();
+  gcDjStSndOn();
+  const ov = document.getElementById('djOv');
+  if(ov) ov.classList.add('story');
+  gcDjStCss();
+  const el = document.createElement('div');
+  el.id = 'djSt';
+  if(ov) ov.appendChild(el);
+  gcDjStHud();
+  gcDjMsg(C.t, 'Mode Histoire');
+  // ouverture : fondu depuis le noir, la caméra parcourt le hall, puis le titre du chapitre
+  gcDjStCin('intro');
+}
+function gcDjStRetry() { gcDjStop(); gcDjStSndOff(); window.setTimeout(() => gcDjStStart(), 60); }
+function gcDjStQuit() { gcDjStSndOff(); gcDjBackCamp(); }
+
+/* ----- Chaque image du jeu (temps de jeu) : indices proches, déclencheurs, Présence, lumières ----- */
+function gcDjStTick(dt) {
+  const g = gcDjG;
+  if(!g || !g.story) return;
+  const p = g.P[g.me];
+  const C = gcDjStCh();
+  // indice / personnage / porte le plus proche
+  let best = '', bd = 1e9;
+  GC_DJ_ST_SL.forEach((s) => {
+    if(s.k === 'gate' && g.stGate) return;
+    const d = Math.hypot(s.tx * DJ_T - p.x, s.ty * DJ_T - p.y) - (s.p === 'table' ? 40 : 0);
+    if(d < 74 && d < bd){ bd = d; best = s.k; }
+  });
+  g.stNear = best;
+  // déclencheurs : couloir du hall, salle du goûter, bureau, couloir du terrier
+  const tx = p.x / DJ_T, ty = p.y / DJ_T;
+  const D = g.stDone;
+  if(!D.sc1 && tx > 16.5 && tx < 21.5 && ty > 18.5 && ty < 22.5){ D.sc1 = 1; g.stBlk = 1.6; gcDjStSfx('sting'); gcDjStWhis(C.s1); }
+  if(!D.tea && tx > 22.8 && tx < 38.2 && ty > 13.8 && ty < 26.2){ D.tea = 1; gcDjStCin('tea'); }
+  if(!D.sc3 && tx > 45.8 && tx < 57.2 && ty > 24.8 && ty < 34.2){
+    D.sc3 = 1; g.shake = Math.max(g.shake, 9); gcDjStSfx('door'); g.stFlT = 0; gcDjStWhis(C.s3);
+    if(!g.stPr.on) gcDjStPrOn(57 * DJ_T, 34 * DJ_T);
+  }
+  if(!D.boss && g.stGate && tx > 61.2){ D.boss = 1; gcDjStCin('boss'); }
+  // la Présence : elle traverse les murs et te suit dans le noir (pas pendant les combats)
+  const P = g.stPr;
+  if(P.on){
+    if(P.hid > 0) P.hid -= dt;
+    else if(g.lock || g.stCin){ /* elle attend */ }
+    else {
+      const dx = p.x - P.x, dy = p.y - P.y, L = Math.hypot(dx, dy) || 1;
+      const sp = 58 + (g.stFl < 0.6 ? 70 : 0);
+      P.x += dx / L * sp * dt; P.y += dy / L * sp * dt;
+      if(L < 30 && !p.down){
+        gcDjHit(p, 1);
+        g.stFlash = 0.35; g.shake = Math.max(g.shake, 12); gcDjStSfx('sting');
+        gcDjStPrMove(p);
+      }
+      // battements du cœur quand elle approche
+      g.stBeat -= dt;
+      if(L < 430 && g.stBeat <= 0){ gcDjStSfx('beat'); g.stBeat = 0.42 + (L / 430) * 0.8; }
+    }
+  }
+  // lumière qui grésille, parfois coupure brève
+  g.stFlT -= dt;
+  if(g.stFlT <= 0){ g.stFlT = 3 + Math.random() * 7; g.stFlK = 0.5 + Math.random() * 0.6; }
+  if(g.stFlK > 0){ g.stFlK -= dt; g.stFl = Math.random() < 0.5 ? 0.35 : 0.9; } else g.stFl = 1;
+  // bougies et braseros du terrier
+  const L = [];
+  GC_DJ_ST_CANDLE.forEach(c => L.push([c[0] * DJ_T, c[1] * DJ_T - 14, 95 + Math.sin(g.t * 9 + c[0]) * 8, 0.55]));
+  GC_DJ_ST_BRAZ.forEach(c => L.push([c[0] * DJ_T, c[1] * DJ_T - 18, 150 + Math.sin(g.t * 7 + c[1]) * 10, 0.7]));
+  GC_DJ_ST_SL.forEach((s) => { if(GC_DJ_ST_CK.indexOf(s.k) >= 0 && g.stFound.indexOf(s.k) < 0) L.push([s.tx * DJ_T, s.ty * DJ_T, 46, 0.35]); });
+  g.lights = L;
+  // sons d'ambiance au hasard : craquements, coups sourds, murmures
+  g.stAmb -= dt;
+  if(g.stAmb <= 0){ g.stAmb = 6 + Math.random() * 9; gcDjStSfx(['creak', 'thud', 'whisper', 'creak'][Math.floor(Math.random() * 4)]); }
+}
+function gcDjStPrOn(x, y) {
+  const g = gcDjG;
+  g.stPr = { on: 1, x, y, hid: 1.5 };
+  gcDjMsg(gcDjStCh().pr.toUpperCase(), 'Quelque chose te suit dans le noir · évite-la');
+}
+function gcDjStPrMove(p) {
+  const g = gcDjG, m = g.map;
+  for(let i = 0; i < 60; i++){
+    const tx = Math.floor(Math.random() * m.W), ty = Math.floor(Math.random() * m.H);
+    if(m.tiles[ty * m.W + tx] !== 1) continue;
+    const x = (tx + 0.5) * DJ_T, y = (ty + 0.5) * DJ_T, d = Math.hypot(x - p.x, y - p.y);
+    if(d > 450 && d < 850){ g.stPr.x = x; g.stPr.y = y; break; }
+  }
+  g.stPr.hid = 7;
+}
+function gcDjStWhis(s) { const g = gcDjG; if(g && s) g.stTxt = { s, t: 0, life: 3.2 }; gcDjStSfx('whisper'); }
+
+/* ----- Temps réel (même quand le jeu est figé) : cinématiques, fondus, éclairs ----- */
+function gcDjStFrame(dt) {
+  const g = gcDjG;
+  if(!g || !g.story || g.stFrm === g.last) return;
+  g.stFrm = g.last;
+  if(g.stTxt){ g.stTxt.t += dt; if(g.stTxt.t > g.stTxt.life) g.stTxt = null; }
+  g.stFlash = Math.max(0, g.stFlash - dt * 1.6);
+  g.stBlk = Math.max(0, g.stBlk - dt);
+  const C = g.stCin;
+  // pendant une cinématique, l'interface du jeu s'efface
+  const ov = document.getElementById('djOv');
+  if(ov && ov.classList.contains('stcin') !== !!C) ov.classList.toggle('stcin', !!C);
+  if(C){
+    g.stBars = Math.min(1, g.stBars + dt * 2.5);
+    const s = C.L[C.i];
+    if(!s){ g.stCin = null; if(C.done) C.done(); return; }
+    C.t += dt;
+    const nx = () => { C.i++; C.t = 0; C.from = null; };
+    if(s.pan){
+      if(!C.from) C.from = [g.cam.x, g.cam.y];
+      const k = Math.min(1, C.t / s.d), e = k * k * (3 - 2 * k);
+      const tx = s.pan === 'me' ? g.P[g.me].x : s.pan[0], ty = s.pan === 'me' ? g.P[g.me].y : s.pan[1];
+      g.cam.x = C.from[0] + (tx - C.from[0]) * e; g.cam.y = C.from[1] + (ty - C.from[1]) * e;
+      if(k >= 1) nx();
+    } else if(s.fade !== undefined){
+      if(C.f0 === undefined) C.f0 = g.stFade;
+      const k = Math.min(1, C.t / s.d);
+      g.stFade = C.f0 + (s.fade - C.f0) * k;
+      if(k >= 1){ C.f0 = undefined; nx(); }
+    } else if(s.say !== undefined){
+      // réplique : elle s'écrit lettre par lettre, Espace / F / clic pour passer
+      C.ch = Math.min(s.say.length, C.t * 38);
+      if(C.adv){ C.adv = false; if(C.ch < s.say.length) C.t = 999; else nx(); }
+    } else if(s.wait){ if(C.t >= s.wait) nx(); }
+    else if(s.fn){ s.fn(); nx(); }
+    else nx();
+  } else g.stBars = Math.max(0, g.stBars - dt * 2.5);
+}
+// répliques écrites par Aki : une par ligne, « Nom | texte »
+function gcDjStLines(txt) {
+  return String(txt || '').split('\n').map(l => l.trim()).filter(l => l).map(l => { const i = l.indexOf('|'); return i > 0 ? { who: l.slice(0, i).trim(), say: l.slice(i + 1).trim() } : { who: '', say: l }; });
+}
+function gcDjStCin(k) {
+  const g = gcDjG;
+  const C = gcDjStCh();
+  const T = (tx, ty) => [tx * DJ_T, ty * DJ_T];
+  const lines = gcDjStLines(C.cin[k]);
+  let L = [];
+  let done = null;
+  if(k === 'intro'){
+    g.stFade = 1;
+    L = [{ pan: T(9.5, 19), d: 0.01 }, { wait: 0.5 }, { fade: 0.15, d: 1.8 }, { fn: () => gcDjStSfx('creak') }, { pan: T(20.5, 20), d: 2.6 }, { wait: 0.6 }];
+    L = L.concat(lines.length ? lines : [{ who: '', say: C.t }]);
+    L.push({ fade: 0, d: 0.8 }, { pan: 'me', d: 1.4 });
+    done = () => gcDjStWin('intro');
+  } else if(k === 'tea'){
+    L = [{ fn: () => gcDjStSfx('sting') }, { pan: T(30.5, 19.5), d: 1.5 }, { fn: () => { g.stGhost = { x: 32.25 * DJ_T, y: 21.7 * DJ_T, t: 0 }; g.stFlT = 0; } }, { wait: 1.3 }];
+    L = L.concat(lines.length ? lines : [{ who: '', say: C.s2 }]);
+    L.push({ fn: () => { g.stGhost = null; g.stBlk = 0.5; gcDjStSfx('thud'); } }, { wait: 0.6 }, { pan: 'me', d: 1.1 });
+  } else if(k === 'boss'){
+    L = [{ pan: T(72.5, 26), d: 2.2 }, { fn: () => { g.shake = Math.max(g.shake, 10); gcDjStSfx('thud'); } }, { wait: 0.8 }];
+    L = L.concat(lines);
+    L.push({ pan: 'me', d: 1.2 });
+  } else if(k === 'end'){
+    L = [{ fade: 0.55, d: 1.4 }];
+    L = L.concat(lines);
+    L.push({ fade: 1, d: 1.6 });
+    done = () => gcDjStWin('end');
+  }
+  g.stCin = { k, L, i: 0, t: 0, done };
+}
+function gcDjStCinSkip() {
+  const g = gcDjG, C = g && g.stCin;
+  if(!C) return;
+  C.L.forEach((s, i) => { if(i >= C.i && s.fn) s.fn(); });
+  const last = C.L[C.L.length - 1];
+  if(last && last.fade !== undefined) g.stFade = last.fade;
+  g.stCin = null;
+  if(C.done) C.done();
+}
+
+/* ----- Actions : F pour examiner, J pour le dossier ----- */
+function gcDjStUse() {
+  const g = gcDjG;
+  const k = g.stNear;
+  if(!k) return;
+  const C = gcDjStCh();
+  if(k === 'cat'){ gcDjStTalk(C.cat.n, gcDjStImg('cat'), gcDjStLines(C.cat.lines)); return; }
+  if(k === 'gate'){ gcDjStWin('q'); return; }
+  const first = g.stFound.indexOf(k) < 0;
+  if(first){ g.stFound.push(k); gcDjStSfx('creak'); }
+  gcDjStWin('doc', k);
+  if(first){
+    if(k === 'c2'){ g.stAfter = () => { g.stGhost = { x: 32.25 * DJ_T, y: 21.7 * DJ_T, t: 0 }; g.stBlk = 0.25; gcDjStWhis(C.s2); window.setTimeout(() => { if(gcDjG) gcDjG.stGhost = null; }, 1400); }; }
+    if(k === 'c3' && !g.stPr.on){ g.stAfter = () => gcDjStPrOn(22.5 * DJ_T, 26 * DJ_T); }
+  }
+}
+function gcDjStKey(k, e) {
+  const g = gcDjG;
+  if(!g || !g.story) return false;
+  const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if(g.stCin){
+    if(k === 'Escape'){ e.preventDefault(); gcDjStCinSkip(); }
+    else if(k === 'Space' || k === 'Enter' || k === 'KeyF'){ e.preventDefault(); g.stCin.adv = true; }
+    return true;
+  }
+  if(g.stWin){
+    if(typing) return true;
+    if(k === 'Escape'){ e.preventDefault(); gcDjStClose(); }
+    else if(k === 'Space' || k === 'Enter' || k === 'KeyF'){ e.preventDefault(); if(g.stTalk) gcDjStTalkNext(); else if(g.stWin !== 'q' && g.stWin !== 'ed') gcDjStClose(); }
+    else if(k === 'KeyJ' && g.stWin === 'dos'){ e.preventDefault(); gcDjStClose(); }
+    return true;
+  }
+  if(k === 'KeyJ' && !e.repeat){ e.preventDefault(); gcDjStWin('dos'); return true; }
+  return false;
+}
+
+/* ----- Fenêtres : document, dialogue, dossier, énigme, éditeur, ouverture et fin ----- */
+function gcDjStEl() { return document.getElementById('djSt'); }
+function gcDjStHud() {
+  const el = gcDjStEl();
+  if(!el) return;
+  const g = gcDjG;
+  el.innerHTML = `<div class="dj-st-top"><button type="button" onclick="gcDjStWin('dos')">📁 Dossier <small>J</small> <b>${g.stFound.length} / ${GC_DJ_ST_CK.length}</b></button>${isAki() ? `<button type="button" onclick="gcDjStWin('ed')">✎ Éditer</button>` : ''}</div><div class="dj-st-w" id="djStW"></div>`;
+}
+function gcDjStPic(img, big) {
+  return img ? `<div class="dj-st-pic${big ? ' big' : ''}"><img src="${escAttr(img)}" alt=""></div>` : `<div class="dj-st-pic sil${big ? ' big' : ''}"><i></i></div>`;
+}
+function gcDjStWin(k, a) {
+  const g = gcDjG;
+  const w = document.getElementById('djStW');
+  if(!g || !w) return;
+  const C = gcDjStCh();
+  let h = '';
+  if(k === 'doc' && a){
+    const c = C.c[a];
+    h = `<div class="dj-st-doc"><small>// INDICE · ${GC_DJ_ST_CK.indexOf(a) + 1}</small><b>${esc(c.n)}</b>${gcDjStPic(gcDjStImg(a))}<p>${esc(c.txt)}</p><footer>Ajouté au dossier · Espace pour fermer</footer></div>`;
+  } else if(k === 'dos'){
+    const L = g.stFound.map((id) => `<button type="button" onclick="gcDjStWin('doc','${id}')">${gcDjStImg(id) ? `<img src="${escAttr(gcDjStImg(id))}" alt="">` : '<i></i>'}<span>${esc(C.c[id].n)}</span></button>`).join('');
+    h = `<div class="dj-st-dos"><small>// DOSSIER D’ENQUÊTE</small><b>${esc(C.t)}</b><div class="dj-st-dl">${L || '<p class="dj-st-none">Aucun indice pour le moment. Examine ce qui t’entoure (F).</p>'}</div><footer>${g.stFound.length} / ${GC_DJ_ST_CK.length} indices · J pour fermer</footer></div>`;
+  } else if(k === 'q'){
+    const L = g.stFound.map((id) => `<button type="button" onclick="gcDjStAns('${id}')">${esc(C.c[id].n)}</button>`).join('');
+    h = `<div class="dj-st-q"><small>// LA PORTE NE S’OUVRE QU’À LA VÉRITÉ</small><b>${esc(C.q.txt)}</b><p>Choisis l’indice qui répond à la question.</p><div class="dj-st-ql">${L || '<p class="dj-st-none">Tu n’as encore rien trouvé.</p>'}</div><footer><button type="button" class="gc-btn ghost" onclick="gcDjStClose()">Revenir plus tard</button></footer></div>`;
+  } else if(k === 'intro'){
+    h = `<div class="dj-st-doc dj-st-ch"><small>// MODE HISTOIRE</small><b>${esc(C.t)}</b>${gcDjStImg('intro') ? gcDjStPic(gcDjStImg('intro'), true) : ''}<p>${esc(C.intro)}</p><footer><button type="button" class="gc-sbtn" onclick="gcDjStClose()"><span>Commencer</span></button></footer></div>`;
+  } else if(k === 'end'){
+    h = `<div class="dj-st-doc dj-st-ch"><small>// FIN DU CHAPITRE</small><b>${esc(C.t)}</b>${gcDjStImg('end') ? gcDjStPic(gcDjStImg('end'), true) : ''}<p>${esc(C.end)}</p><footer><button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>Retour au camp</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button></footer></div>`;
+  } else if(k === 'ed'){
+    h = gcDjStEdHtml();
+  }
+  if(!h) return;
+  g.stWin = k; g.stTalk = null;
+  w.className = 'dj-st-w on' + (k === 'ed' ? ' ed' : '');
+  w.innerHTML = h;
+  if(k === 'end') g.stFade = 0.6;
+}
+function gcDjStClose() {
+  const g = gcDjG;
+  const w = document.getElementById('djStW');
+  if(!g) return;
+  const was = g.stWin;
+  if(was === 'end') return;
+  g.stWin = ''; g.stTalk = null; g.keys = {};
+  if(w){ w.className = 'dj-st-w'; w.innerHTML = ''; }
+  gcDjStHud();
+  if(g.stAfter){ const f = g.stAfter; g.stAfter = null; f(); }
+  if(was === 'intro') gcDjStSfx('thud');
+}
+// dialogue avec portrait : les répliques s'enchaînent
+function gcDjStTalk(name, img, lines) {
+  const g = gcDjG;
+  const w = document.getElementById('djStW');
+  if(!w || !lines.length) return;
+  g.stWin = 'talk'; g.stTalk = { name, img, lines, i: 0 };
+  w.className = 'dj-st-w on talk';
+  gcDjStTalkDraw();
+  gcDjStSfx('whisper');
+}
+function gcDjStTalkDraw() {
+  const g = gcDjG, T = g.stTalk;
+  const w = document.getElementById('djStW');
+  if(!T || !w) return;
+  const l = T.lines[T.i];
+  w.innerHTML = `<div class="dj-st-talk" onclick="gcDjStTalkNext()">${gcDjStPic(T.img)}<div><small>${esc(l.who || T.name)}</small><p>${esc(l.say)}</p><footer>${T.i + 1} / ${T.lines.length} · Espace ou clic</footer></div></div>`;
+}
+function gcDjStTalkNext() {
+  const g = gcDjG, T = g && g.stTalk;
+  if(!T) return;
+  T.i++;
+  if(T.i >= T.lines.length){ gcDjStClose(); return; }
+  gcDjStTalkDraw();
+}
+function gcDjStAns(id) {
+  const g = gcDjG;
+  const C = gcDjStCh();
+  if(id === C.q.ok){
+    g.stGate = 1;
+    gcDjStClose();
+    gcDjStSfx('ok'); gcDjStSfx('door');
+    g.shake = Math.max(g.shake, 6);
+    gcDjMsg('LA PORTE S’OUVRE', 'Quelque chose t’attend en bas');
+  } else {
+    gcDjStClose();
+    const p = g.P[g.me];
+    p.inv = 0; gcDjHit(p, 1);
+    g.stFlash = 0.3; g.stBlk = 0.4; gcDjStSfx('sting');
+    gcDjStWhis(C.c[C.q.ok] && g.stFound.indexOf(C.q.ok) < 0 ? C.q.hint : 'Non…');
+  }
+}
+// boss vaincu : cinématique de fin puis fenêtre de fin
+function gcDjStBossWin() {
+  const g = gcDjG;
+  gcDjMusicStop();
+  g.stDone.won = 1;
+  gcDjMsg((gcDjStCh().boss.n || 'Boss').toUpperCase() + ' VAINCU', '');
+  window.setTimeout(() => { if(gcDjG && gcDjG.story) gcDjStCin('end'); }, 2200);
+}
+
+/* ----- Dessin : décor et indices (triés avec les héros), yeux dans le noir, écran ----- */
+function gcDjStD(D, x, g) {
+  GC_DJ_ST_SL.forEach((s) => {
+    if(s.k === 'gate' && g.stGate) return;
+    const cx = s.tx * DJ_T, cy = s.ty * DJ_T;
+    D.push({ y: s.p === 'drawing' ? -1e8 : cy + (s.p === 'table' ? 30 : 4), f: () => gcDjCrisp(g, x, (lx) => gcDjStProp(lx, g, s, cx, cy), 0.75, cx, cy - 20, 140) });
+  });
+  GC_DJ_ST_CANDLE.forEach((c) => D.push({ y: c[1] * DJ_T, f: () => gcDjStCandle(x, g, c[0] * DJ_T, c[1] * DJ_T) }));
+  GC_DJ_ST_BRAZ.forEach((c) => D.push({ y: c[1] * DJ_T, f: () => gcDjStBraz(x, g, c[0] * DJ_T, c[1] * DJ_T) }));
+  GC_DJ_ST_CLOCK.forEach((c, i) => D.push({ y: c[1] * DJ_T + 30, f: () => gcDjStClock(x, g, c[0] * DJ_T, c[1] * DJ_T, i) }));
+  if(g.stGhost) D.push({ y: g.stGhost.y, f: () => gcDjStChild(x, g, g.stGhost.x, g.stGhost.y) });
+  const P = g.stPr;
+  if(P && P.on && P.hid <= 0 && !g.lock) D.push({ y: P.y, f: () => gcDjStPrDraw(x, g, P) });
+}
+const gcDjStQ = (v) => Math.round(v / 2) * 2;
+function gcDjStR(x, c, px, py, w, h) { x.fillStyle = c; x.fillRect(gcDjStQ(px), gcDjStQ(py), Math.max(2, gcDjStQ(w)), Math.max(2, gcDjStQ(h))); }
+function gcDjStProp(x, g, s, cx, cy) {
+  const R = (c, px, py, w, h) => gcDjStR(x, c, px, py, w, h);
+  const t = g.t, near = g.stNear === s.k, found = g.stFound.indexOf(s.k) >= 0;
+  if(near){ x.strokeStyle = 'rgba(255,80,90,' + (0.45 + Math.sin(t * 6) * 0.25) + ')'; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, cy + 6, s.p === 'table' ? 120 : 26, s.p === 'table' ? 46 : 9, 0, 0, Math.PI * 2); x.stroke(); }
+  if(s.p === 'letter'){
+    R('rgba(0,0,0,0.35)', cx - 12, cy - 2, 26, 8);
+    R('#cbbf9a', cx - 12, cy - 10, 22, 14); R('#a89a70', cx - 12, cy - 10, 22, 2); R('#e2d6b0', cx - 8, cy - 8, 12, 2); R('#8a7a54', cx - 8, cy - 4, 14, 2); R('#8a7a54', cx - 8, cy, 10, 2); R('#6a1010', cx + 4, cy - 8, 4, 4);
+  } else if(s.p === 'table'){
+    // longue table du goûter : nappe tachée, six chaises, cinq tasses (une place vide, une tasse renversée)
+    x.fillStyle = 'rgba(0,0,0,0.45)'; gcDjEll(x, cx, cy + 14, 116, 26);
+    for(let i = 0; i < 3; i++){ const px = cx - 70 + i * 70; R('#3a2418', px - 12, cy - 52, 24, 18); R('#4e3220', px - 12, cy - 52, 24, 4); R('#3a2418', px - 12, cy + 22, 24, 16); R('#2a1810', px - 12, cy + 34, 24, 4); }
+    R('#2c1a10', cx - 100, cy - 30, 200, 52); R('#d8d0c0', cx - 96, cy - 34, 192, 50); R('#bfb5a2', cx - 96, cy + 12, 192, 4);
+    R('#7a1a1a', cx - 30, cy - 20, 26, 10); R('#5a1010', cx - 22, cy - 12, 16, 6); R('#7a1a1a', cx + 44, cy - 4, 10, 6);
+    [[-70, -26], [0, -26], [70, -26], [-70, 4], [0, 4]].forEach((q) => { R('#f0ece4', cx + q[0] - 7, cy + q[1], 14, 10); R('#c9c2b4', cx + q[0] - 7, cy + q[1] + 8, 14, 2); R('#5a3a20', cx + q[0] - 5, cy + q[1] + 2, 10, 4); R('#f0ece4', cx + q[0] + 7, cy + q[1] + 2, 4, 4); });
+    R('#f0ece4', cx + 62, cy + 10, 12, 8); R('#5a3a20', cx + 74, cy + 12, 12, 4);
+    R('#e8d9a8', cx - 4, cy - 46, 8, 14);
+  } else if(s.p === 'drawing'){
+    R('#2a2016', cx - 22, cy - 34, 44, 34); R('#e6dcc4', cx - 20, cy - 32, 40, 30);
+    for(let i = 0; i < 6; i++){ const px = cx - 16 + i * 6.4; R(i === 5 ? '#7a1a1a' : '#2a3a7a', px, cy - 22, 2, 8); R(i === 5 ? '#7a1a1a' : '#2a3a7a', px - 2, cy - 26, 6, 4); }
+    R('#b01818', cx + 12, cy - 30, 2, 18); R('#b01818', cx + 8, cy - 22, 10, 2);
+    R('#d8b040', cx - 18, cy - 12, 36, 2);
+  } else if(s.p === 'watch'){
+    R('rgba(0,0,0,0.35)', cx - 10, cy, 22, 6);
+    R('#8a6a20', cx - 10, cy - 12, 20, 16); R('#d8b84a', cx - 8, cy - 10, 16, 12); R('#f4f0e0', cx - 6, cy - 8, 12, 8); R('#2a2010', cx - 1, cy - 8, 2, 5); R('#2a2010', cx - 1, cy - 4, 5, 2);
+    R('#a88a3a', cx + 10, cy - 6, 8, 2); R('#a88a3a', cx + 16, cy - 4, 6, 2);
+    if(!found && Math.sin(t * 4) > 0.7) R('#ffffff', cx + 4, cy - 14, 2, 2);
+  } else if(s.p === 'file'){
+    R('rgba(0,0,0,0.35)', cx - 14, cy, 30, 6);
+    R('#9a8650', cx - 14, cy - 18, 28, 20); R('#b8a468', cx - 14, cy - 18, 28, 4); R('#e6e0d0', cx - 10, cy - 12, 20, 2); R('#a01818', cx - 4, cy - 8, 14, 6); R('#d82828', cx - 2, cy - 6, 10, 2);
+  } else if(s.p === 'grin'){
+    // le sourire du Chat flotte dans le noir et s'efface
+    const a = 0.45 + Math.sin(t * 1.3) * 0.35 + (near ? 0.3 : 0);
+    x.globalAlpha = Math.max(0, Math.min(1, a));
+    const by = cy - 40 + Math.sin(t * 1.7) * 4;
+    R('#f0e000', cx - 16, by - 14, 8, 4); R('#f0e000', cx + 8, by - 14, 8, 4); R('#100810', cx - 13, by - 14, 2, 4); R('#100810', cx + 11, by - 14, 2, 4);
+    for(let i = 0; i < 9; i++){ const px = cx - 22 + i * 5, d = Math.abs(i - 4); R('#f4f0f0', px, by + 2 - (4 - d), 4, 4 + (4 - d) * 0.6); }
+    R('#c070c0', cx - 24, by - 2, 2, 4); R('#c070c0', cx + 22, by - 2, 2, 4);
+    x.globalAlpha = 1;
+  } else if(s.p === 'gate'){
+    // grille de fer avec l'œil : elle ne s'ouvre qu'à la bonne réponse
+    const gx = 60 * DJ_T, gy = 28 * DJ_T;
+    R('#1a1418', gx, gy, DJ_T, DJ_T * 3);
+    for(let i = 0; i < 6; i++) R('#5a5260', gx + 4 + i * 6, gy - 10, 3, DJ_T * 3 + 10);
+    R('#6a6270', gx, gy + 30, DJ_T, 4); R('#6a6270', gx, gy + 80, DJ_T, 4);
+    R('#e8e0d0', gx + 8, gy + 52, 24, 12); R('#a01818', gx + 16, gy + 54, 8, 8); R('#100810', gx + 18, gy + 56, 4, 4);
+  }
+}
+function gcDjStCandle(x, g, cx, cy) {
+  const R = (c, px, py, w, h) => gcDjStR(x, c, px, py, w, h);
+  R('rgba(0,0,0,0.35)', cx - 6, cy, 12, 4); R('#d8d0b8', cx - 3, cy - 14, 6, 14); R('#b8b098', cx - 3, cy - 14, 2, 14);
+  const f = Math.floor(g.t * 10 + cx) % 3;
+  R('#ff9a30', cx - 2, cy - 22 + (f === 1 ? -2 : 0), 4, 8); R('#ffe080', cx - 1, cy - 20, 2, 4);
+  gcDjAdd(x, 'rgba(255,150,60,0.35)', cx, cy - 18, 26);
+}
+function gcDjStBraz(x, g, cx, cy) {
+  const R = (c, px, py, w, h) => gcDjStR(x, c, px, py, w, h);
+  R('rgba(0,0,0,0.4)', cx - 14, cy, 28, 6); R('#2a2228', cx - 4, cy - 20, 8, 20); R('#3a3038', cx - 14, cy - 26, 28, 8);
+  for(let i = 0; i < 4; i++){ const h = 10 + ((Math.floor(g.t * 12) + i * 3) % 5) * 3; R(i % 2 ? '#d02020' : '#ff6030', cx - 10 + i * 5, cy - 26 - h, 4, h); }
+  gcDjAdd(x, 'rgba(255,60,40,0.4)', cx, cy - 34, 40);
+}
+function gcDjStClock(x, g, cx, cy, i) {
+  const R = (c, px, py, w, h) => gcDjStR(x, c, px, py, w, h);
+  R('#2a1a12', cx - 14, cy - 10, 28, 70); R('#3a2618', cx - 12, cy - 8, 24, 66); R('#e8e0c8', cx - 9, cy - 4, 18, 18); R('#2a1a12', cx - 1, cy - 2, 2, 8);
+  // chaque horloge marque une heure différente, une aiguille tourne à l'envers
+  const a = (i % 2 ? -1 : 1) * g.t * (0.6 + i * 0.3) + i;
+  R('#100808', cx + Math.round(Math.cos(a) * 5) - 1, cy + 5 + Math.round(Math.sin(a) * 5) - 1, 2, 2);
+  const sw = Math.sin(g.t * 3 + i) * 6;
+  R('#8a6a20', cx - 1 + sw * 0.3, cy + 22, 2, 18); R('#d8b84a', cx - 4 + sw, cy + 38, 8, 8);
+}
+function gcDjStChild(x, g, cx, cy) {
+  // la sixième invitée : une petite silhouette pâle, assise, qui ne bouge pas
+  x.save();
+  x.globalAlpha = 0.75 + Math.sin(g.t * 30) * 0.15;
+  const R = (c, px, py, w, h) => gcDjStR(x, c, px, py, w, h);
+  R('#d8e0e8', cx - 8, cy - 40, 16, 16); R('#c0c8d0', cx - 10, cy - 26, 20, 24); R('#a8b0b8', cx - 12, cy - 6, 24, 6);
+  R('#10080c', cx - 5, cy - 34, 3, 4); R('#10080c', cx + 2, cy - 34, 3, 4);
+  R('#e8ecf0', cx - 10, cy - 44, 20, 6);
+  x.restore();
+}
+function gcDjStPrDraw(x, g, P) {
+  // la Présence : grande silhouette noire aux bords qui tremblent
+  x.save();
+  x.translate(gcDjStQ(P.x), gcDjStQ(P.y));
+  x.globalAlpha = 0.92;
+  const t = g.t;
+  x.fillStyle = 'rgba(0,0,0,0.5)'; gcDjEll(x, 0, 2, 22, 7);
+  for(let i = 0; i < 12; i++){
+    const y = -i * 9, w = 18 + Math.sin(i * 0.9) * 6 - (i > 9 ? (i - 9) * 5 : 0), j = Math.round(Math.sin(t * 13 + i * 1.7) * 2) * 2;
+    x.fillStyle = i % 3 === 0 ? '#08060a' : '#0e0a12';
+    x.fillRect(gcDjStQ(-w / 2 + j), gcDjStQ(y - 10), gcDjStQ(w), 10);
+  }
+  const tilt = Math.sin(t * 0.7) > 0.8 ? 4 : 0;
+  x.fillStyle = '#f0f0f0'; x.fillRect(-8 + tilt, -96, 4, 4); x.fillRect(4 + tilt, -96 + (tilt ? 2 : 0), 4, 4);
+  x.restore();
+}
+// par-dessus le noir : on voit les yeux de la Présence quand elle est hors de la lumière
+function gcDjStTop(x, g) {
+  const P = g.stPr;
+  if(!P || !P.on || P.hid > 0 || g.lock) return;
+  const me = g.P[g.me];
+  const d = Math.hypot(P.x - me.x, P.y - me.y);
+  if(d < 120) return;
+  const a = Math.min(0.95, (d - 120) / 50) * (Math.sin(g.t * 2.3) > -0.85 ? 1 : 0);
+  x.save();
+  x.globalAlpha = a;
+  x.fillStyle = '#ffffff';
+  x.fillRect(gcDjStQ(P.x - 8), gcDjStQ(P.y - 96), 4, 4); x.fillRect(gcDjStQ(P.x + 4), gcDjStQ(P.y - 96), 4, 4);
+  gcDjAdd(x, 'rgba(255,255,255,0.25)', P.x, P.y - 94, 14);
+  x.restore();
+}
+// vignette lourde, grain, pulsation rouge quand la Présence approche
+function gcDjStAtmos(x, g, bw, bh) {
+  x.save();
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const me = g.P[g.me], P = g.stPr;
+  const near = P && P.on && P.hid <= 0 && !g.lock ? Math.max(0, 1 - Math.hypot(P.x - me.x, P.y - me.y) / 430) : 0;
+  const gr = x.createRadialGradient(bw / 2, bh / 2, Math.min(bw, bh) * 0.25, bw / 2, bh / 2, Math.max(bw, bh) * 0.7);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(1, near > 0 ? 'rgba(' + Math.round(60 + 80 * near * (0.6 + Math.sin(g.t * 8) * 0.4)) + ',0,4,0.9)' : 'rgba(0,0,0,0.88)');
+  x.fillStyle = gr; x.fillRect(0, 0, bw, bh);
+  x.fillStyle = 'rgba(255,255,255,0.05)';
+  for(let i = 0; i < 160; i++) x.fillRect(Math.floor(Math.random() * bw), Math.floor(Math.random() * bh), 1, 1);
+  x.fillStyle = 'rgba(0,0,0,0.06)';
+  for(let y = Math.floor(g.t * 30) % 3; y < bh; y += 3) x.fillRect(0, y, bw, 1);
+  x.restore();
+}
+// à l'écran : bulle « F · Examiner », murmures déformés, objectif, bandes de cinéma, fondu, éclair
+function gcDjStScreen(M, g, S) {
+  const C = gcDjStCh();
+  const W = g.vw, H = g.vh;
+  if(g.stNear && !g.stCin && !g.stWin){
+    const s = GC_DJ_ST_SL.find((q) => q.k === g.stNear);
+    if(s){
+      const p = S(s.tx * DJ_T, s.ty * DJ_T - (s.p === 'table' ? 80 : s.p === 'grin' ? 90 : 50));
+      const tx = 'F · ' + (s.k === 'cat' ? 'Parler' : s.k === 'gate' ? 'La porte' : g.stFound.indexOf(s.k) >= 0 ? 'Relire' : 'Examiner');
+      M.font = 'bold 13px "Share Tech Mono", monospace'; M.textAlign = 'center';
+      const tw = M.measureText(tx).width + 22;
+      M.fillStyle = 'rgba(8,2,4,0.92)'; M.fillRect(p[0] - tw / 2, p[1] - 18, tw, 26);
+      M.fillStyle = '#c01828'; M.fillRect(p[0] - tw / 2, p[1] - 18, 3, 26);
+      M.fillStyle = '#f0e4e4'; M.fillText(tx, p[0], p[1]);
+    }
+  }
+  // objectif en bas à gauche
+  if(!g.stCin){
+    const n = g.stFound.length;
+    const obj = !g.stGate ? (n < GC_DJ_ST_CK.length ? 'Explore le manoir · indices ' + n + ' / ' + GC_DJ_ST_CK.length : 'Trouve la porte et réponds à la question') : (g.stDone.won ? '' : 'Descends dans le terrier');
+    if(obj){ M.font = '12px "Share Tech Mono", monospace'; M.textAlign = 'left'; M.fillStyle = 'rgba(0,0,0,0.6)'; M.fillRect(14, H - 108, M.measureText(obj).width + 24, 24); M.fillStyle = '#c01828'; M.fillRect(14, H - 108, 3, 24); M.fillStyle = '#d8cccc'; M.fillText(obj, 26, H - 91); }
+  }
+  // murmure : texte qui tremble avec un décalage rouge / bleu
+  if(g.stTxt){
+    const T = g.stTxt, a = Math.min(1, T.t * 3, (T.life - T.t) * 2);
+    M.save(); M.textAlign = 'center'; M.font = 'italic 26px Georgia, serif';
+    const jx = (Math.random() - 0.5) * 4, jy = (Math.random() - 0.5) * 3, y = H * 0.36;
+    M.globalAlpha = a * 0.6; M.fillStyle = '#ff0030'; M.fillText(T.s, W / 2 + jx - 3, y + jy);
+    M.fillStyle = '#00c8ff'; M.fillText(T.s, W / 2 - jx + 3, y - jy);
+    M.globalAlpha = a; M.fillStyle = '#f4eeee'; M.fillText(T.s, W / 2, y);
+    M.restore();
+  }
+  // coupure de lumière
+  if(g.stBlk > 0){ M.fillStyle = 'rgba(0,0,0,' + Math.min(0.94, g.stBlk * 2) + ')'; M.fillRect(0, 0, W, H); }
+  // fondu
+  if(g.stFade > 0){ M.fillStyle = 'rgba(0,0,0,' + g.stFade + ')'; M.fillRect(0, 0, W, H); }
+  // bandes de cinéma et sous-titres
+  if(g.stBars > 0){
+    const bh = Math.round(H * 0.14 * g.stBars);
+    M.fillStyle = '#000'; M.fillRect(0, 0, W, bh); M.fillRect(0, H - bh, W, bh);
+    const Cn = g.stCin, s = Cn && Cn.L[Cn.i];
+    if(s && s.say !== undefined){
+      const txt = s.say.slice(0, Math.floor(Cn.ch || 0));
+      M.textAlign = 'center';
+      if(s.who){ M.font = 'bold 13px "Share Tech Mono", monospace'; M.fillStyle = '#c01828'; M.fillText(s.who.toUpperCase(), W / 2, H - bh - 12); }
+      M.font = '20px Georgia, serif'; M.fillStyle = '#f0e8e8';
+      gcDjStWrap(M, txt, W / 2, H - bh / 2 + 4, Math.min(W - 80, 900), 24);
+      M.font = '11px "Share Tech Mono", monospace'; M.fillStyle = 'rgba(255,255,255,0.35)'; M.fillText('Espace : suite · Échap : passer', W / 2, H - 10);
+    }
+  }
+  // éclair blanc-rouge (la Présence frappe, mauvaise réponse)
+  if(g.stFlash > 0){ M.fillStyle = 'rgba(255,' + Math.round(200 - g.stFlash * 400) + ',' + Math.round(200 - g.stFlash * 400) + ',' + Math.min(0.7, g.stFlash * 2) + ')'; M.fillRect(0, 0, W, H); }
+  void C;
+}
+function gcDjStWrap(M, txt, x, y, mw, lh) {
+  const words = txt.split(' ');
+  const L = [];
+  let cur = '';
+  words.forEach(w => { const t = cur ? cur + ' ' + w : w; if(M.measureText(t).width > mw && cur){ L.push(cur); cur = w; } else cur = t; });
+  if(cur) L.push(cur);
+  L.forEach((l, i) => M.fillText(l, x, y - (L.length - 1 - i) * lh));
+}
+// rayon de la lumière du héros : petite, elle grésille, coupures
+function gcDjStLr(g) { return 178 * (g.stFl || 1) * (g.stBlk > 0 ? 0.2 : 1); }
+
+/* ----- Sons : bourdon grave, vent, craquements, cœur, cris (tout est composé par le jeu) ----- */
+function gcDjStSndOn() {
+  if(gcDjStAu || !gcDjMusicOn()) return;
+  try {
+    const W = window;
+    const AC = W.AudioContext || W.webkitAudioContext;
+    if(!AC) return;
+    const ctx = new AC();
+    const out = ctx.createGain(); out.gain.value = 0.55 * gcDjVolG(); out.connect(ctx.destination);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.connect(out);
+    [[43.6, 'sawtooth', 0.05], [44.3, 'sawtooth', 0.05], [65.4, 'triangle', 0.035], [92.5, 'sine', 0.02]].forEach((q) => { const o = ctx.createOscillator(); o.type = q[1]; o.frequency.value = q[0]; const gn = ctx.createGain(); gn.gain.value = q[2]; o.connect(gn); gn.connect(lp); o.start(); });
+    const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const nd = nb.getChannelData(0);
+    for(let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.8;
+    const wg = ctx.createGain(); wg.gain.value = 0.045;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 260; lfo.connect(lg); lg.connect(bp.frequency); lfo.start();
+    ns.connect(bp); bp.connect(wg); wg.connect(out); ns.start();
+    gcDjStAu = { ctx, out, nb };
+  } catch(e){ gcDjStAu = null; }
+}
+function gcDjStSndOff() {
+  const A = gcDjStAu;
+  gcDjStAu = null;
+  if(A){ try { A.ctx.close(); } catch(e){ /* rien */ } }
+}
+function gcDjStSfx(k) {
+  const A = gcDjStAu;
+  if(!A) return;
+  try {
+    const c = A.ctx, t = c.currentTime;
+    if(c.state === 'suspended') c.resume().catch(() => { /* attend un geste */ });
+    const noise = (dur, f0, f1, q, vol, type) => {
+      const s = c.createBufferSource(); s.buffer = A.nb;
+      const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = q;
+      const gn = c.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.03); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(gn); gn.connect(A.out); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    };
+    const tone = (f0, f1, dur, vol, type, at) => {
+      const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      const gn = c.createGain(); gn.gain.setValueAtTime(0.0001, t + at); gn.gain.exponentialRampToValueAtTime(vol, t + at + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + at + dur);
+      o.connect(gn); gn.connect(A.out); o.start(t + at); o.stop(t + at + dur + 0.05);
+    };
+    if(k === 'creak'){ noise(0.9, 900, 300, 9, 0.12, 'bandpass'); tone(180, 120, 0.8, 0.02, 'sawtooth', 0.05); }
+    if(k === 'thud'){ tone(70, 32, 0.6, 0.5, 'sine', 0); noise(0.25, 400, 80, 1, 0.15, 'lowpass'); }
+    if(k === 'door'){ tone(60, 28, 0.9, 0.55, 'sine', 0); noise(0.5, 600, 100, 1, 0.2, 'lowpass'); noise(1.2, 1200, 400, 12, 0.08, 'bandpass'); }
+    if(k === 'beat'){ tone(58, 40, 0.16, 0.45, 'sine', 0); tone(54, 38, 0.18, 0.35, 'sine', 0.22); }
+    if(k === 'whisper'){ noise(1.4, 2600, 1800, 3, 0.05, 'bandpass'); noise(1.1, 3400, 2200, 4, 0.03, 'bandpass'); }
+    if(k === 'sting'){ [466, 494, 523, 740].forEach((f, i) => tone(f, f * 0.97, 1.3, 0.05, i % 2 ? 'sawtooth' : 'square', 0)); noise(0.6, 3000, 800, 1, 0.12, 'highpass'); }
+    if(k === 'ok'){ tone(660, 655, 1.4, 0.06, 'sine', 0); tone(990, 985, 1.2, 0.03, 'sine', 0.05); }
+  } catch(e){ /* sans son */ }
+}
+
+/* ----- Éditeur (Aki) : textes, répliques, images ----- */
+function gcDjStEdHtml() {
+  const C = gcDjStCh();
+  const inp = (id, v, ph) => `<input id="dst-${id}" type="text" value="${escAttr(v || '')}" placeholder="${escAttr(ph || '')}">`;
+  const ta = (id, v, rows, ph) => `<textarea id="dst-${id}" rows="${rows}" placeholder="${escAttr(ph || '')}">${esc(v || '')}</textarea>`;
+  const img = (k, label) => { const u = gcDjStImg(k); return `<div class="dj-st-ei">${u ? `<img src="${escAttr(u)}" alt="">` : '<i></i>'}<label class="gc-btn ghost">${label}<input type="file" accept="image/*" onchange="gcDjStUp('${k}', this)"></label>${u ? `<button type="button" class="gc-btn ghost" onclick="gcDjStUpDel('${k}')">Retirer</button>` : ''}</div>`; };
+  const clue = (k) => `<fieldset><legend>Indice ${GC_DJ_ST_CK.indexOf(k) + 1}</legend>${inp('c-' + k + '-n', C.c[k].n, 'Nom')}${ta('c-' + k + '-t', C.c[k].txt, 4, 'Texte de l’indice')}${img(k, 'Image')}</fieldset>`;
+  return `<div class="dj-st-ed"><header><small>// ÉDITEUR · MODE HISTOIRE</small><b>${esc(C.t)}</b><button type="button" class="dj-st-x" onclick="gcDjStClose()">✕</button></header><div class="dj-st-eb">
+    <fieldset><legend>Chapitre</legend>${inp('t', C.t, 'Titre')}${ta('intro', C.intro, 4, 'Introduction')}${img('intro', 'Image d’ouverture')}${ta('end', C.end, 4, 'Fin du chapitre')}${img('end', 'Image de fin')}</fieldset>
+    <fieldset><legend>Cinématiques · une réplique par ligne, « Nom | texte »</legend><small>Ouverture</small>${ta('cin-intro', C.cin.intro, 3)}<small>Entrée dans la salle du goûter</small>${ta('cin-tea', C.cin.tea, 3)}<small>Avant le boss</small>${ta('cin-boss', C.cin.boss, 3)}<small>Fin</small>${ta('cin-end', C.cin.end, 3)}</fieldset>
+    ${GC_DJ_ST_CK.map(clue).join('')}
+    <fieldset><legend>Le Chat</legend>${inp('cat-n', C.cat.n, 'Nom')}${ta('cat-l', C.cat.lines, 4, 'Une réplique par ligne (« Nom | texte » pour changer de voix)')}${img('cat', 'Portrait')}</fieldset>
+    <fieldset><legend>La porte</legend>${inp('q-t', C.q.txt, 'Question')}<label class="dj-st-row"><span>Bonne réponse</span><select id="dst-q-ok">${GC_DJ_ST_CK.map(k => `<option value="${k}"${C.q.ok === k ? ' selected' : ''}>${esc(C.c[k].n)}</option>`).join('')}</select></label>${inp('q-h', C.q.hint, 'Murmure si l’indice manque')}</fieldset>
+    <fieldset><legend>Murmures et Présence</legend>${inp('s1', C.s1, 'Couloir du hall (coupure de lumière)')}${inp('s2', C.s2, 'Après la table du goûter')}${inp('s3', C.s3, 'Entrée dans le bureau')}${inp('pr', C.pr, 'Nom de la Présence')}</fieldset>
+    <fieldset><legend>Boss</legend>${inp('b-n', C.boss.n, 'Nom')}${inp('b-s', C.boss.sub, 'Sous-titre')}</fieldset>
+  </div><footer><button type="button" class="gc-sbtn" onclick="gcDjStSave()"><span>Enregistrer</span></button><small>Les images sont enregistrées tout de suite, les textes avec ce bouton.</small></footer></div>`;
+}
+function gcDjStV(id) { const el = document.getElementById('dst-' + id); return el ? String(el.value || '').trim() : ''; }
+function gcDjStSave() {
+  if(!isAki()) return;
+  const ch1 = { t: gcDjStV('t'), intro: gcDjStV('intro'), end: gcDjStV('end'), c: {}, cat: { n: gcDjStV('cat-n'), lines: gcDjStV('cat-l') },
+    q: { txt: gcDjStV('q-t'), ok: gcDjStV('q-ok') || 'c4', hint: gcDjStV('q-h') }, s1: gcDjStV('s1'), s2: gcDjStV('s2'), s3: gcDjStV('s3'), pr: gcDjStV('pr'),
+    boss: { n: gcDjStV('b-n'), sub: gcDjStV('b-s') }, cin: { intro: gcDjStV('cin-intro'), tea: gcDjStV('cin-tea'), boss: gcDjStV('cin-boss'), end: gcDjStV('cin-end') } };
+  GC_DJ_ST_CK.forEach(k => { ch1.c[k] = { n: gcDjStV('c-' + k + '-n'), txt: gcDjStV('c-' + k + '-t') }; });
+  // un champ vide reprend le texte par défaut
+  const clean = (o) => { Object.keys(o).forEach(k => { if(o[k] && typeof o[k] === 'object') clean(o[k]); else if(o[k] === '') delete o[k]; }); };
+  clean(ch1);
+  const d = cityPagesCache;
+  d['gcdj-story'] = Object.assign({}, d['gcdj-story'] || {}, { ch1 });
+  writeCityPatch('gcdj-story', { ch1 }).then(() => gcToast('Histoire enregistrée')).catch(() => gcToast('Impossible d’enregistrer.'));
+  const g = gcDjG;
+  if(g && g.story){ g.bio.bn = gcDjStCh().boss.n; gcDjStWin('ed'); }
+}
+function gcDjStUp(k, input) {
+  if(!isAki()) return;
+  const f = input && input.files && input.files[0];
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, 720 / Math.max(im.width, im.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
+      const cx = cv.getContext('2d');
+      if(!cx) return;
+      cx.fillStyle = '#0a0608'; cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(im, 0, 0, cv.width, cv.height);
+      let q = 0.86, out = cv.toDataURL('image/jpeg', q);
+      while(out.length * 0.75 > 220 * 1024 && q > 0.4){ q -= 0.08; out = cv.toDataURL('image/jpeg', q); }
+      const id = 'gcdj-stimg-ch1-' + k;
+      const d = cityPagesCache;
+      d[id] = { img: out };
+      writeCityPatch(id, { img: out }).then(() => gcToast('Image enregistrée')).catch(() => gcToast('Impossible d’enregistrer l’image.'));
+      if(gcDjG && gcDjG.stWin === 'ed') gcDjStWin('ed');
+    };
+    im.src = String(rd.result || '');
+  };
+  rd.readAsDataURL(f);
+}
+function gcDjStUpDel(k) {
+  if(!isAki()) return;
+  const id = 'gcdj-stimg-ch1-' + k;
+  const d = cityPagesCache;
+  d[id] = { img: '' };
+  writeCityPatch(id, { img: '' }).catch(() => { /* rien */ });
+  if(gcDjG && gcDjG.stWin === 'ed') gcDjStWin('ed');
+}
+
+function gcDjStCss() {
+  if(document.getElementById('djStCss')) return;
+  const st = document.createElement('style');
+  st.id = 'djStCss';
+  st.textContent = `
+.dj-ov.stcin .dj-hud, .dj-ov.stcin .dj-st-top, .dj-ov.stcin .dj-touch, .dj-ov.stcin .dj-vol, .dj-ov.stcin .dj-fs-b{ opacity:0 !important; pointer-events:none !important; transition:opacity .4s; }
+.dj-ov.story .dj-msg b{ color:#f0dada; text-shadow:0 0 18px rgba(200,20,40,.6); font-family: Georgia, serif; letter-spacing:.08em; }
+#djSt{ position:absolute; inset:0; pointer-events:none; z-index:30; font-family:'Share Tech Mono', monospace; }
+.dj-st-top{ position:absolute; top:14px; left:50%; transform:translateX(-50%); display:flex; gap:8px; pointer-events:auto; }
+.dj-st-top button{ background:rgba(10,4,6,.82); border:1px solid rgba(192,24,40,.5); color:#e8dcdc; padding:6px 12px; font:12px 'Share Tech Mono', monospace; letter-spacing:.08em; cursor:pointer; }
+.dj-st-top button small{ color:#8a7a7a; margin-left:4px; } .dj-st-top button b{ color:#ff5a6a; margin-left:6px; }
+.dj-st-w{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.62); pointer-events:auto; }
+.dj-st-w.on{ display:flex; animation: djStIn .35s ease; } .dj-st-w.talk{ align-items:flex-end; background:rgba(0,0,0,.25); padding-bottom:7vh; }
+@keyframes djStIn{ from{ opacity:0; } to{ opacity:1; } }
+.dj-st-doc,.dj-st-dos,.dj-st-q{ width:min(560px, 92vw); max-height:84vh; overflow:auto; background:linear-gradient(180deg,#1a1210,#0e0908); border:1px solid #4a2a24; box-shadow:0 0 0 1px #000, 0 30px 80px rgba(0,0,0,.8), inset 0 0 60px rgba(120,10,20,.18); padding:22px 24px; color:#e6d8cc; }
+.dj-st-doc small,.dj-st-dos small,.dj-st-q small,.dj-st-ed header small{ color:#c01828; letter-spacing:.2em; font-size:11px; }
+.dj-st-doc b,.dj-st-dos b,.dj-st-q b,.dj-st-ed header b{ display:block; font:700 22px Georgia, serif; color:#f4e8dc; margin:6px 0 14px; }
+.dj-st-doc p{ white-space:pre-wrap; font:16px/1.6 Georgia, serif; color:#ddcdbd; margin:14px 0 0; }
+.dj-st-doc footer,.dj-st-dos footer,.dj-st-q footer{ margin-top:16px; font-size:11px; color:#8a7470; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.dj-st-ch{ width:min(680px, 94vw); text-align:center; } .dj-st-ch footer{ justify-content:center; }
+.dj-st-pic{ width:100%; aspect-ratio:16/10; background:#0a0606; border:1px solid #3a2420; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.dj-st-pic img{ width:100%; height:100%; object-fit:cover; filter:sepia(.25) contrast(1.05); }
+.dj-st-pic.sil i{ width:34%; height:70%; background:radial-gradient(circle at 50% 22%, #2a1a1a 0 14%, transparent 15%), radial-gradient(ellipse at 50% 85%, #2a1a1a 0 46%, transparent 47%); opacity:.9; }
+.dj-st-dl{ display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:10px; }
+.dj-st-dl button{ background:#140c0a; border:1px solid #3a2420; color:#e6d8cc; padding:8px; cursor:pointer; display:flex; flex-direction:column; gap:6px; font:12px 'Share Tech Mono', monospace; text-align:left; }
+.dj-st-dl button:hover{ border-color:#c01828; } .dj-st-dl img,.dj-st-dl i{ width:100%; aspect-ratio:16/10; object-fit:cover; background:#0a0606; display:block; }
+.dj-st-none{ color:#8a7470; font-size:13px; }
+.dj-st-q p{ color:#b8a89c; font-size:13px; } .dj-st-ql{ display:flex; flex-direction:column; gap:8px; }
+.dj-st-ql button{ background:#140c0a; border:1px solid #3a2420; color:#f0e4dc; padding:10px 14px; cursor:pointer; font:15px Georgia, serif; text-align:left; } .dj-st-ql button:hover{ border-color:#c01828; background:#1e0e0e; }
+.dj-st-talk{ width:min(860px, 94vw); display:flex; gap:16px; background:rgba(12,6,8,.94); border:1px solid #4a2a24; padding:14px; cursor:pointer; box-shadow:0 20px 60px rgba(0,0,0,.7); }
+.dj-st-talk .dj-st-pic{ width:150px; flex:none; aspect-ratio:3/4; } .dj-st-talk small{ color:#c01828; letter-spacing:.16em; font-size:12px; }
+.dj-st-talk p{ font:18px/1.55 Georgia, serif; color:#f0e4dc; margin:8px 0; white-space:pre-wrap; } .dj-st-talk footer{ font-size:11px; color:#7a6460; }
+.dj-st-ed{ width:min(880px, 96vw); height:min(88vh, 900px); display:flex; flex-direction:column; background:#0e0908; border:1px solid #4a2a24; color:#e6d8cc; }
+.dj-st-ed header{ padding:16px 20px 0; position:relative; } .dj-st-x{ position:absolute; right:14px; top:14px; background:none; border:1px solid #4a2a24; color:#e6d8cc; width:32px; height:32px; cursor:pointer; }
+.dj-st-eb{ flex:1; overflow:auto; padding:0 20px 10px; display:flex; flex-direction:column; gap:12px; }
+.dj-st-eb fieldset{ border:1px solid #3a2420; padding:10px 12px; display:flex; flex-direction:column; gap:8px; } .dj-st-eb legend{ color:#ff5a6a; font-size:12px; letter-spacing:.12em; padding:0 6px; }
+.dj-st-eb small{ color:#8a7470; font-size:11px; }
+.dj-st-eb input[type=text],.dj-st-eb textarea,.dj-st-eb select{ background:#140c0a; border:1px solid #3a2420; color:#f0e4dc; padding:8px 10px; font:14px Georgia, serif; width:100%; box-sizing:border-box; resize:vertical; }
+.dj-st-row{ display:flex; gap:10px; align-items:center; } .dj-st-row span{ flex:none; font-size:12px; color:#b8a89c; }
+.dj-st-ei{ display:flex; gap:10px; align-items:center; } .dj-st-ei img,.dj-st-ei i{ width:96px; height:60px; object-fit:cover; background:#0a0606; border:1px solid #3a2420; display:block; }
+.dj-st-ei label{ position:relative; overflow:hidden; cursor:pointer; } .dj-st-ei input[type=file]{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+.dj-st-ed footer{ padding:12px 20px; border-top:1px solid #3a2420; display:flex; gap:14px; align-items:center; } .dj-st-ed footer small{ color:#8a7470; font-size:11px; }
+`;
+  document.head.appendChild(st);
+}
+
+// obstacles : la table du goûter, la grille tant que l'énigme n'est pas résolue
+function gcDjStSolid(x, y, i) {
+  const g = gcDjG, W = g.map.W;
+  if(!g.stGate){ const tx = i % W, ty = Math.floor(i / W); if(tx === 60 && ty >= 28 && ty <= 30) return true; }
+  const t = GC_DJ_ST_SL[1];
+  return Math.hypot((x - t.tx * DJ_T) / 108, (y - (t.ty * DJ_T - 6)) / 44) < 1;
 }
 
 
@@ -16847,8 +17659,10 @@ function gcDjDraw() {
   g.pillars.forEach((q) => D.push({ y: q.y, f: () => gcDjDrawPillar(x, g, q) }));
   g.P.forEach((p) => { if(!p.gone) D.push({ y: p.y + 13, f: () => gcDjDrawHero(x, g, p) }); });
   if(g.camp) gcDjCampD(D, x, g);
+  if(g.story) gcDjStD(D, x, g);
   D.sort((a, b) => a.y - b.y).forEach(d => d.f());
   gcDjLight(x, g, bw, bh, offX, offY);
+  if(g.story) gcDjStTop(x, g);
   gcDjCrisp(g, x, (x) => g.bul.forEach((b) => {
     const ow = g.P[b.o];
     if(b.pk === 'pl' || b.pk === 'yy'){ gcDjInkBullet(x, g, b, !!(ow && ow.ent)); return; }
@@ -16998,7 +17812,8 @@ function gcDjDraw() {
   const ms = 14, mp = 4;
   const ox = g.vw - DJ_N * (ms + mp) - 16, oy = 70;
   if(g.camp) gcDjCampPrompt(M, g, S);
-  if(!g.demo && !g.camp) m.rooms.forEach((r) => {
+  if(g.story) gcDjStScreen(M, g, S);
+  if(!g.demo && !g.camp && !g.story) m.rooms.forEach((r) => {
     if(!r.seen && !r.cell.links.some((n) => n.room.seen)) return;
     const px = ox + r.cell.x * (ms + mp), py = oy + r.cell.y * (ms + mp);
     M.fillStyle = r === g.cur ? '#fff' : r.seen ? (r.k === 'boss' ? '#ff3b5c' : r.k === 'exit' ? '#7dffb0' : r.k === 'chest' ? '#ffc85a' : '#6d5cc4') : 'rgba(109,92,196,0.3)';
@@ -17055,7 +17870,7 @@ function gcDjHud() {
     h.innerHTML = `<div class="dj-me${p.spr ? ' ' + p.spr : ''}"><div class="dj-pt" style="background-image:url('${gcCssU(p.im.src)}')"></div><div><b>${esc(p.hero.name)}</b>
         <div class="dj-hp">${Array.from({ length: p.hpMax }, (_v, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join('')}</div>
         <div class="dj-ar">${Array.from({ length: p.arMax }, (_v, i) => `<i class="${i < p.ar ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="dj-en"><i></i></div><small>${esc(gcDjLvName(g.floor))} · ${esc(gcDjDf().n.toUpperCase())}${g.P.length > 1 ? ' · ' + g.P.length + ' JOUEURS' : ''}${g.cry ? ' · ◆ ' + g.cry : ''}</small></div></div>
+        <div class="dj-en"><i></i></div><small>${esc(g.story ? gcDjStCh().t.toUpperCase() : gcDjLvName(g.floor))} · ${esc(gcDjDf().n.toUpperCase())}${g.P.length > 1 ? ' · ' + g.P.length + ' JOUEURS' : ''}${g.cry ? ' · ◆ ' + g.cry : ''}</small></div></div>
       ${g.P.length > 1 ? `<div class="dj-party">${g.P.map((q, i) => i === g.me ? '' : `<div class="${q.down ? 'down' : ''}${q.gone ? ' gone' : ''}"><i style="background-image:url('${gcCssU(q.im.src)}')"></i><b>${esc(q.name)}</b><em><u style="width:${Math.round(q.hp / q.hpMax * 100)}%"></u></em></div>`).join('')}</div>` : ''}
       <div class="dj-slots">
         ${p.wl.map((w, i) => `<div class="dj-slot w${i === p.wi ? ' on' : ''}" title="${escAttr(gcDjWDesc(w))}">${w.cls ? `<div class="dj-mini dj-wico" style="--rc:${gcDjRC(w)}"><img src="${gcDjArmIcoUrl(w)}" alt=""></div>` : `<div class="dj-mini">${gcCardHtml(w.c, {})}</div>`}<em>${esc(gcDjWName(w))}</em></div>`).join('')}
