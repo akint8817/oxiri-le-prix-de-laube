@@ -1,0 +1,9 @@
+Ressources du mode Histoire (toutes en licence CC0, domaine public) - OpenGameArt.org
+- town.png : Tiny Town, Kenney (kenney.nl)
+- indoor.png : Roguelike Indoor pack, Kenney (kenney.nl)
+- lab.png, labdo.png : Sci-Fi Facility Asset Pack, Murphy's Dad / HaywardMorihara
+- wonder.mp3 : Creepy Ambient Loop (creepyloop-v2)
+- lab.mp3 : Abandoned passages (horror ambience loop)
+- pres.mp3 : A lurking evil (horror ambience)
+- hb1.mp3, hb2.mp3 : Heartbeat sounds
+- fin.mp3 : Horror Loop, TinyWorlds
