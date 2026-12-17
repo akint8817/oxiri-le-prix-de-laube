@@ -13263,7 +13263,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjStGo()"><b>📖 HISTOIRE</b><small>Chapitre 1 · enquête</small></button><button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v373 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v374 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -16225,7 +16225,7 @@ function gcDjStIm() {
   if(!gcDjStIms){
     gcDjStIms = {};
     ['town', 'indoor', 'lab', 'labdo'].forEach(k => { const im = new Image(); im.src = 'assets/dj-story/' + k + '.png?v=1'; gcDjStIms[k] = im; });
-    ['ter', 'pl', 'dec', 'dw', 'hs', 'city'].forEach(k => { const im = new Image(); im.src = 'assets/dj-story/lpc/' + k + '.png?v=1'; gcDjStIms[k] = im; });
+    ['ter', 'pl', 'dec', 'dw', 'hs', 'city', 'tr'].forEach(k => { const im = new Image(); im.src = 'assets/dj-story/lpc/' + k + '.png?v=3'; gcDjStIms[k] = im; });
   }
   return gcDjStIms;
 }
@@ -16295,7 +16295,7 @@ function gcDjStProps() {
   [[12, 27, 29], [19, 36.4, 29], [8, 35.4, 29], [17, 26.2, 17], [23, 33.2, 17], [44.6, 33.6, 17], [58.6, 28.6, 29]].forEach((t) => add({ k: 'tile', x: t[0], y: t[1], i: t[2], sc: 2.2 }));
   [[35, 21, 0], [40, 21, 1], [53, 21, 0], [58, 21, 1], [35, 38, 1], [59, 38, 0]].forEach((h) => add({ k: 'house', x: h[0], y: h[1], v: h[2], sol: [h[0] + 0.05, h[1] + 1.2, h[0] + 2.95, h[1] + 3] }));
   add({ k: 'stall', x: 47, y: 30.4, sol: [45.6, 29.65, 48.4, 30.7] });
-  add({ k: 'tile', x: 52.5, y: 26, i: 104, sc: 2.6, sol: [52.5, 25.7, 0.42] });
+  add({ k: 'tile', x: 52.5, y: 26, i: 105, sol: [52.5, 25.6, 0.9] });
   add({ k: 'tile', x: 44, y: 24.6, i: 92, sc: 2.4 });
   add({ k: 'tile', x: 61, y: 31, i: 94, sc: 2.4, sol: [61, 30.8, 0.3] });
   add({ k: 'tile', x: 35.5, y: 30, i: 83, sc: 2.4 });
@@ -16335,13 +16335,13 @@ function gcDjStProps() {
   add({ k: 'neon', x: 76, wy: 24 }); add({ k: 'neon', x: 85, wy: 24 }); add({ k: 'neon', x: 94, wy: 19 }); add({ k: 'neon', x: 100, wy: 19 });
   add({ k: 'neon', x: 92, wy: 36 }); add({ k: 'neon', x: 102, wy: 36 }); add({ k: 'neon', x: 77, wy: 39 }); add({ k: 'neon', x: 86, wy: 39 }); add({ k: 'neon', x: 67.5, wy: 37 });
   // rue des Horloges : maisons à colombages, l'atelier, réverbères, flaques où se reflète la lune, l'horloge arrêtée
-  [[34.4, 0], [39, 3], [50, 2], [54.4, 1], [58.8, 0], [63.1, 2]].forEach((h) => add({ k: 'lh', x: h[0], y: 51, v: h[1], sol: [h[0] + 0.1, 46, h[0] + 3.25, 50.85] }));
+  [[34.4, 0], [39, 3], [50, 2], [54.4, 1], [58.8, 0], [63.1, 2]].forEach((h) => add({ k: 'lh', x: h[0], y: 51, v: h[1], sol: [h[0] + 0.5, 46, h[0] + 3.5, 50.85] }));
   [[37.2, 52.3], [44.2, 52.3], [49.6, 52.3], [57.6, 52.3], [65.2, 55.4], [35, 59.6], [61.2, 59.6], [29.4, 51.4], [8.9, 57.6]].forEach((l) => add({ k: 'lamp', x: l[0], y: l[1], sol: [l[0], l[1] - 0.12, 0.22] }));
   add({ k: 'sclock', x: 46.5, y: 55.6, sol: [46.5, 55.45, 0.3] });
   [[41, 56.2], [52.6, 57.8], [59.4, 54.6], [38.2, 58.9], [63.4, 58.2], [17.2, 58.4]].forEach((q) => add({ k: 'pud', x: q[0], y: q[1] }));
   add({ k: 'bench', x: 60.5, y: 57, sol: [59.55, 56.45, 61.45, 57.1] });
   add({ k: 'lp', s: 'dec', c: 6, r: 16, w: 3, h: 2, x: 56.5, y: 60.4, sol: [55.2, 59.5, 57.8, 60.4], sh: 30 });
-  add({ k: 'lp', s: 'dec', c: 11, r: 20, w: 2, h: 2, x: 38.2, y: 60.5, sol: [37.3, 59.7, 39.1, 60.5] });
+  add({ k: 'lp', s: 'dec', c: 14, r: 20, w: 2, h: 2, x: 38.2, y: 60.5, sol: [37.3, 59.7, 39.1, 60.5] });
   add({ k: 'lp', s: 'dec', c: 13, r: 18, w: 3, h: 1, x: 43.2, y: 60.6, sol: [41.8, 60, 44.6, 60.6] });
   add({ k: 'lp', s: 'dec', c: 6, r: 4, w: 1, h: 2, x: 47.4, y: 49.4, sh: 10 });
   [[48.6, 59.9], [50.2, 59.9], [62.6, 51.5], [66, 59.6]].forEach((q) => add({ k: 'lp', s: 'pl', c: 11, r: 6, w: 1, h: 1, x: q[0], y: q[1] }));
@@ -16410,6 +16410,7 @@ function gcDjStStart() {
   g.stQ = 0; g.stFound = []; g.stDone = {}; g.stFl = 1; g.stFlT = 2; g.stBlk = 0; g.stFlash = 0; g.stFade = 1; g.stBars = 0; g.stTxt = null;
   g.stEye = 0; g.stMem = 0; g.stFrz = 0; g.stSlow = 0; g.stLook = 0; g.stEpi = 0; g.stDoc = null; g.stTick = 0; g.stBird = 0;
   g.stDk = [0, 0, 0, 1];
+  g.stTod = 0.93; gcDjStSunUpd(g);
   g.stPr = { on: 0, x: 0, y: 0, hid: 0 }; g.stAmb = 6; g.stBeat = 0; g.stNear = '';
   g.stN = {
     rab: { s: 'rab', x: 4 * DJ_T, y: 34 * DJ_T, f: 1, v: 0 },
@@ -16467,7 +16468,7 @@ function gcDjStSlots(g) {
     if(D.mar && !F('c3')) S.push({ k: 'c3', x: 48.9, y: 31.1, l: 'Regarder derrière l’étal', r: 90 });
   }
   if(q >= 1){
-    S.push({ k: 'atl', x: 40.75, y: 51.5, l: 'Entrer dans l’atelier', r: 64 });
+    S.push({ k: 'atl', x: 41, y: 51.5, l: 'Entrer dans l’atelier', r: 64 });
     S.push({ k: 'atx', x: 116.5, y: 60.2, l: 'Sortir', r: 70 });
     if(q < 6 && !F('c11')) S.push({ k: 'c11', x: 116.5, y: 52.7, l: 'Examiner les horloges', r: 100 });
     if(q < 6 && !F('c12')) S.push({ k: 'c12', x: 13.5, y: 56.3, l: 'Examiner les roses', r: 80 });
@@ -16552,7 +16553,7 @@ function gcDjStTick(dt) {
   if(z === 4 || z === 5 || z === 8) GC_DJ_ST_WARM.forEach(c => Lt.push([c[0] * DJ_T, c[1] * DJ_T - 30, 150 + Math.sin(g.t * 9 + c[0]) * 10, 0.75]));
   if(z === 10 || z === 11 || z === 12){
     (g.stProps || []).forEach((o) => {
-      if(o.k === 'lamp') Lt.push([o.x * DJ_T, (o.y - 2.4) * DJ_T, 190 + Math.sin(g.t * 7 + o.x) * 8, 0.85 * (g.stFl || 1)]);
+      if(o.k === 'lamp') Lt.push([o.x * DJ_T, (o.y - 2.4) * DJ_T, 190 + Math.sin(g.t * 7 + o.x) * 8, 0.85 * (g.stFl || 1) * (0.25 + 0.75 * gcDjStNz(g))]);
       else if(o.k === 'pud') Lt.push([(o.x + 0.2) * DJ_T, (o.y - 0.1) * DJ_T, 46, 0.4]);
       else if(o.k === 'fnt') Lt.push([o.x * DJ_T, (o.y - 0.8) * DJ_T, 130, 0.35]);
       else if(o.k === 'ctree') Lt.push([o.x * DJ_T, (o.y - 2.6) * DJ_T, 90, 0.5]);
@@ -16572,7 +16573,8 @@ function gcDjStTick(dt) {
   // sons d'ambiance : oiseaux au jardin, horloges dans la demeure, craquements et murmures plus bas
   g.stAmb -= dt;
   if(g.stAmb <= 0){
-    if((z === 1 || z === 2 || z === 3) && !g.stFrz){ g.stAmb = 1.4 + Math.random() * 2.6; gcDjStSfx('bird'); }
+    if((z === 1 || z === 2 || z === 3 || z === 11) && !g.stFrz && gcDjStSun.n > 0.5){ g.stAmb = 2 + Math.random() * 4; gcDjStSfx(Math.random() < 0.25 ? 'owl' : z === 11 && Math.random() < 0.3 ? 'whisper' : 'cricket'); }
+    else if((z === 1 || z === 2 || z === 3) && !g.stFrz){ g.stAmb = 1.4 + Math.random() * 2.6; gcDjStSfx('bird'); }
     else if(z === 10 || z === 12){ g.stAmb = z === 12 ? 0.5 : 0.9 + Math.random() * 0.6; gcDjStSfx('tick'); }
     else if(z === 11 && !g.stFrz){ g.stAmb = 3 + Math.random() * 5; gcDjStSfx(Math.random() < 0.7 ? 'bird' : 'whisper'); }
     else if(gcDjStHome(z)){ g.stAmb = 5 + Math.random() * 7; gcDjStSfx(Math.random() < 0.5 ? 'creak' : 'whisper'); }
@@ -16615,6 +16617,9 @@ function gcDjStFrame(dt) {
   g.stBlk = Math.max(0, g.stBlk - dt);
   g.stSlow = Math.max(0, g.stSlow - dt);
   g.stLook = Math.max(0, g.stLook - dt);
+  // l'heure tourne (8 minutes pour une journée) ; elle s'arrête quand le monde est figé
+  if(!g.stFrz && g.stMem <= 0 && !g.stEpi) g.stTod = ((g.stTod || 0) + dt / GC_DJ_ST_DAY) % 1;
+  gcDjStSunUpd(g);
   // obscurité qui suit la zone (doré au jardin, noir dans l'institut)
   const tg = gcDjStDkT(g);
   for(let i = 0; i < 4; i++) g.stDk[i] += (tg[i] - g.stDk[i]) * Math.min(1, dt * (g.stMem > 0 ? 8 : 1.6));
@@ -16663,13 +16668,36 @@ function gcDjStFrame(dt) {
     else nx();
   } else g.stBars = Math.max(0, g.stBars - dt * 2.5);
 }
+// ----- Cycle jour / nuit -----
+const GC_DJ_ST_DAY = 480;
+let gcDjStSun = { dx: 0.5, dy: 0.5, a: 0.2, n: 1, w: 0 };
+const gcDjStSm = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+// n : 1 la nuit, 0 le jour ; w : lumière dorée de l'aube et du crépuscule ; dx/dy : direction des ombres
+function gcDjStSunUpd(g) {
+  const t = g.stTod || 0;
+  const n = t < 0.5 ? 1 - gcDjStSm(0.19, 0.31, t) : gcDjStSm(0.69, 0.81, t);
+  const w = Math.max(0, 1 - Math.abs(t - 0.25) / 0.08) + Math.max(0, 1 - Math.abs(t - 0.75) / 0.08);
+  let X = 0, a = 0;
+  if(n < 0.5){ const s = Math.max(0, Math.min(1, (t - 0.22) / 0.56)); X = 1 - 2 * s; a = 0.34 * (1 - n * 2) * Math.min(1, (1 - Math.abs(X)) * 4 + 0.25); }
+  else { const u = (((t - 0.78) % 1) + 1) % 1 / 0.44; X = 1 - 2 * Math.max(0, Math.min(1, u)); a = 0.24 * (n * 2 - 1) * Math.min(1, (1 - Math.abs(X)) * 4 + 0.25); }
+  const L = 0.35 + 1.1 * Math.abs(X);
+  gcDjStSun = { dx: -X * L, dy: 0.3 + 0.25 * L, a, n, w };
+  g.stSun = gcDjStSun;
+}
+// la nuit « vue » à l'endroit où l'on est : la rue des Horloges reste toujours la nuit
+function gcDjStNz(g) { const z = gcDjStZone(g); return z === 10 ? 1 : gcDjStOut(z) ? gcDjStSun.n : 0; }
+function gcDjStMix(d, ni, w, n, k) {
+  const o = d.map((v, i) => v + (ni[i] - v) * n);
+  return o.map((v, i) => v + (w[i] - v) * k * 0.7);
+}
 function gcDjStDkT(g) {
   if(g.stMem > 0) return [255, 255, 255, 0];
-  const z = gcDjStZone(g);
-  if(z === 1 || z === 2) return g.stFrz ? [8, 12, 28, 0.5] : [60, 30, 0, 0.06];
-  if(z === 3) return [40, 16, 30, 0.26];
+  const z = gcDjStZone(g), S = gcDjStSun;
+  const NI = [8, 14, 44, 0.62], DW = [120, 52, 24, 0.3];
+  if(z === 1 || z === 2) return g.stFrz ? [8, 12, 28, 0.5] : gcDjStMix([60, 30, 0, 0.05], NI, DW, S.n, S.w);
+  if(z === 3) return gcDjStMix([40, 18, 20, 0.14], NI, DW, S.n, S.w);
   if(z === 10) return g.stFrz ? [6, 8, 20, 0.72] : [8, 14, 46, 0.66];
-  if(z === 11) return g.stFrz ? [8, 12, 28, 0.55] : [50, 12, 36, 0.36];
+  if(z === 11) return g.stFrz ? [8, 12, 28, 0.55] : gcDjStMix([40, 20, 20, 0.1], NI, DW, S.n, S.w);
   if(z === 12) return [10, 6, 3, 0.6];
   if(z === 4 || z === 8) return [8, 3, 8, 0.8];
   if(z === 5) return [8, 4, 10, 0.74];
@@ -17111,23 +17139,23 @@ function gcDjStBossArt(x, g, e, m, look, R) {
 }
 
 // décor dessiné avec les planches LPC (ville, roseraie, atelier) ; remplace aussi les arbres et objets du village
-const GC_DJ_ST_LT = { 104: ['dec', 0, 14, 2, 2], 92: ['dec', 2, 20, 2, 2], 94: ['pl', 5, 5, 1, 1], 83: ['dec', 6, 4, 1, 2], 57: ['dec', 6, 16, 3, 2], 29: ['pl', 0, 18, 1, 1], 17: ['pl', 3, 0, 1, 1] };
+const GC_DJ_ST_LT = { 104: ['dec', 0, 14, 2, 2], 92: ['dec', 2, 20, 2, 2], 94: ['pl', 5, 5, 1, 1], 83: ['dec', 6, 4, 1, 2], 105: ['dec', 14, 13, 2, 3], 57: ['dec', 6, 16, 3, 2], 29: ['pl', 0, 18, 1, 1], 17: ['pl', 3, 0, 1, 1] };
 function gcDjStLh(x, tx, ty, v) {
   // maison : tx = bord gauche, ty = bas du mur (en cases) ; ombre portée par la lune
   const T = DJ_T, px = tx * T, py = ty * T;
-  x.fillStyle = 'rgba(0,0,0,0.3)';
-  x.beginPath(); x.moveTo(px + 6, py); x.lineTo(px + 136, py); x.lineTo(px + 162, py + 18); x.lineTo(px + 30, py + 18); x.closePath(); x.fill();
-  gcDjStL(x, 'hs', v * 4, 0, 4, 6, px, py - 6 * T, T / 32);
+  const S = gcDjStSun, sx = S.dx * 70, sy = S.dy * 46;
+  x.fillStyle = 'rgba(0,0,0,' + S.a + ')';
+  x.beginPath(); x.moveTo(px + 20, py); x.lineTo(px + 140, py); x.lineTo(px + 140 + sx, py + sy); x.lineTo(px + 20 + sx, py + sy); x.closePath(); x.fill();
+  gcDjStL(x, 'hs', v * 4, 0, 4, 7, px, py - 7 * T, T / 32);
 }
 function gcDjStProp2(x, g, o) {
   const T = DJ_T, S2 = T / 32, px = (o.x || 0) * T, py = (o.y || 0) * T;
   const R = (c, ax, ay, w, h) => gcDjStR(x, c, ax, ay, w, h);
-  const sh = (w, d) => { x.fillStyle = 'rgba(0,0,0,0.26)'; gcDjEll(x, px + d, py + 2, w, w * 0.32); };
+  const sh = (w, d) => { const S = gcDjStSun; x.fillStyle = 'rgba(0,0,0,' + (0.08 + S.a * 0.6) + ')'; gcDjEll(x, px + S.dx * (d + 6), py + 2 + S.dy * 6, w, w * 0.32); };
   const tt = g.stFrz ? (g.stFrzT || 0) : g.t;
   if(o.k === 'tree'){
     if(o.i === 5){ sh(22, 8); gcDjStL(x, 'pl', 10, 30, 2, 2, px - 40, py - 76, S2); return true; }
-    sh(42, 14);
-    gcDjStL(x, 'ter', 24, o.i === 28 ? 15 : 12, 3, 3, px - 60, py - 112, S2);
+    gcDjStTree(x, o.i === 28 ? 0.7 : 0.1 + ((o.x * 13 + o.y * 7) % 10) / 25, px, py + 4, false);
     return true;
   }
   if(o.k === 'tile' && GC_DJ_ST_LT[o.i]){ const q = GC_DJ_ST_LT[o.i]; gcDjStL(x, q[0], q[1], q[2], q[3], q[4], px - q[3] * 20, py - q[4] * 40 + 6, S2); return true; }
@@ -17135,9 +17163,9 @@ function gcDjStProp2(x, g, o) {
   if(o.k === 'lh'){ gcDjStLh(x, o.x, o.y, o.v); return true; }
   if(o.k === 'lp'){ const k = S2 * (o.sc || 1); if(o.sh) sh(o.sh, 6); gcDjStL(x, o.s, o.c, o.r, o.w, o.h, px - o.w * 16 * k, py - o.h * 32 * k, k); return true; }
   if(o.k === 'lamp'){
-    x.fillStyle = 'rgba(0,0,0,0.3)'; x.beginPath(); x.moveTo(px - 3, py); x.lineTo(px + 3, py); x.lineTo(px + 52, py + 22); x.lineTo(px + 46, py + 24); x.closePath(); x.fill();
+    { const S = gcDjStSun, ex = S.dx * 58, ey = S.dy * 40; x.fillStyle = 'rgba(0,0,0,' + (S.a * 1.1) + ')'; x.beginPath(); x.moveTo(px - 3, py); x.lineTo(px + 3, py); x.lineTo(px + 3 + ex, py + ey); x.lineTo(px - 3 + ex, py + ey + 2); x.closePath(); x.fill(); }
     gcDjStL(x, 'city', 21, 10, 1, 3, px - 20, py - 116, S2);
-    gcDjAdd(x, 'rgba(255,200,110,' + (0.5 * (g.stFl || 1)) + ')', px, py - 100, 26);
+    gcDjAdd(x, 'rgba(255,200,110,' + (0.5 * (g.stFl || 1) * (0.2 + 0.8 * gcDjStNz(g))) + ')', px, py - 100, 26);
     return true;
   }
   if(o.k === 'pud'){
@@ -17146,9 +17174,11 @@ function gcDjStProp2(x, g, o) {
     x.fillStyle = 'rgba(70,90,150,0.32)'; gcDjEll(x, px - 5, py - 2, 26, 8);
     x.globalCompositeOperation = 'lighter';
     const w = Math.sin(tt * 2.2 + o.x) * 2.5;
-    x.fillStyle = 'rgba(225,232,255,0.9)'; gcDjEll(x, px + 9 + w, py - 3, 6, 2.6);
-    x.fillStyle = 'rgba(225,232,255,0.35)'; gcDjEll(x, px + 9 - w, py, 4, 1.4);
-    gcDjAdd(x, 'rgba(170,190,255,0.28)', px + 9, py - 3, 24);
+    const nz = gcDjStNz(g);
+    x.fillStyle = 'rgba(225,232,255,' + (0.25 + 0.65 * nz) + ')'; gcDjEll(x, px + 9 + w, py - 3, 6, 2.6);
+    x.fillStyle = 'rgba(225,232,255,' + (0.1 + 0.25 * nz) + ')'; gcDjEll(x, px + 9 - w, py, 4, 1.4);
+    if(nz < 0.6){ x.fillStyle = 'rgba(120,170,230,' + (0.3 * (1 - nz)) + ')'; gcDjEll(x, px - 3, py - 1, 22, 6); }
+    gcDjAdd(x, 'rgba(170,190,255,' + (0.28 * nz) + ')', px + 9, py - 3, 24);
     x.globalCompositeOperation = 'source-over';
     const ph = ((tt * 0.7 + o.x * 0.37) % 1 + 1) % 1;
     x.strokeStyle = 'rgba(200,214,255,' + (0.35 * (1 - ph)) + ')'; x.lineWidth = 1.5;
@@ -17283,7 +17313,7 @@ function gcDjStTiles(x, g, t0x, t1x, t0y, t1y) {
         if(ty > 0 && !m.tiles[i - W]){ x.fillStyle = 'rgba(0,0,0,0.32)'; x.fillRect(px, py, T, 6); x.fillStyle = 'rgba(0,0,0,0.15)'; x.fillRect(px, py + 6, T, 8); }
         if(tx > 0 && !m.tiles[i - 1]){ x.fillStyle = 'rgba(0,0,0,0.2)'; x.fillRect(px, py, 5, T); }
       } else {
-        const z = m.zw[i];
+        const z = m.zw[i] || gcDjStVf(m, i);
         if(!z) continue;
         const below = ty + 1 < m.H && m.tiles[i + W];
         if(gcDjStOut(z)){
@@ -17292,9 +17322,7 @@ function gcDjStTiles(x, g, t0x, t1x, t0y, t1y) {
           x.fillStyle = '#1e3a1a'; x.fillRect(px, py, T, T);
           gcDjStL(x, 'ter', 22, 3, 1, 1, px, py, S2);
           x.fillStyle = 'rgba(5,20,5,0.5)'; x.fillRect(px, py, T, T);
-          if(h < 0.45) gcDjStL(x, 'ter', 24, 12, 3, 3, px - T * 0.7, py - T * 1.45, S2 * 0.8);
-          else if(h < 0.8) gcDjStL(x, 'ter', 24, 15, 3, 3, px - T * 0.7, py - T * 1.6, S2 * 0.8);
-          else gcDjStL(x, 'pl', 10, 30, 2, 2, px - T * 0.5, py - T * 1.1, S2 * 0.9);
+          // les arbres sont posés après le sol, dans une seconde passe
         } else if(gcDjStHome(z)){
           if(below){
             x.fillStyle = z === 5 ? '#4a3a5a' : z === 12 ? '#2e3a2a' : '#3c0e18'; x.fillRect(px, py, T, T);
@@ -17312,7 +17340,51 @@ function gcDjStTiles(x, g, t0x, t1x, t0y, t1y) {
       }
     }
   }
+  // seconde passe : arbres entiers (feuillage + tronc), espacés en quinconce pour une lisière naturelle
+  for(let ty = Math.max(0, t0y); ty <= Math.min(m.H - 1, t1y + 4); ty++){
+    for(let tx = Math.max(0, t0x - 2); tx <= Math.min(W - 1, t1x + 2); tx++){
+      const i = ty * W + tx;
+      const zz = m.zw[i] || gcDjStVf(m, i);
+      if(m.tiles[i] || !gcDjStOut(zz)) continue;
+      const edge = ty + 1 < m.H && m.tiles[i + W];
+      const lat = ty % 2 === 0 && (tx + (ty >> 1)) % 2 === 0;
+      if(!lat && !(edge && ty % 2 === 1 && tx % 2 === 0)) continue;
+      // pas d'arbre qui déborde sur un chemin : on l'écarte du côté libre
+      const fl = tx > 0 && m.tiles[i - 1], fr = tx + 1 < W && m.tiles[i + 1];
+      if(fl && fr) continue;
+      const off = fl ? T * 0.55 : fr ? -T * 0.55 : 0;
+      gcDjStTree(x, gcDjStH(tx, ty), tx * T + T / 2 + off, ty * T + T - 2, zz === 10 || zz === 11);
+    }
+  }
   return true;
+}
+// cases vides en bordure de l'extérieur : on les remplit de forêt (calculé une fois)
+function gcDjStVf(m, i) {
+  if(!m.vf){
+    m.vf = new Uint8Array(m.W * m.H);
+    for(let ty = 0; ty < m.H; ty++) for(let tx = 0; tx < m.W; tx++){
+      const k = ty * m.W + tx;
+      if(m.tiles[k] || m.zw[k]) continue;
+      let f = 0;
+      for(let dy = -3; dy <= 3 && !f; dy++) for(let dx = -3; dx <= 3 && !f; dx++){
+        const yy = ty + dy, xx = tx + dx;
+        if(yy < 0 || xx < 0 || yy >= m.H || xx >= m.W) continue;
+        const q = yy * m.W + xx, zq = m.tiles[q] ? m.zn[q] : m.zw[q];
+        if(zq && gcDjStOut(zq)) f = zq;
+        else if(zq && !gcDjStOut(zq)) f = -1;
+      }
+      m.vf[k] = f > 0 ? f : 0;
+    }
+  }
+  return m.vf[i];
+}
+function gcDjStTree(x, h, cx, by, dark) {
+  const v = h < 0.3 ? 0 : h < 0.55 ? 1 : h < 0.76 ? 2 : h < 0.96 ? 3 : 4;
+  const k = DJ_T / 32, j = ((h * 977) % 1 - 0.5) * 12;
+  const S = gcDjStSun;
+  x.fillStyle = 'rgba(0,0,0,' + (0.08 + S.a * 0.7) + ')'; gcDjEll(x, cx + j + S.dx * 26, by - 2 + S.dy * 10, 30 + Math.abs(S.dx) * 14, 11);
+  gcDjStL(x, 'tr', v * 3, 0, 3, 4, cx + j - 48 * k, by - 128 * k, k);
+  if(dark){ x.fillStyle = 'rgba(6,10,26,0.18)'; x.fillRect(cx + j - 48 * k, by - 128 * k, 96 * k, 128 * k); }
 }
 
 /* ----- Décor et personnages (triés avec les héros) ----- */
@@ -17376,7 +17448,7 @@ function gcDjStMask(x, g) {
   const t0x = Math.max(0, Math.floor((g.cam.x - 1100) / T)), t1x = Math.min(m.W - 1, Math.ceil((g.cam.x + 1100) / T));
   const t0y = Math.max(0, Math.floor((g.cam.y - 760) / T)), t1y = Math.min(m.H - 1, Math.ceil((g.cam.y + 760) / T));
   for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
-    const i = ty * m.W + tx, z = m.tiles[i] ? m.zn[i] : m.zw[i];
+    const i = ty * m.W + tx, z = m.tiles[i] ? m.zn[i] : (m.zw[i] || gcDjStVf(m, i));
     if(!z) continue;
     const gz = gcDjStGrp(z);
     if(gz === cg) continue;
@@ -17625,11 +17697,28 @@ function gcDjStAtmos(x, g, bw, bh) {
   x.setTransform(1, 0, 0, 1, 0, 0);
   const z = gcDjStZone(g), t = g.t;
   const me = g.P[g.me], P = g.stPr;
-  if((z === 1 || z === 2 || z === 3) && !g.stFrz && g.stMem <= 0){
+  const SN = gcDjStSun, NZ = gcDjStNz(g);
+  // étalonnage des couleurs dehors : nuit bleue, aube rose, crépuscule orangé
+  if(gcDjStOut(z) && g.stMem <= 0 && !g.stFrz){
+    const k = z === 10 ? 0.55 : NZ, w = z === 10 ? 0 : SN.w * (1 - NZ * 0.5);
+    const r = Math.round(255 - (255 - 92) * k - 20 * w), gg = Math.round(255 - (255 - 112) * k - 70 * w), b = Math.round(255 - (255 - 178) * k - 110 * w);
+    if(k > 0.01 || w > 0.01){
+      x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')'; x.fillRect(0, 0, bw, bh);
+      x.globalCompositeOperation = 'source-over';
+    }
+    if(w > 0.01){
+      x.globalCompositeOperation = 'lighter';
+      const sg = x.createLinearGradient(g.stTod < 0.5 ? bw : 0, 0, g.stTod < 0.5 ? 0 : bw, bh * 0.6);
+      sg.addColorStop(0, 'rgba(255,' + (g.stTod < 0.5 ? 120 : 110) + ',' + (g.stTod < 0.5 ? 110 : 40) + ',' + (0.14 * w) + ')'); sg.addColorStop(1, 'rgba(255,120,60,0)');
+      x.fillStyle = sg; x.fillRect(0, 0, bw, bh);
+      x.globalCompositeOperation = 'source-over';
+    }
+  }
+  if((z === 1 || z === 2 || z === 3 || z === 11) && !g.stFrz && g.stMem <= 0 && SN.n < 0.95){
     x.globalCompositeOperation = 'lighter';
     for(let i = 0; i < 4; i++){
       const cx = ((i * 0.31 + 0.1) * bw + Math.sin(t * 0.2 + i) * bw * 0.04 - g.cam.x * 0.15 * DJ_BS) % (bw * 1.2);
-      const a = (z === 3 ? 0.05 : 0.08) * (0.7 + Math.sin(t * 0.7 + i * 2) * 0.3);
+      const a = (z === 3 ? 0.05 : 0.08) * (0.7 + Math.sin(t * 0.7 + i * 2) * 0.3) * (1 - SN.n) * (1 + SN.w * 0.8);
       const gr = x.createLinearGradient(0, 0, 0, bh);
       gr.addColorStop(0, 'rgba(255,225,150,' + a + ')'); gr.addColorStop(1, 'rgba(255,225,150,0)');
       x.fillStyle = gr;
@@ -17658,30 +17747,45 @@ function gcDjStAtmos(x, g, bw, bh) {
       const cx = (wx - g.cam.x) * B + bw / 2, cy = (wy - g.cam.y) * B + bh / 2, r = (240 + (i % 3) * 90) * B;
       x.save(); x.translate(cx, cy); x.scale(1.6, 0.8);
       const cg = x.createRadialGradient(0, 0, r * 0.15, 0, 0, r);
-      const a = z === 10 || z === 11 ? 0.2 : 0.16;
+      const a = 0.14 + 0.12 * NZ;
       cg.addColorStop(0, 'rgba(8,14,34,' + a + ')'); cg.addColorStop(0.6, 'rgba(8,14,34,' + (a * 0.6) + ')'); cg.addColorStop(1, 'rgba(8,14,34,0)');
       x.fillStyle = cg; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill(); x.restore();
     }
+    if(NZ > 0.05){
+      // clair de lune qui passe entre les nuages : des taches pâles glissent sur le sol
+      x.globalCompositeOperation = 'lighter';
+      for(let i = 0; i < 5; i++){
+        const wx = g.cam.x + ((((i * 1370 + 690 + tt * 26) - g.cam.x) % 3000) + 3000) % 3000 - 1500;
+        const wy = g.cam.y + ((((i * 911 + 480 + tt * 8) - g.cam.y) % 2000) + 2000) % 2000 - 1000;
+        const cx = (wx - g.cam.x) * B + bw / 2, cy = (wy - g.cam.y) * B + bh / 2, r = (200 + (i % 3) * 70) * B;
+        x.save(); x.translate(cx, cy); x.scale(1.5, 0.75);
+        const mg2 = x.createRadialGradient(0, 0, 0, 0, 0, r);
+        const a2 = 0.09 * NZ * (0.75 + 0.25 * Math.sin(tt * 0.4 + i * 2.1));
+        mg2.addColorStop(0, 'rgba(150,175,235,' + a2 + ')'); mg2.addColorStop(0.55, 'rgba(120,150,220,' + (a2 * 0.45) + ')'); mg2.addColorStop(1, 'rgba(120,150,220,0)');
+        x.fillStyle = mg2; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill(); x.restore();
+      }
+      x.globalCompositeOperation = 'source-over';
+    }
   }
   // la nuit de la rue des Horloges et du crépuscule de la roseraie : clair de lune, brume au sol, lucioles
-  if((z === 10 || z === 11) && g.stMem <= 0){
+  if(gcDjStOut(z) && NZ > 0.05 && g.stMem <= 0){
     const tt = g.stFrz ? g.stFrzT : t, B = DJ_BS;
     x.globalCompositeOperation = 'lighter';
-    const mg = x.createLinearGradient(0, 0, bw * 0.7, bh);
-    mg.addColorStop(0, z === 10 ? 'rgba(120,150,230,0.16)' : 'rgba(230,120,150,0.12)'); mg.addColorStop(0.55, 'rgba(60,80,140,0.03)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+    const mg = x.createLinearGradient(SN.dx > 0 ? 0 : bw, 0, SN.dx > 0 ? bw * 0.7 : bw * 0.3, bh);
+    mg.addColorStop(0, 'rgba(120,150,230,' + (0.16 * NZ) + ')'); mg.addColorStop(0.55, 'rgba(60,80,140,' + (0.03 * NZ) + ')'); mg.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = mg; x.fillRect(0, 0, bw, bh);
     for(let i = 0; i < 7; i++){
       const y = ((i * 0.17 + 0.08) * bh + Math.sin(tt * 0.3 + i) * 20 * B);
       const xo = ((tt * (10 + i * 3) * B + i * 400 - g.cam.x * 0.6 * B) % (bw * 2) + bw * 2) % (bw * 2) - bw * 0.6;
       const fg = x.createRadialGradient(xo, y, 0, xo, y, bw * 0.45);
-      fg.addColorStop(0, 'rgba(170,185,220,' + (z === 10 ? 0.07 : 0.05) + ')'); fg.addColorStop(1, 'rgba(170,185,220,0)');
+      fg.addColorStop(0, 'rgba(170,185,220,' + ((z === 10 ? 0.07 : 0.05) * NZ) + ')'); fg.addColorStop(1, 'rgba(170,185,220,0)');
       x.save(); x.translate(0, y); x.scale(1, 0.25); x.translate(0, -y); x.fillStyle = fg; x.fillRect(xo - bw * 0.45, y - bw * 0.45, bw * 0.9, bw * 0.9); x.restore();
     }
-    if(z === 11){
-      for(let i = 0; i < 22; i++){
+    if(z === 11 || z === 1 || z === 2){
+      for(let i = 0; i < (z === 11 ? 22 : 12); i++){
         const X = ((i * 263 + Math.sin(tt * 0.6 + i) * 60 * B - g.cam.x * 0.9 * B) % bw + bw) % bw;
         const Y = ((i * 181 + Math.cos(tt * 0.5 + i * 2) * 40 * B - g.cam.y * 0.9 * B) % bh + bh) % bh;
-        const a = 0.4 + Math.sin(tt * 3 + i * 1.7) * 0.4;
+        const a = (0.4 + Math.sin(tt * 3 + i * 1.7) * 0.4) * NZ;
         if(a <= 0.05) continue;
         x.fillStyle = 'rgba(220,255,140,' + a + ')'; x.fillRect(Math.round(X), Math.round(Y), 2 * B, 2 * B);
         gcDjAdd(x, 'rgba(200,255,120,' + (a * 0.35) + ')', X, Y, 9 * B);
@@ -17810,7 +17914,8 @@ function gcDjStWrap(M, txt, x, y, mw, lh) {
 // rayon de la lumière du héros : grand au jardin, petit et grésillant dans l'institut
 function gcDjStLr(g) {
   const z = gcDjStZone(g);
-  const b = g.stMem > 0 ? 700 : z === 1 || z === 2 || z === 3 ? 520 : z === 10 ? 300 : z === 11 ? 430 : gcDjStHome(z) ? 240 : 178;
+  const nn = gcDjStSun.n;
+  const b = g.stMem > 0 ? 700 : z === 1 || z === 2 || z === 3 ? 520 - 190 * nn : z === 10 ? 300 : z === 11 ? 430 - 110 * nn : gcDjStHome(z) ? 240 : 178;
   return b * (g.stFl || 1) * (g.stBlk > 0 ? 0.2 : 1);
 }
 function gcDjStDk(g) { const d = g.stDk || [0, 0, 0, 0.9]; return [Math.round(d[0]), Math.round(d[1]), Math.round(d[2]), Math.max(0, Math.min(1, d[3]))]; }
@@ -17841,6 +17946,9 @@ function gcDjStHd(M, g, ox, oy, k) {
   gcDjStPost(M, g);
 }
 function gcDjStPost(M, g) {
+  // halo des lumières, seulement dans les endroits sombres (rue la nuit, atelier, institut) ; image nette partout
+  const z = gcDjStZone(g);
+  if(g.stMem > 0 || [6, 7, 8, 10, 12].indexOf(z) < 0) return;
   const c = M.canvas, W = c.width, H = c.height;
   if(!gcDjStPb){ gcDjStPb = document.createElement('canvas'); gcDjStPb2 = document.createElement('canvas'); }
   const w = Math.max(2, Math.round(W / 6)), h = Math.max(2, Math.round(H / 6));
@@ -17851,12 +17959,8 @@ function gcDjStPost(M, g) {
   // halo : on ne garde que ce qui est clair (multiplié par lui-même), puis on l'étale sur l'image
   b2.globalCompositeOperation = 'copy'; b2.drawImage(gcDjStPb, 0, 0); b2.globalCompositeOperation = 'multiply'; b2.drawImage(gcDjStPb, 0, 0); b2.drawImage(gcDjStPb, 0, 0); b2.globalCompositeOperation = 'source-over';
   M.save(); M.setTransform(1, 0, 0, 1, 0, 0); M.imageSmoothingEnabled = true;
-  M.globalCompositeOperation = 'screen'; M.globalAlpha = g.stMem > 0 ? 0.12 : 0.3; M.drawImage(gcDjStPb2, 0, 0, W, H);
+  M.globalCompositeOperation = 'screen'; M.globalAlpha = 0.2; M.drawImage(gcDjStPb2, 0, 0, W, H);
   M.globalCompositeOperation = 'source-over';
-  // flou de profondeur : le haut (au loin) et le bas (tout près) sont flous
-  const band = (y0, y1, a) => { M.globalAlpha = a; M.drawImage(gcDjStPb, 0, y0 * h, w, (y1 - y0) * h, 0, y0 * H, W, (y1 - y0) * H); };
-  band(0, 0.05, 0.8); band(0.05, 0.1, 0.55); band(0.1, 0.15, 0.3); band(0.15, 0.19, 0.12);
-  band(0.96, 1, 0.45); band(0.93, 0.96, 0.18);
   M.globalAlpha = 1;
   M.restore();
 }
@@ -17965,6 +18069,8 @@ function gcDjStSfx(k) {
     if(k === 'sting'){ [466, 494, 523, 740].forEach((f, i) => tone(f, f * 0.97, 1.3, 0.05, i % 2 ? 'sawtooth' : 'square', 0)); noise(0.6, 3000, 800, 1, 0.12, 'highpass'); }
     if(k === 'ok'){ tone(660, 655, 1.4, 0.06, 'sine', 0); tone(990, 985, 1.2, 0.03, 'sine', 0.05); }
     if(k === 'tick'){ noise(0.03, 4000, 3000, 2, 0.12, 'highpass'); tone(1900, 1800, 0.03, 0.04, 'square', 0); }
+    if(k === 'owl'){ tone(430, 390, 0.32, 0.05, 'sine', 0); tone(410, 360, 0.55, 0.05, 'sine', 0.45); }
+    if(k === 'cricket'){ for(let i = 0; i < 6; i++) tone(4300, 4250, 0.03, 0.012, 'square', i * 0.06); }
     if(k === 'bird'){ const b = 2200 + Math.random() * 1400; for(let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) tone(b, b * 1.35, 0.07, 0.025, 'sine', i * 0.11); }
     if(k === 'chime'){ tone(2637, 2630, 2.6, 0.08, 'sine', 0); tone(3951, 3940, 2.2, 0.04, 'sine', 0.02); tone(5274, 5260, 1.6, 0.02, 'sine', 0.04); }
     if(k === 'tape'){ noise(0.05, 2000, 1500, 1, 0.2, 'bandpass'); noise(1.6, 6000, 5000, 0.5, 0.025, 'highpass', 0.05); }
