@@ -8885,7 +8885,12 @@ body.dj-on{ overflow:hidden; }
 .dj-tb{ position:absolute; right:12px; bottom:120px; display:none; grid-template-columns: repeat(3, 54px); gap:8px; pointer-events:auto; }
 .dj-tb button{ width:54px; height:54px; border-radius:50%; border:1px solid rgba(255,255,255,0.35); background: rgba(20,12,40,0.7); color:#fff; font: 800 13px 'Orbitron', sans-serif; }
 .dj-tb button[data-k="dash"]{ font-size:10px; }
-@media (hover: none), (pointer: coarse){ .dj-tb{ display:grid; } }
+@media (hover: none), (pointer: coarse){
+  .dj-tb{ display:grid; }
+  /* au doigt : l'objectif du camp se range à gauche pour laisser les boutons libres */
+  .dj-ca-obj{ left:12px !important; transform:none !important; width:min(calc(100% - 230px), 520px) !important; }
+  .dj-tb button{ width:58px; height:58px; }
+}
 @media (max-width: 760px){
   .dj-hub{ padding:12px 10px 30px; }
   .dj-head h2{ font-size:32px; }
@@ -10415,6 +10420,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=374"></script>
+<script src="dist/main.js?v=375"></script>
 </body>
 </html>

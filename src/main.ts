@@ -9337,7 +9337,7 @@ function gcDjBind(): void {
   };
   const ku = (e: KeyboardEvent) => { if(gcDjG) g.keys[e.code] = false; };
   const mm = (e: MouseEvent) => { g.mx = e.clientX; g.my = e.clientY; g.mouse = true; };
-  const md = (e: MouseEvent) => { if(g.demo) return; if(e.button === 0) g.mdown = true; if(e.button === 2) gcDjAct('s0'); g.mx = e.clientX; g.my = e.clientY; g.mouse = true; };
+  const md = (e: MouseEvent) => { if(g.demo) return; if(g.story && g.stCin && e.button === 0){ g.stCin.adv = true; return; } if(e.button === 0) g.mdown = true; if(e.button === 2) gcDjAct('s0'); g.mx = e.clientX; g.my = e.clientY; g.mouse = true; };
   const mu = (e: MouseEvent) => { if(e.button === 0) g.mdown = false; };
   const wh = (e: WheelEvent) => { if(g.demo) return; e.preventDefault(); gcDjAct('sw'); };
   const cm = (e: Event) => e.preventDefault();
@@ -9347,6 +9347,8 @@ function gcDjBind(): void {
   const jr: any = tz.querySelector('.jr');
   const tstart = (e: any) => {
     g.touchOn = true;
+    // mode Histoire : toucher l'écran fait avancer la cinématique
+    if(g.story && g.stCin){ g.stCin.adv = true; e.preventDefault(); return; }
     Array.from(e.changedTouches).forEach((t: any) => {
       const b = t.target && t.target.closest ? t.target.closest('button') : null;
       if(b){ gcDjAct(b.dataset.k || ''); return; }
@@ -13772,6 +13774,8 @@ function gcDjTiMusic(on: boolean): void {
   } catch(e){ /* sans musique */ }
 }
 function gcDjTiTitleHtml(): string {
+  // police pixel (libre, OFL) pour le menu façon RPG
+  if(!document.getElementById('djPxFont')){ const l = document.createElement('link'); l.id = 'djPxFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap'; document.head.appendChild(l); }
   const L = 'OXIRI'.split('').map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
   const rays = Array.from({ length: 16 }, (_v, i) => { const a = i / 16 * Math.PI * 2, r1 = i % 2 ? 30 : 26, r2 = i % 2 ? 40 : 47; return `<line x1="${(50 + Math.cos(a) * r1).toFixed(1)}" y1="${(50 + Math.sin(a) * r1).toFixed(1)}" x2="${(50 + Math.cos(a) * r2).toFixed(1)}" y2="${(50 + Math.sin(a) * r2).toFixed(1)}"/>`; }).join('');
   const mu = gcDjMusicOn();
@@ -13789,7 +13793,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjStGo()"><b>📖 HISTOIRE</b><small>Chapitre 1 · enquête</small></button><button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v374 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v375 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -14243,17 +14247,17 @@ body.dj-ti-on{ overflow:hidden; }
 .dj-ti.demo .dj-ti-h{ font-size: clamp(46px, 7.4vw, 104px); }
 .dj-ti.demo .dj-ti-sub b{ font-size: clamp(13px, 1.6vw, 19px); }
 .dj-ti.demo .dj-ti-press{ bottom:12%; }
-.dj-ti.demo.menu .dj-ti-menu{ left:auto; right:22px; bottom:44px; transform:none; width:min(86vw, 330px); }
+.dj-ti.demo.menu .dj-ti-menu{ left:auto; right:22px; bottom:44px; transform:none; width:min(90vw, 400px); }
 .dj-ti.demo .dj-ti-dim{ display:block; }
 .dj-ti-cut{ position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; }
 .dj-ti-cut.on{ animation: djTiCut .45s ease-out both; }
-.dj-ti-lab{ position:absolute; left:22px; bottom:44px; padding:8px 18px 9px 14px; display:none; background: rgba(4,9,14,.8); box-shadow: inset 0 0 0 1px rgba(111,231,255,.22), inset 3px 0 0 var(--c2, #6fe7ff);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+.dj-ti-lab{ position:absolute; left:28px; bottom:50px; padding:8px 16px 9px 14px; display:none; background: linear-gradient(180deg, #232c52, #12172e);
+  border:3px solid #f3e6c4; box-shadow: 0 0 0 3px #0b0a14, inset 0 0 0 3px #3d4a80, 5px 6px 0 3px rgba(0,0,0,.4); margin:6px; }
 .dj-ti.demo .dj-ti-lab{ display:block; }
 .dj-ti-lab.on{ animation: djTiLab 4s ease both; }
-.dj-ti-lab small{ display:block; font: 11px 'Share Tech Mono', monospace; letter-spacing:.28em; color:#6fe7ff; }
+.dj-ti-lab small{ display:block; font: 400 13px 'Pixelify Sans', 'Share Tech Mono', monospace; letter-spacing:.06em; color:#ffd25a; text-shadow: 1px 1px 0 #06060c; }
 .dj-ti-lab small em{ font-style:normal; color:#ff6a7a; }
-.dj-ti-lab b{ display:block; font: 800 16px 'Orbitron', sans-serif; letter-spacing:.06em; text-transform:uppercase; }
+.dj-ti-lab b{ display:block; font: 600 19px 'Pixelify Sans', 'Share Tech Mono', monospace; letter-spacing:.03em; color:#f3e6c4; text-shadow: 2px 2px 0 #06060c; }
 .dj-ti-lab span{ font-size:13px; letter-spacing:.14em; text-transform:uppercase; color: var(--c2, #9feaff); }
 @keyframes djTiCut{ 0%{ opacity:1; } 100%{ opacity:0; } }
 @keyframes djTiLab{ 0%{ opacity:0; transform: translateX(-24px); } 10%, 85%{ opacity:1; transform:none; } 100%{ opacity:.0; } }
@@ -14280,20 +14284,26 @@ body.dj-ti-on{ overflow:hidden; }
 .dj-ti-sub b{ font: 600 clamp(16px, 2.2vw, 26px) 'Barlow Condensed', sans-serif; letter-spacing:.55em; padding-left:.55em; color:#ffe9cf; text-shadow: 0 0 16px rgba(255,170,120,.7); white-space:nowrap; animation: djTiSub 1.3s 1.25s both; }
 .dj-ti-press{ position:absolute; left:0; right:0; margin:0 auto; width:max-content; bottom:20%; background:none; border:0; font: 14px 'Share Tech Mono', monospace !important; letter-spacing:.5em; color:#e8f6ff; text-shadow: 0 0 12px rgba(111,231,255,.9); animation: djTiIn 1s 2s both, djTiBlink 1.8s 3s ease-in-out infinite; }
 .dj-ti.menu .dj-ti-press{ display:none; }
-.dj-ti-menu{ position:absolute; left:50%; bottom:9%; transform:translateX(-50%); display:none; flex-direction:column; gap:10px; width:min(86vw, 360px); }
+.dj-ti-menu{ position:absolute; left:50%; bottom:9%; transform:translateX(-50%); display:none; flex-direction:column; gap:2px; width:min(90vw, 400px); padding:12px 10px;
+  background: linear-gradient(180deg, #232c52 0%, #161c38 55%, #10142a 100%);
+  border:3px solid #f3e6c4; box-shadow: 0 0 0 3px #0b0a14, inset 0 0 0 3px #3d4a80, 6px 8px 0 3px rgba(0,0,0,.45);
+  margin:6px; animation: djTiWin .3s steps(3) both; image-rendering: pixelated; }
+@keyframes djTiWin{ from{ opacity:0; } to{ opacity:1; } }
 .dj-ti.menu .dj-ti-menu{ display:flex; }
-.dj-ti-menu button{ position:relative; display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:12px 20px 12px 18px; text-align:left; border:0;
-  background: rgba(4,9,14,.82); box-shadow: inset 0 0 0 1px rgba(111,231,255,.22), inset 3px 0 0 #6fe7ff; backdrop-filter: blur(4px);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-  animation: djTiMenu .5s calc(var(--i) * .07s) cubic-bezier(.2,.8,.2,1) both; transition: transform .15s, background .15s; }
-.dj-ti-menu button b{ font: 800 18px 'Orbitron', sans-serif; letter-spacing:.12em; }
-.dj-ti-menu button small{ font: 11px 'Share Tech Mono', monospace; letter-spacing:.12em; color:#8fb6c8; text-transform:uppercase; }
-.dj-ti-menu button:hover{ transform: translateX(6px); background: rgba(10,30,42,.9); box-shadow: inset 0 0 0 1px rgba(111,231,255,.5), inset 3px 0 0 #fff, 0 0 24px rgba(111,231,255,.25); }
-.dj-ti-menu button.pri{ background: linear-gradient(90deg, rgba(255,150,100,.9), rgba(255,95,120,.85)); box-shadow: inset 0 0 0 1px rgba(255,230,200,.6), inset 3px 0 0 #fff; }
-.dj-ti-menu button.pri small{ color:#3a0d18; }
-.dj-ti-menu button.pri b{ color:#fff; text-shadow: 0 1px 0 rgba(80,10,30,.5); }
-.dj-ti-menu button.pri:hover{ background: linear-gradient(90deg, rgba(255,175,120,.95), rgba(255,110,130,.95)); box-shadow: inset 0 0 0 1px #fff, 0 0 30px rgba(255,140,120,.5); }
-.dj-ti-foot{ position:absolute; bottom:14px; font: 11px 'Share Tech Mono', monospace; letter-spacing:.24em; color: rgba(232,246,255,.5); animation: djTiIn 1s 2s both; }
+.dj-ti-menu button{ position:relative; display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 12px 7px 30px; text-align:left; border:0; border-radius:0;
+  background: transparent; box-shadow:none; color:#f3e6c4; cursor:pointer; outline:none; }
+.dj-ti-menu button b{ font: 600 21px 'Pixelify Sans', 'Share Tech Mono', monospace; letter-spacing:.04em; color:#f3e6c4; text-shadow: 2px 2px 0 #06060c; white-space:nowrap; }
+.dj-ti-menu button small{ font: 400 12px 'Pixelify Sans', 'Share Tech Mono', monospace; letter-spacing:.02em; color:#9aa6d4; text-shadow: 1px 1px 0 #06060c; text-align:right; white-space:nowrap; }
+.dj-ti-menu button::before{ content:''; position:absolute; left:10px; top:50%; width:0; height:0; margin-top:-6px; border-style:solid; border-width:6px 0 6px 9px; border-color: transparent transparent transparent #ffd25a;
+  filter: drop-shadow(2px 2px 0 #06060c); opacity:0; }
+.dj-ti-menu button:hover, .dj-ti-menu button:focus-visible{ background: linear-gradient(90deg, rgba(255,210,90,.16), rgba(255,210,90,.04)); box-shadow: inset 0 -2px 0 rgba(255,210,90,.25), inset 0 2px 0 rgba(255,210,90,.25); }
+.dj-ti-menu button:hover::before, .dj-ti-menu button:focus-visible::before{ opacity:1; animation: djTiCur .6s steps(2) infinite; }
+.dj-ti-menu button:hover b, .dj-ti-menu button:focus-visible b{ color:#fff6dc; }
+.dj-ti-menu button.pri b{ color:#ffd25a; }
+.dj-ti-menu button.pri small{ color:#e8c890; }
+.dj-ti-menu button + button{ border-top: 2px dashed rgba(243,230,196,.12); }
+@keyframes djTiCur{ 0%{ transform: translateX(0); } 100%{ transform: translateX(4px); } }
+.dj-ti-foot{ position:absolute; bottom:14px; font: 400 12px 'Pixelify Sans', 'Share Tech Mono', monospace; letter-spacing:.08em; color: rgba(232,246,255,.5); animation: djTiIn 1s 2s both; }
 .dj-ti-foot.l{ left:18px; } .dj-ti-foot.r{ right:18px; }
 .dj-ti.menu .dj-ti-logo{ top:9%; transition: top .6s cubic-bezier(.2,.8,.2,1); }
 /* camp */
@@ -14350,6 +14360,18 @@ body.dj-ti-on{ overflow:hidden; }
 @keyframes djTiSideR{ from{ opacity:0; transform: translate(30px, -50%); } to{ opacity:1; transform: translateY(-50%); } }
 @keyframes djTiUp{ from{ opacity:0; transform: translate(-50%, 20px); } to{ opacity:1; transform: translateX(-50%); } }
 @keyframes djTiPulse{ 0%, 100%{ box-shadow: inset 0 0 0 1px rgba(159,234,255,.6), inset 3px 0 0 #fff, 0 0 22px rgba(111,231,255,.3); } 50%{ box-shadow: inset 0 0 0 1px rgba(159,234,255,.9), inset 3px 0 0 #fff, 0 0 40px rgba(111,231,255,.55); } }
+@media (max-width: 600px){
+  .dj-ti.demo .dj-ti-lab{ bottom:22%; }
+  .dj-ti.menu .dj-ti-lab{ display:none; }
+  .dj-ti-menu button small{ display:none; }
+  .dj-ti-menu button b{ font-size:18px; }
+}
+@media (max-height: 460px){
+  .dj-ti-menu{ padding:6px 8px; }
+  .dj-ti-menu button{ padding:4px 12px 4px 28px; }
+  .dj-ti-menu button b{ font-size:17px; }
+  .dj-ti.demo.menu .dj-ti-menu{ bottom:16px; }
+}
 @media (max-width: 760px){
   .dj-ti-logo{ top:12%; }
   .dj-ca-col{ top:auto; bottom:104px; transform:none; flex-direction:row; animation:none; }
@@ -15891,6 +15913,7 @@ function gcDjArmCss(): void {
 .dj-vol input{width:110px;accent-color:#9feaff;cursor:pointer}
 .dj-vol.ig{position:absolute;right:162px;top:14px;height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:rgba(8,6,18,0.7);z-index:4}
 .dj-vol.ig input{width:90px}
+@media (max-width:600px){.dj-vol.ig{top:auto;bottom:12px;right:auto;left:50%;transform:translateX(-50%);height:34px}.dj-vol.ig input{width:70px}}
 .dj-vol.pz{padding:8px 16px;border-radius:12px;background:rgba(8,6,18,0.7);border:1px solid rgba(159,234,255,0.4);font-size:14px}.dj-vol.pz input{width:180px}
 .dj-vol.hub{margin-left:10px}
 @media (max-width:760px){.dj-vol.ig{right:150px;padding:0 8px}.dj-hud .dj-ib,.dj-ib{right:104px}.dj-vol.ig input{width:60px}.dj-vol.ig em{display:none}}
@@ -16819,7 +16842,7 @@ function gcDjStProps(): any[] {
   add({ k: 'oak', x: 15, y: 30.6, sol: [15, 30.35, 0.85] });
   [[6, 26, 16], [9.5, 38.6, 28], [22, 25.6, 4], [24, 37.6, 16], [5, 33.5, 28], [20.5, 40.3, 4], [11, 24.7, 16], [25, 30.4, 28], [7.5, 30.2, 5], [38, 33.2, 16], [61.4, 35, 4], [50, 39.8, 28], [42.4, 27.3, 5], [62, 25.5, 28]].forEach((t: number[]) => add({ k: 'tree', x: t[0], y: t[1], i: t[2], sol: [t[0], t[1] - 0.15, 0.32] }));
   [[12, 27, 29], [19, 36.4, 29], [8, 35.4, 29], [17, 26.2, 17], [23, 33.2, 17], [44.6, 33.6, 17], [58.6, 28.6, 29]].forEach((t: number[]) => add({ k: 'tile', x: t[0], y: t[1], i: t[2], sc: 2.2 }));
-  [[35, 21, 0], [40, 21, 1], [53, 21, 0], [58, 21, 1], [35, 38, 1], [59, 38, 0]].forEach((h: number[]) => add({ k: 'house', x: h[0], y: h[1], v: h[2], sol: [h[0] + 0.05, h[1] + 1.2, h[0] + 2.95, h[1] + 3] }));
+  [[35, 21, 0], [40, 21, 1], [53, 21, 0], [58, 21, 1], [35, 38, 1], [59, 38, 0]].forEach((h: number[]) => add({ k: 'house', x: h[0], y: h[1], v: h[2], sol: [h[0] + 0.55, h[1] + 1.1, h[0] + 3.45, h[1] + 2.95] }));
   add({ k: 'stall', x: 47, y: 30.4, sol: [45.6, 29.65, 48.4, 30.7] });
   add({ k: 'tile', x: 52.5, y: 26, i: 105, sol: [52.5, 25.6, 0.9] });
   add({ k: 'tile', x: 44, y: 24.6, i: 92, sc: 2.4 });
@@ -16936,7 +16959,7 @@ function gcDjStStart(): void {
   g.stQ = 0; g.stFound = []; g.stDone = {}; g.stFl = 1; g.stFlT = 2; g.stBlk = 0; g.stFlash = 0; g.stFade = 1; g.stBars = 0; g.stTxt = null;
   g.stEye = 0; g.stMem = 0; g.stFrz = 0; g.stSlow = 0; g.stLook = 0; g.stEpi = 0; g.stDoc = null; g.stTick = 0; g.stBird = 0;
   g.stDk = [0, 0, 0, 1];
-  g.stTod = 0.93; gcDjStSunUpd(g);
+  g.stTod = 0.93; g.stNoT = null; gcDjStSunUpd(g);
   g.stPr = { on: 0, x: 0, y: 0, hid: 0 }; g.stAmb = 6; g.stBeat = 0; g.stNear = '';
   g.stN = {
     rab: { s: 'rab', x: 4 * DJ_T, y: 34 * DJ_T, f: 1, v: 0 },
@@ -17422,13 +17445,13 @@ function gcDjStWin(k: string, a?: string): void {
   let h = '';
   if(k === 'doc' && a){
     const c = C.c[a];
-    h = `<div class="dj-st-doc"><small>// INDICE · ${GC_DJ_ST_CK.indexOf(a) + 1}</small><b>${esc(c.n)}</b>${gcDjStPic(gcDjStImg(a))}<p>${esc(c.txt)}</p><footer>Ajouté au dossier · Espace pour fermer</footer></div>`;
+    h = `<div class="dj-st-doc"><small>// INDICE · ${GC_DJ_ST_CK.indexOf(a) + 1}</small><b>${esc(c.n)}</b>${gcDjStPic(gcDjStImg(a))}<p>${esc(c.txt)}</p><footer>Ajouté au dossier · Espace ou ✕ pour fermer</footer></div>`;
   } else if(k === 'dos'){
     const L = g.stFound.map((id: string) => `<button type="button" onclick="gcDjStWin('doc','${id}')">${gcDjStImg(id) ? `<img src="${escAttr(gcDjStImg(id))}" alt="">` : '<i></i>'}<span>${esc(C.c[id].n)}</span></button>`).join('');
     const tab = g.stTab || 'tab';
     const tabs = `<nav class="dj-st-tabs">${[['tab', '🧷 Tableau'], ['ind', '📁 Indices'], ['pis', '📜 Pistes']].map((q: string[]) => `<button type="button" class="${tab === q[0] ? 'on' : ''}" onclick="gcDjStTab('${q[0]}')">${q[1]}</button>`).join('')}</nav>`;
     const body = tab === 'ind' ? `<div class="dj-st-dl">${L || '<p class="dj-st-none">Aucun indice pour le moment. Examine ce qui t’entoure (F).</p>'}</div>` : tab === 'pis' ? gcDjStPistes(g) : gcDjStBoard(g);
-    h = `<div class="dj-st-dos"><small>// DOSSIER D’ENQUÊTE</small><b>${esc(C.t)}</b>${tabs}${body}<footer>${g.stFound.length} / ${GC_DJ_ST_CK.length} indices · ${(g.stDed || []).length} / ${GC_DJ_ST_DED.length} déductions · J pour fermer</footer></div>`;
+    h = `<div class="dj-st-dos"><small>// DOSSIER D’ENQUÊTE</small><b>${esc(C.t)}</b>${tabs}${body}<footer>${g.stFound.length} / ${GC_DJ_ST_CK.length} indices · ${(g.stDed || []).length} / ${GC_DJ_ST_DED.length} déductions · J ou ✕ pour fermer</footer></div>`;
   } else if(k === 'q'){
     const L = g.stFound.map((id: string) => `<button type="button" onclick="gcDjStAns('${id}')">${esc(C.c[id].n)}</button>`).join('');
     h = `<div class="dj-st-q"><small>// SUJET 006 — ALICE · LA PORTE NE S’OUVRE QU’À LA VÉRITÉ</small><b>${esc(C.q.txt)}</b><p>Choisis l’indice qui répond à la question.</p><div class="dj-st-ql">${L}</div><footer><button type="button" class="gc-btn ghost" onclick="gcDjStClose()">Revenir plus tard</button></footer></div>`;
@@ -17440,7 +17463,20 @@ function gcDjStWin(k: string, a?: string): void {
   if(!h) return;
   g.stWin = k; g.stTalk = null;
   w.className = 'dj-st-w on' + (k === 'ed' ? ' ed' : '') + (k === 'end' ? ' end' : '');
-  w.innerHTML = h;
+  w.innerHTML = h + (k === 'doc' || k === 'dos' ? '<button type="button" class="dj-st-x" onclick="gcDjStClose()" aria-label="Fermer">✕</button>' : '');
+  gcDjStTap(w);
+}
+// au doigt : toucher le fond ferme un document ; toucher un dialogue le fait avancer
+function gcDjStTap(w: any): void {
+  if(w.dataset.tap) return;
+  w.dataset.tap = '1';
+  w.addEventListener('click', (e: any) => {
+    const g = gcDjG;
+    if(!g || !g.stWin) return;
+    if(e.target.closest && e.target.closest('button, input, textarea, select, label, a, .dj-st-board, .dj-st-tabs')) return;
+    if(g.stTalk){ gcDjStTalkNext(); return; }
+    if(e.target === w && (g.stWin === 'doc' || g.stWin === 'dos')) gcDjStClose();
+  });
 }
 // tableau d'enquête : on relie deux indices par un fil rouge ; un bon lien donne une déduction
 function gcDjStTab(t: string): void { const g = gcDjG; if(!g) return; g.stTab = t; g.stSel = ''; g.stBoardMsg = ''; gcDjStWin('dos'); }
@@ -17471,7 +17507,7 @@ function gcDjStLink(a: string, b: string): void {
 }
 function gcDjStBoard(g: any): string {
   const C = gcDjStCh(), F = g.stFound;
-  const cols = 4, cw = 150, ch = 84, gx = 16, gy = 24;
+  const vw = window.innerWidth || 1000, cols = vw < 520 ? 2 : vw < 760 ? 3 : 4, cw = vw < 760 ? 124 : 150, ch = vw < 760 ? 72 : 84, gx = vw < 760 ? 10 : 16, gy = vw < 760 ? 18 : 24;
   const pos: any = {};
   F.forEach((id: string, i: number) => { pos[id] = [10 + (i % cols) * (cw + gx), 14 + Math.floor(i / cols) * (ch + gy)]; });
   const H = 24 + Math.max(1, Math.ceil(F.length / cols)) * (ch + gy);
@@ -17532,7 +17568,7 @@ function gcDjStTalk(name: string, img: string, lines: any[]): void {
   const w: any = document.getElementById('djStW');
   if(!w || !lines.length) return;
   g.stWin = 'talk'; g.stTalk = { name, img, lines, i: 0 };
-  w.className = 'dj-st-w on talk';
+  w.className = 'dj-st-w on talk'; gcDjStTap(w);
   gcDjStTalkDraw();
 }
 function gcDjStTalkDraw(): void {
@@ -17866,7 +17902,26 @@ function gcDjStTiles(x: any, g: any, t0x: number, t1x: number, t0y: number, t1y:
       }
     }
   }
-  // seconde passe : arbres entiers (feuillage + tronc), espacés en quinconce pour une lisière naturelle
+  return true;
+}
+// pas d'arbre sur une maison ni juste devant sa façade (pieds de l'arbre en cases)
+function gcDjStNoTree(g: any, X: number, Y: number): boolean {
+  if(!g.stNoT){
+    g.stNoT = [];
+    (g.stProps || []).forEach((o: any) => {
+      if(o.k === 'house') g.stNoT.push([o.x - 0.4, o.y - 0.5, o.x + 4.4, o.y + 5.6]);
+      if(o.k === 'lh') g.stNoT.push([o.x - 0.4, o.y - 3.5, o.x + 4.4, o.y + 2.6]);
+    });
+  }
+  return g.stNoT.some((r: number[]) => X > r[0] && X < r[2] && Y > r[1] && Y < r[3]);
+}
+// arbres de la forêt : triés avec les héros et les maisons (on passe derrière le feuillage, devant le tronc)
+function gcDjStForest(D: any[], x: any, g: any): void {
+  const m = g.map;
+  if(!m || !m.zw) return;
+  const T = DJ_T, W = m.W;
+  const t0x = Math.floor((g.cam.x - 1150) / T), t1x = Math.ceil((g.cam.x + 1150) / T);
+  const t0y = Math.floor((g.cam.y - 760) / T), t1y = Math.ceil((g.cam.y + 760) / T);
   for(let ty = Math.max(0, t0y); ty <= Math.min(m.H - 1, t1y + 4); ty++){
     for(let tx = Math.max(0, t0x - 2); tx <= Math.min(W - 1, t1x + 2); tx++){
       const i = ty * W + tx;
@@ -17879,10 +17934,11 @@ function gcDjStTiles(x: any, g: any, t0x: number, t1x: number, t0y: number, t1y:
       const fl = tx > 0 && m.tiles[i - 1], fr = tx + 1 < W && m.tiles[i + 1];
       if(fl && fr) continue;
       const off = fl ? T * 0.55 : fr ? -T * 0.55 : 0;
-      gcDjStTree(x, gcDjStH(tx, ty), tx * T + T / 2 + off, ty * T + T - 2, zz === 10 || zz === 11);
+      if(gcDjStNoTree(g, tx + 0.5 + off / T, ty + 1)) continue;
+      const h = gcDjStH(tx, ty), cx = tx * T + T / 2 + off, by = ty * T + T - 2, dk = zz === 10 || zz === 11;
+      D.push({ y: by, f: () => gcDjStTree(x, h, cx, by, dk) });
     }
   }
-  return true;
 }
 // cases vides en bordure de l'extérieur : on les remplit de forêt (calculé une fois)
 function gcDjStVf(m: any, i: number): number {
@@ -17897,7 +17953,6 @@ function gcDjStVf(m: any, i: number): number {
         if(yy < 0 || xx < 0 || yy >= m.H || xx >= m.W) continue;
         const q = yy * m.W + xx, zq = m.tiles[q] ? m.zn[q] : m.zw[q];
         if(zq && gcDjStOut(zq)) f = zq;
-        else if(zq && !gcDjStOut(zq)) f = -1;
       }
       m.vf[k] = f > 0 ? f : 0;
     }
@@ -17918,6 +17973,7 @@ function gcDjStD(D: any[], x: any, g: any): void {
   const T = DJ_T, I = gcDjStIm();
   const cx0 = g.cam.x, cy0 = g.cam.y;
   const vis = (px: number, py: number) => Math.abs(px - cx0) < 1100 && Math.abs(py - cy0) < 760;
+  if(g.stMem <= 0) gcDjStForest(D, x, g);
   (g.stProps || []).forEach((o: any) => {
     const px = (o.x || 0) * T, py = (o.y || o.wy || 0) * T;
     if(o.k !== 'papers' && o.k !== 'door6' && o.k !== 'fence' && !vis(px, py)) return;
@@ -17973,6 +18029,7 @@ function gcDjStMask(x: any, g: any): void {
   const cg = gcDjStGrp(gcDjStZone(g));
   const t0x = Math.max(0, Math.floor((g.cam.x - 1100) / T)), t1x = Math.min(m.W - 1, Math.ceil((g.cam.x + 1100) / T));
   const t0y = Math.max(0, Math.floor((g.cam.y - 760) / T)), t1y = Math.min(m.H - 1, Math.ceil((g.cam.y + 760) / T));
+  const fo: number[][] = [];
   for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
     const i = ty * m.W + tx, z = m.tiles[i] ? m.zn[i] : (m.zw[i] || gcDjStVf(m, i));
     if(!z) continue;
@@ -17989,8 +18046,14 @@ function gcDjStMask(x: any, g: any): void {
       }
       const bi = (ty + 1) * m.W + tx, bz = ty + 1 < m.H ? (m.tiles[bi] ? m.zn[bi] : m.zw[bi]) : 0;
       if(gcDjStGrp(bz) !== 1){ x.fillStyle = '#1a1018'; x.fillRect(px, py + T - 6, T, 6); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(px, py + T, T, 12); }
+    } else if(cg === 0 && (gz === 2 || gz === 3)){
+      x.fillStyle = '#16301a'; x.fillRect(px, py, T + 1, T + 1);
+      gcDjStL(x, 'ter', 22, 3, 1, 1, px, py, T / 32);
+      x.fillStyle = 'rgba(5,20,5,0.55)'; x.fillRect(px, py, T + 1, T + 1);
+      if(ty % 2 === 0 && (tx + (ty >> 1)) % 2 === 0) fo.push([tx, ty]);
     } else { x.fillStyle = '#000'; x.fillRect(px, py, T + 1, T + 1); }
   }
+  fo.forEach((q: number[]) => gcDjStTree(x, gcDjStH(q[0], q[1]), q[0] * T + T / 2, q[1] * T + T - 2, false));
 }
 const gcDjStQ = (v: number) => Math.round(v / 2) * 2;
 function gcDjStR(x: any, c: string, px: number, py: number, w: number, h: number): void { x.fillStyle = c; x.fillRect(gcDjStQ(px), gcDjStQ(py), Math.max(2, gcDjStQ(w)), Math.max(2, gcDjStQ(h))); }
@@ -18690,6 +18753,21 @@ function gcDjStCss(): void {
 .dj-st-top button{ background:rgba(10,4,6,.82); border:1px solid rgba(192,24,40,.5); color:#e8dcdc; padding:6px 12px; font:12px 'Share Tech Mono', monospace; letter-spacing:.08em; cursor:pointer; }
 .dj-st-top button small{ color:#8a7a7a; margin-left:4px; } .dj-st-top button b{ color:#ff5a6a; margin-left:6px; }
 .dj-st-w{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.62); pointer-events:auto; }
+.dj-st-x{ position:absolute; top:12px; right:12px; width:44px; height:44px; border:1px solid rgba(192,24,40,.6); background:rgba(14,6,8,.92); color:#f0dada; font:700 20px sans-serif; cursor:pointer; z-index:2; }
+.dj-st-x:hover{ background:#3a0c14; }
+@media (max-width: 760px), (max-height: 520px){
+  .dj-st-doc,.dj-st-dos,.dj-st-q{ max-height: calc(100% - 20px); width: min(560px, 96vw); padding:14px 16px; }
+  .dj-st-doc b,.dj-st-dos b,.dj-st-q b{ font-size:18px; margin:4px 0 8px; }
+  .dj-st-doc .dj-st-pic{ aspect-ratio:auto; height: 26vh; }
+  .dj-st-doc p{ font-size:14px; line-height:1.5; margin-top:8px; }
+  .dj-st-talk .dj-st-pic{ width:84px; }
+  .dj-st-w.talk{ padding-bottom:10px; }
+  .dj-st-top{ top:62px; left:auto; right:10px; transform:none; }
+}
+@media (max-width: 760px) and (orientation: portrait){
+  .dj-st-top{ top:122px; }
+  .dj-st-top button{ padding:10px 12px; }
+}
 .dj-st-w.on{ display:flex; animation: djStIn .35s ease; } .dj-st-w.talk{ align-items:flex-end; background:rgba(0,0,0,.25); padding-bottom:7vh; }
 .dj-st-w.end{ background:#000; }
 @keyframes djStIn{ from{ opacity:0; } to{ opacity:1; } }
