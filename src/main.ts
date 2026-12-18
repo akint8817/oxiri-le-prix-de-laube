@@ -13790,10 +13790,10 @@ function gcDjTiTitleHtml(): string {
       <button type="button" class="pri" style="--i:0" onclick="gcDjTiGo('camp')"><b>JOUER</b><small>Le camp · héros · aventure</small></button>
       <button type="button" style="--i:1" onclick="gcDjTiSalon()"><b>SALON MULTIJOUEUR</b><small>Jusqu’à 4 joueurs</small></button>
       <button type="button" style="--i:2" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${mu ? 'ON' : 'OFF'}</b><small>Thèmes des mondes</small></button>
-      ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjStGo()"><b>📖 HISTOIRE</b><small>Chapitre 1 · enquête</small></button><button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
+      ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjStMenu()"><b>📖 HISTOIRE</b><small>Enquête · chapitres</small></button><button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v375 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v376 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -14360,6 +14360,7 @@ body.dj-ti-on{ overflow:hidden; }
 @keyframes djTiSideR{ from{ opacity:0; transform: translate(30px, -50%); } to{ opacity:1; transform: translateY(-50%); } }
 @keyframes djTiUp{ from{ opacity:0; transform: translate(-50%, 20px); } to{ opacity:1; transform: translateX(-50%); } }
 @keyframes djTiPulse{ 0%, 100%{ box-shadow: inset 0 0 0 1px rgba(159,234,255,.6), inset 3px 0 0 #fff, 0 0 22px rgba(111,231,255,.3); } 50%{ box-shadow: inset 0 0 0 1px rgba(159,234,255,.9), inset 3px 0 0 #fff, 0 0 40px rgba(111,231,255,.55); } }
+.dj-ti-menu button.off{ opacity:.42; cursor:default; } .dj-ti-menu button.off::before{ display:none !important; } .dj-ti-menu button.off b{ color:#9a94a8 !important; }
 @media (max-width: 600px){
   .dj-ti.demo .dj-ti-lab{ bottom:22%; }
   .dj-ti.menu .dj-ti-lab{ display:none; }
@@ -16675,10 +16676,11 @@ function gcDjNbTop(x: any, g: any): void {
    Décors : packs CC0 Kenney (Tiny Town, Roguelike Indoor) et Sci-Fi Facility ; sons CC0 (voir assets/dj-story/CREDITS.txt).
    Tous les textes, noms et images restent modifiables dans ✎ Éditer (document « gcdj-story », clé k2). ===== */
 const GC_DJ_ST_DEF: any = {
-  t: 'Chapitre I · Le Goûter des six enfants',
+  t: 'Chapitre II · Le Goûter des six enfants',
+  endTag: 'CHAPITRE II',
   sub: 'Un conte sur les souvenirs, l’innocence et les choses que l’on préfère oublier.',
   endq: `« Ils avaient promis aux enfants un monde où ils pourraient rester heureux pour toujours. Ils avaient simplement oublié de leur demander s'ils souhaitaient y rester. »`,
-  next: 'Chapitre II — Le Lapin Blanc et les heures mortes',
+  next: 'Chapitre III — Les enfants oubliés',
   c: {
     c1: { n: 'Montre à gousset', txt: `Une montre à gousset abandonnée dans l'herbe, juste à côté de toi. Ses aiguilles reculent de quelques secondes avant de reprendre leur mouvement normal.` },
     c2: { n: 'L’invitation', txt: `« Six enfants furent invités à prendre le thé.\nCinq arrivèrent à l'heure.\nLe sixième était déjà assis à table avant même que l'invitation ne soit envoyée.\nQui est cet enfant ? »` },
@@ -16742,11 +16744,19 @@ CHAT DU CHESHIRE | Sauf un. Mais celui-là, on ne le prend qu'une fois.`,
   pr: 'La Présence',
   boss: { n: 'La Femme en blouse blanche', sub: 'Souvenir de la salle blanche' }
 };
-const GC_DJ_ST_CK = ['c1', 'c2', 'c3', 'c11', 'c12', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'];
+const GC_DJ_ST2_CK = ['c1', 'c2', 'c3', 'c11', 'c12', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'];
 // liens entre indices : [id, indice A, indice B]
-const GC_DJ_ST_DED = [['dA', 'c2', 'c3'], ['dB', 'c1', 'c11'], ['dC', 'c3', 'c12'], ['dD', 'c2', 'c4'], ['dE', 'c3', 'c8'], ['dF', 'c6', 'c9']];
-const GC_DJ_ST_CIN = [['a1', 'Réveil · avant le Lapin'], ['a2', 'Réveil · le Lapin Blanc'], ['tea', 'Le goûter du Chapelier'], ['f1', 'Fragment 1 · La salle blanche'], ['f2', 'Fragment 2 · Le bracelet'], ['f3', 'Fragment 3 · La porte'], ['cat', 'Le Chat, après les souvenirs'], ['rab', 'Le Lapin perd sa montre'], ['frz', 'Le jardin figé'], ['down', 'Arrivée dans l’institut'], ['rec', 'Le magnétophone'], ['girl', 'La petite fille'], ['rap', 'Le rapport (document)'], ['voix', 'La dernière voix']];
-const GC_DJ_ST_NPC = [['mar', 'La marchande'], ['hor', 'L’horloger'], ['enf', 'L’enfant qui compte'], ['pas1', 'Passant (place du marché)'], ['pas2', 'Passante (rue des Horloges)'], ['pas3', 'Allumeur (rue des Horloges)'], ['pas4', 'Vieille dame (rue des Horloges)'], ['gard', 'Le jardinier (roseraie)'], ['cat2', 'Le Chat (bois)'], ['cha', 'Le Chapelier (après le goûter)']];
+const GC_DJ_ST2_DED = [['dA', 'c2', 'c3'], ['dB', 'c1', 'c11'], ['dC', 'c3', 'c12'], ['dD', 'c2', 'c4'], ['dE', 'c3', 'c8'], ['dF', 'c6', 'c9']];
+const GC_DJ_ST2_CIN = [['a1', 'Réveil · avant le Lapin'], ['a2', 'Réveil · le Lapin Blanc'], ['tea', 'Le goûter du Chapelier'], ['f1', 'Fragment 1 · La salle blanche'], ['f2', 'Fragment 2 · Le bracelet'], ['f3', 'Fragment 3 · La porte'], ['cat', 'Le Chat, après les souvenirs'], ['rab', 'Le Lapin perd sa montre'], ['frz', 'Le jardin figé'], ['down', 'Arrivée dans l’institut'], ['rec', 'Le magnétophone'], ['girl', 'La petite fille'], ['rap', 'Le rapport (document)'], ['voix', 'La dernière voix']];
+const GC_DJ_ST2_NPC = [['mar', 'La marchande'], ['hor', 'L’horloger'], ['enf', 'L’enfant qui compte'], ['pas1', 'Passant (place du marché)'], ['pas2', 'Passante (rue des Horloges)'], ['pas3', 'Allumeur (rue des Horloges)'], ['pas4', 'Vieille dame (rue des Horloges)'], ['gard', 'Le jardinier (roseraie)'], ['cat2', 'Le Chat (bois)'], ['cha', 'Le Chapelier (après le goûter)']];
+// chapitre en cours : 1 « Une disparition » · 2 « Le Goûter des six enfants »
+let gcDjStChap = 2;
+const GC_DJ_ST2_WL = [['s1', 'Après l’invitation'], ['s2', 'Après le dessin'], ['s3', 'La Présence apparaît'], ['s4', 'Après le boss'], ['s5', 'Devant la porte 006']];
+function gcDjStCKL(): string[] { return gcDjStChap === 1 ? GC_DJ_ST1_CK : GC_DJ_ST2_CK; }
+function gcDjStDEDL(): any[] { return gcDjStChap === 1 ? GC_DJ_ST1_DED : GC_DJ_ST2_DED; }
+function gcDjStCINL(): any[] { return gcDjStChap === 1 ? GC_DJ_ST1_CIN : GC_DJ_ST2_CIN; }
+function gcDjStNPCL(): any[] { return gcDjStChap === 1 ? GC_DJ_ST1_NPC : GC_DJ_ST2_NPC; }
+function gcDjStWL(): any[] { return gcDjStChap === 1 ? GC_DJ_ST1_WL : GC_DJ_ST2_WL; }
 let gcDjStAu: any = null;
 let gcDjStMu: any = null;
 let gcDjStIms: any = null;
@@ -16755,11 +16765,11 @@ const gcDjStSprC: any = {};
 function gcDjStCfg(): any { const d: any = cityPagesCache; return d['gcdj-story'] || {}; }
 // le chapitre : ce qu'Aki a écrit, complété par les textes par défaut
 function gcDjStCh(): any {
-  const c = gcDjStCfg().k2 || {};
-  const D = GC_DJ_ST_DEF;
+  const c = gcDjStCfg()['k' + gcDjStChap] || {};
+  const D = gcDjStChap === 1 ? GC_DJ_ST1_DEF : GC_DJ_ST_DEF;
   const o: any = Object.assign({}, D, c);
   o.c = {};
-  GC_DJ_ST_CK.forEach(k => { o.c[k] = Object.assign({}, D.c[k], (c.c || {})[k] || {}); });
+  gcDjStCKL().forEach(k => { o.c[k] = Object.assign({}, D.c[k], (c.c || {})[k] || {}); });
   o.cin = Object.assign({}, D.cin, c.cin || {});
   o.npc = Object.assign({}, D.npc, c.npc || {});
   o.q = Object.assign({}, D.q, c.q || {});
@@ -16769,7 +16779,7 @@ function gcDjStCh(): any {
   Object.keys(D.ded).forEach(k => { o.ded[k] = Object.assign({}, D.ded[k], (c.ded || {})[k] || {}); });
   return o;
 }
-function gcDjStImg(k: string): string { const d: any = cityPagesCache; const o = d['gcdj-stimg-k2-' + k]; return o && o.img ? o.img : ''; }
+function gcDjStImg(k: string): string { const d: any = cityPagesCache; const o = d['gcdj-stimg-k' + gcDjStChap + '-' + k]; if(o && o.img) return o.img; const o2 = k === 'p-alice' ? d['gcdj-stimg-k2-p-alice'] : null; return o2 && o2.img ? o2.img : ''; }
 function gcDjStIm(): any {
   if(!gcDjStIms){
     gcDjStIms = {};
@@ -16922,9 +16932,27 @@ function gcDjStProps(): any[] {
 const GC_DJ_ST_WARM = [[37, 4.3], [58.6, 4.3], [37, 12.7], [58.6, 12.7], [45.6, 7.6], [49.4, 7.6], [66, 9.5]];
 
 /* ----- Lancer le chapitre (depuis l'écran titre) ----- */
-function gcDjStGo(): void {
+// menu des chapitres (dans la fenêtre du titre)
+function gcDjStMenu(): void {
+  const nav: any = document.querySelector('.dj-ti-menu');
+  if(!nav || !isAki()) return;
+  if(!nav.dataset.main) nav.dataset.main = nav.innerHTML;
+  const keep = gcDjStChap;
+  const tt = (n: number) => { gcDjStChap = n; const t = String(gcDjStCh().t || ''); gcDjStChap = keep; const i = t.indexOf('·'); return i >= 0 ? t.slice(i + 1).trim() : t; };
+  const L = [[1, 'CHAPITRE 1', tt(1)], [2, 'CHAPITRE 2', tt(2)], [3, 'CHAPITRE 3', 'Les enfants oubliés'], [4, 'CHAPITRE 4', 'Ce qui ne lui appartient pas'], [5, 'CHAPITRE 5', 'Le dernier souvenir']];
+  nav.innerHTML = L.map((c: any, i: number) => c[0] <= 2
+    ? `<button type="button" style="--i:${i}" onclick="gcDjStGo(${c[0]})"><b>${c[1]}</b><small>${esc(c[2])}</small></button>`
+    : `<button type="button" class="off" style="--i:${i}" disabled><b>${c[1]}</b><small>Bientôt · ${esc(c[2])}</small></button>`).join('')
+    + `<button type="button" style="--i:5" onclick="gcDjStMenuBack()"><b>◂ RETOUR</b><small>Menu principal</small></button>`;
+  const b: any = nav.querySelector('button');
+  if(b) b.focus();
+}
+function gcDjStMenuBack(): void { const nav: any = document.querySelector('.dj-ti-menu'); if(nav && nav.dataset.main){ nav.innerHTML = nav.dataset.main; delete nav.dataset.main; } }
+function gcDjStNext(): void { gcDjStChap = Math.min(2, gcDjStChap + 1); gcDjStRetry(); }
+function gcDjStGo(n?: number): void {
   const T = gcDjTi;
   if(!T || T.busy || !isAki()) return;
+  gcDjStChap = n === 1 ? 1 : 2;
   gcDjTiGo('', () => {
     gcDjCwClose();
     gcDjTiEnd();
@@ -16943,7 +16971,7 @@ function gcDjStStart(): void {
   if(!g) return;
   const C = gcDjStCh();
   gcDjStIm();
-  g.story = 1; g.test = 1; g.net = false;
+  g.story = 1; g.test = 1; g.net = false; g.stCh = gcDjStChap; g.stWl = 0;
   gcDjResize();
   const b0 = GC_DJ_W.find((b: any) => b.id === 'donjon') || g.bio;
   g.bio = Object.assign({}, b0, { bn: C.boss.n || 'Boss', s: C.t });
@@ -16989,6 +17017,7 @@ function gcDjStStart(): void {
   const el = document.createElement('div');
   el.id = 'djSt';
   if(ov) ov.appendChild(el);
+  if(g.stCh === 1) gcDjSt1Init(g);
   gcDjStHud();
   gcDjStCin('intro');
 }
@@ -17005,6 +17034,7 @@ function gcDjStClue(k: string): boolean { const g = gcDjG; if(g.stFound.indexOf(
 
 /* ----- Ce qu'on peut examiner, à qui on peut parler, selon l'avancée ----- */
 function gcDjStSlots(g: any): any[] {
+  if(g.stCh === 1) return gcDjSt1Slots(g);
   const q = g.stQ, D = g.stDone, F = (k: string) => g.stFound.indexOf(k) >= 0;
   const S: any[] = [];
   if(q === 0){ if(!F('c1')) S.push({ k: 'c1', x: 13.7, y: 33.6, l: 'Ramasser' }); if(!F('c2')) S.push({ k: 'c2', x: 16.3, y: 34.1, l: 'Ramasser' }); }
@@ -17054,8 +17084,11 @@ function gcDjStTick(dt: number): void {
   g.stNear = best;
   const tx = p.x / DJ_T, ty = p.y / DJ_T;
   const z = gcDjStZone(g);
+  if(g.stCh === 1) gcDjSt1Tick(dt, g, p, z, tx, ty);
+  else {
   if(z === 10 && !D.rue && g.stQ >= 1){ D.rue = 1; gcDjMsg('RUE DES HORLOGES', 'Ici, il fait toujours nuit · toutes les horloges sont arrêtées'); }
   if(z === 11 && !D.ros && g.stQ >= 1){ D.ros = 1; gcDjMsg('LA ROSERAIE DE LA REINE', 'Les roses doivent toujours être rouges'); }
+  }
   Object.keys(g.stN).forEach((id: string) => {
     const n = g.stN[id];
     if(!n.path || !n.v) return;
@@ -17069,11 +17102,13 @@ function gcDjStTick(dt: number): void {
     if(Math.abs(dx) > 0.5) n.f = dx > 0 ? 1 : -1;
     n.walk = 1;
   });
+  if(g.stCh !== 1){
   if(z === 3 && !D.vil && g.stQ >= 1){ D.vil = 1; gcDjMsg('LE VILLAGE DES MERVEILLES', 'Les habitants recommencent sans cesse les mêmes gestes'); }
   if(z === 4 && !D.tea && g.stQ >= 2 && ty < 12.6){ D.tea = 1; gcDjStCin('tea'); }
   if(z === 1 && g.stQ === 4 && !D.rab && tx < 24){ D.rab = 1; gcDjStCin('rab'); }
   if(z === 6 && D.down && !D.pr && tx > 79 && ty < 28){ D.pr = 1; gcDjStPrOn(73.5 * DJ_T, 26 * DJ_T); gcDjStWhis(C.w.s3); }
   if(g.stQ === 7 && !D.s5 && tx < 76.5 && ty > 39.5){ D.s5 = 1; gcDjStWhis(C.w.s5); }
+  }
   // la Présence : elle traverse les murs et te suit dans le noir (pas pendant les combats)
   const P = g.stPr;
   if(P.on){
@@ -17081,7 +17116,7 @@ function gcDjStTick(dt: number): void {
     else if(g.lock || g.stCin || z === 7){ /* elle attend */ }
     else {
       const dx = p.x - P.x, dy = p.y - P.y, L = Math.hypot(dx, dy) || 1;
-      const sp = 60 + (g.stFl < 0.6 ? 80 : 0);
+      const sp = (g.stCh === 1 ? 112 : 60) + (g.stFl < 0.6 ? 80 : 0);
       P.x += dx / L * sp * dt; P.y += dy / L * sp * dt;
       if(L < 30 && !p.down){
         gcDjHit(p, 1);
@@ -17167,7 +17202,7 @@ function gcDjStFrame(dt: number): void {
   g.stSlow = Math.max(0, g.stSlow - dt);
   g.stLook = Math.max(0, g.stLook - dt);
   // l'heure tourne (8 minutes pour une journée) ; elle s'arrête quand le monde est figé
-  if(!g.stFrz && g.stMem <= 0 && !g.stEpi) g.stTod = ((g.stTod || 0) + dt / GC_DJ_ST_DAY) % 1;
+  if(!g.stFrz && g.stMem <= 0 && !g.stEpi && !g.stWl) g.stTod = ((g.stTod || 0) + dt / GC_DJ_ST_DAY) % 1;
   gcDjStSunUpd(g);
   // obscurité qui suit la zone (doré au jardin, noir dans l'institut)
   const tg = gcDjStDkT(g);
@@ -17241,6 +17276,7 @@ function gcDjStMix(d: number[], ni: number[], w: number[], n: number, k: number)
 }
 function gcDjStDkT(g: any): number[] {
   if(g.stMem > 0) return [255, 255, 255, 0];
+  if(g.stWl && !g.stFrz) return [74, 40, 6, 0.03];
   const z = gcDjStZone(g), S = gcDjStSun;
   const NI = [8, 14, 44, 0.62], DW = [120, 52, 24, 0.3];
   if(z === 1 || z === 2) return g.stFrz ? [8, 12, 28, 0.5] : gcDjStMix([60, 30, 0, 0.05], NI, DW, S.n, S.w);
@@ -17266,6 +17302,7 @@ function gcDjStCin(k: string, a?: string): void {
   const lines = (id: string) => gcDjStLines(C.cin[id]);
   let L: any[] = [];
   let done: any = null;
+  if(g.stCh === 1){ const r = gcDjSt1Cin(k); if(r){ g.stCin = { k, L: r.L, i: 0, t: 0, done: r.done }; } return; }
   if(k === 'intro'){
     g.stFade = 1; g.stEye = 0;
     L = [{ pan: T(15, 32.6), d: 0.01 }, { fn: () => { g.stTick = 1; } }, { wait: 3.2 }, { fn: () => { g.stBird = 1; gcDjStSfx('bird'); } }, { wait: 1.4 },
@@ -17360,6 +17397,7 @@ function gcDjStUse(): void {
   const g = gcDjG;
   const k = g.stNear;
   if(!k) return;
+  if(g.stCh === 1){ gcDjSt1Use(k); return; }
   const C = gcDjStCh();
   const D = g.stDone;
   if(k === 'c1' || k === 'c2'){
@@ -17432,7 +17470,7 @@ function gcDjStHud(): void {
   if(!el || !g) return;
   const w: any = document.getElementById('djStW');
   const keep = w ? w.outerHTML : '<div class="dj-st-w" id="djStW"></div>';
-  el.innerHTML = `<div class="dj-st-top"><button type="button" onclick="gcDjStWin('dos')">📁 Dossier <small>J</small> <b>${g.stFound.length} / ${GC_DJ_ST_CK.length}</b></button>${isAki() ? `<button type="button" onclick="gcDjStWin('ed')">✎ Éditer</button>` : ''}</div>${keep}`;
+  el.innerHTML = `<div class="dj-st-top"><button type="button" onclick="gcDjStWin('dos')">📁 Dossier <small>J</small> <b>${g.stFound.length} / ${gcDjStCKL().length}</b></button>${isAki() ? `<button type="button" onclick="gcDjStWin('ed')">✎ Éditer</button>` : ''}</div>${keep}`;
 }
 function gcDjStPic(img: string, big?: boolean): string {
   return img ? `<div class="dj-st-pic${big ? ' big' : ''}"><img src="${escAttr(img)}" alt=""></div>` : `<div class="dj-st-pic sil${big ? ' big' : ''}"><i></i></div>`;
@@ -17445,18 +17483,18 @@ function gcDjStWin(k: string, a?: string): void {
   let h = '';
   if(k === 'doc' && a){
     const c = C.c[a];
-    h = `<div class="dj-st-doc"><small>// INDICE · ${GC_DJ_ST_CK.indexOf(a) + 1}</small><b>${esc(c.n)}</b>${gcDjStPic(gcDjStImg(a))}<p>${esc(c.txt)}</p><footer>Ajouté au dossier · Espace ou ✕ pour fermer</footer></div>`;
+    h = `<div class="dj-st-doc"><small>// INDICE · ${gcDjStCKL().indexOf(a) + 1}</small><b>${esc(c.n)}</b>${gcDjStPic(gcDjStImg(a))}<p>${esc(c.txt)}</p><footer>Ajouté au dossier · Espace ou ✕ pour fermer</footer></div>`;
   } else if(k === 'dos'){
     const L = g.stFound.map((id: string) => `<button type="button" onclick="gcDjStWin('doc','${id}')">${gcDjStImg(id) ? `<img src="${escAttr(gcDjStImg(id))}" alt="">` : '<i></i>'}<span>${esc(C.c[id].n)}</span></button>`).join('');
     const tab = g.stTab || 'tab';
     const tabs = `<nav class="dj-st-tabs">${[['tab', '🧷 Tableau'], ['ind', '📁 Indices'], ['pis', '📜 Pistes']].map((q: string[]) => `<button type="button" class="${tab === q[0] ? 'on' : ''}" onclick="gcDjStTab('${q[0]}')">${q[1]}</button>`).join('')}</nav>`;
     const body = tab === 'ind' ? `<div class="dj-st-dl">${L || '<p class="dj-st-none">Aucun indice pour le moment. Examine ce qui t’entoure (F).</p>'}</div>` : tab === 'pis' ? gcDjStPistes(g) : gcDjStBoard(g);
-    h = `<div class="dj-st-dos"><small>// DOSSIER D’ENQUÊTE</small><b>${esc(C.t)}</b>${tabs}${body}<footer>${g.stFound.length} / ${GC_DJ_ST_CK.length} indices · ${(g.stDed || []).length} / ${GC_DJ_ST_DED.length} déductions · J ou ✕ pour fermer</footer></div>`;
+    h = `<div class="dj-st-dos"><small>// DOSSIER D’ENQUÊTE</small><b>${esc(C.t)}</b>${tabs}${body}<footer>${g.stFound.length} / ${gcDjStCKL().length} indices · ${(g.stDed || []).length} / ${gcDjStDEDL().length} déductions · J ou ✕ pour fermer</footer></div>`;
   } else if(k === 'q'){
     const L = g.stFound.map((id: string) => `<button type="button" onclick="gcDjStAns('${id}')">${esc(C.c[id].n)}</button>`).join('');
     h = `<div class="dj-st-q"><small>// SUJET 006 — ALICE · LA PORTE NE S’OUVRE QU’À LA VÉRITÉ</small><b>${esc(C.q.txt)}</b><p>Choisis l’indice qui répond à la question.</p><div class="dj-st-ql">${L}</div><footer><button type="button" class="gc-btn ghost" onclick="gcDjStClose()">Revenir plus tard</button></footer></div>`;
   } else if(k === 'end'){
-    h = `<div class="dj-st-doc dj-st-ch"><small>// FIN DU CHAPITRE I</small><b>${esc(C.t)}</b>${gcDjStImg('end') ? gcDjStPic(gcDjStImg('end'), true) : ''}<p class="q">${esc(C.endq)}</p><p class="nx">${esc(C.next)}</p><footer><button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>Retour au camp</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button></footer></div>`;
+    h = `<div class="dj-st-doc dj-st-ch"><small>// FIN DU ${esc(C.endTag || 'CHAPITRE')}</small><b>${esc(C.t)}</b>${gcDjStImg('end') ? gcDjStPic(gcDjStImg('end'), true) : ''}<p class="q">${esc(C.endq)}</p><p class="nx">${esc(C.next)}</p><footer><button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>Retour au camp</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button>${gcDjStChap < 2 ? `<button type="button" class="gc-btn ghost" onclick="gcDjStNext()">Chapitre suivant ▸</button>` : ''}</footer></div>`;
   } else if(k === 'ed'){
     h = gcDjStEdHtml();
   }
@@ -17493,14 +17531,15 @@ function gcDjStLink(a: string, b: string): void {
   const C = gcDjStCh();
   if(!g.stDed) g.stDed = [];
   g.stSel = '';
-  const d = GC_DJ_ST_DED.find((q: string[]) => (q[1] === a && q[2] === b) || (q[1] === b && q[2] === a));
+  const d = gcDjStDEDL().find((q: string[]) => (q[1] === a && q[2] === b) || (q[1] === b && q[2] === a));
   if(!d){ gcDjStSfx('thud'); g.stBoardMsg = 'Ces deux indices ne semblent pas liés.'; gcDjStWin('dos'); return; }
   if(g.stDed.indexOf(d[0]) >= 0){ g.stBoardMsg = 'Déjà relié : ' + C.ded[d[0]].n; gcDjStWin('dos'); return; }
   g.stDed.push(d[0]);
   g.stNewDed = d[0];
   g.stBoardMsg = 'Nouvelle déduction : ' + C.ded[d[0]].n;
   gcDjStSfx('ok'); window.setTimeout(() => gcDjStSfx('sting'), 260);
-  if(d[0] === 'dA' && g.stQ < 2){
+  if(g.stCh === 1) gcDjSt1Ded(d[0]);
+  else if(d[0] === 'dA' && g.stQ < 2){
     g.stAfter = () => { g.stQ = 2; g.stSlow = 3; gcDjMsg('LA GRANDE DEMEURE', 'Au nord du village · le goûter t’attend'); };
   }
   gcDjStWin('dos');
@@ -17512,7 +17551,7 @@ function gcDjStBoard(g: any): string {
   F.forEach((id: string, i: number) => { pos[id] = [10 + (i % cols) * (cw + gx), 14 + Math.floor(i / cols) * (ch + gy)]; });
   const H = 24 + Math.max(1, Math.ceil(F.length / cols)) * (ch + gy);
   const lines = (g.stDed || []).map((d: string) => {
-    const q = GC_DJ_ST_DED.find((x: string[]) => x[0] === d);
+    const q = gcDjStDEDL().find((x: string[]) => x[0] === d);
     if(!q || !pos[q[1]] || !pos[q[2]]) return '';
     const a = pos[q[1]], b = pos[q[2]];
     const x1 = a[0] + cw / 2, y1 = a[1] + 10, x2 = b[0] + cw / 2, y2 = b[1] + 10, sag = 18 + Math.hypot(x2 - x1, y2 - y1) * 0.18;
@@ -17528,6 +17567,7 @@ function gcDjStBoard(g: any): string {
 }
 // journal des pistes : ce qui est fait, ce qu'il reste à suivre
 function gcDjStPistes(g: any): string {
+  if(g.stCh === 1) return gcDjSt1Pistes(g);
   const q = g.stQ, D = g.stDone, F = (k: string) => g.stFound.indexOf(k) >= 0, Dd = (k: string) => (g.stDed || []).indexOf(k) >= 0;
   const main: any[] = [
     [q >= 1, 'Le réveil', 'Ramasser ce qui se trouve près du grand chêne.'],
@@ -17544,7 +17584,7 @@ function gcDjStPistes(g: any): string {
   const side: any[] = q >= 1 ? [
     [F('c11'), 'La rue des Horloges', 'L’atelier de l’horloger, au sud du village.'],
     [F('c12'), 'La roseraie de la Reine', 'Pourquoi le jardinier repeint-il les roses ?'],
-    [(g.stDed || []).length >= GC_DJ_ST_DED.length, 'Le tableau', 'Relier tous les indices entre eux (' + (g.stDed || []).length + ' / ' + GC_DJ_ST_DED.length + ').']
+    [(g.stDed || []).length >= gcDjStDEDL().length, 'Le tableau', 'Relier tous les indices entre eux (' + (g.stDed || []).length + ' / ' + gcDjStDEDL().length + ').']
   ] : [];
   const rows: string[] = [];
   for(let i = 0; i < main.length; i++){ rows.push(gcDjStPiste(main[i], false)); if(!main[i][0]) break; }
@@ -17983,7 +18023,7 @@ function gcDjStD(D: any[], x: any, g: any): void {
   });
   // objets à ramasser, montre tombée
   gcDjStSlots(g).forEach((s: any) => {
-    if(['c1', 'c2', 'w2', 'f2'].indexOf(s.k) < 0) return;
+    if(['c1', 'c2', 'w2', 'f2', 'e1', 'e6', 'ex'].indexOf(s.k) < 0) return;
     D.push({ y: s.y * T - 4, f: () => gcDjStItem(x, g, s) });
   });
   // personnages
@@ -18003,7 +18043,7 @@ function gcDjStD(D: any[], x: any, g: any): void {
     if(n.s === 'cat' && n.sad){ spr = 'catsad'; pal = 'catsad'; }
     const o: any = { walk: n.walk && frozenAnim, agit: n.agit && frozenAnim, red: look, up: n.up || 0 };
     if(id === 'girl') o.a = 0.92 + Math.sin(g.t * 31) * 0.06;
-    D.push({ y: n.y, f: () => gcDjStSprDraw(x, g, spr, pal, n.x, n.y, f, id === 'girl' || n.s === 'kid' ? 3 : 3.4, o) });
+    D.push({ y: n.y, f: () => gcDjStSprDraw(x, g, spr, pal, n.x, n.y, f, id === 'girl' || n.s === 'kid' || n.s === 'girl' ? 3 : 3.4, o) });
   });
   // gestes en boucle du village : pommes de la marchande, bulle de l'enfant qui compte
   if(N.enf && N.enf.v) D.push({ y: 1e9 - 5, f: () => gcDjStBubble(x, g, N.enf.x, N.enf.y - 52) });
@@ -18222,6 +18262,8 @@ function gcDjStItem(x: any, g: any, s: any): void {
   } else if(s.k === 'c2'){
     R('rgba(0,0,0,0.3)', cx - 12, cy, 26, 6);
     R('#f0e8d4', cx - 12, cy - 10, 24, 14); R('#d8ccb0', cx - 12, cy - 10, 24, 2); R('#b02840', cx - 2, cy - 6, 6, 6); R('#8a7a54', cx - 8, cy - 1, 16, 2);
+  } else if(s.k === 'e1' || s.k === 'e6' || s.k === 'ex'){
+    gcDjSt1Item(x, g, s, cx, cy);
   } else if(s.k === 'f2'){
     x.strokeStyle = '#d8dce0'; x.lineWidth = 3; x.beginPath(); x.ellipse(cx, cy - 4, 8, 4, 0, 0, Math.PI * 2); x.stroke(); R('#e8ecf0', cx - 3, cy - 10, 6, 4);
   }
@@ -18229,7 +18271,7 @@ function gcDjStItem(x: any, g: any, s: any): void {
 function gcDjStBubble(x: any, g: any, cx: number, cy: number): void {
   if(g.stFrz) return;
   const n = 10 - Math.floor((g.t * 0.9) % 4);
-  const s = ['Dix…', 'Neuf…', 'Huit…', 'Sept…'][10 - n] || 'Dix…';
+  const s = g.stCh === 1 ? ['Un…', 'Deux…', 'Trois…', 'Quatre…', 'Cinq…'][Math.floor((g.t * 0.9) % 5)] : ['Dix…', 'Neuf…', 'Huit…', 'Sept…'][10 - n] || 'Dix…';
   x.save(); x.font = 'bold 11px Georgia, serif'; x.textAlign = 'center';
   const w = x.measureText(s).width + 12;
   x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(Math.round(cx - w / 2), Math.round(cy - 14), Math.round(w), 18);
@@ -18406,6 +18448,7 @@ function gcDjStAtmos(x: any, g: any, bw: number, bh: number): void {
     x.fillStyle = 'rgba(0,0,0,0.06)';
     for(let y = Math.floor(t * 30) % 3; y < bh; y += 3) x.fillRect(0, y, bw, 1);
   }
+  if(g.stWl) gcDjSt1Over(x, g, bw, bh);
   x.restore();
 }
 // à l'écran : bulle « F », murmures déformés, objectif, paupières, bandes de cinéma, document, fondu
@@ -18476,6 +18519,7 @@ function gcDjStScreen(M: any, g: any, S: any): void {
   if(g.stFlash > 0){ M.fillStyle = 'rgba(255,' + Math.round(200 - g.stFlash * 400) + ',' + Math.round(200 - g.stFlash * 400) + ',' + Math.min(0.7, g.stFlash * 2) + ')'; M.fillRect(0, 0, W, H); }
 }
 function gcDjStObj(g: any): string {
+  if(g.stCh === 1) return gcDjSt1Obj(g);
   const q = g.stQ, D = g.stDone, F = (k: string) => g.stFound.indexOf(k) >= 0;
   if(q === 0) return 'Ramasse ce qui se trouve près de l’arbre (' + ['c1', 'c2'].filter(F).length + ' / 2)';
   if(q === 1){
@@ -18566,6 +18610,7 @@ function gcDjStMuTick(dt: number, g: any): void {
   else if(g.stMem > 0 || g.stFrz || g.stEye < 0.3){ /* silence */ }
   else if(gcDjStLabZ(z)) want.lab = 1;
   else if(z) want.wonder = gcDjStHome(z) ? 0.6 : z === 10 ? 0.7 : 1;
+  if(g.stCh === 1 && !g.stEpi){ want.wonder = g.stWl && !g.stFrz ? 1 : 0; want.lab = !g.stWl && z && g.stEye >= 0.3 ? (z === 12 ? 0.3 : 0.42) : 0; }
   const P = g.stPr;
   if(P && P.on && P.hid <= 0 && !g.lock && !g.stEpi){ const me = g.P[g.me]; want.pres = Math.max(0, 1 - Math.hypot(P.x - me.x, P.y - me.y) / 560); }
   Object.keys(want).forEach(k => {
@@ -18670,38 +18715,43 @@ function gcDjStSfx(k: string): void {
 /* ----- Éditeur (Aki) : textes, répliques, images ----- */
 function gcDjStEdHtml(): string {
   const C = gcDjStCh();
+  const ch1 = gcDjStChap === 1;
   const inp = (id: string, v: string, ph?: string) => `<input id="dst-${id}" type="text" value="${escAttr(v || '')}" placeholder="${escAttr(ph || '')}">`;
   const ta = (id: string, v: string, rows: number, ph?: string) => `<textarea id="dst-${id}" rows="${rows}" placeholder="${escAttr(ph || '')}">${esc(v || '')}</textarea>`;
   const img = (k: string, label: string) => { const u = gcDjStImg(k); return `<div class="dj-st-ei">${u ? `<img src="${escAttr(u)}" alt="">` : '<i></i>'}<label class="gc-btn ghost">${label}<input type="file" accept="image/*" onchange="gcDjStUp('${k}', this)"></label>${u ? `<button type="button" class="gc-btn ghost" onclick="gcDjStUpDel('${k}')">Retirer</button>` : ''}</div>`; };
-  const clue = (k: string) => `<fieldset><legend>Indice ${GC_DJ_ST_CK.indexOf(k) + 1}</legend>${inp('c-' + k + '-n', C.c[k].n, 'Nom')}${ta('c-' + k + '-t', C.c[k].txt, 4, 'Texte de l’indice')}${img(k, 'Image')}</fieldset>`;
+  const clue = (k: string) => `<fieldset><legend>Indice ${gcDjStCKL().indexOf(k) + 1}</legend>${inp('c-' + k + '-n', C.c[k].n, 'Nom')}${ta('c-' + k + '-t', C.c[k].txt, 4, 'Texte de l’indice')}${img(k, 'Image')}</fieldset>`;
   return `<div class="dj-st-ed"><header><small>// ÉDITEUR · MODE HISTOIRE</small><b>${esc(C.t)}</b><button type="button" class="dj-st-x" onclick="gcDjStClose()">✕</button></header><div class="dj-st-eb">
     <fieldset><legend>Chapitre</legend>${inp('t', C.t, 'Titre')}${inp('sub', C.sub, 'Sous-titre')}${ta('endq', C.endq, 3, 'Phrase de fin')}${inp('next', C.next, 'Chapitre suivant')}${img('end', 'Image de fin')}${img('p-alice', 'Portrait d’Alice')}</fieldset>
-    <fieldset><legend>Cinématiques · une réplique par ligne, « Nom | texte » (sans nom : narration)</legend>${GC_DJ_ST_CIN.map((q: string[]) => `<small>${esc(q[1])}</small>${ta('cin-' + q[0], C.cin[q[0]], q[0] === 'tea' || q[0] === 'rap' ? 7 : 3)}`).join('')}</fieldset>
-    <fieldset><legend>Dialogues · « Nom | texte »</legend>${GC_DJ_ST_NPC.map((q: string[]) => `<small>${esc(q[1])}</small>${ta('npc-' + q[0], C.npc[q[0]], 3)}${img('p-' + q[0], 'Portrait')}`).join('')}<small>Le Chat (portrait des dialogues)</small>${img('p-cat', 'Portrait')}</fieldset>
-    ${GC_DJ_ST_CK.map(clue).join('')}
-    <fieldset><legend>Tableau d’enquête · déductions (quand on relie deux indices)</legend>${GC_DJ_ST_DED.map((d: string[]) => `<small>${esc(C.c[d[1]].n)} + ${esc(C.c[d[2]].n)}</small>${inp('ded-' + d[0] + '-n', C.ded[d[0]].n, 'Nom de la déduction')}${ta('ded-' + d[0] + '-t', C.ded[d[0]].txt, 3, 'Texte')}`).join('')}</fieldset>
-    <fieldset><legend>Portes 001 à 005 · une ligne par porte, « Étiquette | texte »</legend>${ta('doors', C.doors, 5)}</fieldset>
-    <fieldset><legend>Porte 006</legend>${inp('q-t', C.q.txt, 'Question')}<label class="dj-st-row"><span>Bonne réponse</span><select id="dst-q-ok">${GC_DJ_ST_CK.map(k => `<option value="${k}"${C.q.ok === k ? ' selected' : ''}>${esc(C.c[k].n)}</option>`).join('')}</select></label>${inp('q-h', C.q.hint, 'Murmure si l’indice manque')}</fieldset>
-    <fieldset><legend>Murmures</legend>${inp('w-s1', C.w.s1, 'Après l’invitation')}${inp('w-s2', C.w.s2, 'Après le dessin')}${inp('w-s3', C.w.s3, 'La Présence apparaît')}${inp('w-s4', C.w.s4, 'Après le boss')}${inp('w-s5', C.w.s5, 'Devant la porte 006')}${inp('pr', C.pr, 'Nom de la Présence')}</fieldset>
-    <fieldset><legend>Boss de l’institut</legend>${inp('b-n', C.boss.n, 'Nom')}${inp('b-s', C.boss.sub, 'Sous-titre')}</fieldset>
+    <fieldset><legend>Cinématiques · une réplique par ligne, « Nom | texte » (sans nom : narration)</legend>${gcDjStCINL().map((q: string[]) => `<small>${esc(q[1])}</small>${ta('cin-' + q[0], C.cin[q[0]], q[0] === 'tea' || q[0] === 'rap' ? 7 : 3)}`).join('')}</fieldset>
+    <fieldset><legend>Dialogues · « Nom | texte »</legend>${gcDjStNPCL().map((q: string[]) => `<small>${esc(q[1])}</small>${ta('npc-' + q[0], C.npc[q[0]], 3)}${/^pas[0-9]b$|^gard2$|^hor[23]$/.test(q[0]) ? '' : img('p-' + q[0], 'Portrait')}`).join('')}${ch1 ? '' : `<small>Le Chat (portrait des dialogues)</small>${img('p-cat', 'Portrait')}`}</fieldset>
+    ${gcDjStCKL().map(clue).join('')}
+    <fieldset><legend>Tableau d’enquête · déductions (quand on relie deux indices)</legend>${gcDjStDEDL().map((d: string[]) => `<small>${esc(C.c[d[1]].n)} + ${esc(C.c[d[2]].n)}</small>${inp('ded-' + d[0] + '-n', C.ded[d[0]].n, 'Nom de la déduction')}${ta('ded-' + d[0] + '-t', C.ded[d[0]].txt, 3, 'Texte')}`).join('')}</fieldset>
+    ${ch1 ? '' : `<fieldset><legend>Portes 001 à 005 · une ligne par porte, « Étiquette | texte »</legend>${ta('doors', C.doors, 5)}</fieldset>`}
+    ${ch1 ? '' : `<fieldset><legend>Porte 006</legend>${inp('q-t', C.q.txt, 'Question')}<label class="dj-st-row"><span>Bonne réponse</span><select id="dst-q-ok">${gcDjStCKL().map(k => `<option value="${k}"${C.q.ok === k ? ' selected' : ''}>${esc(C.c[k].n)}</option>`).join('')}</select></label>${inp('q-h', C.q.hint, 'Murmure si l’indice manque')}</fieldset>`}
+    <fieldset><legend>Murmures</legend>${gcDjStWL().map((q: string[]) => inp('w-' + q[0], C.w[q[0]], q[1])).join('')}${inp('pr', C.pr, 'Nom de la Présence')}</fieldset>
+    ${ch1 ? '' : `<fieldset><legend>Boss de l’institut</legend>${inp('b-n', C.boss.n, 'Nom')}${inp('b-s', C.boss.sub, 'Sous-titre')}</fieldset>`}
   </div><footer><button type="button" class="gc-sbtn" onclick="gcDjStSave()"><span>Enregistrer</span></button><small>Les images sont enregistrées tout de suite, les textes avec ce bouton. Un champ vide reprend le texte de départ.</small></footer></div>`;
 }
 function gcDjStV(id: string): string { const el: any = document.getElementById('dst-' + id); return el ? String(el.value || '').trim() : ''; }
 function gcDjStSave(): void {
   if(!isAki()) return;
-  const k2: any = { t: gcDjStV('t'), sub: gcDjStV('sub'), endq: gcDjStV('endq'), next: gcDjStV('next'), c: {}, cin: {}, npc: {}, doors: gcDjStV('doors'),
-    q: { txt: gcDjStV('q-t'), ok: gcDjStV('q-ok') || 'c4', hint: gcDjStV('q-h') }, w: { s1: gcDjStV('w-s1'), s2: gcDjStV('w-s2'), s3: gcDjStV('w-s3'), s4: gcDjStV('w-s4'), s5: gcDjStV('w-s5') }, pr: gcDjStV('pr'),
-    boss: { n: gcDjStV('b-n'), sub: gcDjStV('b-s') } };
-  GC_DJ_ST_CK.forEach(k => { k2.c[k] = { n: gcDjStV('c-' + k + '-n'), txt: gcDjStV('c-' + k + '-t') }; });
-  GC_DJ_ST_CIN.forEach((q: string[]) => { k2.cin[q[0]] = gcDjStV('cin-' + q[0]); });
-  GC_DJ_ST_NPC.forEach((q: string[]) => { k2.npc[q[0]] = gcDjStV('npc-' + q[0]); });
+  const ch1 = gcDjStChap === 1;
+  const k2: any = { t: gcDjStV('t'), sub: gcDjStV('sub'), endq: gcDjStV('endq'), next: gcDjStV('next'), c: {}, cin: {}, npc: {}, w: {}, pr: gcDjStV('pr') };
+  if(!ch1){ k2.doors = gcDjStV('doors'); k2.q = { txt: gcDjStV('q-t'), ok: gcDjStV('q-ok') || 'c4', hint: gcDjStV('q-h') }; k2.boss = { n: gcDjStV('b-n'), sub: gcDjStV('b-s') }; }
+  gcDjStWL().forEach((q: string[]) => { k2.w[q[0]] = gcDjStV('w-' + q[0]); });
+  gcDjStCKL().forEach(k => { k2.c[k] = { n: gcDjStV('c-' + k + '-n'), txt: gcDjStV('c-' + k + '-t') }; });
+  gcDjStCINL().forEach((q: string[]) => { k2.cin[q[0]] = gcDjStV('cin-' + q[0]); });
+  gcDjStNPCL().forEach((q: string[]) => { k2.npc[q[0]] = gcDjStV('npc-' + q[0]); });
   k2.ded = {};
-  GC_DJ_ST_DED.forEach((d: string[]) => { k2.ded[d[0]] = { n: gcDjStV('ded-' + d[0] + '-n'), txt: gcDjStV('ded-' + d[0] + '-t') }; });
+  gcDjStDEDL().forEach((d: string[]) => { k2.ded[d[0]] = { n: gcDjStV('ded-' + d[0] + '-n'), txt: gcDjStV('ded-' + d[0] + '-t') }; });
   const clean = (o: any) => { Object.keys(o).forEach(k => { if(o[k] && typeof o[k] === 'object') clean(o[k]); else if(o[k] === '') delete o[k]; }); };
   clean(k2);
   const d: any = cityPagesCache;
-  d['gcdj-story'] = Object.assign({}, d['gcdj-story'] || {}, { k2 });
-  writeCityPatch('gcdj-story', { k2 }).then(() => gcToast('Histoire enregistrée')).catch(() => gcToast('Impossible d’enregistrer.'));
+  const kk = 'k' + gcDjStChap;
+  const pt: any = {};
+  pt[kk] = k2;
+  d['gcdj-story'] = Object.assign({}, d['gcdj-story'] || {}, pt);
+  writeCityPatch('gcdj-story', pt).then(() => gcToast('Histoire enregistrée')).catch(() => gcToast('Impossible d’enregistrer.'));
   const g = gcDjG;
   if(g && g.story){ g.bio.bn = gcDjStCh().boss.n; gcDjStWin('ed'); }
 }
@@ -18722,7 +18772,7 @@ function gcDjStUp(k: string, input: any): void {
       cx.drawImage(im, 0, 0, cv.width, cv.height);
       let q = 0.86, out = cv.toDataURL('image/jpeg', q);
       while(out.length * 0.75 > 220 * 1024 && q > 0.4){ q -= 0.08; out = cv.toDataURL('image/jpeg', q); }
-      const id = 'gcdj-stimg-k2-' + k;
+      const id = 'gcdj-stimg-k' + gcDjStChap + '-' + k;
       const d: any = cityPagesCache;
       d[id] = { img: out };
       writeCityPatch(id, { img: out }).then(() => gcToast('Image enregistrée')).catch(() => gcToast('Impossible d’enregistrer l’image.'));
@@ -18734,7 +18784,7 @@ function gcDjStUp(k: string, input: any): void {
 }
 function gcDjStUpDel(k: string): void {
   if(!isAki()) return;
-  const id = 'gcdj-stimg-k2-' + k;
+  const id = 'gcdj-stimg-k' + gcDjStChap + '-' + k;
   const d: any = cityPagesCache;
   d[id] = { img: '' };
   writeCityPatch(id, { img: '' }).catch(() => { /* rien */ });
@@ -18824,6 +18874,8 @@ function gcDjStCss(): void {
 function gcDjStSolid(x: number, y: number, i: number): boolean {
   const g = gcDjG, W = g.map.W;
   const tx = i % W, ty = Math.floor(i / W);
+  if(g.stCh === 1 && ty === 17 && tx >= 46 && tx <= 48) return true;
+  if(g.stWl && ((tx === 29 && ty >= 30 && ty <= 32) || (ty === 42 && tx >= 12 && tx <= 14))) return true;
   if(g.stQ < 8 && tx === 72 && ty >= 40 && ty <= 42) return true;
   if(g.stQ < 2 && ty === 17 && tx >= 46 && tx <= 48) return true;
   if(g.stQ < 1 && tx === 29 && ty >= 30 && ty <= 32) return true;
@@ -18836,6 +18888,322 @@ function gcDjStSolid(x: number, y: number, i: number): boolean {
     else if(Math.hypot(X - s[0], Y - s[1]) < s[2]) return true;
   }
   return false;
+}
+
+
+/* ===== Mode Histoire — Chapitre I : Une disparition (concept d'Aki, textes de départ provisoires).
+   La ville est réelle : on interroge les habitants, on compare les témoignages sur le tableau, on confronte ceux qui mentent.
+   La photographie des six enfants ouvre le premier souvenir : le parc devient le Pays des Merveilles, puis le souvenir se fige
+   et la Présence te poursuit jusqu'à la lumière. Tout reste modifiable dans ✎ Éditer (document « gcdj-story », clé k1). ===== */
+const GC_DJ_ST1_DEF: any = {
+  t: 'Chapitre I · Une disparition',
+  endTag: 'CHAPITRE I',
+  sub: 'Une ville qui se tait, une enfant disparue, et un passé qui ne demande qu’à revenir.',
+  endq: '« On croit chercher quelqu’un d’autre. On finit toujours par se retrouver soi-même. »',
+  next: 'Chapitre II — Le Goûter des six enfants',
+  c: {
+    e1: { n: 'Avis de disparition', txt: `DISPARUE — Margot Lenoir, 9 ans.\nVue pour la dernière fois rue des Horloges, dans la nuit du 3 au 4, vers 3 h 12.\nRobe bleue, ruban blanc.\n\nAu crayon, quelqu'un a ajouté : « Comme les autres. »` },
+    e2: { n: 'Témoignage · Le garde', txt: `« Une fugue. La petite est partie seule, j'en suis certain. L'affaire est classée. »\n\nIl n'a pas cessé de regarder ses chaussures.` },
+    e3: { n: 'Témoignage · La passante', txt: `« Je l'ai vue, cette nuit-là. Elle tenait la main d'une femme en blouse blanche. Elles allaient vers la roseraie. Personne ne veut m'écouter. »` },
+    e4: { n: 'Témoignage · La vieille dame', txt: `« Ce n'est pas la première, vous savez. Il y a des années, six enfants. On les emmenait à l'établissement, sur la colline. Pour les soigner, disait-on. »` },
+    e5: { n: 'Témoignage · La boulangère', txt: `« Margot achetait toujours six petits gâteaux. Six ! Pour une seule enfant. Elle disait que c'était pour ses amis. Je ne lui ai jamais vu d'amis. »` },
+    e6: { n: 'La petite chaussure', txt: `Une chaussure d'enfant, bleue, prise dans les rosiers. Un ruban blanc est encore noué autour.` },
+    e7: { n: 'La photographie', txt: `Une photographie jaunie : six enfants en blouse blanche devant un grand chêne.\nAu dos : « Projet W. — Sujets 001 à 006 ».\n\nL'une des petites filles te ressemble trait pour trait.` },
+    e8: { n: 'Souvenir · La ronde', txt: `Six enfants tournent autour du grand chêne en comptant jusqu'à cinq. La sixième, c'est toi. Personne ne la compte jamais.` }
+  },
+  cin: {
+    a1: `ALICE | C'est donc ici.\nALICE | Une ville où les horloges se sont arrêtées... et où personne ne parle des enfants.\nALICE | Je ne sais même pas pourquoi je suis venue. Seulement que je devais venir.`,
+    a2: `ALICE | Un avis de disparition. La colle est encore fraîche.\nALICE | Margot... Pourquoi ce prénom me serre-t-il la gorge ?`,
+    fb1: `ENFANTS | Un... deux... trois... quatre... cinq !\nPETITE FILLE | Et moi ? Vous m'avez encore oubliée !\nALICE | Ce jardin... ces enfants... Je connais cet endroit.\nALICE | Cette petite fille... c'est moi ?`,
+    fb1b: `LAPIN BLANC | En retard ! En retard ! Le goûter n'attendra pas !\nALICE | Attendez !`,
+    fb2: `ENFANTS | Pourquoi tu ne joues plus avec nous, Alice ?\nENFANTS | Tu avais promis.\nALICE | Je... je ne me souviens pas !`,
+    wake: `HORLOGER | Mademoiselle ? Mademoiselle ! Vous êtes toute pâle.\nALICE | ... Ce n'est rien. Juste un souvenir.\nHORLOGER | Gardez cette photo. Margot me l'avait confiée. Elle disait qu'elle était à vous.`,
+    fin: `ALICE | Six enfants sur une photo. Une petite fille qui me ressemble.\nALICE | Et Margot, qui achetait des gâteaux pour des amis que personne ne voyait.\nALICE | Je ne suis pas venue enquêter sur une disparition.\nALICE | Je suis venue enquêter sur moi.\nVOIX | Bienvenue à la maison, Alice.`
+  },
+  npc: {
+    mar: `BOULANGÈRE | Vous êtes là pour la petite Margot ? Tout le monde fait semblant de ne pas en parler.\nBOULANGÈRE | Elle achetait toujours six petits gâteaux. Six ! Pour ses amis, qu'elle disait.\nBOULANGÈRE | Je ne lui ai jamais vu d'amis.`,
+    pas1: `LE GARDE | Encore une curieuse. Rentrez chez vous, mademoiselle.\nLE GARDE | La petite a fugué. Elle est partie seule, j'en suis certain. L'affaire est classée.\nALICE | Vous en êtes certain ?\nLE GARDE | ... Bonne nuit.`,
+    pas1b: `ALICE | Une passante l'a vue partir avec une femme en blanc. Pourquoi parler de fugue ?\nLE GARDE | ... Baissez la voix.\nLE GARDE | On m'a ordonné de classer l'affaire. Comme les autres, avant elle.\nLE GARDE | Si vous voulez la vérité, allez voir l'horloger. La petite passait ses journées dans son atelier.`,
+    pas2: `PASSANTE | Vous cherchez la petite Margot ? Je l'ai vue, cette nuit-là.\nPASSANTE | Elle tenait la main d'une femme en blouse blanche. Elles allaient vers la roseraie.\nPASSANTE | Le garde dit que j'ai rêvé. Je n'ai pas rêvé.`,
+    pas3: `ALLUMEUR | Cette nuit-là, tous les réverbères se sont éteints d'un coup. À 3 h 12.\nALLUMEUR | Quand je les ai rallumés, la rue était vide.`,
+    pas4: `VIEILLE DAME | Ce n'est pas la première, vous savez.\nVIEILLE DAME | Il y a des années, six enfants. On les emmenait à l'établissement, sur la colline. Pour les soigner, disait-on.\nVIEILLE DAME | Aucun n'est redescendu. Enfin... presque aucun.`,
+    gard: `JARDINIER | Je n'ai rien vu. Je taille mes roses, c'est tout.\nJARDINIER | Partez, maintenant.`,
+    gard2: `ALICE | La chaussure de Margot était dans vos rosiers.\nJARDINIER | ... J'ai vu une femme en blanc. Elle portait la petite, endormie.\nJARDINIER | Elle est passée par la vieille grille, vers la colline. On m'a dit de me taire.`,
+    enf: `ENFANT | Un... deux... trois... quatre... cinq...\nENFANT | Margot comptait toujours jusqu'à six. Mais il n'y avait jamais de sixième.`,
+    hor: `HORLOGER | Toutes mes horloges se sont arrêtées à 3 h 12, la nuit où la petite a disparu.\nHORLOGER | Je les répare. Elles s'arrêtent encore.`,
+    hor2: `ALICE | Le garde dit que vous connaissiez Margot.\nHORLOGER | ... Elle venait ici presque tous les jours. Elle aimait écouter les horloges.\nHORLOGER | La veille de sa disparition, elle m'a confié une vieille photographie.\nHORLOGER | Elle m'a dit : « Si une dame aux yeux tristes vient me chercher, donnez-lui ça. »\nHORLOGER | Je crois que c'est vous, mademoiselle.`,
+    hor3: `HORLOGER | Gardez la photo. Et faites attention à vous.`
+  },
+  ded: {
+    xA: { n: 'Quelqu’un ment', txt: `Le garde parle d'une fugue, seule. La passante l'a vue partir avec une femme en blanc. L'un des deux ment, et le garde n'osait pas te regarder.` },
+    xB: { n: 'Pas la première', txt: `L'avis dit « comme les autres ». La vieille dame parle de six enfants emmenés il y a des années. La disparition de Margot n'est pas un cas isolé.` },
+    xC: { n: 'Le chemin de la roseraie', txt: `La chaussure de Margot était dans les rosiers, là où la passante l'a vue partir. Le jardinier a forcément vu quelque chose.` },
+    xE: { n: 'Toujours six', txt: `Six gâteaux pour des amis invisibles, six enfants sur la photo. Margot connaissait les six enfants... ou quelqu'un lui parlait d'eux.` },
+    xD: { n: 'La sixième enfant', txt: `La petite fille de la photo et celle du souvenir sont la même. Celle que personne ne comptait. C'est toi, Alice.` }
+  },
+  w: { s1: 'Margot…', s2: 'Tu n’aurais pas dû regarder.', s3: 'Ce n’était qu’un souvenir… n’est-ce pas ?' },
+  pr: 'La Présence',
+  q: {},
+  boss: { n: 'Souvenir', sub: '' },
+  doors: ''
+};
+const GC_DJ_ST1_CK = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'];
+const GC_DJ_ST1_DED = [['xA', 'e2', 'e3'], ['xB', 'e1', 'e4'], ['xC', 'e3', 'e6'], ['xE', 'e5', 'e7'], ['xD', 'e7', 'e8']];
+const GC_DJ_ST1_CIN = [['a1', 'Arrivée en ville'], ['a2', 'L’avis de disparition'], ['fb1', 'Souvenir · la ronde des enfants'], ['fb1b', 'Souvenir · le Lapin Blanc'], ['fb2', 'Souvenir · le monde se fige'], ['wake', 'Le réveil chez l’horloger'], ['fin', 'Fin du chapitre']];
+const GC_DJ_ST1_NPC = [['mar', 'La boulangère'], ['pas1', 'Le garde'], ['pas1b', 'Le garde (confronté)'], ['pas2', 'La passante'], ['pas3', 'L’allumeur'], ['pas4', 'La vieille dame'], ['gard', 'Le jardinier'], ['gard2', 'Le jardinier (confronté)'], ['enf', 'L’enfant qui compte'], ['hor', 'L’horloger'], ['hor2', 'L’horloger (la photographie)'], ['hor3', 'L’horloger (après le souvenir)']];
+const GC_DJ_ST1_WL = [['s1', 'Après l’avis de disparition'], ['s2', 'Quand le souvenir se fige'], ['s3', 'Au réveil']];
+const GC_DJ_ST1_NM: any = { mar: 'BOULANGÈRE', pas1: 'LE GARDE', pas2: 'PASSANTE', pas3: 'ALLUMEUR', pas4: 'VIEILLE DAME', gard: 'JARDINIER', enf: 'ENFANT', hor: 'HORLOGER' };
+// habitants de la ville réelle (cachés pendant le souvenir) et personnages du conte (seulement dans le souvenir)
+const GC_DJ_ST1_REAL = ['mar', 'hor', 'pas1', 'pas2', 'pas3', 'pas4', 'gard', 'enf', 'enf2'];
+
+function gcDjSt1Init(g: any): void {
+  const N = g.stN;
+  ['rab', 'cha', 'tw1', 'tw2', 'que', 'cat', 'cat2', 'girl'].forEach((id: string) => { if(N[id]) N[id].v = 0; });
+  // la ronde du souvenir : cinq enfants et la petite fille autour du grand chêne
+  for(let i = 0; i < 5; i++) N['fk' + i] = { s: 'kid', pal: i % 2, x: 0, y: 0, f: 1, v: 0 };
+  N.fgirl = { s: 'girl', pk: 'girl', x: 0, y: 0, f: 1, v: 0 };
+  const p = g.P[g.me];
+  p.x = 47 * DJ_T; p.y = 39.4 * DJ_T; p.aimX = 0; p.aimY = -1;
+  g.cam.x = p.x; g.cam.y = p.y;
+  g.stEye = 1; g.stFade = 1;
+}
+function gcDjSt1Ring(g: any, t: number): void {
+  const N = g.stN;
+  for(let i = 0; i < 6; i++){
+    const n = i < 5 ? N['fk' + i] : N.fgirl;
+    const a = t * 0.7 + i / 6 * Math.PI * 2;
+    n.x = (15.2 + Math.cos(a) * 2.6) * DJ_T; n.y = (34.2 + Math.sin(a) * 1.3) * DJ_T;
+    n.f = Math.sin(a) > 0 ? -1 : 1;
+  }
+}
+function gcDjSt1Real(g: any, on: boolean): void {
+  GC_DJ_ST1_REAL.forEach((id: string) => { const n = g.stN[id]; if(n) n.v = on ? 1 : 0; });
+}
+
+/* ----- Ce qu'on peut examiner, à qui on peut parler ----- */
+function gcDjSt1Slots(g: any): any[] {
+  const q = g.stQ, F = (k: string) => g.stFound.indexOf(k) >= 0;
+  const S: any[] = [];
+  if(g.stWl){ if(q === 5) S.push({ k: 'ex', x: 15.2, y: 33.8, l: 'Toucher la lumière', r: 90 }); return S; }
+  if(!F('e1')) S.push({ k: 'e1', x: 52.5, y: 27.25, l: 'Lire l’avis', r: 80 });
+  if(q >= 1){
+    S.push({ k: 'mar', x: 47, y: 31.1, l: 'Parler', r: 90 });
+    ['pas1', 'pas2', 'pas3', 'pas4', 'gard', 'enf'].forEach((id: string) => { const n = g.stN[id]; if(n && n.v) S.push({ k: id, x: n.x / DJ_T, y: n.y / DJ_T + 0.5, l: 'Parler', r: 80 }); });
+    S.push({ k: 'hor', x: 116.5, y: 56.2, l: 'Parler', r: 100 });
+    S.push({ k: 'atl', x: 41, y: 51.5, l: 'Entrer dans l’atelier', r: 64 });
+    S.push({ k: 'atx', x: 116.5, y: 60.2, l: 'Sortir', r: 70 });
+    if(!F('e6')) S.push({ k: 'e6', x: 10.6, y: 58.2, l: 'Examiner', r: 70 });
+  }
+  return S;
+}
+
+/* ----- Actions (F) ----- */
+function gcDjSt1Use(k: string): void {
+  const g = gcDjG;
+  const C = gcDjStCh();
+  const D = g.stDone;
+  if(k === 'e1'){
+    gcDjStClue('e1'); gcDjStSfx('creak'); gcDjStWin('doc', 'e1');
+    g.stAfter = () => {
+      gcDjStWhis(C.w.s1);
+      if(g.stQ === 0){ g.stQ = 1; window.setTimeout(() => { if(gcDjG && gcDjG.story) gcDjMsg('L’ENQUÊTE', 'Interroge les habitants sur la disparition de Margot'); }, 2600); }
+    };
+    return;
+  }
+  if(k === 'e6'){ gcDjStClue('e6'); gcDjStSfx('creak'); gcDjStWin('doc', 'e6'); g.stAfter = () => gcDjStWhis('Relie tes indices sur le tableau (J).'); return; }
+  if(k === 'atl'){ gcDjStSfx('door'); gcDjStTp(116.5, 59.6, 'L’ATELIER DE L’HORLOGER'); return; }
+  if(k === 'atx'){ gcDjStSfx('door'); gcDjStTp(40.75, 51.9); return; }
+  if(k === 'ex'){ gcDjStCin('wake'); return; }
+  const nm = GC_DJ_ST1_NM[k];
+  if(!nm) return;
+  let key = k;
+  if(k === 'pas1' && D.xA) key = 'pas1b';
+  if(k === 'gard' && D.xC) key = 'gard2';
+  if(k === 'hor') key = D.photo ? 'hor3' : g.stQ >= 3 ? 'hor2' : 'hor';
+  const n = g.stN[k];
+  if(n && k !== 'hor'){ n.f = g.P[g.me].x > n.x ? 1 : -1; n.pw = Math.max(n.pw || 0, 2.5); }
+  gcDjStTalk(nm, 'p-' + k, gcDjStLines(C.npc[key]));
+  g.stAfter = () => {
+    D['t_' + key] = 1;
+    const tc: any = { pas1: 'e2', pas2: 'e3', pas4: 'e4', mar: 'e5' };
+    if(tc[key] && gcDjStClue(tc[key])){ gcDjStSfx('tick'); gcDjStWhis('Témoignage ajouté au dossier'); }
+    if(key === 'pas1b' && g.stQ === 2){ g.stQ = 3; gcDjStSfx('ok'); gcDjMsg('L’HORLOGER', 'Rue des Horloges · la petite passait ses journées dans son atelier'); }
+    if(key === 'hor2'){
+      D.photo = 1;
+      gcDjStClue('e7'); gcDjStSfx('sting'); gcDjStWin('doc', 'e7');
+      g.stAfter = () => gcDjStCin('fb1');
+    }
+  };
+}
+// une déduction trouvée sur le tableau
+function gcDjSt1Ded(id: string): void {
+  const g = gcDjG, D = g.stDone;
+  D[id] = 1;
+  // plusieurs déductions peuvent être trouvées avant de fermer le dossier : on enchaîne leurs suites
+  const prev = g.stAfter;
+  const then = (f: any) => { g.stAfter = () => { if(prev) prev(); f(); }; };
+  if(id === 'xA' && g.stQ === 1){ g.stQ = 2; then(() => gcDjMsg('CONFRONTE LE GARDE', 'Il est sur la place du marché')); }
+  else if(id === 'xC') then(() => gcDjStWhis('Le jardinier a vu quelque chose…'));
+  else if(id === 'xD' && g.stQ === 6){ g.stQ = 7; then(() => window.setTimeout(() => { if(gcDjG && gcDjG.story) gcDjStCin('fin'); }, 600)); }
+}
+
+/* ----- Cinématiques ----- */
+function gcDjSt1Cin(k: string): any {
+  const g = gcDjG;
+  const C = gcDjStCh();
+  const N = g.stN;
+  const T = (tx: number, ty: number) => [tx * DJ_T, ty * DJ_T];
+  const lines = (id: string) => gcDjStLines(C.cin[id]);
+  let L: any[] = [];
+  let done: any = null;
+  if(k === 'intro'){
+    L = [{ pan: T(47, 39.4), d: 0.01 }, { fn: () => { g.stFade = 1; } }, { wait: 1 }, { fn: () => gcDjStSfx('chime') }, { wait: 1.6 }, { fn: () => gcDjStSfx('chime') }, { wait: 1.2 }, { fade: 0, d: 2.6 }];
+    L = L.concat(lines('a1'));
+    L.push({ pan: T(52.5, 27.6), d: 1.6 }, { wait: 0.4 });
+    L = L.concat(lines('a2'));
+    L.push({ pan: 'me', d: 1.1 });
+    done = () => gcDjMsg(String(C.t).toUpperCase(), C.sub);
+  } else if(k === 'fb1'){
+    L = [{ fn: () => { gcDjStSfx('sting'); g.stFlash = 0.9; g.shake = Math.max(g.shake, 8); } }, { wait: 0.7 }, { fade: 1, d: 0.6 },
+      { fn: () => {
+        const p = g.P[g.me];
+        g.stTod0 = g.stTod; g.stTod = 0.42; gcDjStSunUpd(g);
+        g.stWl = 1; g.stFrz = 0; gcDjSt1Real(g, false);
+        p.x = 15.2 * DJ_T; p.y = 37.4 * DJ_T; p.vx = 0; p.vy = 0; p.aimX = 0; p.aimY = -1; g.cam.x = p.x; g.cam.y = p.y;
+        for(let i = 0; i < 5; i++) N['fk' + i].v = 1;
+        N.fgirl.v = 1; g.stRing = 1; gcDjSt1Ring(g, g.t);
+      } }, { wait: 1 }, { fade: 0, d: 2.2 }, { pan: T(15.2, 34.4), d: 1.2 }];
+    L = L.concat(lines('fb1'));
+    L.push({ fn: () => { N.rab.v = 1; N.rab.x = 4 * DJ_T; N.rab.y = 36.6 * DJ_T; N.rab.agit = 1; gcDjStSfx('creak'); } }, { pan: T(10, 36), d: 0.9 }, { mv: 'rab', to: T(10.5, 36.4), d: 1.2 });
+    L = L.concat(lines('fb1b'));
+    L.push({ mv: 'rab', to: T(28, 31.2), d: 1.8 }, { fn: () => { N.rab.v = 0; } }, { pan: 'me', d: 0.8 });
+    done = () => { g.stQ = 4; gcDjMsg('UN SOUVENIR', 'Suis le Lapin Blanc'); };
+  } else if(k === 'fb2'){
+    L = [{ fn: () => { gcDjStSfx('chime'); g.stFrz = 1; g.stFrzT = g.t; g.stRing = 0; g.shake = Math.max(g.shake, 5); } }, { wait: 1.3 },
+      { fn: () => { const me = g.P[g.me]; for(let i = 0; i < 6; i++){ const n = i < 5 ? N['fk' + i] : N.fgirl; n.f = me.x > n.x ? 1 : -1; } gcDjStSfx('whisper'); g.stLook = 6; } },
+      { pan: T(15.2, 34.2), d: 1.4 }];
+    L = L.concat(lines('fb2'));
+    L.push({ fn: () => { for(let i = 0; i < 5; i++) N['fk' + i].v = 0; N.fgirl.v = 0; g.stBlk = 0.5; gcDjStSfx('thud'); g.shake = Math.max(g.shake, 8); } }, { wait: 0.7 }, { pan: 'me', d: 0.6 },
+      { fn: () => { const me = g.P[g.me]; gcDjStPrOn(me.x + 230, me.y); gcDjStWhis(C.w.s2); } });
+    done = () => { g.stQ = 5; window.setTimeout(() => { if(gcDjG && gcDjG.story && g.stQ === 5) gcDjMsg('FUIS', 'Retourne à la lumière, sous le grand chêne'); }, 1600); };
+  } else if(k === 'wake'){
+    L = [{ fn: () => { g.stFlash = 1; gcDjStSfx('sting'); } }, { fade: 1, d: 0.45 },
+      { fn: () => {
+        const p = g.P[g.me];
+        g.stWl = 0; g.stFrz = 0; g.stPr.on = 0; g.stLook = 0;
+        if(g.stTod0 !== undefined) g.stTod = g.stTod0;
+        gcDjStSunUpd(g); gcDjSt1Real(g, true);
+        p.x = 116.5 * DJ_T; p.y = 57.6 * DJ_T; p.vx = 0; p.vy = 0; p.aimX = 0; p.aimY = -1; g.cam.x = p.x; g.cam.y = p.y;
+        if(N.hor) N.hor.f = 1;
+      } }, { wait: 1 }, { fade: 0, d: 1.6 }];
+    L = L.concat(lines('wake'));
+    done = () => {
+      gcDjStClue('e8'); gcDjStWin('doc', 'e8');
+      g.stQ = 6;
+      g.stAfter = () => { gcDjStWhis(C.w.s3); window.setTimeout(() => { if(gcDjG && gcDjG.story && g.stQ === 6) gcDjMsg('RELIE TES INDICES', 'La photographie et le souvenir · dossier (J)'); }, 3600); };
+    };
+  } else if(k === 'fin'){
+    L = [{ fade: 1, d: 1.3 }, { fn: () => { const p = g.P[g.me]; g.stTod = 0.99; gcDjStSunUpd(g); p.x = 52.5 * DJ_T; p.y = 27.9 * DJ_T; p.aimX = 0; p.aimY = -1; g.cam.x = p.x; g.cam.y = p.y; g.stQ = 8; } },
+      { wait: 0.8 }, { fade: 0, d: 2 }];
+    L = L.concat(lines('fin'));
+    L.push({ fn: () => { g.stBlk = 0.4; gcDjStSfx('sting'); } }, { wait: 1.2 }, { fade: 1, d: 2.2 }, { wait: 0.6 });
+    done = () => gcDjStWin('end');
+  } else return null;
+  return { L, done };
+}
+
+/* ----- Chaque image : noms des quartiers, ronde du souvenir, le Lapin à suivre ----- */
+function gcDjSt1Tick(dt: number, g: any, p: any, z: number, tx: number, ty: number): void {
+  const D = g.stDone;
+  if(g.stRing) gcDjSt1Ring(g, g.t);
+  if(g.stWl){
+    if(g.stQ === 4 && !g.stCin && tx > 26.3){ gcDjStCin('fb2'); }
+    return;
+  }
+  if(g.stQ < 1) return;
+  if(z === 3 && !D.vil){ D.vil = 1; gcDjMsg('LA PLACE DU MARCHÉ', 'Les volets se ferment sur ton passage'); }
+  if(z === 10 && !D.rue){ D.rue = 1; gcDjMsg('RUE DES HORLOGES', 'Toutes les horloges se sont arrêtées à 3 h 12'); }
+  if(z === 11 && !D.ros){ D.ros = 1; gcDjMsg('LA ROSERAIE', 'Le jardinier taille ses roses, même la nuit'); }
+  if((z === 1 || z === 2) && !D.parc){ D.parc = 1; gcDjMsg('LE PARC', 'Un grand chêne, au bout de la ville'); }
+}
+
+/* ----- Objectif à l'écran et pistes du dossier ----- */
+function gcDjSt1Obj(g: any): string {
+  const q = g.stQ, D = g.stDone, F = (k: string) => g.stFound.indexOf(k) >= 0;
+  if(q === 0) return 'Lis l’avis de disparition, près du puits';
+  if(q === 1){
+    const n = ['e2', 'e3', 'e4', 'e5'].filter(F).length;
+    if(!(F('e2') && F('e3'))) return 'Interroge les habitants sur la disparition (' + n + ' / 4)';
+    return 'Compare les témoignages sur le tableau d’enquête (J)';
+  }
+  if(q === 2) return 'Confronte le garde, sur la place du marché';
+  if(q === 3) return D.photo ? '' : 'Rends visite à l’horloger, rue des Horloges';
+  if(q === 4) return 'Suis le Lapin Blanc';
+  if(q === 5) return 'Fuis · retourne à la lumière, sous le grand chêne';
+  if(q === 6) return 'Relie la photographie et le souvenir sur le tableau (J)';
+  return '';
+}
+function gcDjSt1Pistes(g: any): string {
+  const q = g.stQ, D = g.stDone, F = (k: string) => g.stFound.indexOf(k) >= 0, Dd = (k: string) => (g.stDed || []).indexOf(k) >= 0;
+  const n = ['e2', 'e3', 'e4', 'e5'].filter(F).length;
+  const main: any[] = [
+    [F('e1'), 'L’avis de disparition', 'Le lire, près du puits de la place.'],
+    [F('e2') && F('e3'), 'Les témoins', 'Interroger les habitants (' + n + ' / 4 témoignages).'],
+    [Dd('xA'), 'Les contradictions', 'Comparer les témoignages sur le tableau d’enquête.'],
+    [q >= 3, 'Le garde', 'Le confronter à ce que la passante a vu.'],
+    [!!D.photo, 'L’horloger', 'Lui rendre visite, rue des Horloges.'],
+    [q >= 6, 'Le souvenir', 'Suivre le Lapin Blanc, puis fuir jusqu’à la lumière.'],
+    [Dd('xD'), 'La sixième enfant', 'Relier la photographie et le souvenir.']
+  ];
+  const side: any[] = q >= 1 ? [
+    [F('e6'), 'La roseraie', 'Fouiller entre les rosiers.'],
+    [!!D.t_gard2, 'Le jardinier', 'Le confronter, une fois la piste de la roseraie établie.'],
+    [(g.stDed || []).length >= GC_DJ_ST1_DED.length, 'Le tableau', 'Relier tous les indices entre eux (' + (g.stDed || []).length + ' / ' + GC_DJ_ST1_DED.length + ').']
+  ] : [];
+  const rows: string[] = [];
+  for(let i = 0; i < main.length; i++){ rows.push(gcDjStPiste(main[i], false)); if(!main[i][0]) break; }
+  side.forEach((pp: any) => rows.push(gcDjStPiste(pp, true)));
+  return `<ul class="dj-st-pis">${rows.join('')}</ul>`;
+}
+
+/* ----- Objets du chapitre : l'avis sur le puits, la chaussure, la lumière du souvenir ----- */
+function gcDjSt1Item(x: any, g: any, s: any, cx: number, cy: number): void {
+  const R = (c: string, px: number, py: number, w: number, h: number) => gcDjStR(x, c, px, py, w, h);
+  if(s.k === 'e1'){
+    R('#e8dfc6', cx - 9, cy - 30, 18, 22); R('#cfc2a0', cx - 9, cy - 30, 18, 3);
+    R('#2a2420', cx - 6, cy - 24, 12, 2); R('#6a5a50', cx - 6, cy - 20, 12, 6); R('#2a2420', cx - 6, cy - 12, 9, 2);
+    R('#8a2020', cx - 1, cy - 31, 2, 2);
+  } else if(s.k === 'e6'){
+    R('rgba(0,0,0,0.3)', cx - 8, cy, 16, 4);
+    R('#2c4c8c', cx - 7, cy - 6, 14, 6); R('#3c64b0', cx - 7, cy - 6, 8, 3); R('#1a2a50', cx - 7, cy - 1, 14, 2);
+    R('#f0f0f4', cx - 2, cy - 8, 5, 2); R('#f0f0f4', cx + 2, cy - 10, 2, 3);
+  } else if(s.k === 'ex'){
+    const a = 0.55 + Math.sin(g.t * 3) * 0.25;
+    const gr = x.createRadialGradient(cx, cy - 20, 2, cx, cy - 20, 60);
+    gr.addColorStop(0, 'rgba(255,250,230,' + a + ')'); gr.addColorStop(1, 'rgba(255,250,230,0)');
+    x.fillStyle = gr; x.fillRect(cx - 60, cy - 80, 120, 120);
+    R('#fffdf0', cx - 3, cy - 26, 6, 12); R('#fff8d8', cx - 6, cy - 22, 12, 4);
+  }
+}
+
+/* ----- Le souvenir : bord doré qui palpite ; figé, il devient bleu-gris et grésille ----- */
+function gcDjSt1Over(x: any, g: any, bw: number, bh: number): void {
+  const t = g.t;
+  const fr = !!g.stFrz;
+  // photo ancienne : couleurs un peu passées et chaudes (doré), ou froides quand le souvenir se fige
+  x.globalCompositeOperation = 'saturation'; x.fillStyle = fr ? 'rgba(128,128,128,0.35)' : 'rgba(128,128,128,0.28)'; x.fillRect(0, 0, bw, bh);
+  x.globalCompositeOperation = 'soft-light'; x.fillStyle = fr ? 'rgba(90,120,190,0.55)' : 'rgba(255,186,96,0.6)'; x.fillRect(0, 0, bw, bh);
+  x.globalCompositeOperation = 'source-over';
+  const gr = x.createRadialGradient(bw / 2, bh / 2, Math.min(bw, bh) * 0.32, bw / 2, bh / 2, Math.max(bw, bh) * 0.72);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(1, fr ? 'rgba(14,22,48,0.7)' : 'rgba(255,226,170,' + (0.55 + Math.sin(t * 1.4) * 0.08) + ')');
+  x.fillStyle = gr; x.fillRect(0, 0, bw, bh);
+  if(fr){
+    if(Math.sin(t * 13) > 0.92){ x.fillStyle = 'rgba(255,255,255,0.10)'; const y = Math.floor(Math.random() * bh); x.fillRect(0, y, bw, 2 + Math.floor(Math.random() * 6)); }
+  } else {
+    x.fillStyle = 'rgba(255,240,210,0.05)';
+    for(let i = 0; i < 26; i++){ const px = (Math.sin(i * 12.9898 + t * 0.2) * 0.5 + 0.5) * bw, py = ((i * 37 + t * 14) % bh); x.fillRect(Math.floor(px), Math.floor(py), 2, 2); }
+  }
 }
 
 
