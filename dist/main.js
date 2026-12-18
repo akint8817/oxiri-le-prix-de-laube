@@ -13267,7 +13267,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjStMenu()"><b>📖 HISTOIRE</b><small>Enquête · chapitres</small></button><button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v376 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v377 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -16267,7 +16267,7 @@ function gcDjStIm() {
 // zones : 1 jardin · 2 sentier · 3 village · 4 demeure · 5 chambre · 6 institut · 7 bureau · 8 couloir ouest · 9 salle blanche
 //         10 rue des Horloges · 11 roseraie · 12 atelier de l'horloger
 function gcDjStMap() {
-  const W = 126, H = 68;
+  const W = 126, H = 140;
   const tiles = new Array(W * H).fill(0);
   const zn = new Array(W * H).fill(0);
   const box = (x0, y0, x1, y1, z) => { for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++){ tiles[y * W + x] = 1; zn[y * W + x] = z; } };
@@ -16292,6 +16292,8 @@ function gcDjStMap() {
   box(12, 42, 14, 45, 2);
   box(8, 46, 30, 62, 11);
   box(110, 52, 123, 60, 12);
+  // la grande ville victorienne, au sud de la rue des Horloges (chapitre I)
+  gcDjCiMap(tiles, zn, W, box);
   // murs : zone du sol le plus proche (arbres, papier peint ou métal)
   const zw = new Array(W * H).fill(0);
   for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
@@ -16305,6 +16307,7 @@ function gcDjStMap() {
     }
     zw[y * W + x] = best;
   }
+  gcDjCiZw(tiles, zw, W);
   const R = [[3, 23, 24, 19, 'start'], [34, 21, 30, 21, 'vil'], [36, 3, 24, 11, 'tea'], [62, 4, 9, 7, 'kid'], [91, 20, 13, 13, 'fight'], [89, 37, 17, 9, 'boss'], [64, 38, 8, 7, 'office']].map((q) => ({ x0: q[0], y0: q[1], w: q[2], h: q[3], k: q[4] }));
   const cells = R.map(() => ({ x: 0, y: 0, links: [] }));
   const rooms = R.map((r, i) => {
@@ -16400,6 +16403,7 @@ function gcDjStProps() {
   add({ k: 'gears', x: 116.5, y: 55.85 });
   add({ k: 'lp', s: 'dw', c: 12, r: 15, w: 1, h: 1, x: 113.6, y: 57.6 });
   add({ k: 'mat', x: 116.5, y: 60.6 });
+  gcDjCiProps(add);
   return P;
 }
 // lumières fixes : chandeliers de la demeure (chaud), néons de l'institut (froid)
@@ -16757,6 +16761,7 @@ function gcDjStDkT(g) {
   if(z === 3) return gcDjStMix([40, 18, 20, 0.14], NI, DW, S.n, S.w);
   if(z === 10) return g.stFrz ? [6, 8, 20, 0.72] : [8, 14, 46, 0.66];
   if(z === 11) return g.stFrz ? [8, 12, 28, 0.55] : gcDjStMix([40, 20, 20, 0.1], NI, DW, S.n, S.w);
+  if(z === 13 || z === 15) return gcDjStMix([40, 22, 18, 0.12], NI, DW, S.n, S.w);
   if(z === 12) return [10, 6, 3, 0.6];
   if(z === 4 || z === 8) return [8, 3, 8, 0.8];
   if(z === 5) return [8, 4, 10, 0.74];
@@ -17229,6 +17234,7 @@ function gcDjStProp2(x, g, o) {
   const R = (c, ax, ay, w, h) => gcDjStR(x, c, ax, ay, w, h);
   const sh = (w, d) => { const S = gcDjStSun; x.fillStyle = 'rgba(0,0,0,' + (0.08 + S.a * 0.6) + ')'; gcDjEll(x, px + S.dx * (d + 6), py + 2 + S.dy * 6, w, w * 0.32); };
   const tt = g.stFrz ? (g.stFrzT || 0) : g.t;
+  if(gcDjCiProp(x, g, o)) return true;
   if(o.k === 'tree'){
     if(o.i === 5){ sh(22, 8); gcDjStL(x, 'pl', 10, 30, 2, 2, px - 40, py - 76, S2); return true; }
     gcDjStTree(x, o.i === 28 ? 0.7 : 0.1 + ((o.x * 13 + o.y * 7) % 10) / 25, px, py + 4, false);
@@ -17345,7 +17351,7 @@ function gcDjStL(x, k, c, r, w, h, dx, dy, sc) {
   if(!im || !im.naturalWidth) return;
   x.drawImage(im, c * 32, r * 32, w * 32, h * 32, Math.round(dx), Math.round(dy), Math.round(w * 32 * sc), Math.round(h * 32 * sc));
 }
-function gcDjStOut(z) { return z === 1 || z === 2 || z === 3 || z === 10 || z === 11; }
+function gcDjStOut(z) { return z === 1 || z === 2 || z === 3 || z === 10 || z === 11 || z === 13 || z === 15; }
 function gcDjStHome(z) { return z === 4 || z === 5 || z === 8 || z === 12; }
 function gcDjStLabZ(z) { return z === 6 || z === 7 || z === 9; }
 function gcDjStGrp(z) { return gcDjStLabZ(z) ? 3 : z === 12 ? 2 : z === 4 || z === 5 || z === 8 ? 1 : 0; }
@@ -17359,7 +17365,8 @@ function gcDjStTiles(x, g, t0x, t1x, t0y, t1y) {
       const i = ty * W + tx, px = tx * T, py = ty * T, h = gcDjStH(tx, ty);
       if(m.tiles[i]){
         const z = m.zn[i];
-        if(gcDjStOut(z)){
+        if(z === 13 || z === 15) gcDjCiFloor(x, g, z, tx, ty, px, py, h);
+        else if(gcDjStOut(z)){
           // herbe, terre et pavés (planches LPC)
           const S2 = T / 32;
           x.fillStyle = z === 10 ? '#5a5a62' : '#3e7a2e'; x.fillRect(px, py, T, T);
@@ -17391,6 +17398,7 @@ function gcDjStTiles(x, g, t0x, t1x, t0y, t1y) {
       } else {
         const z = m.zw[i] || gcDjStVf(m, i);
         if(!z) continue;
+        if(z === 14 || z === 16){ gcDjCiWall(x, g, z, tx, ty, px, py); continue; }
         const below = ty + 1 < m.H && m.tiles[i + W];
         if(gcDjStOut(z)){
           // forêt : herbe sombre, puis grands arbres serrés (planches LPC)
@@ -17911,7 +17919,7 @@ function gcDjStAtmos(x, g, bw, bh) {
     for(let i = 0; i < 6; i++){ const y = Math.random() * bh; x.fillStyle = 'rgba(255,255,255,0.4)'; x.fillRect(0, y, bw, 2 + Math.random() * 6); }
   }
   const near = P && P.on && P.hid <= 0 && !g.lock ? Math.max(0, 1 - Math.hypot(P.x - me.x, P.y - me.y) / 430) : 0;
-  const vig = z === 1 || z === 2 ? 0.4 : z === 3 || z === 11 ? 0.5 : z === 10 ? 0.66 : gcDjStHome(z) ? 0.78 : 0.9;
+  const vig = z === 1 || z === 2 ? 0.4 : z === 3 || z === 11 || z === 13 || z === 15 ? 0.5 : z === 10 ? 0.66 : gcDjStHome(z) ? 0.78 : 0.9;
   const gr = x.createRadialGradient(bw / 2, bh / 2, Math.min(bw, bh) * 0.28, bw / 2, bh / 2, Math.max(bw, bh) * 0.72);
   gr.addColorStop(0, 'rgba(0,0,0,0)');
   gr.addColorStop(1, near > 0 ? 'rgba(' + Math.round(60 + 80 * near * (0.6 + Math.sin(t * 8) * 0.4)) + ',0,4,0.9)' : g.stMem > 0 ? 'rgba(200,210,220,0.6)' : 'rgba(0,0,0,' + vig + ')');
@@ -18022,7 +18030,7 @@ function gcDjStWrap(M, txt, x, y, mw, lh) {
 function gcDjStLr(g) {
   const z = gcDjStZone(g);
   const nn = gcDjStSun.n;
-  const b = g.stMem > 0 ? 700 : z === 1 || z === 2 || z === 3 ? 520 - 190 * nn : z === 10 ? 300 : z === 11 ? 430 - 110 * nn : gcDjStHome(z) ? 240 : 178;
+  const b = g.stMem > 0 ? 700 : z === 1 || z === 2 || z === 3 || z === 13 || z === 15 ? 520 - 190 * nn : z === 10 ? 300 : z === 11 ? 430 - 110 * nn : gcDjStHome(z) ? 240 : 178;
   return b * (g.stFl || 1) * (g.stBlk > 0 ? 0.2 : 1);
 }
 function gcDjStDk(g) { const d = g.stDk || [0, 0, 0, 0.9]; return [Math.round(d[0]), Math.round(d[1]), Math.round(d[2]), Math.max(0, Math.min(1, d[3]))]; }
@@ -18197,7 +18205,7 @@ function gcDjStEdHtml() {
   return `<div class="dj-st-ed"><header><small>// ÉDITEUR · MODE HISTOIRE</small><b>${esc(C.t)}</b><button type="button" class="dj-st-x" onclick="gcDjStClose()">✕</button></header><div class="dj-st-eb">
     <fieldset><legend>Chapitre</legend>${inp('t', C.t, 'Titre')}${inp('sub', C.sub, 'Sous-titre')}${ta('endq', C.endq, 3, 'Phrase de fin')}${inp('next', C.next, 'Chapitre suivant')}${img('end', 'Image de fin')}${img('p-alice', 'Portrait d’Alice')}</fieldset>
     <fieldset><legend>Cinématiques · une réplique par ligne, « Nom | texte » (sans nom : narration)</legend>${gcDjStCINL().map((q) => `<small>${esc(q[1])}</small>${ta('cin-' + q[0], C.cin[q[0]], q[0] === 'tea' || q[0] === 'rap' ? 7 : 3)}`).join('')}</fieldset>
-    <fieldset><legend>Dialogues · « Nom | texte »</legend>${gcDjStNPCL().map((q) => `<small>${esc(q[1])}</small>${ta('npc-' + q[0], C.npc[q[0]], 3)}${/^pas[0-9]b$|^gard2$|^hor[23]$/.test(q[0]) ? '' : img('p-' + q[0], 'Portrait')}`).join('')}${ch1 ? '' : `<small>Le Chat (portrait des dialogues)</small>${img('p-cat', 'Portrait')}`}</fieldset>
+    <fieldset><legend>Dialogues · « Nom | texte »</legend>${gcDjStNPCL().map((q) => `<small>${esc(q[1])}</small>${ta('npc-' + q[0], C.npc[q[0]], 3)}${/^pas[0-9]b$|^gard2$|^hor[23]$|^L[0-9]$/.test(q[0]) ? '' : img('p-' + q[0], 'Portrait')}`).join('')}${ch1 ? '' : `<small>Le Chat (portrait des dialogues)</small>${img('p-cat', 'Portrait')}`}</fieldset>
     ${gcDjStCKL().map(clue).join('')}
     <fieldset><legend>Tableau d’enquête · déductions (quand on relie deux indices)</legend>${gcDjStDEDL().map((d) => `<small>${esc(C.c[d[1]].n)} + ${esc(C.c[d[2]].n)}</small>${inp('ded-' + d[0] + '-n', C.ded[d[0]].n, 'Nom de la déduction')}${ta('ded-' + d[0] + '-t', C.ded[d[0]].txt, 3, 'Texte')}`).join('')}</fieldset>
     ${ch1 ? '' : `<fieldset><legend>Portes 001 à 005 · une ligne par porte, « Étiquette | texte »</legend>${ta('doors', C.doors, 5)}</fieldset>`}
@@ -18349,6 +18357,7 @@ function gcDjStSolid(x, y, i) {
   const g = gcDjG, W = g.map.W;
   const tx = i % W, ty = Math.floor(i / W);
   if(g.stCh === 1 && ty === 17 && tx >= 46 && tx <= 48) return true;
+  if(g.stCh !== 1 && ty >= 61 && ty <= 65 && tx >= 48 && tx <= 51) return true;
   if(g.stWl && ((tx === 29 && ty >= 30 && ty <= 32) || (ty === 42 && tx >= 12 && tx <= 14))) return true;
   if(g.stQ < 8 && tx === 72 && ty >= 40 && ty <= 42) return true;
   if(g.stQ < 2 && ty === 17 && tx >= 46 && tx <= 48) return true;
@@ -18406,7 +18415,16 @@ const GC_DJ_ST1_DEF = {
     enf: `ENFANT | Un... deux... trois... quatre... cinq...\nENFANT | Margot comptait toujours jusqu'à six. Mais il n'y avait jamais de sixième.`,
     hor: `HORLOGER | Toutes mes horloges se sont arrêtées à 3 h 12, la nuit où la petite a disparu.\nHORLOGER | Je les répare. Elles s'arrêtent encore.`,
     hor2: `ALICE | Le garde dit que vous connaissiez Margot.\nHORLOGER | ... Elle venait ici presque tous les jours. Elle aimait écouter les horloges.\nHORLOGER | La veille de sa disparition, elle m'a confié une vieille photographie.\nHORLOGER | Elle m'a dit : « Si une dame aux yeux tristes vient me chercher, donnez-lui ça. »\nHORLOGER | Je crois que c'est vous, mademoiselle.`,
-    hor3: `HORLOGER | Gardez la photo. Et faites attention à vous.`
+    hor3: `HORLOGER | Gardez la photo. Et faites attention à vous.`,
+    cit: `PASSANTE | Encore une enfant... On dit qu'elle a fugué. Moi, je ferme ma porte à clé.\nPASSANT | Je n'ai rien vu. Personne n'a jamais rien vu, ici.\nPASSANT | Vous n'êtes pas d'ici. Ça se voit à la façon dont vous regardez la colline.\nPASSANTE | Mes enfants ne sortent plus après le coucher du soleil.\nPASSANT | L'établissement ? Fermé depuis des années. Enfin... c'est ce qu'on dit.\nPASSANTE | Les horloges de la rue se sont encore arrêtées. Ça porte malheur.\nPASSANT | Bonsoir, mademoiselle. Ne restez pas dehors trop tard.\nPASSANTE | Vous cherchez quelqu'un ? Tout le monde cherche quelqu'un, dans cette ville.`,
+    L0: `La ville basse\nDes rues entières où personne ne parle des enfants`,
+    L7: `La colline\nLes belles maisons, et la grille qu'on ne franchit plus`,
+    L1: `La cour des lavandières\nDu linge qui sèche, et personne pour le ramasser\nALICE | Des petits vêtements d'enfant, pendus là depuis longtemps.\nALICE | Ils sont gris de poussière. Personne n'est jamais venu les reprendre.`,
+    L2: `Le ponton\nUne barque amarrée au bout du canal\nALICE | Une vieille barque. Sur le banc, un ruban blanc.\nALICE | Comme celui de Margot.`,
+    L3: `Le jardin abandonné\nDerrière les belles maisons, les herbes ont tout recouvert\nALICE | Une balançoire. Elle bouge toute seule.\nALICE | Quelqu'un me poussait, sur une balançoire comme celle-ci... Mais qui ?`,
+    L4: `L'impasse aux affiches\nDes dizaines d'avis de disparition, collés les uns sur les autres\nALICE | Tous ces visages... Certains avis ont plus de vingt ans.\nALICE | Personne ne les a jamais décollés. Personne ne les regarde.`,
+    L5: `La grille de l'établissement\nFermée par une chaîne et un cadenas neuf\nALICE | Le cadenas est neuf. Quelqu'un vient encore ici.\nALICE | Derrière une fenêtre, j'ai cru voir une lumière.`,
+    L6: `Le vieux cimetière\nOn y entre par une brèche dans la haie\nALICE | Des tombes d'enfants, sans nom.\nALICE | Seulement des numéros, gravés dans la pierre.`
   },
   ded: {
     xA: { n: 'Quelqu’un ment', txt: `Le garde parle d'une fugue, seule. La passante l'a vue partir avec une femme en blanc. L'un des deux ment, et le garde n'osait pas te regarder.` },
@@ -18424,7 +18442,7 @@ const GC_DJ_ST1_DEF = {
 const GC_DJ_ST1_CK = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'];
 const GC_DJ_ST1_DED = [['xA', 'e2', 'e3'], ['xB', 'e1', 'e4'], ['xC', 'e3', 'e6'], ['xE', 'e5', 'e7'], ['xD', 'e7', 'e8']];
 const GC_DJ_ST1_CIN = [['a1', 'Arrivée en ville'], ['a2', 'L’avis de disparition'], ['fb1', 'Souvenir · la ronde des enfants'], ['fb1b', 'Souvenir · le Lapin Blanc'], ['fb2', 'Souvenir · le monde se fige'], ['wake', 'Le réveil chez l’horloger'], ['fin', 'Fin du chapitre']];
-const GC_DJ_ST1_NPC = [['mar', 'La boulangère'], ['pas1', 'Le garde'], ['pas1b', 'Le garde (confronté)'], ['pas2', 'La passante'], ['pas3', 'L’allumeur'], ['pas4', 'La vieille dame'], ['gard', 'Le jardinier'], ['gard2', 'Le jardinier (confronté)'], ['enf', 'L’enfant qui compte'], ['hor', 'L’horloger'], ['hor2', 'L’horloger (la photographie)'], ['hor3', 'L’horloger (après le souvenir)']];
+const GC_DJ_ST1_NPC = [['mar', 'La boulangère'], ['pas1', 'Le garde'], ['pas1b', 'Le garde (confronté)'], ['pas2', 'La passante'], ['pas3', 'L’allumeur'], ['pas4', 'La vieille dame'], ['gard', 'Le jardinier'], ['gard2', 'Le jardinier (confronté)'], ['enf', 'L’enfant qui compte'], ['hor', 'L’horloger'], ['hor2', 'L’horloger (la photographie)'], ['hor3', 'L’horloger (après le souvenir)'], ['cit', 'Les passants de la ville (une réplique par ligne)'], ['L0', 'Lieu · la ville basse (nom, puis sous-titre)'], ['L7', 'Lieu · la colline (nom, puis sous-titre)'], ['L1', 'Lieu caché 1 · la cour (nom, sous-titre, puis « Nom | texte » en examinant)'], ['L2', 'Lieu caché 2 · le ponton'], ['L3', 'Lieu caché 3 · le jardin abandonné'], ['L4', 'Lieu caché 4 · l’impasse aux affiches'], ['L5', 'Lieu caché 5 · la grille de l’établissement'], ['L6', 'Lieu caché 6 · le vieux cimetière']];
 const GC_DJ_ST1_WL = [['s1', 'Après l’avis de disparition'], ['s2', 'Quand le souvenir se fige'], ['s3', 'Au réveil']];
 const GC_DJ_ST1_NM = { mar: 'BOULANGÈRE', pas1: 'LE GARDE', pas2: 'PASSANTE', pas3: 'ALLUMEUR', pas4: 'VIEILLE DAME', gard: 'JARDINIER', enf: 'ENFANT', hor: 'HORLOGER' };
 // habitants de la ville réelle (cachés pendant le souvenir) et personnages du conte (seulement dans le souvenir)
@@ -18437,7 +18455,8 @@ function gcDjSt1Init(g) {
   for(let i = 0; i < 5; i++) N['fk' + i] = { s: 'kid', pal: i % 2, x: 0, y: 0, f: 1, v: 0 };
   N.fgirl = { s: 'girl', pk: 'girl', x: 0, y: 0, f: 1, v: 0 };
   const p = g.P[g.me];
-  p.x = 47 * DJ_T; p.y = 39.4 * DJ_T; p.aimX = 0; p.aimY = -1;
+  p.x = 50 * DJ_T; p.y = 92.6 * DJ_T; p.aimX = 0; p.aimY = -1;
+  gcDjCiNpc(g);
   g.cam.x = p.x; g.cam.y = p.y;
   g.stEye = 1; g.stFade = 1;
 }
@@ -18452,6 +18471,7 @@ function gcDjSt1Ring(g, t) {
 }
 function gcDjSt1Real(g, on) {
   GC_DJ_ST1_REAL.forEach((id) => { const n = g.stN[id]; if(n) n.v = on ? 1 : 0; });
+  Object.keys(g.stN).forEach((id) => { if(id.slice(0, 2) === 'cz') g.stN[id].v = on ? 1 : 0; });
 }
 
 /* ----- Ce qu'on peut examiner, à qui on peut parler ----- */
@@ -18459,7 +18479,8 @@ function gcDjSt1Slots(g) {
   const q = g.stQ, F = (k) => g.stFound.indexOf(k) >= 0;
   const S = [];
   if(g.stWl){ if(q === 5) S.push({ k: 'ex', x: 15.2, y: 33.8, l: 'Toucher la lumière', r: 90 }); return S; }
-  if(!F('e1')) S.push({ k: 'e1', x: 52.5, y: 27.25, l: 'Lire l’avis', r: 80 });
+  if(!F('e1')) S.push({ k: 'e1', x: 60, y: 89.3, l: 'Lire l’avis', r: 80 });
+  gcDjCiSlots(g, S);
   if(q >= 1){
     S.push({ k: 'mar', x: 47, y: 31.1, l: 'Parler', r: 90 });
     ['pas1', 'pas2', 'pas3', 'pas4', 'gard', 'enf'].forEach((id) => { const n = g.stN[id]; if(n && n.v) S.push({ k: id, x: n.x / DJ_T, y: n.y / DJ_T + 0.5, l: 'Parler', r: 80 }); });
@@ -18476,6 +18497,7 @@ function gcDjSt1Use(k) {
   const g = gcDjG;
   const C = gcDjStCh();
   const D = g.stDone;
+  if(gcDjCiUse(g, k)) return;
   if(k === 'e1'){
     gcDjStClue('e1'); gcDjStSfx('creak'); gcDjStWin('doc', 'e1');
     g.stAfter = () => {
@@ -18594,6 +18616,7 @@ function gcDjSt1Tick(dt, g, p, z, tx, ty) {
     if(g.stQ === 4 && !g.stCin && tx > 26.3){ gcDjStCin('fb2'); }
     return;
   }
+  gcDjCiTick(g, p, z, tx, ty);
   if(g.stQ < 1) return;
   if(z === 3 && !D.vil){ D.vil = 1; gcDjMsg('LA PLACE DU MARCHÉ', 'Les volets se ferment sur ton passage'); }
   if(z === 10 && !D.rue){ D.rue = 1; gcDjMsg('RUE DES HORLOGES', 'Toutes les horloges se sont arrêtées à 3 h 12'); }
@@ -18604,7 +18627,7 @@ function gcDjSt1Tick(dt, g, p, z, tx, ty) {
 /* ----- Objectif à l'écran et pistes du dossier ----- */
 function gcDjSt1Obj(g) {
   const q = g.stQ, D = g.stDone, F = (k) => g.stFound.indexOf(k) >= 0;
-  if(q === 0) return 'Lis l’avis de disparition, près du puits';
+  if(q === 0) return 'Lis l’avis de disparition, sur la colonne d’affiches de la place';
   if(q === 1){
     const n = ['e2', 'e3', 'e4', 'e5'].filter(F).length;
     if(!(F('e2') && F('e3'))) return 'Interroge les habitants sur la disparition (' + n + ' / 4)';
@@ -18621,7 +18644,7 @@ function gcDjSt1Pistes(g) {
   const q = g.stQ, D = g.stDone, F = (k) => g.stFound.indexOf(k) >= 0, Dd = (k) => (g.stDed || []).indexOf(k) >= 0;
   const n = ['e2', 'e3', 'e4', 'e5'].filter(F).length;
   const main = [
-    [F('e1'), 'L’avis de disparition', 'Le lire, près du puits de la place.'],
+    [F('e1'), 'L’avis de disparition', 'Le lire, sur la colonne d’affiches de la place, en ville basse.'],
     [F('e2') && F('e3'), 'Les témoins', 'Interroger les habitants (' + n + ' / 4 témoignages).'],
     [Dd('xA'), 'Les contradictions', 'Comparer les témoignages sur le tableau d’enquête.'],
     [q >= 3, 'Le garde', 'Le confronter à ce que la passante a vu.'],
@@ -18630,6 +18653,7 @@ function gcDjSt1Pistes(g) {
     [Dd('xD'), 'La sixième enfant', 'Relier la photographie et le souvenir.']
   ];
   const side = q >= 1 ? [
+    [gcDjCiFound(g) >= 6, 'Les lieux cachés', 'Explorer la ville (' + gcDjCiFound(g) + ' / 6 découverts).'],
     [F('e6'), 'La roseraie', 'Fouiller entre les rosiers.'],
     [!!D.t_gard2, 'Le jardinier', 'Le confronter, une fois la piste de la roseraie établie.'],
     [(g.stDed || []).length >= GC_DJ_ST1_DED.length, 'Le tableau', 'Relier tous les indices entre eux (' + (g.stDed || []).length + ' / ' + GC_DJ_ST1_DED.length + ').']
@@ -18644,9 +18668,9 @@ function gcDjSt1Pistes(g) {
 function gcDjSt1Item(x, g, s, cx, cy) {
   const R = (c, px, py, w, h) => gcDjStR(x, c, px, py, w, h);
   if(s.k === 'e1'){
-    R('#e8dfc6', cx - 9, cy - 30, 18, 22); R('#cfc2a0', cx - 9, cy - 30, 18, 3);
-    R('#2a2420', cx - 6, cy - 24, 12, 2); R('#6a5a50', cx - 6, cy - 20, 12, 6); R('#2a2420', cx - 6, cy - 12, 9, 2);
-    R('#8a2020', cx - 1, cy - 31, 2, 2);
+    R('#e8dfc6', cx - 9, cy - 74, 18, 22); R('#cfc2a0', cx - 9, cy - 74, 18, 3);
+    R('#2a2420', cx - 6, cy - 68, 12, 2); R('#6a5a50', cx - 6, cy - 64, 12, 6); R('#2a2420', cx - 6, cy - 56, 9, 2);
+    R('#8a2020', cx - 1, cy - 75, 2, 2);
   } else if(s.k === 'e6'){
     R('rgba(0,0,0,0.3)', cx - 8, cy, 16, 4);
     R('#2c4c8c', cx - 7, cy - 6, 14, 6); R('#3c64b0', cx - 7, cy - 6, 8, 3); R('#1a2a50', cx - 7, cy - 1, 14, 2);
@@ -18678,6 +18702,459 @@ function gcDjSt1Over(x, g, bw, bh) {
     x.fillStyle = 'rgba(255,240,210,0.05)';
     for(let i = 0; i < 26; i++){ const px = (Math.sin(i * 12.9898 + t * 0.2) * 0.5 + 0.5) * bw, py = ((i * 37 + t * 14) % bh); x.fillRect(Math.floor(px), Math.floor(py), 2, 2); }
   }
+}
+
+
+/* ===== Mode Histoire — la grande ville victorienne du chapitre I.
+   Immeubles assemblés à partir des planches LPC Victorian (bluecarrot16 et al., CC-BY-SA, crédits dans assets/dj-story/vic).
+   Zones : 13 la ville basse · 14 le canal · 15 la colline (ville haute) · 16 le mur de soutènement.
+   Six lieux cachés à découvrir ; noms, sous-titres et textes modifiables dans ✎ Éditer (dialogues L0 à L7, passants « cit »). ===== */
+const GC_DJ_CI_VB = [[0,0,320,352,[[12,222,28,45],[66,222,28,45],[119,222,28,45],[172,222,28,45],[226,222,28,45],[279,222,28,45],[12,168,28,45],[66,168,28,45],[119,168,28,45],[172,168,28,45],[226,168,28,45],[279,168,28,45],[12,279,28,45],[66,279,28,45],[119,279,28,45],[226,279,28,45],[279,279,28,45]]],[320,0,320,288,[[12,158,28,45],[66,158,28,45],[119,158,28,45],[172,158,28,45],[226,158,28,45],[279,158,28,45],[12,215,28,45],[66,215,28,45],[172,215,28,45],[226,215,28,45],[279,215,28,45]]],[640,0,96,256,[[34,126,28,45]]],[736,0,160,288,[[25,158,32,46],[103,158,32,46],[25,104,32,46],[103,104,32,46],[103,215,32,46]]],[896,0,160,256,[[25,126,32,46],[103,126,32,46],[87,183,64,46]]],[1056,0,160,256,[[25,126,32,46],[103,126,32,46],[25,183,32,46]]],[1216,0,160,256,[[25,126,32,46],[103,126,32,46],[87,183,64,46]]],[1376,0,128,320,[[17,190,32,46],[79,190,32,46],[17,136,32,46],[79,136,32,46],[17,247,32,46]]],[1504,0,128,256,[[16,126,32,46],[80,126,32,46],[80,183,32,46]]],[1632,0,160,352,[[27,222,28,45],[105,222,28,45],[27,168,28,45],[105,168,28,45],[9,279,64,46]]],[1792,0,160,288,[[25,158,32,46],[103,158,32,46],[25,104,32,46],[103,104,32,46],[103,215,32,46]]],[0,352,160,320,[[25,190,32,46],[103,190,32,46],[25,136,32,46],[103,136,32,46],[9,247,64,46]]],[160,352,160,320,[[25,190,32,46],[103,190,32,46],[25,136,32,46],[103,136,32,46],[9,247,64,46]]],[320,352,160,288,[[27,158,28,45],[105,158,28,45],[9,215,64,46]]],[480,352,160,288,[[27,158,28,45],[105,158,28,45],[27,104,28,45],[105,104,28,45],[87,215,64,46]]],[640,352,160,352,[[27,222,28,45],[105,222,28,45],[27,168,28,45],[105,168,28,45],[105,279,28,45]]],[800,352,160,320,[[27,190,28,45],[105,190,28,45],[27,136,28,45],[105,136,28,45],[27,247,28,45]]],[960,352,160,288,[[27,158,28,45],[105,158,28,45],[27,215,28,45]]],[1120,352,160,320,[[25,190,32,46],[103,190,32,46],[25,136,32,46],[103,136,32,46],[87,247,64,46]]],[1280,352,160,320,[[25,190,32,46],[103,190,32,46],[25,136,32,46],[103,136,32,46],[103,247,32,46]]],[1440,352,160,256,[[25,126,32,46],[103,126,32,46],[87,183,64,46]]],[1600,352,128,256,[[19,126,28,45],[81,126,28,45],[81,183,28,45]]],[1728,352,160,256,[[27,126,28,45],[105,126,28,45],[105,183,28,45]]],[1888,352,128,320,[[17,190,32,46],[79,190,32,46],[17,136,32,46],[79,136,32,46],[17,247,32,46]]],[0,704,160,288,[[25,158,32,46],[103,158,32,46],[9,215,64,46]]],[160,704,128,320,[[17,190,32,46],[79,190,32,46],[17,136,32,46],[79,136,32,46],[17,247,32,46]]],[288,704,160,320,[[27,190,28,45],[105,190,28,45],[27,136,28,45],[105,136,28,45],[87,247,64,46]]],[448,704,160,288,[[25,158,32,46],[103,158,32,46],[25,104,32,46],[103,104,32,46],[9,215,64,46]]],[608,704,160,320,[[27,190,28,45],[105,190,28,45],[27,136,28,45],[105,136,28,45],[105,247,28,45]]],[768,704,160,288,[[27,158,28,45],[105,158,28,45],[27,104,28,45],[105,104,28,45],[105,215,28,45]]],[928,704,160,352,[[25,222,32,46],[103,222,32,46],[25,168,32,46],[103,168,32,46],[25,279,32,46]]],[1088,704,160,352,[[25,222,32,46],[103,222,32,46],[25,168,32,46],[103,168,32,46],[103,279,32,46]]],[1248,704,160,288,[[27,158,28,45],[105,158,28,45],[105,215,28,45]]],[1408,704,160,352,[[25,222,32,46],[103,222,32,46],[25,168,32,46],[103,168,32,46],[103,279,32,46]]],[1568,704,160,288,[[25,158,32,46],[103,158,32,46],[9,215,64,46]]],[1728,704,160,352,[[25,222,32,46],[103,222,32,46],[25,168,32,46],[103,168,32,46],[9,279,64,46]]]];
+const GC_DJ_CI_VD = {"kiosk":[0,0,35,96],"clockp":[37,0,38,96],"pbox":[77,0,19,45],"bench":[98,0,38,44],"cart":[138,0,100,64],"awnW":[240,0,96,74],"awnG":[338,0,96,74],"awnR":[436,0,96,74],"awnT":[534,0,96,74],"crates":[632,0,160,64],"barrel":[794,0,38,48],"laundry":[834,0,160,64],"fount":[0,98,80,115],"gaz":[82,98,90,125],"topi":[174,98,24,64],"hedge":[200,98,86,45],"flow":[288,98,51,30],"urn":[341,98,32,43],"ifence":[375,98,88,100],"gate":[465,98,62,75],"bwall":[529,98,71,127],"manh":[602,98,32,24],"posters":[636,98,119,61],"wanted":[757,98,62,67],"lant":[821,98,25,63]};
+let gcDjCiIm = null;
+function gcDjCiImg() {
+  if(!gcDjCiIm){
+    gcDjCiIm = {};
+    ['vb', 'vbl', 'vd'].forEach((k) => { const im = new Image(); im.src = 'assets/dj-story/vic/' + k + '.png?v=2'; gcDjCiIm[k] = im; });
+  }
+  return gcDjCiIm;
+}
+function gcDjCiDraw(x, k, sx, sy, sw, sh, dx, dy, sc) {
+  const im = gcDjCiImg()[k];
+  if(!im || !im.naturalWidth) return;
+  x.drawImage(im, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(sw * sc), Math.round(sh * sc));
+}
+function gcDjCiVd(x, n, cx, by, sc) {
+  const r = GC_DJ_CI_VD[n];
+  if(r) gcDjCiDraw(x, 'vd', r[0], r[1], r[2], r[3], cx - r[2] * sc / 2, by - r[3] * sc, sc);
+}
+// passants : nouvelles tenues
+Object.assign(GC_DJ_ST_PAL, {
+  czw1: { c: '#2a3350', s: '#f0d0b0', e: '#1a1010', m: '#a04848', d: '#5a2a3a', w: '#d8d0c0', k: '#1a1414' },
+  czw2: { c: '#5a2430', s: '#ecc8a8', e: '#1a1010', m: '#a04848', d: '#2a3a4a', w: '#e0d8c8', k: '#1a1414' },
+  czw3: { c: '#2e4a3a', s: '#f0d0b0', e: '#1a1010', m: '#a04848', d: '#4a3a2a', w: '#ece4d0', k: '#1a1414' },
+  czw4: { c: '#4a3c34', s: '#d8b090', e: '#1a1010', m: '#904040', d: '#6a3a2a', w: '#c8c0b0', k: '#1a1414' },
+  czm1: { s: '#eccaa8', h: '#2a1e18', g: '#2a1e18', m: '#eccaa8', v: '#2a2a30', w: '#d8d0c0', p: '#1e1e26', k: '#1a1010' },
+  czm2: { s: '#e0b890', h: '#6a4a2a', g: '#4a3020', m: '#e0b890', v: '#4a3426', w: '#e0d8c8', p: '#2a2420', k: '#1a1010' },
+  czm3: { s: '#eccaa8', h: '#9a9a9a', g: '#6a6a6a', m: '#eccaa8', v: '#1e2a3a', w: '#d0ccc4', p: '#22222a', k: '#1a1010' },
+  czh1: { h: '#141418', b: '#3a3a44', o: '#2a2a34', s: '#e8ccb0', k: '#0c0c10', m: '#5a3030', g: '#24242c', r: '#d0c8b8', t: '#3a3a44', p: '#1a1a20' },
+  czh2: { h: '#2a1a14', b: '#6a3020', o: '#4a2a1c', s: '#e0c0a0', k: '#100808', m: '#5a3030', g: '#3a2418', r: '#d8ccb8', t: '#6a3020', p: '#2a1a14' }
+});
+// lieux : [clé, x0, y0, x1, y1, objet à examiner x, y]
+const GC_DJ_CI_L = [
+  ['L1', 27, 107, 38, 112, 32.4, 109.6], ['L2', 5, 101, 8.9, 105, 7, 101.6], ['L3', 85, 66, 123, 70.6, 100, 68.6],
+  ['L4', 10, 88, 12.4, 95.6, 11.2, 88.9], ['L5', 99, 81, 110, 84.5, 104.5, 82.2], ['L6', 86, 124, 121, 133.2, 103.5, 128.9]
+];
+const GC_DJ_CI_BRG = [[18, 20], [47, 52], [80, 82]];
+
+/* ----- La carte ----- */
+function gcDjCiMap(tiles, zn, W, box) {
+  const cut = (x0, y0, x1, y1) => { for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++){ tiles[y * W + x] = 0; zn[y * W + x] = 0; } };
+  box(3, 66, 122, 136, 13);
+  box(48, 61, 51, 65, 13);
+  box(85, 66, 122, 91, 15);
+  cut(84, 66, 84, 93); cut(85, 92, 100, 93); cut(104, 92, 122, 93);
+  box(101, 92, 103, 93, 15);
+  for(let x = 3; x <= 122; x++){
+    if(GC_DJ_CI_BRG.some((b) => x >= b[0] && x <= b[1])) continue;
+    cut(x, 100, x, 102);
+  }
+  box(6, 101, 7, 102, 13);
+}
+function gcDjCiZw(tiles, zw, W) {
+  for(let x = 3; x <= 122; x++) for(let y = 100; y <= 102; y++) if(!tiles[y * W + x]) zw[y * W + x] = 14;
+  for(let y = 66; y <= 93; y++) if(!tiles[y * W + 84]) zw[y * W + 84] = 16;
+  for(let x = 85; x <= 122; x++) for(let y = 92; y <= 93; y++) if(!tiles[y * W + x]) zw[y * W + x] = 16;
+}
+const gcDjCiIn = (tx, ty, x0, y0, x1, y1) => tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1;
+// bandes d'immeubles (le sol n'y est visible que dans les ruelles)
+function gcDjCiBand(tx, ty) {
+  return (ty >= 70 && ty <= 79 && tx < 84) || (ty >= 84 && ty <= 95 && !(tx >= 54 && tx <= 66) && tx < 84) || (ty >= 106 && ty <= 117) || (ty >= 122 && ty <= 133) || (ty >= 71 && ty <= 79 && tx >= 85);
+}
+
+/* ----- Le sol ----- */
+function gcDjCiFlag(x, px, py, h, a, b, c) {
+  // dalles de pierre (trottoirs, places)
+  const T = DJ_T;
+  x.fillStyle = a; x.fillRect(px, py, T, T);
+  x.fillStyle = b;
+  x.fillRect(px, py, T, 2); x.fillRect(px, py + 20, T, 2);
+  x.fillRect(px + (h < 0.5 ? 12 : 26), py, 2, 20); x.fillRect(px + (h < 0.5 ? 30 : 6), py + 20, 2, 20);
+  x.fillStyle = c; x.fillRect(px + 2, py + 2, T - 4, 2); x.fillRect(px + 2, py + 22, T - 4, 2);
+}
+function gcDjCiFloor(x, g, z, tx, ty, px, py, h) {
+  const T = DJ_T, S2 = T / 32;
+  if(ty >= 100 && ty <= 102){
+    if(tx <= 8){
+      // le ponton : planches sur l'eau
+      gcDjCiWater(x, g, tx, ty, px, py);
+      x.fillStyle = '#5a3c22'; x.fillRect(px + 2, py, T - 4, T);
+      x.fillStyle = '#3a2614'; for(let k = 0; k < 5; k++) x.fillRect(px + 2, py + k * 8 + 7, T - 4, 1);
+      x.fillStyle = '#7a5434'; x.fillRect(px + 2, py, 2, T); x.fillRect(px + T - 4, py, 2, T);
+      return;
+    }
+    // les ponts : pavés, parapets de pierre sur les côtés
+    gcDjStL(x, 'city', 2, 1, 1, 1, px, py, S2);
+    x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(px, py, T, T);
+    const b = GC_DJ_CI_BRG.find((q) => tx >= q[0] && tx <= q[1]);
+    if(b && tx === b[0]){ x.fillStyle = '#8a8270'; x.fillRect(px, py, 8, T); x.fillStyle = '#b8ae98'; x.fillRect(px, py, 8, 3); x.fillStyle = '#4a463c'; x.fillRect(px + 8, py, 2, T); }
+    if(b && tx === b[1]){ x.fillStyle = '#8a8270'; x.fillRect(px + T - 8, py, 8, T); x.fillStyle = '#b8ae98'; x.fillRect(px + T - 8, py, 8, 3); x.fillStyle = '#4a463c'; x.fillRect(px + T - 10, py, 2, T); }
+    return;
+  }
+  if(z === 15){
+    if(ty <= 70){
+      // le jardin abandonné : herbes hautes, terre
+      x.fillStyle = '#2e4a24'; x.fillRect(px, py, T, T);
+      gcDjStL(x, 'ter', h < 0.5 ? 22 : 21, h < 0.5 ? 3 : 5, 1, 1, px, py, S2);
+      x.fillStyle = 'rgba(30,24,10,0.35)'; x.fillRect(px, py, T, T);
+      return;
+    }
+    if(ty >= 92){
+      // l'escalier vers la colline
+      x.fillStyle = '#a49a84'; x.fillRect(px, py, T, T);
+      for(let k = 0; k < 5; k++){ x.fillStyle = '#c4baa2'; x.fillRect(px, py + k * 8, T, 3); x.fillStyle = '#6a6252'; x.fillRect(px, py + k * 8 + 6, T, 2); }
+      if(tx === 101){ x.fillStyle = '#7a7262'; x.fillRect(px, py, 6, T); }
+      if(tx === 103){ x.fillStyle = '#7a7262'; x.fillRect(px + T - 6, py, 6, T); }
+      return;
+    }
+    if(gcDjCiBand(tx, ty)){ gcDjStL(x, 'city', 2, 1, 1, 1, px, py, S2); x.fillStyle = 'rgba(20,16,10,0.3)'; x.fillRect(px, py, T, T); return; }
+    gcDjCiFlag(x, px, py, h, '#b4aa92', '#857c68', 'rgba(255,250,230,0.12)');
+    return;
+  }
+  // ville basse
+  if(gcDjCiIn(tx, ty, 54, 84, 66, 95)){ gcDjCiFlag(x, px, py, h, '#9a9280', '#6a6456', 'rgba(255,250,230,0.1)'); return; }
+  if(gcDjCiIn(tx, ty, 87, 124, 119, 132)){
+    // le vieux cimetière : herbe sombre
+    x.fillStyle = '#26401e'; x.fillRect(px, py, T, T);
+    gcDjStL(x, 'ter', h < 0.6 ? 22 : 21, h < 0.6 ? 3 : 5, 1, 1, px, py, S2);
+    x.fillStyle = 'rgba(10,20,30,0.3)'; x.fillRect(px, py, T, T);
+    return;
+  }
+  gcDjStL(x, 'city', 2, 1, 1, 1, px, py, S2);
+  if(gcDjCiBand(tx, ty)){ x.fillStyle = 'rgba(20,16,10,0.34)'; x.fillRect(px, py, T, T); if(h < 0.06){ x.fillStyle = 'rgba(10,20,30,0.35)'; gcDjEll(x, px + 20, py + 24, 12, 5); } return; }
+  // trottoir au pied des façades
+  if(ty === 80 || ty === 96 || ty === 118 || ty === 134 || ty === 103) gcDjCiFlag(x, px, py, h, '#8a8478', '#5e594f', 'rgba(255,250,230,0.08)');
+  else if(h < 0.05){ x.fillStyle = 'rgba(0,0,0,0.16)'; x.fillRect(px + 6, py + 8, 14, 8); }
+}
+// eau du canal : sombre, petites rides qui glissent, reflet de la lune la nuit
+function gcDjCiWater(x, g, tx, ty, px, py) {
+  const T = DJ_T, t = g.stFrz ? 0 : g.t;
+  x.fillStyle = '#16303a'; x.fillRect(px, py, T, T);
+  x.fillStyle = '#1c3c48'; x.fillRect(px, py + ((tx * 7 + ty * 3) % 4) * 8 + 2, T, 4);
+  for(let k = 0; k < 3; k++){
+    const o = ((t * (10 + k * 4) + tx * 23 + k * 13 + ty * 11) % T + T) % T;
+    x.fillStyle = 'rgba(150,190,210,' + (0.1 + k * 0.04) + ')'; x.fillRect(px + o, py + 6 + k * 12, 8 + k * 2, 2);
+  }
+  const n = gcDjStSun.n;
+  if(n > 0.1 && (tx * 5 + ty) % 7 === 0){ x.fillStyle = 'rgba(220,230,255,' + (0.18 * n * (0.6 + 0.4 * Math.sin(t * 2 + tx))) + ')'; x.fillRect(px + 10, py + 14, 14, 2); }
+  if(ty === 100){
+    // le mur du quai, côté nord
+    x.fillStyle = '#5c574c'; x.fillRect(px, py, T, 16);
+    x.fillStyle = '#3e3a32'; x.fillRect(px, py + 7, T, 1); x.fillRect(px + ((tx % 2) ? 8 : 26), py, 1, 7); x.fillRect(px + ((tx % 2) ? 20 : 2), py + 8, 1, 8);
+    x.fillStyle = '#0c1a20'; x.fillRect(px, py + 16, T, 3);
+  }
+  if(ty === 102){ x.fillStyle = '#8a8478'; x.fillRect(px, py + T - 4, T, 4); x.fillStyle = '#b8ae9c'; x.fillRect(px, py + T - 4, T, 1); }
+}
+function gcDjCiWall(x, g, z, tx, ty, px, py) {
+  const T = DJ_T;
+  if(z === 14){ gcDjCiWater(x, g, tx, ty, px, py); return; }
+  // mur de soutènement de la colline (pierre de taille, lierre)
+  if(tx === 84){
+    x.fillStyle = '#6a6455'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#c8c0ac'; x.fillRect(px + T - 8, py, 8, T); x.fillStyle = '#4a463c'; x.fillRect(px + T - 10, py, 2, T);
+    if(ty >= 92){ x.fillStyle = '#77705f'; x.fillRect(px, py, T - 10, T); }
+    return;
+  }
+  x.fillStyle = '#77705f'; x.fillRect(px, py, T, T);
+  x.fillStyle = '#5a5446';
+  for(let r = 0; r < 4; r++){ x.fillRect(px, py + r * 10 + 9, T, 1); x.fillRect(px + ((r + tx) % 2 ? 6 : 24), py + r * 10, 1, 10); }
+  if(ty === 92){ x.fillStyle = '#c8c0ac'; x.fillRect(px, py, T, 7); x.fillStyle = '#8a8270'; x.fillRect(px, py + 7, T, 2); }
+  if(ty === 93){ x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(px, py + T - 4, T, 4); }
+  const h = gcDjStH(tx, ty);
+  if(h < 0.35){ x.fillStyle = '#2c4a22'; x.fillRect(px + 4 + h * 40, py + (ty === 92 ? 6 : 0), 6, 18 + h * 30); x.fillStyle = '#3e6a2c'; x.fillRect(px + 6 + h * 40, py + 8, 4, 8); }
+}
+
+/* ----- Décor : rangées d'immeubles, places, marché, canal, colline, cimetière ----- */
+function gcDjCiRow(add, x0, x1, foot, maxH, seed, minH) {
+  const B = GC_DJ_CI_VB;
+  let x = x0, k = 0;
+  while(x <= x1){
+    const room = x1 - x + 1;
+    const cand = [];
+    for(let i = 3; i < B.length; i++){ const w = B[i][2] / 32, h = B[i][3] / 32; if(w <= room && h <= maxH && h >= (minH || 0)) cand.push(i); }
+    if(!cand.length) break;
+    const b = cand[Math.floor(gcDjStH(x * 3.1 + seed, foot * 1.7 + k) * cand.length)];
+    const w = B[b][2] / 32, h = B[b][3] / 32;
+    add({ k: 'vb', x, y: foot, b, sol: [x + 0.08, foot - h + 0.95, x + w - 0.08, foot - 0.06] });
+    x += w; k++;
+    // une ruelle de temps en temps
+    if(k >= 2 && x + 7 < x1 && gcDjStH(x * 1.3 + seed, foot + 0.5) < 0.24){ x += 2; k = 0; }
+  }
+}
+function gcDjCiProps(add) {
+  const lamp = (x, y) => add({ k: 'lamp', x, y, sol: [x, y - 0.12, 0.22] });
+  const vd = (n, x, y, sol, sh) => add({ k: 'vd', n, x, y, sol, sh });
+  // les rangées d'immeubles (façades au sud, sur la rue)
+  [[4, 17], [21, 45], [54, 78]].forEach((s, i) => gcDjCiRow(add, s[0], s[1], 80, 10, 11 + i));
+  [[4, 9], [13, 17], [21, 45], [67, 78]].forEach((s, i) => gcDjCiRow(add, s[0], s[1], 96, 12, 21 + i));
+  [[4, 17], [21, 26], [38, 45], [54, 78], [83, 121]].forEach((s, i) => gcDjCiRow(add, s[0], s[1], 118, 12, 31 + i, i === 1 || i === 2 ? 9 : 0));
+  gcDjCiRow(add, 27, 31, 118, 8, 41); gcDjCiRow(add, 34, 37, 118, 8, 42);
+  [[4, 17], [21, 45], [66, 78]].forEach((s, i) => gcDjCiRow(add, s[0], s[1], 134, 12, 51 + i));
+  add({ k: 'vb', x: 56, y: 134, b: 1, sol: [56.08, 125.95, 65.92, 133.94] });
+  // la colline : maisons de maître, l'établissement fermé derrière sa grille
+  gcDjCiRow(add, 85, 97, 80, 9, 61); gcDjCiRow(add, 110, 119, 80, 9, 62);
+  add({ k: 'vb', x: 99, y: 80, b: 0, sol: [99.08, 69.95, 108.92, 79.94] });
+  add({ k: 'ifen', x: 104, x0: 98.6, x1: 109.4, y: 81.5, gate: 104.5, sol: [98.5, 81.2, 109.5, 81.75] });
+  add({ k: 'ifv', x: 98.6, y: 81.5, y0: 70.5, y1: 81.5, sol: [98.45, 70.5, 98.75, 81.6] });
+  add({ k: 'ifv', x: 109.4, y: 81.5, y0: 70.5, y1: 81.5, sol: [109.25, 70.5, 109.55, 81.6] });
+  // le jardin abandonné, derrière les maisons de la colline
+  add({ k: 'swing', x: 100, y: 68.8, sol: [98.9, 68.5, 101.1, 68.95] });
+  [[88, 68.4], [93.5, 69.6], [112, 68.2], [117.5, 69.4], [106, 67.8]].forEach((q) => add({ k: 'tree', x: q[0], y: q[1], i: 28, sol: [q[0], q[1] - 0.2, 0.4] }));
+  vd('urn', 96.5, 69.2, [96.5, 69, 0.35], 12);
+  // la place haute
+  add({ k: 'fnt', x: 92, y: 86.6, sol: [92, 86.2, 1.2] });
+  vd('gaz', 114.5, 88.4, [113.4, 87.6, 115.6, 88.5], 34);
+  [[87.5, 84.2], [96.5, 84.2], [111, 84.2], [118, 84.2]].forEach((q) => vd('topi', q[0], q[1], [q[0], q[1] - 0.15, 0.3], 10));
+  [[89, 90.4], [99.4, 90.4], [106, 90.4], [117, 90.4]].forEach((q) => vd('hedge', q[0], q[1], [q[0] - 1.05, q[1] - 0.6, q[0] + 1.05, q[1] - 0.05]));
+  [86, 95, 112, 121].forEach((x) => lamp(x, 82.4));
+  // la place de la ville basse : colonne d'affiches, arbres, bancs, horloge
+  vd('kiosk', 60, 89, [60, 88.8, 0.55], 18);
+  vd('pbox', 65.6, 94.7, [65.6, 94.55, 0.25], 8);
+  [[57, 92.6], [63, 92.6]].forEach((q) => vd('bench', q[0], q[1], [q[0] - 0.45, q[1] - 0.5, q[0] + 0.45, q[1] - 0.05], 14));
+  [[55.4, 86.2], [64.8, 86.2]].forEach((q) => add({ k: 'tree', x: q[0], y: q[1], i: 16, sol: [q[0], q[1] - 0.2, 0.4] }));
+  [[57.5, 87.6], [62.5, 87.6]].forEach((q) => vd('flow', q[0], q[1]));
+  [[54.6, 84.5], [65.6, 84.5], [54.6, 95.4]].forEach((q) => lamp(q[0], q[1]));
+  // l'avenue et les rues : réverbères
+  for(let y = 70; y <= 132; y += 9){ if(y >= 99 && y <= 103) continue; lamp(46.6, y); lamp(53.4, y + 4); }
+  [[8, 80.6], [26, 80.6], [38, 80.6], [70, 80.6], [8, 96.6], [30, 96.6], [42, 96.6], [74, 96.6], [24, 103.6], [62, 103.6], [96, 103.6], [114, 103.6], [10, 118.6], [40, 118.6], [70, 118.6], [92, 118.6], [110, 118.6], [12, 134.6], [34, 134.6], [72, 134.6]].forEach((q) => lamp(q[0], q[1]));
+  // le marché, rue des étals
+  [[24.5, 'awnR'], [30, 'awnW'], [35.5, 'awnG'], [41, 'awnT']].forEach((q) => add({ k: 'stall2', x: q[0], y: 82.7, n: q[1], sol: [q[0] - 1.3, 82.2, q[0] + 1.3, 82.75] }));
+  vd('cart', 27.2, 83.7, [26.4, 83.2, 28, 83.75], 22);
+  vd('barrel', 44, 82.6, [44, 82.45, 0.3], 10); vd('barrel', 21.6, 82.4, [21.6, 82.25, 0.3], 10);
+  // le canal : barque amarrée au ponton
+  add({ k: 'boat', x: 9.4, y: 101.8 });
+  // la cour des lavandières (fermée par un mur, une seule ruelle)
+  add({ k: 'bwall', x: 33.5, x0: 21, x1: 46, y: 107.2, sol: [21, 106.7, 46, 107.25] });
+  add({ k: 'sol', sol: [26.85, 107.2, 27.05, 111.2] }); add({ k: 'sol', sol: [37.95, 107.2, 38.15, 111.2] });
+  vd('laundry', 31.4, 109.6); vd('barrel', 35.8, 110.6, [35.8, 110.45, 0.3], 10); vd('crates', 29, 111.2, [27.4, 110.6, 30.6, 111.2]);
+  // l'impasse aux affiches
+  add({ k: 'bwall', x: 11, x0: 4, x1: 18, y: 88.3, post: 1, sol: [4, 87.8, 18, 88.35] });
+  // le vieux cimetière : grille, haie trouée au nord, chapelle, tombes
+  add({ k: 'ifen', x: 103, x0: 85.6, x1: 120.6, y: 133.4, gate: 102.5, sol: [85.5, 133.1, 120.7, 133.65] });
+  add({ k: 'ifv', x: 85.6, y: 133.4, y0: 123.6, y1: 133.4, sol: [85.45, 123.4, 85.75, 133.5] });
+  add({ k: 'ifv', x: 120.6, y: 133.4, y0: 123.6, y1: 133.4, sol: [120.45, 123.4, 120.75, 133.5] });
+  for(let x = 86.6; x < 120; x += 2.15){ if(x > 87.2 && x < 90.2) continue; vd('hedge', x + 1.05, 124.1); }
+  add({ k: 'sol', sol: [85.5, 123.2, 87.4, 124.05] }); add({ k: 'sol', sol: [90.1, 123.2, 120.7, 124.05] });
+  add({ k: 'vb', x: 110, y: 131, b: 2, sol: [110.08, 123.95, 112.92, 130.94] });
+  for(let r = 0; r < 3; r++) for(let c = 0; c < 8; c++){
+    const gx = 90 + c * 2.4 + (r % 2) * 0.8, gy = 126.6 + r * 2.4;
+    if(gx > 108.5 && gx < 113.5) continue;
+    add({ k: 'grave', x: gx, y: gy, v: Math.floor(gcDjStH(gx, gy) * 3), sol: [gx - 0.3, gy - 0.3, gx + 0.3, gy + 0.02] });
+  }
+  [[115.5, 126], [117.8, 130.4], [93, 132.2]].forEach((q) => add({ k: 'tree', x: q[0], y: q[1], i: 28, sol: [q[0], q[1] - 0.2, 0.4] }));
+  // quelques arbres le long des quais
+  [[14, 104.6], [36, 104.6], [70, 104.6], [88, 104.6], [106, 104.6]].forEach((q) => add({ k: 'tree', x: q[0], y: q[1], i: 4, sol: [q[0], q[1] - 0.2, 0.4] }));
+}
+
+/* ----- Dessin du décor de la ville ----- */
+function gcDjCiShadow(x, px, py, w, L) {
+  const S = gcDjStSun, sx = S.dx * L, sy = S.dy * L * 0.62;
+  x.fillStyle = 'rgba(0,0,0,' + S.a + ')';
+  x.beginPath(); x.moveTo(px, py); x.lineTo(px + w, py); x.lineTo(px + w + sx, py + sy); x.lineTo(px + sx, py + sy); x.closePath(); x.fill();
+}
+function gcDjCiIron(x, x0, x1, by, h) {
+  // grille en fer forgé : barreaux, deux traverses, pointes
+  x.fillStyle = '#16161c';
+  for(let px = x0; px <= x1; px += 8){ x.fillRect(Math.round(px), by - h, 3, h); x.fillRect(Math.round(px) - 1, by - h - 3, 5, 3); }
+  x.fillRect(Math.round(x0), by - h + 6, Math.round(x1 - x0) + 3, 3); x.fillRect(Math.round(x0), by - 10, Math.round(x1 - x0) + 3, 3);
+  x.fillStyle = 'rgba(120,130,150,0.35)'; x.fillRect(Math.round(x0), by - h + 6, Math.round(x1 - x0) + 3, 1);
+}
+function gcDjCiProp(x, g, o) {
+  const T = DJ_T, sc = T / 32, px = (o.x || 0) * T, py = (o.y || 0) * T;
+  const R = (c, ax, ay, w, h) => gcDjStR(x, c, ax, ay, w, h);
+  if(o.k === 'sol') return true;
+  if(o.k === 'vb'){
+    const B = GC_DJ_CI_VB[o.b], w = B[2] * sc, hh = B[3] * sc;
+    gcDjCiShadow(x, px + 4, py - 2, w - 8, hh * 0.32);
+    gcDjCiDraw(x, 'vb', B[0], B[1], B[2], B[3], px, py - hh, sc);
+    const n = gcDjStSun.n;
+    if(n > 0.04 && !g.stFrz){
+      // la nuit, certaines fenêtres s'allument
+      const ws = B[4];
+      for(let i = 0; i < ws.length; i++){
+        const hsh = gcDjStH(o.x * 7.3 + i * 1.7, o.y + i * 3.1);
+        if(hsh > 0.5) continue;
+        const q = ws[i];
+        x.globalAlpha = n * (0.78 + 0.22 * Math.sin(g.t * (0.7 + hsh) + i));
+        gcDjCiDraw(x, 'vbl', B[0] + q[0], B[1] + q[1], q[2], q[3], px + q[0] * sc, py - hh + q[1] * sc, sc);
+        if(hsh < 0.2){ x.globalAlpha = n * 0.5; gcDjAdd(x, 'rgba(255,190,100,0.5)', px + (q[0] + q[2] / 2) * sc, py - hh + (q[1] + q[3] / 2) * sc, 34); }
+      }
+      x.globalAlpha = 1;
+    }
+    return true;
+  }
+  if(o.k === 'vd'){
+    if(o.sh){ const S = gcDjStSun; x.fillStyle = 'rgba(0,0,0,' + (0.1 + S.a * 0.6) + ')'; gcDjEll(x, px + S.dx * 8, py + 2 + S.dy * 4, o.sh, o.sh * 0.32); }
+    gcDjCiVd(x, o.n, px, py + 2, sc);
+    return true;
+  }
+  if(o.k === 'stall2'){
+    // étal : comptoir, fruits et légumes, auvent de toile sur deux poteaux
+    const sh = gcDjStSun; x.fillStyle = 'rgba(0,0,0,' + (0.1 + sh.a * 0.6) + ')'; x.fillRect(px - 52, py - 2, 104, 8);
+    R('#4a2c1a', px - 50, py - 64, 4, 64); R('#4a2c1a', px + 46, py - 64, 4, 64);
+    R('#6a4428', px - 50, py - 24, 100, 22); R('#8a5a34', px - 50, py - 24, 100, 4); R('#3a2414', px - 50, py - 4, 100, 3);
+    const cols = ['#c83a2a', '#e0a020', '#5a9a3a', '#8a3a7a', '#d06a2a'];
+    for(let i = 0; i < 10; i++){ const c = cols[(i + Math.round(o.x)) % 5]; R(c, px - 44 + i * 9, py - 30 - (i % 2) * 3, 7, 6); }
+    gcDjCiVd(x, o.n, px, py - 46, sc);
+    return true;
+  }
+  if(o.k === 'bwall'){
+    // mur de briques ; dans l'impasse, couvert d'avis de disparition
+    const x0 = o.x0 * T, x1 = o.x1 * T, by = o.y * T, h = 52;
+    gcDjCiShadow(x, x0, by, x1 - x0, 30);
+    x.fillStyle = '#7a3a2a'; x.fillRect(x0, by - h, x1 - x0, h);
+    x.fillStyle = '#5a2a1e';
+    for(let r = 0; r < h; r += 8){ x.fillRect(x0, by - h + r, x1 - x0, 1); for(let c = (r / 8) % 2 ? 0 : 10; c < x1 - x0; c += 20) x.fillRect(x0 + c, by - h + r, 1, 8); }
+    x.fillStyle = '#a89c88'; x.fillRect(x0, by - h - 6, x1 - x0, 6); x.fillStyle = '#6a6052'; x.fillRect(x0, by - h, x1 - x0, 2);
+    x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(x0, by - 4, x1 - x0, 4);
+    if(o.post){
+      // dans l'impasse : des dizaines d'avis, certains très anciens
+      const ax = 10 * T, aw = 3 * T;
+      for(let i = 0; i < 14; i++){
+        const hx = gcDjStH(i * 3.7, 5.1), hy = gcDjStH(i * 1.3, 9.7);
+        const qx = ax + 4 + hx * (aw - 26), qy = by - h + 4 + hy * (h - 26), old = i % 3 === 0;
+        R(old ? '#b8ab88' : '#e8dfc6', qx, qy, 18, 22); R(old ? '#8a7e60' : '#cfc2a0', qx, qy, 18, 3);
+        R('#4a4038', qx + 4, qy + 7, 10, 7); R('#2a2420', qx + 3, qy + 16, 12, 2); R('#8a2020', qx + 8, qy - 1, 2, 2);
+      }
+      gcDjCiVd(x, 'wanted', ax + aw / 2 + 6, by - 8, sc * 0.6);
+    }
+    return true;
+  }
+  if(o.k === 'ifen'){
+    const x0 = o.x0 * T, x1 = o.x1 * T, by = o.y * T;
+    if(o.gate){
+      const gx = o.gate * T;
+      gcDjCiIron(x, x0, gx - 40, by, 44); gcDjCiIron(x, gx + 40, x1, by, 44);
+      R('#4a4a52', gx - 46, by - 66, 10, 66); R('#4a4a52', gx + 36, by - 66, 10, 66); R('#7a7a84', gx - 48, by - 70, 14, 6); R('#7a7a84', gx + 34, by - 70, 14, 6);
+      gcDjCiVd(x, 'gate', gx, by + 2, sc * 1.05);
+      // chaîne et cadenas
+      R('#8a8a90', gx - 10, by - 40, 20, 3); R('#b0a060', gx - 4, by - 38, 8, 8);
+    } else gcDjCiIron(x, x0, x1, by, 44);
+    return true;
+  }
+  if(o.k === 'ifv'){
+    // grille vue de côté : une rangée de poteaux
+    const y0 = o.y0 * T, y1 = o.y1 * T;
+    for(let y = y0; y <= y1; y += 14){ R('#16161c', px - 2, y - 40, 4, 40); R('#16161c', px - 3, y - 43, 6, 3); }
+    R('#16161c', px - 2, y0 - 34, 4, y1 - y0 + 6);
+    return true;
+  }
+  if(o.k === 'grave'){
+    const S = gcDjStSun; x.fillStyle = 'rgba(0,0,0,' + (0.12 + S.a * 0.6) + ')'; gcDjEll(x, px + S.dx * 8, py + 2, 14, 5);
+    if(o.v === 0){
+      R('#4a4a52', px - 3, py - 34, 6, 34); R('#4a4a52', px - 11, py - 26, 22, 6); R('#8a8a94', px - 2, py - 33, 4, 32); R('#8a8a94', px - 10, py - 25, 20, 4);
+    } else {
+      const hh = o.v === 1 ? 30 : 22;
+      R('#44444c', px - 11, py - hh, 22, hh); R('#7e7e88', px - 9, py - hh + 2, 18, hh - 2); R('#44444c', px - 7, py - hh - 4, 14, 4); R('#7e7e88', px - 5, py - hh - 2, 10, 2);
+      R('#55555e', px - 5, py - hh + 8, 10, 2); R('#55555e', px - 5, py - hh + 13, 10, 2);
+      R('#3a5a2a', px - 11, py - 4, 6, 4);
+    }
+    return true;
+  }
+  if(o.k === 'swing'){
+    // une balançoire rouillée qui bouge toute seule
+    R('#3a2a1e', px - 44, py - 76, 6, 76); R('#3a2a1e', px + 38, py - 76, 6, 76); R('#4a382a', px - 46, py - 80, 92, 6);
+    const a = g.stFrz ? 0 : Math.sin(g.t * 1.3) * 0.3, sx = Math.sin(a) * 40;
+    x.strokeStyle = '#6a6058'; x.lineWidth = 2; x.beginPath(); x.moveTo(px - 12, py - 74); x.lineTo(px - 12 + sx, py - 30); x.moveTo(px + 12, py - 74); x.lineTo(px + 12 + sx, py - 30); x.stroke();
+    R('#5a3a22', px - 16 + sx, py - 31, 32, 5);
+    return true;
+  }
+  if(o.k === 'fnt'){
+    // fontaine de la place haute
+    const r = GC_DJ_CI_VD.fount;
+    gcDjCiDraw(x, 'vd', r[0], 184, 80, 37, px - 50, py - 46, sc);
+    gcDjCiDraw(x, 'vd', r[0], r[1], 72, 66, px - 45, py - 112, sc);
+    if(!g.stFrz){ const t = g.t; for(let i = 0; i < 4; i++){ x.fillStyle = 'rgba(200,230,255,0.5)'; x.fillRect(px - 2 + Math.sin(t * 3 + i) * 10, py - 92 + ((t * 40 + i * 9) % 30), 2, 3); } }
+    return true;
+  }
+  if(o.k === 'boat'){
+    const b = g.stFrz ? 0 : Math.sin(g.t * 1.4) * 2;
+    x.fillStyle = 'rgba(0,0,0,0.3)'; gcDjEll(x, px, py + 8, 40, 8);
+    x.fillStyle = '#4a2e18'; gcDjEll(x, px, py + b, 38, 13); x.fillStyle = '#6a4424'; gcDjEll(x, px, py - 2 + b, 32, 9);
+    R('#3a2412', px - 20, py - 4 + b, 4, 8); R('#3a2412', px + 16, py - 4 + b, 4, 8); R('#5a3a1e', px - 26, py - 3 + b, 52, 3);
+    R('#f0f0f4', px + 4, py - 6 + b, 7, 2); R('#f0f0f4', px + 8, py - 9 + b, 2, 4);
+    return true;
+  }
+  return false;
+}
+
+/* ----- Les passants ----- */
+function gcDjCiNpc(g) {
+  const N = g.stN;
+  const P = [
+    ['mar', 'czw1', [[6, 68], [44, 68]]], ['hat', 'czh1', [[56, 67.6], [78, 67.6]]], ['hor', 'czm1', [[5, 81.6], [17, 81.6]]],
+    ['mar', 'czw2', [[22, 83.6], [45, 83.6]]], ['hor', 'czm2', [[55, 81.4], [78, 81.4]]], ['hat', 'czh2', [[49.3, 70], [49.3, 133]]],
+    ['mar', 'czw3', [[50.8, 133], [50.8, 70]]], ['hor', 'czm3', [[5, 97.6], [45, 97.6]]], ['mar', 'czw4', [[54, 98.4], [121, 98.4]]],
+    ['hat', 'czh1', [[9, 104.2], [121, 104.2]]], ['mar', 'czw1', [[4, 119.6], [45, 119.6]]], ['hor', 'czm1', [[54, 120.4], [121, 120.4]]],
+    ['mar', 'czw2', [[4, 135.2], [78, 135.2]]], ['hat', 'czh2', [[19, 70], [19, 133]]], ['hor', 'czm2', [[81, 70], [81, 133]]],
+    ['mar', 'czw3', [[86, 85.4], [120, 85.4]]], ['hat', 'czh1', [[88, 89.6], [118, 89.6]]], ['hor', 'czm3', [[55.2, 85.6], [65.4, 85.6], [65.4, 91.2], [55.2, 91.2]]],
+    ['mar', 'czw4', null, 32.6, 84.4], ['hor', 'czm1', null, 40.2, 99.3], ['hat', 'czh2', null, 52.2, 93.4], ['mar', 'czw1', null, 70.5, 105.2]
+  ];
+  P.forEach((q, i) => {
+    const st = q[2] ? q[2][0] : [q[3], q[4]];
+    const ph = gcDjStH(i * 3.3, 7.7);
+    const p0 = q[2] ? [st[0] + (q[2][1][0] - st[0]) * ph, st[1] + (q[2][1][1] - st[1]) * ph] : st;
+    N['cz' + i] = { s: q[0], pk: q[1], x: p0[0] * DJ_T, y: p0[1] * DJ_T, f: ph > 0.5 ? 1 : -1, v: 1, path: q[2], pi: 1, wt: 1.5 + ph * 3, sp: 30 + ph * 18 };
+  });
+}
+
+/* ----- Ce qu'on peut faire en ville ----- */
+function gcDjCiSlots(g, S) {
+  Object.keys(g.stN).forEach((id) => {
+    if(id.slice(0, 2) !== 'cz') return;
+    const n = g.stN[id];
+    if(n.v) S.push({ k: id, x: n.x / DJ_T, y: n.y / DJ_T + 0.5, l: 'Parler', r: 70 });
+  });
+  GC_DJ_CI_L.forEach((q) => S.push({ k: q[0], x: q[5], y: q[6], l: 'Examiner', r: 74 }));
+}
+function gcDjCiTxt(k) { const C = gcDjStCh(); return String(C.npc[k] || '').split('\n'); }
+function gcDjCiUse(g, k) {
+  const C = gcDjStCh(), D = g.stDone;
+  if(k.slice(0, 2) === 'cz'){
+    const n = g.stN[k];
+    if(n){ n.f = g.P[g.me].x > n.x ? 1 : -1; n.pw = Math.max(n.pw || 0, 3); }
+    const L = gcDjStLines(C.npc.cit);
+    if(!L.length) return true;
+    const i = parseInt(k.slice(2), 10) || 0, c = D['c_' + k] || 0;
+    D['c_' + k] = c + 1;
+    gcDjStTalk('PASSANT', 'p-cit', [L[(i * 5 + c) % L.length]]);
+    return true;
+  }
+  if(/^L[1-6]$/.test(k)){
+    const t = gcDjCiTxt(k);
+    if(!D[k]) gcDjCiFind(g, k);
+    const L = gcDjStLines(t.slice(2).join('\n'));
+    if(L.length) gcDjStTalk('ALICE', 'p-alice', L);
+    gcDjStSfx('creak');
+    return true;
+  }
+  return false;
+}
+function gcDjCiFind(g, k) {
+  g.stDone[k] = 1;
+  const t = gcDjCiTxt(k);
+  gcDjStSfx('sting');
+  gcDjMsg('LIEU CACHÉ · ' + (t[0] || '').toUpperCase(), t[1] || '');
+  const n = gcDjCiFound(g);
+  window.setTimeout(() => { if(gcDjG && gcDjG.story) gcDjStWhis('Lieux cachés découverts : ' + n + ' / 6'); }, 2400);
+}
+function gcDjCiFound(g) { return GC_DJ_CI_L.filter((q) => g.stDone[q[0]]).length; }
+function gcDjCiTick(g, p, z, tx, ty) {
+  const D = g.stDone;
+  if(z === 13 && !D.ci13){ D.ci13 = 1; const t = gcDjCiTxt('L0'); gcDjMsg((t[0] || '').toUpperCase(), t[1] || ''); }
+  if(z === 15 && !D.ci15){ D.ci15 = 1; const t = gcDjCiTxt('L7'); gcDjMsg((t[0] || '').toUpperCase(), t[1] || ''); }
+  const X = p.x / DJ_T, Y = p.y / DJ_T;
+  GC_DJ_CI_L.forEach((q) => { if(!D[q[0]] && X >= q[1] && X <= q[3] && Y >= q[2] && Y <= q[4]) gcDjCiFind(g, q[0]); });
 }
 
 
