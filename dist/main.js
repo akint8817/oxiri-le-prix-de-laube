@@ -13274,7 +13274,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v379 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v380 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -16245,7 +16245,45 @@ const gcDjStSprC = {};
 
 function gcDjStCfg() { const d = cityPagesCache; return d['gcdj-story'] || {}; }
 // le chapitre : ce qu'Aki a écrit, complété par les textes par défaut
+// le héros choisi : les personnages l'appellent par son nom
+function gcDjStHero() { return gcDjCard(gcDjHero); }
+function gcDjStHeroName() {
+  const h = gcDjStHero();
+  const n = h && h.name ? String(h.name).split(/[,·(]/)[0].trim() : '';
+  if(!n) return 'Alice';
+  const f = n.split(/\s+/)[0];
+  return /^(le|la|les|du|de|des)$/i.test(f) || f.length <= 2 ? n : f;
+}
+function gcDjStIsAlice() { return /^alice$/i.test(gcDjStHeroName()); }
+function gcDjStIsMe(who) { const w = String(who || '').toUpperCase(); return /^ALICE/.test(w) || w.indexOf(gcDjStHeroName().toUpperCase()) === 0; }
+function gcDjStHeroImg() {
+  const h = gcDjStHero();
+  if(gcDjStIsAlice() || !h) return gcDjStImg('p-alice') || (h ? h.img : '');
+  return (gcDjEntSel(h) ? gcEntImg(h) : '') || h.img || '';
+}
+function gcDjStNm(s) {
+  if(typeof s !== 'string' || s.indexOf('data:') === 0) return s;
+  const n = gcDjStHeroName();
+  if(n === 'Alice') return s;
+  return s.replace(/\bALICE\b/g, n.toUpperCase()).replace(/\bAlice\b/g, n);
+}
+function gcDjStNmDeep(o) {
+  if(typeof o === 'string') return gcDjStNm(o);
+  if(Array.isArray(o)) return o.map(gcDjStNmDeep);
+  if(o && typeof o === 'object'){ const r = {}; Object.keys(o).forEach(k => { r[k] = gcDjStNmDeep(o[k]); }); return r; }
+  return o;
+}
+let gcDjStChC = null;
 function gcDjStCh() {
+  const d = cityPagesCache;
+  const key = gcDjStChap + '|' + gcDjStHeroName();
+  if(gcDjStChC && gcDjStChC.k === key && gcDjStChC.ref === d['gcdj-story']) return gcDjStChC.o;
+  const o = gcDjStNmDeep(gcDjStChRaw());
+  gcDjStChC = { k: key, ref: d['gcdj-story'], o };
+  return o;
+}
+// les textes tels qu'Aki les a écrits (pour l'éditeur)
+function gcDjStChRaw() {
   const c = gcDjStCfg()['k' + gcDjStChap] || {};
   const D = gcDjStChap === 1 ? GC_DJ_ST1_DEF : GC_DJ_ST_DEF;
   const o = Object.assign({}, D, c);
@@ -16457,6 +16495,7 @@ function gcDjStStart() {
   const C = gcDjStCh();
   gcDjStIm();
   g.story = 1; g.test = 1; g.net = false; g.stCh = gcDjStChap; g.stWl = 0;
+  { const dm = document.getElementById('djMsg'); if(dm) dm.className = 'dj-msg'; }
   gcDjResize();
   const b0 = GC_DJ_W.find((b) => b.id === 'donjon') || g.bio;
   g.bio = Object.assign({}, b0, { bn: C.boss.n || 'Boss', s: C.t });
@@ -16983,9 +17022,10 @@ function gcDjStWin(k, a) {
     h = `<div class="dj-st-dos"><small>// DOSSIER D’ENQUÊTE</small><b>${esc(C.t)}</b>${tabs}${body}<footer>${g.stFound.length} / ${gcDjStCKL().length} indices · ${(g.stDed || []).length} / ${gcDjStDEDL().length} déductions · J ou ✕ pour fermer</footer></div>`;
   } else if(k === 'q'){
     const L = g.stFound.map((id) => `<button type="button" onclick="gcDjStAns('${id}')">${esc(C.c[id].n)}</button>`).join('');
-    h = `<div class="dj-st-q"><small>// SUJET 006 — ALICE · LA PORTE NE S’OUVRE QU’À LA VÉRITÉ</small><b>${esc(C.q.txt)}</b><p>Choisis l’indice qui répond à la question.</p><div class="dj-st-ql">${L}</div><footer><button type="button" class="gc-btn ghost" onclick="gcDjStClose()">Revenir plus tard</button></footer></div>`;
+    h = `<div class="dj-st-q"><small>// SUJET 006 — ${esc(gcDjStHeroName().toUpperCase())} · LA PORTE NE S’OUVRE QU’À LA VÉRITÉ</small><b>${esc(C.q.txt)}</b><p>Choisis l’indice qui répond à la question.</p><div class="dj-st-ql">${L}</div><footer><button type="button" class="gc-btn ghost" onclick="gcDjStClose()">Revenir plus tard</button></footer></div>`;
   } else if(k === 'end'){
-    h = `<div class="dj-st-doc dj-st-ch"><small>// FIN DU ${esc(C.endTag || 'CHAPITRE')}</small><b>${esc(C.t)}</b>${gcDjStImg('end') ? gcDjStPic(gcDjStImg('end'), true) : ''}<p class="q">${esc(C.endq)}</p><p class="nx">${esc(C.next)}</p><footer><button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>Retour au camp</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button>${gcDjStChap < 2 ? `<button type="button" class="gc-btn ghost" onclick="gcDjStNext()">Chapitre suivant ▸</button>` : ''}</footer></div>`;
+    if(gcRpgOn) gcRpgSetProg(gcDjStChap + 1);
+    h = `<div class="dj-st-doc dj-st-ch"><small>// FIN DU ${esc(C.endTag || 'CHAPITRE')}</small><b>${esc(C.t)}</b>${gcDjStImg('end') ? gcDjStPic(gcDjStImg('end'), true) : ''}<p class="q">${esc(C.endq)}</p><p class="nx">${esc(C.next)}</p><footer>${gcRpgOn ? (gcDjStChap < GC_RPG_LAST ? `<button type="button" class="gc-sbtn" onclick="gcRpgNextChap()"><span>Continuer ▸ Chapitre ${GC_RPG_ROM[gcDjStChap + 1]}</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStQuit()">Retour au livre</button>` : `<button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>À suivre… · Retour au livre</span></button>`) + `<button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button>` : `<button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>Retour au camp</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button>${gcDjStChap < 2 ? `<button type="button" class="gc-btn ghost" onclick="gcDjStNext()">Chapitre suivant ▸</button>` : ''}`}</footer></div>`;
   } else if(k === 'ed'){
     h = gcDjStEdHtml();
   }
@@ -17108,7 +17148,7 @@ function gcDjStTalkDraw() {
   if(!T || !w) return;
   const l = T.lines[T.i];
   const who = l.who || T.name;
-  const img = /^ALICE/i.test(who) ? gcDjStImg('p-alice') : T.img === 'door' ? '' : gcDjStImg(T.img);
+  const img = gcDjStIsMe(who) ? gcDjStHeroImg() : T.img === 'door' ? '' : gcDjStImg(T.img);
   w.innerHTML = `<div class="dj-st-talk" onclick="gcDjStTalkNext()">${T.img === 'door' ? '' : gcDjStPic(img)}<div><small>${esc(who)}</small><p>${esc(l.say)}</p><footer>${T.i + 1} / ${T.lines.length} · Espace ou clic</footer></div></div>`;
 }
 function gcDjStTalkNext() {
@@ -17126,7 +17166,7 @@ function gcDjStAns(id) {
     gcDjStClose();
     gcDjStSfx('ok'); gcDjStSfx('door');
     g.shake = Math.max(g.shake, 6);
-    gcDjMsg('SUJET 006 — ALICE', 'La porte s’ouvre');
+    gcDjMsg('SUJET 006 — ' + gcDjStHeroName().toUpperCase(), 'La porte s’ouvre');
   } else {
     gcDjStClose();
     const p = g.P[g.me];
@@ -17726,7 +17766,7 @@ function gcDjStProp(x, g, I, o) {
     R('#e8ecf0', px + 6, wy + 2, 28, 8); x.fillStyle = '#1a2028'; x.font = 'bold 7px monospace'; x.textAlign = 'center'; x.fillText('00' + o.n, px + 20, wy + 9);
   } else if(o.k === 'door6'){
     const dx = 72 * T, dy = 40 * T;
-    R('#e8ecf0', dx - 30, dy - 26, 100, 14); x.fillStyle = '#a01020'; x.font = 'bold 9px monospace'; x.textAlign = 'center'; x.fillText('SUJET 006 — ALICE', dx + 20, dy - 16);
+    R('#e8ecf0', dx - 30, dy - 26, 100, 14); x.fillStyle = '#a01020'; x.font = 'bold 9px monospace'; x.textAlign = 'center'; x.fillText('SUJET 006 — ' + gcDjStHeroName().toUpperCase(), dx + 20, dy - 16);
     if(g.stQ < 8){ R('#3a4048', dx, dy, T, T * 3); R('#5a6270', dx + 4, dy + 4, T - 8, T * 3 - 8); R('#a01020', dx + 12, dy + 52, 16, 6); }
     else { R('#08090c', dx, dy, 6, T * 3); R('#5a6270', dx - 30, dy, 30, 6); }
   } else if(o.k === 'desk'){
@@ -18005,7 +18045,7 @@ function gcDjStScreen(M, g, S) {
     if(s && s.say !== undefined){
       const txt = s.say.slice(0, Math.floor(Cn.ch || 0));
       M.textAlign = 'center';
-      if(s.who){ M.font = 'bold 13px "Share Tech Mono", monospace'; M.fillStyle = /^ALICE/i.test(s.who) ? '#8ab8ff' : '#c01828'; M.fillText(s.who.toUpperCase(), W / 2, H - bh - 12); }
+      if(s.who){ M.font = 'bold 13px "Share Tech Mono", monospace'; M.fillStyle = gcDjStIsMe(s.who) ? '#8ab8ff' : '#c01828'; M.fillText(s.who.toUpperCase(), W / 2, H - bh - 12); }
       M.font = (s.who ? '' : 'italic ') + '20px Georgia, serif'; M.fillStyle = '#f0e8e8';
       gcDjStWrap(M, txt, W / 2, H - bh / 2 + 4, Math.min(W - 80, 900), 24);
       M.font = '11px "Share Tech Mono", monospace'; M.fillStyle = 'rgba(255,255,255,0.35)'; M.fillText('Espace : suite · Échap : passer', W / 2, H - 10);
@@ -18211,7 +18251,7 @@ function gcDjStSfx(k) {
 
 /* ----- Éditeur (Aki) : textes, répliques, images ----- */
 function gcDjStEdHtml() {
-  const C = gcDjStCh();
+  const C = gcDjStChRaw();
   const ch1 = gcDjStChap === 1;
   const inp = (id, v, ph) => `<input id="dst-${id}" type="text" value="${escAttr(v || '')}" placeholder="${escAttr(ph || '')}">`;
   const ta = (id, v, rows, ph) => `<textarea id="dst-${id}" rows="${rows}" placeholder="${escAttr(ph || '')}">${esc(v || '')}</textarea>`;
@@ -19149,7 +19189,7 @@ function gcDjCiUse(g, k) {
     const t = gcDjCiTxt(k);
     if(!D[k]) gcDjCiFind(g, k);
     const L = gcDjStLines(t.slice(2).join('\n'));
-    if(L.length) gcDjStTalk('ALICE', 'p-alice', L);
+    if(L.length) gcDjStTalk(gcDjStHeroName().toUpperCase(), 'p-alice', L);
     gcDjStSfx('creak');
     return true;
   }
@@ -19927,6 +19967,7 @@ function gcRpgRnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
 function gcRpgOpen() {
   if(!isAki()) return;
   gcRpgCss();
+  gcRpgHeroLoad();
   gcRpgOn = true;
   try { gcBgStop(false); } catch(e){ /* rien */ }
   try { gcDjFsAuto(); } catch(e){ /* rien */ }
@@ -19935,7 +19976,7 @@ function gcRpgOpen() {
   ov = document.createElement('div');
   ov.id = 'djRpg'; ov.className = 'dj-rpg';
   ov.innerHTML = `<canvas class="dj-rpg-cv"></canvas>
-    <div class="dj-rpg-tt"><small>OXIRI · MODE HISTOIRE</small><b>Le Livre des Contes</b><em>« Il était une fois… et ce n’était pas un conte. »</em></div>
+    <div class="dj-rpg-tt"><small>OXIRI · MODE HISTOIRE</small><b>${esc(gcRpgCfg().t || 'Le Livre des Contes')}</b><em>${esc(gcRpgCfg().q || '« Il était une fois… et ce n’était pas un conte. »')}</em></div>
     <div class="dj-rpg-press">▶ Appuie sur une touche pour ouvrir le livre</div>
     <nav class="dj-rpg-menu"></nav><i class="dj-rpg-blk"></i>`;
   document.body.appendChild(ov);
@@ -19957,6 +19998,7 @@ function gcRpgOpen() {
 function gcRpgClose(site) {
   const T = gcRpg;
   if(!T) return;
+  if(site) gcRpgMusic(false);
   cancelAnimationFrame(T.raf);
   window.removeEventListener('keydown', T.key, true);
   T.ov.remove();
@@ -19973,15 +20015,25 @@ function gcRpgClose(site) {
   }
 }
 let gcRpgAu = null;
-function gcRpgMusic(on) {
+let gcRpgExt = null;
+function gcRpgCfg() { const d = cityPagesCache; return (d['gcdj-cfg'] || {}).rpgt || {}; }
+function gcRpgMusUrl() { return String(gcDjMusCfg().rpg || '').trim(); }
+function gcRpgMusic(on, url) {
   try {
-    if(on){
-      if(!gcRpgAu){ gcRpgAu = new Audio('assets/dj-story/wonder.mp3'); gcRpgAu.loop = true; }
-      gcRpgAu.volume = gcDjMusicOn() ? 0.55 * gcDjVolG() : 0;
-      gcRpgAu.currentTime = 0;
-      gcRpgAu.play().catch(() => { /* attend un geste */ });
-    } else if(gcRpgAu){ gcRpgAu.pause(); }
+    if(gcRpgExt){ gcDjExtKill(gcRpgExt); gcRpgExt = null; }
+    if(gcRpgAu) gcRpgAu.pause();
+    if(!on || !gcDjMusicOn()) return;
+    const u = url !== undefined ? url : gcRpgMusUrl();
+    if(u){ gcRpgExt = gcDjExtNew(u, url !== undefined ? 1 : gcDjLvlOf('rpg')); return; }
+    if(!gcRpgAu){ gcRpgAu = new Audio('assets/dj-story/wonder.mp3'); gcRpgAu.loop = true; }
+    gcRpgAu.volume = 0.55 * gcDjVolG();
+    gcRpgAu.currentTime = 0;
+    gcRpgAu.play().catch(() => { /* attend un geste */ });
   } catch(e){ /* rien */ }
+}
+function gcRpgMusicFade() {
+  if(gcRpgExt){ const o = gcRpgExt; gcRpgExt = null; window.setTimeout(() => gcDjExtKill(o), 900); try { if(o.w && o.ready) o.w.setVolume(10); if(o.audio) o.audio.volume = 0.1; } catch(e){ /* rien */ } }
+  try { if(gcRpgAu){ const a = gcRpgAu, v0 = a.volume; let i = 0; const id = window.setInterval(() => { i++; a.volume = Math.max(0, v0 * (1 - i / 16)); if(i >= 16){ window.clearInterval(id); a.pause(); } }, 90); } } catch(e){ /* rien */ }
 }
 let gcRpgAc = null;
 // bruit de page qui tourne (souffle filtré)
@@ -20003,7 +20055,7 @@ function gcRpgOpenBook() {
   const T = gcRpg;
   if(!T || T.st !== 'closed') return;
   T.st = 'opening'; T.op = 0;
-  gcRpgMusic(true);
+  if(!gcRpgExt && (!gcRpgAu || gcRpgAu.paused)) gcRpgMusic(true);
   gcRpgPageSnd(0.35);
   T.ov.classList.add('open');
 }
@@ -20017,9 +20069,23 @@ function gcRpgMenu(k) {
   let h = '';
   if(T.menuK === 'main'){
     h = `<header>LE LIVRE</header>
-      <button type="button" onclick="gcRpgMenu('chap')"><b>LIRE UNE HISTOIRE</b><small>Choisir un chapitre</small></button>
+      <button type="button" onclick="gcRpgMenu('story')"><b>LIRE UNE HISTOIRE</b><small>Choisir une histoire</small></button>
+      <button type="button" onclick="gcRpgHero()"><b>PERSONNAGE</b><small>${esc(gcRpgHeroLabel())}</small></button>
       <button type="button" onclick="gcRpgFlipNow()"><b>FEUILLETER</b><small>Tourner une page</small></button>
+      <button type="button" onclick="gcRpgSet()"><b>⚙ RÉGLAGES</b><small>Musique, titre, nom de l’histoire</small></button>
       <button type="button" onclick="gcRpgClose(true)"><b>◂ RETOUR AU SITE</b><small>Refermer le livre</small></button>`;
+  } else if(T.menuK === 'story'){
+    const pr = gcRpgProg();
+    h = `<header>HISTOIRES</header>
+      <button type="button" onclick="gcRpgStory()"><b>${esc(gcRpgStoryName())}</b><small>${pr > 1 ? 'En cours · Chapitre ' + GC_RPG_ROM[pr] : esc(gcDjStHeroName()) + ' · nouvelle histoire'}</small></button>
+      <button type="button" class="off" disabled><b>???</b><small>Une autre histoire, bientôt</small></button>
+      <button type="button" onclick="gcRpgMenu('main')"><b>◂ RETOUR</b><small>Le livre</small></button>`;
+  } else if(T.menuK === 'cont'){
+    const pr = gcRpgProg();
+    h = `<header>${esc(gcRpgStoryName())}</header>
+      <button type="button" onclick="gcRpgGo(${pr})"><b>CONTINUER</b><small>Chapitre ${GC_RPG_ROM[pr]} · ${esc(gcRpgChapT(pr))}</small></button>
+      <button type="button" onclick="gcRpgRestart()"><b>RECOMMENCER</b><small>Depuis le chapitre I</small></button>
+      <button type="button" onclick="gcRpgMenu('story')"><b>◂ RETOUR</b><small>Les histoires</small></button>`;
   } else {
     const keep = gcDjStChap;
     const tt = (n) => { gcDjStChap = n; const t = String(gcDjStCh().t || ''); gcDjStChap = keep; const i = t.indexOf('·'); return i >= 0 ? t.slice(i + 1).trim() : t; };
@@ -20044,7 +20110,9 @@ function gcRpgKey(e) {
   if(!T) return;
   const k = e.code || e.key;
   if(T.st === 'closed'){ if(k !== 'Tab'){ e.preventDefault(); gcRpgOpenBook(); } return; }
+  if(T.st === 'hero'){ if(k === 'Escape' || k === 'Backspace'){ e.preventDefault(); gcRpgHeroClose(); } return; }
   if(T.st !== 'menu') return;
+  if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   const B = Array.prototype.slice.call(T.menu.querySelectorAll('button'));
   const ok = (i) => B[i] && !B[i].disabled;
   if(k === 'ArrowDown' || k === 'KeyS' || k === 'ArrowUp' || k === 'KeyW' || k === 'KeyZ'){
@@ -20056,7 +20124,7 @@ function gcRpgKey(e) {
   } else if(k === 'Enter' || k === 'Space' || k === 'KeyF'){
     e.preventDefault(); if(ok(T.sel)) B[T.sel].click();
   } else if(k === 'Escape' || k === 'Backspace'){
-    e.preventDefault(); if(T.menuK !== 'main') gcRpgMenu('main');
+    e.preventDefault(); if(T.menuK === 'cont') gcRpgMenu('story'); else if(T.menuK !== 'main') gcRpgMenu('main');
   }
 }
 function gcRpgFlipNow() { const T = gcRpg; if(T && T.flip < 0) gcRpgFlip(T); }
@@ -20067,17 +20135,143 @@ function gcRpgGo(n) {
   T.st = 'go'; T.go = 0; T.goN = 0;
   T.menu.innerHTML = '';
   T.ov.classList.add('go');
-  gcDjStChap = n === 1 ? 1 : 2;
-  try { if(gcRpgAu){ const a = gcRpgAu, v0 = a.volume; let i = 0; const id = window.setInterval(() => { i++; a.volume = Math.max(0, v0 * (1 - i / 16)); if(i >= 16){ window.clearInterval(id); a.pause(); } }, 90); } } catch(e){ /* rien */ }
+  const ch = n === 1 ? 1 : 2;
+  gcRpgMusicFade();
   window.setTimeout(() => { if(gcRpg === T) T.blk.classList.remove('out'); }, 1500);
   window.setTimeout(() => {
     if(gcRpg !== T) return;
     gcRpgClose(false);
-    gcDjTiSkip = true;
-    try { if(!gcIsDj()) gcSetMode('dj'); if(gcTab !== 'dj') gcSetTab('dj'); } catch(e){ /* rien */ } finally { gcDjTiSkip = false; }
+    gcRpgPlayChap(ch);
+  }, 2300);
+}
+const GC_RPG_ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+// ----- choix du personnage -----
+function gcRpgHeroLoad() {
+  const H = gcDjOwned('unit');
+  let id = '';
+  try { id = localStorage.getItem('rpgHero') || ''; } catch(e){ /* rien */ }
+  if(id && H.find((c) => c.id === id)) gcDjHero = id;
+  if(gcDjHero && !H.find((c) => c.id === gcDjHero)) gcDjHero = '';
+  if(!gcDjHero && H.length) gcDjHero = H[0].id;
+}
+function gcRpgHeroLabel() { return gcDjStHero() ? gcDjStHeroName() : 'Aucun héros'; }
+function gcRpgHero() {
+  const T = gcRpg;
+  if(!T) return;
+  gcRpgHeroLoad();
+  const H = gcDjOwned('unit');
+  T.st = 'hero';
+  const old = T.ov.querySelector('.dj-rpg-hero'); if(old) old.remove();
+  const el = document.createElement('div');
+  el.className = 'dj-rpg-hero';
+  el.innerHTML = `<div class="dj-rpg-hw"><header><div><small>LE LIVRE DES CONTES</small><b>Qui lira cette histoire ?</b><span>Les personnages de l’histoire t’appelleront par le nom de ton héros.</span></div><button type="button" class="x" onclick="gcRpgHeroClose()">✕</button></header>
+    <div class="dj-rpg-hg">${H.length ? H.map((c) => `<div class="dj-rpg-hc${c.id === gcDjHero ? ' on' : ''}">${gcCardHtml(c, { click: "gcRpgHeroPick('" + escAttr(c.id) + "')" })}</div>`).join('') : '<p>Aucun héros dans ta collection.</p>'}</div>
+    <footer><span>Héros choisi : <b>${esc(gcRpgHeroLabel())}</b></span><button type="button" onclick="gcRpgHeroClose()">VALIDER</button></footer></div>`;
+  el.addEventListener('pointerdown', (e) => { if(e.target === el) gcRpgHeroClose(); });
+  T.ov.appendChild(el);
+}
+function gcRpgHeroPick(id) {
+  gcDjHero = id;
+  try { localStorage.setItem('rpgHero', id); } catch(e){ /* rien */ }
+  gcRpgPageSnd(0.08);
+  gcRpgHero();
+}
+function gcRpgHeroClose() {
+  const T = gcRpg;
+  if(!T) return;
+  const el = T.ov.querySelector('.dj-rpg-hero'); if(el) el.remove();
+  T.st = 'menu';
+  gcRpgMenu('main');
+}
+const GC_RPG_LAST = 2;
+function gcRpgStoryName() { return String(gcRpgCfg().story || 'Le Pays où les enfants ne grandissent jamais'); }
+function gcRpgProg() { try { const n = Number(localStorage.getItem('rpgProg-alice')); return n >= 1 && n <= GC_RPG_LAST ? n : 1; } catch(e){ return 1; } }
+function gcRpgSetProg(n) { try { localStorage.setItem('rpgProg-alice', String(Math.max(1, Math.min(GC_RPG_LAST, n)))); } catch(e){ /* rien */ } }
+function gcRpgChapT(n) { const keep = gcDjStChap; gcDjStChap = n; const t = String(gcDjStCh().t || ''); const s = String(gcDjStCh().sub || ''); gcDjStChap = keep; const i = t.indexOf('·'); gcRpgChapSub = s; return i >= 0 ? t.slice(i + 1).trim() : t; }
+let gcRpgChapSub = '';
+function gcRpgStory() { if(gcRpgProg() > 1) gcRpgMenu('cont'); else gcRpgGo(1); }
+function gcRpgRestart() { gcRpgSetProg(1); gcRpgGo(1); }
+// lance un chapitre : la carte « CHAPITRE N » puis l'histoire
+function gcRpgPlayChap(n) {
+  gcRpgSetProg(n);
+  gcDjTiSkip = true;
+  try { if(!gcIsDj()) gcSetMode('dj'); if(gcTab !== 'dj') gcSetTab('dj'); } catch(e){ /* rien */ } finally { gcDjTiSkip = false; }
+  gcRpgCard(n, () => {
+    gcDjStChap = n;
     gcRenderView();
     window.setTimeout(() => { try { gcDjStStart(); } catch(e){ console.error('Histoire', e); } }, 60);
-  }, 2300);
+  });
+}
+// fin d'un chapitre : on enchaîne sur le suivant
+function gcRpgNextChap() {
+  const n = Math.min(GC_RPG_LAST, gcDjStChap + 1);
+  try { gcDjStSndOff(); } catch(e){ /* rien */ }
+  gcDjStop();
+  gcRpgPlayChap(n);
+}
+// carte animée « CHAPITRE I · titre »
+function gcRpgCard(n, done) {
+  gcRpgCss();
+  const old = document.getElementById('djRpgCard'); if(old) old.remove();
+  const tt = gcRpgChapT(n), sub = gcRpgChapSub;
+  const el = document.createElement('div');
+  el.id = 'djRpgCard'; el.className = 'dj-rpgc';
+  el.innerHTML = `<div class="dj-rpgc-in"><small>${esc(gcRpgStoryName())}</small><i class="orn"><u></u><s></s><u></u></i><b class="num"></b><em class="tt">${esc(tt)}</em><i class="orn b"><u></u><s></s><u></u></i><p class="sub">${esc(sub)}</p></div><span class="skip">Toucher pour continuer</span><i class="dj-rpgc-sp"></i>`;
+  document.body.appendChild(el);
+  const word = 'CHAPITRE ' + GC_RPG_ROM[n];
+  const num = el.querySelector('.num');
+  let i = 0, fin = false;
+  const typ = window.setInterval(() => { i++; num.textContent = word.slice(0, i); if(word.charAt(i - 1) !== ' ') gcRpgPageSnd(0.05); if(i >= word.length) window.clearInterval(typ); }, 95);
+  window.setTimeout(() => el.classList.add('on'), 30);
+  const end = () => {
+    if(fin) return; fin = true;
+    window.clearInterval(typ); num.textContent = word;
+    window.removeEventListener('keydown', key, true);
+    el.classList.add('out');
+    window.setTimeout(() => { done(); }, 500);
+    window.setTimeout(() => el.remove(), 1500);
+  };
+  const key = (e) => { e.preventDefault(); e.stopPropagation(); end(); };
+  window.setTimeout(() => { if(!fin){ el.addEventListener('pointerdown', end); window.addEventListener('keydown', key, true); } }, 700);
+  window.setTimeout(end, 5600);
+}
+// réglages (aki) : musique de l'écran titre, titre, phrase, nom de l'histoire
+function gcRpgSet() {
+  const T = gcRpg;
+  if(!T || !isAki()) return;
+  const c = gcRpgCfg();
+  T.st = 'set';
+  T.menu.innerHTML = `<header>RÉGLAGES</header>
+    <label class="dj-rpg-f"><span>♪ Musique de l’écran titre</span><input id="rpgMus" type="text" value="${escAttr(gcRpgMusUrl())}" placeholder="https://soundcloud.com/… (vide = boîte à musique)"></label>
+    <label class="dj-rpg-f"><span>Titre</span><input id="rpgT" type="text" maxlength="60" value="${escAttr(c.t || '')}" placeholder="Le Livre des Contes"></label>
+    <label class="dj-rpg-f"><span>Phrase</span><input id="rpgQ" type="text" maxlength="120" value="${escAttr(c.q || '')}" placeholder="« Il était une fois… et ce n’était pas un conte. »"></label>
+    <label class="dj-rpg-f"><span>Nom de l’histoire</span><input id="rpgS" type="text" maxlength="80" value="${escAttr(c.story || '')}" placeholder="Le Pays où les enfants ne grandissent jamais"></label>
+    <p class="dj-rpg-h">Colle le lien de la page d’un morceau SoundCloud (ou une vidéo YouTube, ou un fichier mp3).</p>
+    <div class="dj-rpg-bt"><button type="button" onclick="gcRpgSetTry()"><b>▶ ÉCOUTER</b></button><button type="button" onclick="gcRpgSetSave()"><b>ENREGISTRER</b></button><button type="button" onclick="gcRpgSetBack()"><b>◂ RETOUR</b></button></div>`;
+  T.menu.classList.add('set');
+}
+function gcRpgSetVal(id) { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+function gcRpgSetTry() { gcRpgMusic(true, gcRpgSetVal('rpgMus')); }
+function gcRpgSetBack() { const T = gcRpg; if(!T) return; T.st = 'menu'; T.menu.classList.remove('set'); gcRpgMusic(true); gcRpgMenu('main'); }
+function gcRpgSetSave() {
+  if(!isAki()) return;
+  const T = gcRpg;
+  const mus = Object.assign({}, gcDjMusCfg());
+  const u = gcRpgSetVal('rpgMus');
+  if(u) mus.rpg = u; else delete mus.rpg;
+  const rpgt = {};
+  const t = gcRpgSetVal('rpgT'), q = gcRpgSetVal('rpgQ'), s = gcRpgSetVal('rpgS');
+  if(t) rpgt.t = t; if(q) rpgt.q = q; if(s) rpgt.story = s;
+  const d = cityPagesCache;
+  d['gcdj-cfg'] = Object.assign({}, d['gcdj-cfg'] || {}, { mus, rpgt });
+  writeCityPatch('gcdj-cfg', { mus, rpgt }).then(() => gcToast('Réglages du livre enregistrés')).catch(() => gcToast('Impossible d’enregistrer.'));
+  if(T){
+    const b = T.ov.querySelector('.dj-rpg-tt b');
+    const e = T.ov.querySelector('.dj-rpg-tt em');
+    if(b) b.textContent = t || 'Le Livre des Contes';
+    if(e) e.textContent = q || '« Il était une fois… et ce n’était pas un conte. »';
+  }
+  gcRpgSetBack();
 }
 
 /* ----- Boucle et dessin ----- */
@@ -20423,6 +20617,50 @@ body.dj-rpg-on{ overflow:hidden; }
 .dj-rpg-blk{ position:absolute; inset:0; background:#000; pointer-events:none; opacity:1; transition:opacity .9s; }
 .dj-rpg-blk.out{ opacity:0; }
 .dj-rpg.go .dj-rpg-tt{ opacity:0; transition:opacity .5s; }
+.dj-rpg-hero{ position:absolute; inset:0; z-index:5; background:rgba(4,3,12,.72); display:flex; align-items:center; justify-content:center; }
+.dj-rpg-hw{ width:min(920px,94vw); max-height:88vh; display:flex; flex-direction:column; background:#141a3e; border:3px solid #f3e6c4; box-shadow:0 0 0 3px #000, 6px 6px 0 3px #000; font-family:'Pixelify Sans',monospace; color:#f3e6c4; }
+.dj-rpg-hw header{ display:flex; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:2px solid #3a4270; }
+.dj-rpg-hw header small{ display:block; color:#c9a8ff; font-size:11px; letter-spacing:.24em; }
+.dj-rpg-hw header b{ display:block; color:#ffd25a; font-size:22px; text-shadow:2px 2px 0 #000; }
+.dj-rpg-hw header span{ display:block; color:#a8b0e0; font-size:13px; }
+.dj-rpg-hw .x{ background:none; border:2px solid #3a4270; color:#f3e6c4; font:700 16px 'Pixelify Sans',monospace; width:34px; height:34px; cursor:pointer; flex:none; }
+.dj-rpg-hw .x:hover{ border-color:#ffd25a; color:#ffd25a; }
+.dj-rpg-hg{ overflow:auto; padding:12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:10px; }
+.dj-rpg-hc{ position:relative; border:3px solid transparent; padding:2px; }
+.dj-rpg-hc.on{ border-color:#ffd25a; box-shadow:0 0 0 2px #000, 0 0 14px rgba(255,210,90,.55); }
+.dj-rpg-hc.on::before{ content:'▶'; position:absolute; left:-12px; top:40%; color:#ffd25a; font-size:14px; z-index:2; text-shadow:2px 2px 0 #000; animation:djRpgBl .8s steps(2) infinite; }
+.dj-rpg-hw footer{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; border-top:2px solid #3a4270; font-size:15px; }
+.dj-rpg-hw footer b{ color:#ffd25a; }
+.dj-rpg-hw footer button{ background:#0a0e24; border:2px solid #f3e6c4; color:#ffd25a; font:700 16px 'Pixelify Sans',monospace; padding:6px 18px; cursor:pointer; box-shadow:2px 2px 0 #000; }
+.dj-rpg-hw footer button:hover{ border-color:#ffd25a; }
+@keyframes djRpgBl{ 50%{ opacity:0; } }
+@media (max-width: 600px){ .dj-rpg-hg{ grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); } .dj-rpg-hw header b{ font-size:18px; } }
+.dj-rpg-menu.set{ width:min(440px,92vw); left:50%; top:50%; transform:translate(-50%,-50%); }
+.dj-rpg-f{ display:flex; flex-direction:column; gap:3px; padding:4px 8px; }
+.dj-rpg-f span{ font:600 13px 'Pixelify Sans',monospace; color:#ffd25a; letter-spacing:.06em; }
+.dj-rpg-f input{ background:#0a0e24; border:2px solid #3a4270; color:#f3e6c4; font:400 14px 'Pixelify Sans',monospace; padding:6px 8px; outline:none; }
+.dj-rpg-f input:focus{ border-color:#ffd25a; }
+.dj-rpg-h{ margin:4px 8px; font:400 12px 'Pixelify Sans',monospace; color:#a8b0e0; }
+.dj-rpg-bt{ display:flex; gap:6px; padding:6px 8px 2px; flex-wrap:wrap; }
+.dj-rpg-bt button{ flex:1; padding:6px 8px !important; border:2px solid #3a4270 !important; text-align:center !important; }
+.dj-rpg-bt button:hover{ border-color:#ffd25a !important; } .dj-rpg-bt button b{ font-size:15px !important; }
+.dj-rpgc{ position:fixed; inset:0; z-index:9600; background:#05030a; display:flex; align-items:center; justify-content:center; font-family:'Pixelify Sans',monospace; opacity:0; transition:opacity .5s; cursor:pointer; user-select:none; }
+.dj-rpgc.on{ opacity:1; } .dj-rpgc.out{ opacity:0; transition:opacity .5s; }
+.dj-rpgc-in{ text-align:center; padding:0 6%; }
+.dj-rpgc small{ display:block; font:600 clamp(11px,1.5vw,15px) 'Pixelify Sans',monospace; color:#c9a8ff; letter-spacing:.28em; text-transform:uppercase; opacity:0; animation:djRcF .8s .2s forwards; text-shadow:2px 2px 0 #000; }
+.dj-rpgc .orn{ display:flex; align-items:center; justify-content:center; gap:8px; margin:14px auto; }
+.dj-rpgc .orn u{ display:block; height:3px; width:0; background:repeating-linear-gradient(90deg,#d8a84a 0 6px,transparent 6px 9px); animation:djRcW 1.1s .3s steps(18) forwards; }
+.dj-rpgc .orn s{ display:block; width:9px; height:9px; background:#ffd25a; transform:rotate(45deg); box-shadow:0 0 0 3px #05030a, 0 0 0 5px #8a5a1a; opacity:0; animation:djRcF .3s .3s forwards; }
+.dj-rpgc .num{ display:block; min-height:1.1em; font:700 clamp(34px,6.4vw,78px) 'Pixelify Sans',monospace; color:#ffd25a; letter-spacing:.12em; text-shadow:0 4px 0 #8a4a12, 5px 9px 0 #000; }
+.dj-rpgc .tt{ display:block; font:700 clamp(20px,3.4vw,40px) 'Pixelify Sans',monospace; font-style:normal; color:#f3e6c4; letter-spacing:.04em; text-shadow:3px 3px 0 #000; opacity:0; transform:translateY(10px); animation:djRcU 1s 1.3s forwards; }
+.dj-rpgc .sub{ font:400 clamp(12px,1.6vw,17px) 'Pixelify Sans',monospace; color:#a8a4c8; max-width:640px; margin:0 auto; opacity:0; animation:djRcF 1s 2.1s forwards; text-shadow:2px 2px 0 #000; }
+.dj-rpgc .orn.b u{ animation-delay:1.6s; } .dj-rpgc .orn.b s{ animation-delay:1.6s; }
+.dj-rpgc .skip{ position:absolute; bottom:5%; left:50%; transform:translateX(-50%); font:400 13px 'Pixelify Sans',monospace; color:#6a6890; opacity:0; animation:djRcF .6s 2.6s forwards; }
+.dj-rpgc-sp{ position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(#ffd27a 1px,transparent 1.5px),radial-gradient(#c9a8ff 1px,transparent 1.5px); background-size:140px 120px,190px 170px; background-position:0 0,60px 40px; opacity:.25; animation:djRcS 9s linear infinite; image-rendering:pixelated; }
+@keyframes djRcF{ to{ opacity:1; } }
+@keyframes djRcU{ to{ opacity:1; transform:none; } }
+@keyframes djRcW{ to{ width:min(180px,22vw); } }
+@keyframes djRcS{ to{ background-position:0 -120px,60px -130px; } }
 @media (orientation: portrait){
   .dj-rpg-menu{ left:50%; top:auto; bottom:3%; transform:translateX(-50%); width:min(330px,90vw); }
   .dj-rpg-tt{ top:4%; }
