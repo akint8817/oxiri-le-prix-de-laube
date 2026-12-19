@@ -1,0 +1,24 @@
+Novalance (mode Histoire · « Nous avions le temps ») — sources et licences
+Tous les fichiers viennent d'OpenGameArt.org. Images recadrées, recomposées ou recolorées pour le jeu.
+
+nb.png (tours de Novalance, recomposées), nst.png (rues), nob.png (mobilier urbain), ncar.png (voitures), nfu.png (mobilier intérieur)
+  « LPC Skorpio's SciFi Sprite Pack » par Skorpio — CC-BY-SA 3.0 / GPL 3.0
+  https://opengameart.org/content/lpc-skorpios-scifi-sprite-pack
+  Les images dérivées (nb.png) sont partagées sous la même licence CC-BY-SA 3.0.
+
+nlab.png (laboratoire de Halcyon)
+  « Warped Top-Down Tech Lab 2 » par Luis Zuno (ansimuz) — CC0
+  https://opengameart.org/content/warped-top-down-tech-lab-2
+
+nsky.png (ciel et silhouettes de la ville)
+  « Skyline Background » par FabinhoSC — CC0
+  https://opengameart.org/content/skyline-background
+
+star.mp3 — « Cyberpunk Moonlight Sonata » par Joth — CC0
+  https://opengameart.org/content/cyberpunk-moonlight-sonata
+city.mp3 — « Midnight Drive » par congusbongus — CC0
+  https://opengameart.org/content/midnight-drive
+day.mp3 — « Calm Ambient 2 (Synthwave 15k) » par cynicmusic — CC0
+  https://opengameart.org/content/calm-ambient-2-synthwave-15k
+rain.mp3 — « Rain (loopable) » par Ylmir — CC0
+  https://opengameart.org/content/rain-loopable

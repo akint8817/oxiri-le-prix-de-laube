@@ -13274,7 +13274,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v382 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v383 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -16233,11 +16233,11 @@ const GC_DJ_ST2_NPC = [['mar', 'La marchande'], ['hor', 'L’horloger'], ['enf',
 // chapitre en cours : 1 « Une disparition » · 2 « Le Goûter des six enfants »
 let gcDjStChap = 2;
 const GC_DJ_ST2_WL = [['s1', 'Après l’invitation'], ['s2', 'Après le dessin'], ['s3', 'La Présence apparaît'], ['s4', 'Après le boss'], ['s5', 'Devant la porte 006']];
-function gcDjStCKL() { return gcDjStChap === 1 ? GC_DJ_ST1_CK : GC_DJ_ST2_CK; }
-function gcDjStDEDL() { return gcDjStChap === 1 ? GC_DJ_ST1_DED : GC_DJ_ST2_DED; }
-function gcDjStCINL() { return gcDjStChap === 1 ? GC_DJ_ST1_CIN : GC_DJ_ST2_CIN; }
-function gcDjStNPCL() { return gcDjStChap === 1 ? GC_DJ_ST1_NPC : GC_DJ_ST2_NPC; }
-function gcDjStWL() { return gcDjStChap === 1 ? GC_DJ_ST1_WL : GC_DJ_ST2_WL; }
+function gcDjStCKL() { return gcDjStChap >= 10 ? gcDjNvL().ck : gcDjStChap === 1 ? GC_DJ_ST1_CK : GC_DJ_ST2_CK; }
+function gcDjStDEDL() { return gcDjStChap >= 10 ? gcDjNvL().ded : gcDjStChap === 1 ? GC_DJ_ST1_DED : GC_DJ_ST2_DED; }
+function gcDjStCINL() { return gcDjStChap >= 10 ? gcDjNvL().cin : gcDjStChap === 1 ? GC_DJ_ST1_CIN : GC_DJ_ST2_CIN; }
+function gcDjStNPCL() { return gcDjStChap >= 10 ? gcDjNvL().npc : gcDjStChap === 1 ? GC_DJ_ST1_NPC : GC_DJ_ST2_NPC; }
+function gcDjStWL() { return gcDjStChap >= 10 ? gcDjNvL().wl : gcDjStChap === 1 ? GC_DJ_ST1_WL : GC_DJ_ST2_WL; }
 let gcDjStAu = null;
 let gcDjStMu = null;
 let gcDjStIms = null;
@@ -16285,7 +16285,7 @@ function gcDjStCh() {
 // les textes tels qu'Aki les a écrits (pour l'éditeur)
 function gcDjStChRaw() {
   const c = gcDjStCfg()['k' + gcDjStChap] || {};
-  const D = gcDjStChap === 1 ? GC_DJ_ST1_DEF : GC_DJ_ST_DEF;
+  const D = gcDjStChap >= 10 ? GC_NV_DEF[gcDjStChap] : gcDjStChap === 1 ? GC_DJ_ST1_DEF : GC_DJ_ST_DEF;
   const o = Object.assign({}, D, c);
   o.c = {};
   gcDjStCKL().forEach(k => { o.c[k] = Object.assign({}, D.c[k], (c.c || {})[k] || {}); });
@@ -16506,10 +16506,10 @@ function gcDjStStart() {
   gcDjResize();
   const b0 = GC_DJ_W.find((b) => b.id === 'donjon') || g.bio;
   g.bio = Object.assign({}, b0, { bn: C.boss.n || 'Boss', s: C.t });
-  g.map = gcDjStMap();
+  g.map = g.stCh >= 10 ? gcDjNvMap() : gcDjStMap();
   g.cur = g.map.start; g.lock = null; g.portal = null;
   g.items = []; g.en = []; g.lg = [];
-  g.stProps = gcDjStProps();
+  g.stProps = g.stCh >= 10 ? gcDjNvProps() : gcDjStProps();
   g.stSol = g.stProps.filter((o) => o.sol).map((o) => o.sol);
   const p = g.P[0];
   p.x = 15 * DJ_T; p.y = 33.3 * DJ_T; p.aimX = 0; p.aimY = 1;
@@ -16550,6 +16550,7 @@ function gcDjStStart() {
   el.id = 'djSt';
   if(ov) ov.appendChild(el);
   if(g.stCh === 1) gcDjSt1Init(g);
+  else if(g.stCh >= 10) gcDjNvInit(g);
   gcDjTbInit(g);
   gcDjStHud();
   gcDjStCin('intro');
@@ -16567,6 +16568,7 @@ function gcDjStClue(k) { const g = gcDjG; if(g.stFound.indexOf(k) >= 0) return f
 
 /* ----- Ce qu'on peut examiner, à qui on peut parler, selon l'avancée ----- */
 function gcDjStSlots(g) {
+  if(g.stCh >= 10) return gcDjNvSlots(g);
   if(g.stCh === 1) return gcDjSt1Slots(g);
   const q = g.stQ, D = g.stDone, F = (k) => g.stFound.indexOf(k) >= 0;
   const S = [];
@@ -16617,7 +16619,8 @@ function gcDjStTick(dt) {
   g.stNear = best;
   const tx = p.x / DJ_T, ty = p.y / DJ_T;
   const z = gcDjStZone(g);
-  if(g.stCh === 1) gcDjSt1Tick(dt, g, p, z, tx, ty);
+  if(g.stCh >= 10) gcDjNvTick(dt, g, p, z, tx, ty);
+  else if(g.stCh === 1) gcDjSt1Tick(dt, g, p, z, tx, ty);
   else {
   if(z === 10 && !D.rue && g.stQ >= 1){ D.rue = 1; gcDjMsg('RUE DES HORLOGES', 'Ici, il fait toujours nuit · toutes les horloges sont arrêtées'); }
   if(z === 11 && !D.ros && g.stQ >= 1){ D.ros = 1; gcDjMsg('LA ROSERAIE DE LA REINE', 'Les roses doivent toujours être rouges'); }
@@ -16635,7 +16638,7 @@ function gcDjStTick(dt) {
     if(Math.abs(dx) > 0.5) n.f = dx > 0 ? 1 : -1;
     n.walk = 1;
   });
-  if(g.stCh !== 1){
+  if(g.stCh === 2){
   if(z === 3 && !D.vil && g.stQ >= 1){ D.vil = 1; gcDjMsg('LE VILLAGE DES MERVEILLES', 'Les habitants recommencent sans cesse les mêmes gestes'); }
   if(z === 4 && !D.tea && g.stQ >= 2 && ty < 12.6){ D.tea = 1; gcDjStCin('tea'); }
   if(z === 1 && g.stQ === 4 && !D.rab && tx < 24){ D.rab = 1; gcDjStCin('rab'); }
@@ -16685,11 +16688,13 @@ function gcDjStTick(dt) {
     });
     if(z === 7) Lt.push([67.8 * DJ_T, 39.6 * DJ_T, 120, 0.6]);
   }
+  if(g.stCh >= 10) gcDjNvLights(g, z, Lt);
   gcDjStSlots(g).forEach((s) => Lt.push([s.x * DJ_T, s.y * DJ_T - 10, 46, 0.35]));
   g.lights = Lt;
   // sons d'ambiance : oiseaux au jardin, horloges dans la demeure, craquements et murmures plus bas
   g.stAmb -= dt;
-  if(g.stAmb <= 0){
+  if(g.stAmb <= 0 && g.stCh >= 10) g.stAmb = gcDjNvAmb(g, z);
+  else if(g.stAmb <= 0){
     if((z === 1 || z === 2 || z === 3 || z === 11) && !g.stFrz && gcDjStSun.n > 0.5){ g.stAmb = 2 + Math.random() * 4; gcDjStSfx(Math.random() < 0.25 ? 'owl' : z === 11 && Math.random() < 0.3 ? 'whisper' : 'cricket'); }
     else if((z === 1 || z === 2 || z === 3) && !g.stFrz){ g.stAmb = 1.4 + Math.random() * 2.6; gcDjStSfx('bird'); }
     else if(z === 10 || z === 12){ g.stAmb = z === 12 ? 0.5 : 0.9 + Math.random() * 0.6; gcDjStSfx('tick'); }
@@ -16737,7 +16742,8 @@ function gcDjStFrame(dt) {
   g.stSlow = Math.max(0, g.stSlow - dt);
   g.stLook = Math.max(0, g.stLook - dt);
   // l'heure tourne (8 minutes pour une journée) ; elle s'arrête quand le monde est figé
-  if(!g.stFrz && g.stMem <= 0 && !g.stEpi && !g.stWl) g.stTod = ((g.stTod || 0) + dt / GC_DJ_ST_DAY) % 1;
+  if(!g.stFrz && g.stMem <= 0 && !g.stEpi && !g.stWl && !g.nvLock) g.stTod = ((g.stTod || 0) + dt / GC_DJ_ST_DAY) % 1;
+  if(g.stCh >= 10) gcDjNvFrame(dt, g);
   gcDjStSunUpd(g);
   // obscurité qui suit la zone (doré au jardin, noir dans l'institut)
   const tg = gcDjStDkT(g);
@@ -16804,12 +16810,13 @@ function gcDjStSunUpd(g) {
   g.stSun = gcDjStSun;
 }
 // la nuit « vue » à l'endroit où l'on est : la rue des Horloges reste toujours la nuit
-function gcDjStNz(g) { const z = gcDjStZone(g); return z === 10 ? 1 : gcDjStOut(z) ? gcDjStSun.n : 0; }
+function gcDjStNz(g) { if(g.stCh >= 10) return gcDjNvNz(g); const z = gcDjStZone(g); return z === 10 ? 1 : gcDjStOut(z) ? gcDjStSun.n : 0; }
 function gcDjStMix(d, ni, w, n, k) {
   const o = d.map((v, i) => v + (ni[i] - v) * n);
   return o.map((v, i) => v + (w[i] - v) * k * 0.7);
 }
 function gcDjStDkT(g) {
+  if(g.stCh >= 10) return gcDjNvDkT(g);
   if(g.stMem > 0) return [255, 255, 255, 0];
   if(g.stWl && !g.stFrz) return [74, 40, 6, 0.03];
   const z = gcDjStZone(g), S = gcDjStSun;
@@ -16838,6 +16845,7 @@ function gcDjStCin(k, a) {
   const lines = (id) => gcDjStLines(C.cin[id]);
   let L = [];
   let done = null;
+  if(g.stCh >= 10){ const r = gcDjNvCin(k); if(r){ g.stCin = { k, L: r.L, i: 0, t: 0, done: r.done }; } return; }
   if(g.stCh === 1){ const r = gcDjSt1Cin(k); if(r){ g.stCin = { k, L: r.L, i: 0, t: 0, done: r.done }; } return; }
   if(k === 'intro'){
     g.stFade = 1; g.stEye = 0;
@@ -16933,6 +16941,7 @@ function gcDjStUse() {
   const g = gcDjG;
   const k = g.stNear;
   if(!k) return;
+  if(g.stCh >= 10){ gcDjNvUse(k); return; }
   if(g.stCh === 1){ gcDjSt1Use(k); return; }
   const C = gcDjStCh();
   const D = g.stDone;
@@ -17038,8 +17047,8 @@ function gcDjStWin(k, a) {
     const L = g.stFound.map((id) => `<button type="button" onclick="gcDjStAns('${id}')">${esc(C.c[id].n)}</button>`).join('');
     h = `<div class="dj-st-q"><small>// SUJET 006 — ${esc(gcDjStHeroName().toUpperCase())} · LA PORTE NE S’OUVRE QU’À LA VÉRITÉ</small><b>${esc(C.q.txt)}</b><p>Choisis l’indice qui répond à la question.</p><div class="dj-st-ql">${L}</div><footer><button type="button" class="gc-btn ghost" onclick="gcDjStClose()">Revenir plus tard</button></footer></div>`;
   } else if(k === 'end'){
-    if(gcRpgOn) gcRpgSetProg(gcDjStChap + 1);
-    h = `<div class="dj-st-doc dj-st-ch"><small>// FIN DU ${esc(C.endTag || 'CHAPITRE')}</small><b>${esc(C.t)}</b>${gcDjStImg('end') ? gcDjStPic(gcDjStImg('end'), true) : ''}<p class="q">${esc(C.endq)}</p><p class="nx">${esc(C.next)}</p><footer>${gcRpgOn ? (gcDjStChap < GC_RPG_LAST ? `<button type="button" class="gc-sbtn" onclick="gcRpgNextChap()"><span>Continuer ▸ Chapitre ${GC_RPG_ROM[gcDjStChap + 1]}</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStQuit()">Retour au livre</button>` : `<button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>À suivre… · Retour au livre</span></button>`) + `<button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button>` : `<button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>Retour au camp</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button>${gcDjStChap < 2 ? `<button type="button" class="gc-btn ghost" onclick="gcDjStNext()">Chapitre suivant ▸</button>` : ''}`}</footer></div>`;
+    if(gcRpgOn) gcRpgSetProg(gcRpgNext(gcDjStChap));
+    h = `<div class="dj-st-doc dj-st-ch"><small>// FIN DU ${esc(C.endTag || 'CHAPITRE')}</small><b>${esc(C.t)}</b>${gcDjStImg('end') ? gcDjStPic(gcDjStImg('end'), true) : ''}<p class="q">${esc(C.endq)}</p><p class="nx">${esc(C.next)}</p><footer>${gcRpgOn ? (gcRpgNext(gcDjStChap) !== gcDjStChap ? `<button type="button" class="gc-sbtn" onclick="gcRpgNextChap()"><span>Continuer ▸ ${gcRpgLblT(gcRpgNext(gcDjStChap))}</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStQuit()">Retour au livre</button>` : `<button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>À suivre… · Retour au livre</span></button>`) + `<button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button>` : `<button type="button" class="gc-sbtn" onclick="gcDjStQuit()"><span>Retour au camp</span></button><button type="button" class="gc-btn ghost" onclick="gcDjStRetry()">Rejouer le chapitre</button>${gcDjStChap < 2 ? `<button type="button" class="gc-btn ghost" onclick="gcDjStNext()">Chapitre suivant ▸</button>` : ''}`}</footer></div>`;
   } else if(k === 'ed'){
     h = gcDjStEdHtml();
   }
@@ -17083,7 +17092,8 @@ function gcDjStLink(a, b) {
   g.stNewDed = d[0];
   g.stBoardMsg = 'Nouvelle déduction : ' + C.ded[d[0]].n;
   gcDjStSfx('ok'); window.setTimeout(() => gcDjStSfx('sting'), 260);
-  if(g.stCh === 1) gcDjSt1Ded(d[0]);
+  if(g.stCh >= 10) gcDjNvDed(d[0]);
+  else if(g.stCh === 1) gcDjSt1Ded(d[0]);
   else if(d[0] === 'dA' && g.stQ < 2){
     g.stAfter = () => { g.stQ = 2; g.stSlow = 3; gcDjMsg('LA GRANDE DEMEURE', 'Au nord du village · le goûter t’attend'); };
   }
@@ -17114,6 +17124,7 @@ function gcDjStBoard(g) {
 }
 // journal des pistes : ce qui est fait, ce qu'il reste à suivre
 function gcDjStPistes(g) {
+  if(g.stCh >= 10) return gcDjNvPistes(g);
   if(g.stCh === 1) return gcDjSt1Pistes(g);
   const q = g.stQ, D = g.stDone, F = (k) => g.stFound.indexOf(k) >= 0, Dd = (k) => (g.stDed || []).indexOf(k) >= 0;
   const main = [
@@ -17426,6 +17437,7 @@ function gcDjStGrp(z) { return gcDjStLabZ(z) ? 3 : z === 12 ? 2 : z === 4 || z =
 function gcDjStTiles(x, g, t0x, t1x, t0y, t1y) {
   const m = g.map;
   if(!m || !m.zn) return false;
+  if(g.stCh >= 10) return gcDjNvTiles(x, g, t0x, t1x, t0y, t1y);
   const T = DJ_T, W = m.W, I = gcDjStIm(), S = T / 16;
   x.imageSmoothingEnabled = false;
   for(let ty = Math.max(0, t0y); ty <= Math.min(m.H - 1, t1y); ty++){
@@ -17560,6 +17572,7 @@ function gcDjStTree(x, h, cx, by, dark) {
 
 /* ----- Décor et personnages (triés avec les héros) ----- */
 function gcDjStD(D, x, g) {
+  if(g.stCh >= 10){ gcDjNvD(D, x, g); return; }
   const T = DJ_T, I = gcDjStIm();
   const cx0 = g.cam.x, cy0 = g.cam.y;
   const vis = (px, py) => Math.abs(px - cx0) < 1100 && Math.abs(py - cy0) < 760;
@@ -17860,6 +17873,7 @@ function gcDjStPrDraw(x, g, P) {
 }
 // par-dessus le noir : on voit les yeux de la Présence quand elle est hors de la lumière
 function gcDjStTop(x, g) {
+  if(g.stCh >= 10){ gcDjNvTop(x, g); return; }
   const P = g.stPr;
   if(!P || !P.on || P.hid > 0 || g.lock) return;
   const me = g.P[g.me];
@@ -17877,6 +17891,7 @@ function gcDjStTop(x, g) {
 function gcDjStAtmos(x, g, bw, bh) {
   x.save();
   x.setTransform(1, 0, 0, 1, 0, 0);
+  if(g.stCh >= 10){ gcDjNvAtmos(x, g, bw, bh); x.restore(); return; }
   const z = gcDjStZone(g), t = g.t;
   const me = g.P[g.me], P = g.stPr;
   const SN = gcDjStSun, NZ = gcDjStNz(g);
@@ -18005,6 +18020,7 @@ function gcDjStAtmos(x, g, bw, bh) {
 // à l'écran : bulle « F », murmures déformés, objectif, paupières, bandes de cinéma, document, fondu
 function gcDjStScreen(M, g, S) {
   const W = g.vw, H = g.vh;
+  if(g.stCh >= 10) gcDjNvScreen(M, g, W, H);
   if(g.stNear && !g.stCin && !g.stWin){
     const s = gcDjStSlots(g).find((q) => q.k === g.stNear);
     if(s){
@@ -18070,6 +18086,7 @@ function gcDjStScreen(M, g, S) {
   if(g.stFlash > 0){ M.fillStyle = 'rgba(255,' + Math.round(200 - g.stFlash * 400) + ',' + Math.round(200 - g.stFlash * 400) + ',' + Math.min(0.7, g.stFlash * 2) + ')'; M.fillRect(0, 0, W, H); }
 }
 function gcDjStObj(g) {
+  if(g.stCh >= 10) return gcDjNvObj(g);
   if(g.stCh === 1) return gcDjSt1Obj(g);
   const q = g.stQ, D = g.stDone, F = (k) => g.stFound.indexOf(k) >= 0;
   if(q === 0) return 'Ramasse ce qui se trouve près de l’arbre (' + ['c1', 'c2'].filter(F).length + ' / 2)';
@@ -18097,6 +18114,7 @@ function gcDjStWrap(M, txt, x, y, mw, lh) {
 }
 // rayon de la lumière du héros : grand au jardin, petit et grésillant dans l'institut
 function gcDjStLr(g) {
+  if(g.stCh >= 10) return gcDjNvLr(g) * (g.stFl || 1) * (g.stBlk > 0 ? 0.2 : 1);
   const z = gcDjStZone(g);
   const nn = gcDjStSun.n;
   const b = g.stMem > 0 ? 700 : z === 1 || z === 2 || z === 3 || z === 13 || z === 15 ? 520 - 190 * nn : z === 10 ? 300 : z === 11 ? 430 - 110 * nn : gcDjStHome(z) ? 240 : 178;
@@ -18150,18 +18168,19 @@ function gcDjStPost(M, g) {
 }
 
 /* ----- Musique (packs CC0) : boîte à musique au Pays des Merveilles, couloir oppressant, Présence, final ----- */
-const GC_DJ_ST_TR = { wonder: 'wonder.mp3', lab: 'lab.mp3', pres: 'pres.mp3', fin: 'fin.mp3', tb: 'tb/tb.mp3', tbb: 'tb/tbboss.mp3' };
+const GC_DJ_ST_TR = { wonder: 'wonder.mp3', lab: 'lab.mp3', pres: 'pres.mp3', fin: 'fin.mp3', tb: 'tb/tb.mp3', tbb: 'tb/tbboss.mp3', nvcity: 'nova/city.mp3', nvday: 'nova/day.mp3', nvstar: 'nova/star.mp3', nvrain: 'nova/rain.mp3' };
 function gcDjStMuTick(dt, g) {
   if(!gcDjStMu) gcDjStMu = { el: {}, v: {}, hb: {} };
   const M = gcDjStMu;
   const base = gcDjMusicOn() ? 0.7 * gcDjVolG() : 0;
   const z = gcDjStZone(g);
-  const want = { wonder: 0, lab: 0, pres: 0, fin: 0, tb: 0, tbb: 0 };
+  const want = { wonder: 0, lab: 0, pres: 0, fin: 0, tb: 0, tbb: 0, nvcity: 0, nvday: 0, nvstar: 0, nvrain: 0 };
   if(g.stEpi) want.fin = 1;
   else if(g.stMem > 0 || g.stFrz || g.stEye < 0.3){ /* silence */ }
   else if(gcDjStLabZ(z)) want.lab = 1;
   else if(z) want.wonder = gcDjStHome(z) ? 0.6 : z === 10 ? 0.7 : 1;
   if(g.stCh === 1 && !g.stEpi){ want.wonder = g.stWl && !g.stFrz ? 1 : 0; want.lab = !g.stWl && z && g.stEye >= 0.3 ? (z === 12 ? 0.3 : 0.42) : 0; }
+  if(g.stCh >= 10) gcDjNvMu(g, z, want);
   const P = g.stPr;
   if(P && P.on && P.hid <= 0 && !g.lock && !g.stEpi){ const me = g.P[g.me]; want.pres = Math.max(0, 1 - Math.hypot(P.x - me.x, P.y - me.y) / 560); }
   if(g.tb){ Object.keys(want).forEach(k => { want[k] = 0; }); if(g.tb.phase !== 'end') want[g.tb.boss ? 'tbb' : 'tb'] = 1; }
@@ -18268,7 +18287,7 @@ function gcDjStSfx(k) {
 /* ----- Éditeur (Aki) : textes, répliques, images ----- */
 function gcDjStEdHtml() {
   const C = gcDjStChRaw();
-  const ch1 = gcDjStChap === 1;
+  const ch1 = gcDjStChap !== 2;
   const inp = (id, v, ph) => `<input id="dst-${id}" type="text" value="${escAttr(v || '')}" placeholder="${escAttr(ph || '')}">`;
   const ta = (id, v, rows, ph) => `<textarea id="dst-${id}" rows="${rows}" placeholder="${escAttr(ph || '')}">${esc(v || '')}</textarea>`;
   const img = (k, label) => { const u = gcDjStImg(k); return `<div class="dj-st-ei">${u ? `<img src="${escAttr(u)}" alt="">` : '<i></i>'}<label class="gc-btn ghost">${label}<input type="file" accept="image/*" onchange="gcDjStUp('${k}', this)"></label>${u ? `<button type="button" class="gc-btn ghost" onclick="gcDjStUpDel('${k}')">Retirer</button>` : ''}</div>`; };
@@ -18288,7 +18307,7 @@ function gcDjStEdHtml() {
 function gcDjStV(id) { const el = document.getElementById('dst-' + id); return el ? String(el.value || '').trim() : ''; }
 function gcDjStSave() {
   if(!isAki()) return;
-  const ch1 = gcDjStChap === 1;
+  const ch1 = gcDjStChap !== 2;
   const k2 = { t: gcDjStV('t'), sub: gcDjStV('sub'), endq: gcDjStV('endq'), next: gcDjStV('next'), c: {}, cin: {}, npc: {}, w: {}, pr: gcDjStV('pr') };
   if(!ch1){ k2.doors = gcDjStV('doors'); k2.q = { txt: gcDjStV('q-t'), ok: gcDjStV('q-ok') || 'c4', hint: gcDjStV('q-h') }; k2.boss = { n: gcDjStV('b-n'), sub: gcDjStV('b-s') }; }
   gcDjStWL().forEach((q) => { k2.w[q[0]] = gcDjStV('w-' + q[0]); });
@@ -18501,7 +18520,7 @@ function gcDjStSolid(x, y, i) {
   const g = gcDjG, W = g.map.W;
   const tx = i % W, ty = Math.floor(i / W);
   if(g.stCh === 1 && ty === 17 && tx >= 46 && tx <= 48) return true;
-  if(g.stCh !== 1 && ty >= 61 && ty <= 65 && tx >= 48 && tx <= 51) return true;
+  if(g.stCh === 2 && ty >= 61 && ty <= 65 && tx >= 48 && tx <= 51) return true;
   if(g.stWl && ((tx === 29 && ty >= 30 && ty <= 32) || (ty === 42 && tx >= 12 && tx <= 14))) return true;
   if(g.stQ < 8 && tx === 72 && ty >= 40 && ty <= 42) return true;
   if(g.stQ < 2 && ty === 17 && tx >= 46 && tx <= 48) return true;
@@ -19447,7 +19466,7 @@ function gcDjTbParty(g) {
     hpMax: 40 + Math.round(st.hp * 12), atk: Math.round(9 + st.pw * 5), df: Math.round(2 + st.ar * 1.2), spd: Math.round(st.spd / 19), crit: st.crit || 10,
     sk: [skL, ['Second souffle', 8, 'self', 0.35]] };
   if(!g.tbParty || g.tbParty.lk !== lk + '|' + lead.n){
-    const comp = GC_DJ_TB_ORDER.filter((k) => k !== lk && !(lk === 'sirinr' && k === 'sirin')).slice(0, 2);
+    const comp = GC_DJ_TB_ORDER.filter((k) => k !== lk && !(lk === 'sirinr' && k === 'sirin') && !(g.stCh >= 10 && k === 'alice')).slice(0, 2);
     const mk = (k) => { const A = GC_DJ_TB_ALLY[k]; return { id: k, key: k, n: A.n, hpMax: A.hp, atk: A.atk, df: A.df, spd: A.spd, crit: 8, sk: A.sk }; };
     const L = [lead].concat(comp.map(mk));
     L.forEach((u) => { u.hp = u.hpMax; u.mpMax = 40; u.mp = 40; });
@@ -19482,11 +19501,12 @@ function gcDjTbStart(g, m, surprise) {
   gcDjStSfx('sting');
   gcDjTbSnd(GC_DJ_TB_FOE[m.s.grp[0]].cry, 0.7);
   gcDjTbDom(true);
-  gcDjTbMsg(boss ? (foes[0].n + ' · ' + (gcDjStCh().boss.sub || 'Boss')) : surprise ? 'Attaque surprise ! Votre équipe agit en premier.' : 'Des souvenirs corrompus surgissent !', 2.6);
+  gcDjTbMsg(boss ? (foes[0].n + ' · ' + (gcDjStCh().boss.sub || 'Boss')) : surprise ? 'Attaque surprise ! Votre équipe agit en premier.' : g.stCh >= 10 ? 'Simulation de Halcyon : des Entropies apparaissent !' : 'Des souvenirs corrompus surgissent !', 2.6);
 }
 function gcDjTbEnd(g) {
   const tb = g.tb;
   if(!tb) return;
+  if(g.stCh >= 10 && tb.m && tb.m.id === 'exam'){ gcDjNvTbEnd(g, tb); return; }
   const m = tb.m, me = g.P[g.me];
   if(tb.end === 'win'){
     g.stDone['tb_' + m.id] = 1;
@@ -19554,8 +19574,8 @@ function gcDjTbNext() {
 function gcDjTbFinish(r) {
   const g = gcDjG, tb = g.tb;
   tb.phase = 'end'; tb.end = r; tb.endT = 0; tb.cur = null;
-  if(r === 'win'){ gcDjTbSnd('tbend', 0.7); gcDjTbMsg(tb.boss ? 'Le souvenir se dissipe…' : 'Les souvenirs corrompus s’effacent.', 3); }
-  else if(r === 'lose'){ gcDjTbSnd('tbend', 0.7); gcDjTbMsg('Votre équipe est à terre…', 3); }
+  if(r === 'win'){ gcDjTbSnd('tbend', 0.7); gcDjTbMsg(tb.boss ? 'Le souvenir se dissipe…' : g.stCh >= 10 ? 'Simulation réussie.' : 'Les souvenirs corrompus s’effacent.', 3); }
+  else if(r === 'lose'){ gcDjTbSnd('tbend', 0.7); gcDjTbMsg(g.stCh >= 10 ? 'Simulation échouée…' : 'Votre équipe est à terre…', 3); }
   else gcDjTbMsg('Vous prenez la fuite !', 1);
   gcDjTbUi();
 }
@@ -19807,6 +19827,7 @@ function gcDjTbDraw(g, tb) {
     if(!gcDjTbOk(A)) return;
     x.save();
     x.globalAlpha = f.dead ? Math.max(0, 1 - f.die) : 1;
+    if(String(f.key || '').indexOf('nvh') === 0){ x.filter = 'grayscale(1) sepia(1) hue-rotate(150deg) saturate(3.5) brightness(1.35)'; x.globalAlpha *= 0.88; }
     if(f.dead){ x.beginPath(); x.rect(px - w, py - h * (1 - f.die), w * 2, h * 2); x.clip(); }
     x.drawImage(A, q[0], q[1], q[2], q[3], Math.round(px - w / 2), Math.round(py - h + br), w, h);
     if(f.fl > 0){ x.globalCompositeOperation = 'lighter'; x.globalAlpha = f.fl * 0.8; x.drawImage(A, q[0], q[1], q[2], q[3], Math.round(px - w / 2), Math.round(py - h + br), w, h); }
@@ -20008,6 +20029,1763 @@ function gcDjTbCss() {
 }
 
 
+/* ===== Mode Histoire — « Nous avions le temps » (Aelys Everhart), scénario d'Aki.
+   Novalance, la ville qui ne s'éteint jamais : tours de verre, néons, hologrammes, circulation, voitures volantes, pluie.
+   Prologue (chapitre 10) : Aelys et Julia enfants, la quête de la couverture, de la carte et de la lanterne, la nuit des étoiles.
+   Chapitre I (chapitre 11) : les dernières années ordinaires, les examens de Halcyon, la dernière soirée à l'observatoire.
+   Décors : LPC Skorpio's SciFi Sprite Pack (CC-BY-SA 3.0), Warped Tech Lab 2 et Skyline Background (CC0) — voir assets/dj-story/nova/CREDITS-nova.txt.
+   Tous les textes restent modifiables dans ✎ Éditer (document « gcdj-story », clés k10 et k11). ===== */
+const GC_NV_HERO = 'p:custom-2sHmVDbRcuhiHSWtXMSI';
+let gcDjNvPrevHero = '';
+const GC_NV_DEF = {
+  10: {
+    t: 'Prologue · Les étoiles',
+    endTag: 'PROLOGUE',
+    sub: 'Novalance, bien des années avant la seconde éruption. Deux enfants, et tout un ciel à découvrir.',
+    endq: '« Nous avions le temps. »',
+    next: 'Chapitre I — Une vie à construire',
+    c: {
+      p1: { n: 'La couverture bleue', txt: `La vieille couverture bleue de la maison. Elle sent la lessive et le placard.\n\nMaman a dit : « Prends la bleue, c'est la plus chaude. Et rentre avant minuit. »` },
+      p2: { n: 'La carte du ciel', txt: `Une carte astronomique imprimée sur du vrai papier, pliée cent fois. Les constellations sont reliées à l'encre bleue.\n\nDans un coin, quelqu'un a écrit : « Pour celle qui regarde en haut. »` },
+      p3: { n: 'La lanterne', txt: `Une petite lanterne à cellule, prêtée par Mira, la réparatrice du marché de nuit. Sa lumière est douce, presque orange.\n\n« Elle n'éclaire pas loin, mais elle ne gêne pas les étoiles. »` },
+      p4: { n: 'Le dessin de Julia', txt: `Un dessin au feutre : deux petites filles debout sur la Lune, main dans la main.\nAu-dessus, en lettres maladroites : « AELYS ET JULIA — EXPLORATRICES ».` },
+      p5: { n: 'Le ciel de Novalance', txt: `Depuis la place, on ne voit que les néons, les publicités et les voitures qui volent. Pas une seule étoile.\n\nIl faut monter plus haut, là où la ville se tait.` }
+    },
+    ded: {
+      dA: { n: 'De quoi voir loin', txt: `Une carte pour savoir où regarder, une lanterne qui ne cache pas le ciel. Il ne manque plus qu'un endroit assez sombre.` },
+      dB: { n: 'Là où la ville se tait', txt: `Les néons cachent les étoiles. Il faut quitter les rues, monter au-dessus du parc, jusqu'à la prairie. Là-haut, il n'y a plus que le ciel.` },
+      dC: { n: 'Toutes les deux', txt: `Une couverture pour deux, un dessin de deux exploratrices. Julia ne viendrait pas pour les étoiles. Elle viendrait pour Aelys.` }
+    },
+    cin: {
+      intro: `Novalance. La ville qui ne s'éteint jamais.\nSes tours touchent les nuages, ses rues brillent toute la nuit.\nEt quelque part, entre deux néons, deux enfants regardent en l'air.`,
+      a1: `JULIA | Tu regardes encore en haut.\nAELYS | Il y a des étoiles, derrière les publicités. Je le sais.\nJULIA | Moi je ne vois que la pub pour les nouilles.\nAELYS | Parce qu'il y a trop de lumière. Il faudrait un endroit sombre... vraiment sombre.\nJULIA | La prairie, au-dessus du parc ?\nAELYS | Ce soir. Toutes les deux. Une couverture, une lanterne... et la carte du ciel du brocanteur.\nJULIA | Tu as déjà tout prévu, hein ?\nAELYS | Depuis des semaines.`,
+      up: `JULIA | On y est presque. Tu entends ? Plus de voitures.\nAELYS | Plus de néons non plus. Regarde, la ville est en dessous de nous.`,
+      star: `AELYS | Regarde... Elles sont toutes là.\nJULIA | Il y en a tellement. On dirait qu'on va tomber dedans.\nAELYS | Un jour, je saurai pourquoi elles brillent. Ce qu'il y a derrière. Pourquoi tout ça existe.\nAELYS | Je veux comprendre le ciel, Julia. Tout le ciel.\nJULIA | Alors on le découvrira ensemble.\nAELYS | Tu le promets ?`,
+      prom: `JULIA | Toutes les deux. Promis.`,
+      fin: `Nous avions le temps.`
+    },
+    npc: {
+      mom: `MAMAN | Encore à regarder les étoiles, ma chérie ?\nMAMAN | La couverture bleue est dans le placard de ta chambre. Prends-la, c'est la plus chaude.\nMAMAN | Et rentrez avant minuit, toutes les deux.`,
+      mom2: `MAMAN | Couvre-toi bien, là-haut. Et ne laisse pas Julia porter tout le sac.`,
+      vas: `VASKO | Ah, la petite astronome ! Tu viens encore regarder ma carte du ciel ?\nAELYS | Ce soir, on va voir les vraies. Avec Julia.\nVASKO | Alors elle est à toi. Elle t'attend depuis des semaines.\nVASKO | Papier véritable, imprimé avant la première éruption. Prends-en soin.`,
+      vas2: `VASKO | Les étoiles ne bougent pas, petite. C'est nous qui passons.`,
+      mira: `MIRA | Une lanterne ? Pour la prairie ? Il fait noir comme dans un four, là-haut.\nMIRA | Tiens. Lumière douce, cellule neuve. Elle n'éclaire pas loin, mais elle ne gêne pas les étoiles.\nMIRA | Tu me la rapportes demain, d'accord ?`,
+      mira2: `MIRA | Fais attention à la marche, en haut des escaliers du parc.`,
+      jul: `JULIA | Tu crois qu'on verra une étoile filante ?\nAELYS | Si on reste assez longtemps.\nJULIA | Alors on restera longtemps.`,
+      julh: `JULIA | Attends, je prends quelque chose dans ma chambre !\nJULIA | Tiens. Je l'ai dessiné hier. C'est nous deux, sur la Lune.\nAELYS | Exploratrices ?\nJULIA | Les premières. On l'accrochera dans notre vaisseau.`,
+      juz1: `JULIA | Le marché de nuit ! Ça sent les nouilles grillées.\nAELYS | Concentre-toi, exploratrice.`,
+      juz2: `JULIA | La tour de Halcyon... Mon père dit qu'ils nous protègent des Entropies.\nAELYS | Un jour, j'irai voir ce qu'il y a dedans.\nJULIA | Pas sans moi.`,
+      juz3: `JULIA | Il fait plus sombre, ici. On entend presque le vent.\nAELYS | Encore un peu plus haut.`,
+      juz4: `JULIA | Ta maison ! Ta mère va encore nous donner des biscuits.`,
+      pas1: `VOISIN | Les petites Everhart et Hale ! Vous partez en expédition ?\nVOISIN | N'allez pas traîner devant la tour de Halcyon, les drones de sécurité n'aiment pas les curieux.`,
+      pas2: `PASSANTE | Des étoiles ? À Novalance ? Ça fait vingt ans que je n'en ai pas vu une.`,
+      pas3: `VENDEUR | Deux bols pour les exploratrices ? Non ? Alors revenez après, vous aurez froid là-haut.`,
+      pas4: `ENFANT | Regarde mon drone ! Il monte jusqu'au cinquantième étage !\nENFANT | Mais il ne voit jamais le ciel. Il y a toujours une pub devant.`,
+      gard: `GARDIEN | Le parc ferme à la nuit tombée, mesdemoiselles.\nGARDIEN | ... Mais si c'est pour les étoiles, je n'ai rien vu. Ne marchez pas sur les fleurs.`,
+      gua: `GARDE DE HALCYON | Accès réservé au personnel. Circulez, les enfants.\nGARDE DE HALCYON | ... Les étoiles ? On ne les voit pas d'ici, de toute façon.`
+    },
+    w: { s1: 'Une couverture, une lanterne, une carte.', s2: 'Encore un peu plus haut…', s3: 'Toutes les deux.' },
+    pr: '', q: {}, boss: { n: 'Simulation', sub: '' }, doors: ''
+  },
+  11: {
+    t: 'Chapitre I · Une vie à construire',
+    endTag: 'CHAPITRE I',
+    sub: 'Quelques années plus tard. Les rêves d’enfants sont devenus des projets.',
+    endq: '« On ira découvrir les étoiles ensemble. »',
+    next: 'Chapitre II — Le prix de la force',
+    c: {
+      k1: { n: 'Le livre annoté', txt: `« Atlas du ciel profond », le livre préféré d'Aelys à la bibliothèque. Les marges sont pleines de notes, de deux écritures différentes.\n\nCelle de Julia dit, à côté de la nébuleuse d'Orion : « On ira là. Promis. »` },
+      k2: { n: 'Le télescope réparé', txt: `Le vieux télescope de l'observatoire abandonné. Elles ont passé tout un été à le réparer avec des pièces du marché.\n\nUne plaque gravée à la main : « A. & J. — Première lumière ».` },
+      k3: { n: 'Le banc de la place', txt: `Le banc où elles se retrouvent après les cours. Julia y a gravé deux étoiles avec une clé.\n\nC'est ici qu'elles se disputent. C'est ici qu'elles se réconcilient.` },
+      k4: { n: 'La prairie', txt: `Leur endroit habituel. L'herbe est couchée là où elles s'allongent depuis des années.\n\nOn y voit encore toutes les étoiles. Pour combien de temps ?` },
+      k5: { n: 'La convocation de Halcyon', txt: `HALCYON — DIRECTION DU RECRUTEMENT\nCandidate : Aelys Everhart.\nExamens d'entrée : connaissances scientifiques, phénomènes surnaturels, mise en situation pratique.\n\n« Halcyon protège ceux qui ne peuvent pas se protéger eux-mêmes. »` },
+      k6: { n: 'Les résultats', txt: `RÉSULTATS — Candidate Everhart : ADMISE.\nAffectation : division de recherche sur les Entropies.\nDépart : dans trois jours.\n\nTrois jours.` }
+    },
+    ded: {
+      dA: { n: 'Comprendre le ciel', txt: `Les notes dans les marges, le télescope réparé à deux. Aelys n'a jamais cherché les étoiles pour elle seule : elle les a toujours cherchées avec Julia.` },
+      dB: { n: 'Ce que Julia redoute', txt: `Sur le banc, Julia a demandé : « Et si tu ne revenais pas ? » La convocation parle de dangers, d'Entropies, de protéger les autres. Julia a peur de la perdre.` },
+      dC: { n: 'Trois jours', txt: `La prairie, leur endroit. Le départ, dans trois jours. Il reste une dernière soirée sous les étoiles avant que tout change.` }
+    },
+    cin: {
+      intro: `Plusieurs années ont passé.\nNovalance a encore grandi. Les tours sont plus hautes, les néons plus nombreux, et il pleut presque tous les jours.\nAelys aussi a grandi. Mais elle regarde toujours en haut.`,
+      a1: `AELYS | La convocation de Halcyon... Elle est enfin arrivée.\nAELYS | Les examens ont lieu aujourd'hui, à la tour.\nAELYS | Je ne veux pas diriger quoi que ce soit. Je veux seulement apprendre. Assez pour protéger ceux que j'aime.\nAELYS | Avant ça... je voudrais revoir nos endroits. Tous.`,
+      m1: `JULIA | Tu as encore emprunté l'Atlas ? Tu le connais par cœur.\nAELYS | Il y a toujours une note que je n'avais pas vue.\nJULIA | C'est moi qui les écris quand tu ne regardes pas.\nAELYS | ... Je sais.`,
+      m2: `JULIA | Tu te souviens de la première nuit où il a marché ?\nAELYS | Saturne. Ses anneaux. Tu as crié si fort que les drones sont venus voir.\nJULIA | On avait douze ans, et on venait de réparer un télescope de l'ancien monde.\nAELYS | On était imbattables.`,
+      m3: `JULIA | Halcyon, vraiment ? Ils envoient les gens face aux Entropies, Aelys.\nAELYS | Justement. Je ne veux plus regarder les infos en me sentant inutile.\nJULIA | Et si tu ne revenais pas ?\nAELYS | Je reviendrai. Je reviens toujours.\nJULIA | ... Tu as intérêt.`,
+      m4: `JULIA | Tu sais ce que j'aime, ici ?\nAELYS | Les étoiles ?\nJULIA | Non. Que tu te taises enfin pendant cinq minutes.\nAELYS | ... Idiote.\nJULIA | Exploratrice.`,
+      ex0: `EXAMINATRICE | Candidate Everhart. Trois épreuves : connaissances scientifiques, phénomènes surnaturels, mise en situation pratique.\nEXAMINATRICE | Halcyon ne recrute pas des héros. Halcyon recrute des gens qui survivent.\nEXAMINATRICE | Installez-vous au poste numéro six.`,
+      ex3: `EXAMINATRICE | Dernière épreuve. Simulation d'une brèche entropique dans un quartier civil.\nEXAMINATRICE | Les Entropies sont des projections. La douleur, elle, sera bien réelle.\nEXAMINATRICE | Protégez la zone. Commencez.`,
+      res: `EXAMINATRICE | Candidate Everhart.\nEXAMINATRICE | Résultats excellents en sciences. Lecture remarquable des phénomènes. Sang-froid en simulation.\nEXAMINATRICE | Vous êtes admise. Bienvenue chez Halcyon.`,
+      tell: `AELYS | Julia ! Je suis prise. Je suis prise !\nJULIA | Je le savais ! Je le savais, je l'avais dit à tout le monde !\nJULIA | ... Tu pars quand ?\nAELYS | Dans trois jours.\nJULIA | Trois jours. D'accord.\nJULIA | Alors ce soir, à l'observatoire. Comme avant. Tu n'as pas le droit de dire non.`,
+      obs: `JULIA | Alors tu vas vraiment le faire. Risquer ta vie pour Halcyon.\nAELYS | Je ne veux pas rester impuissante, Julia. Pas face à ce qui arrive au monde.\nJULIA | Tu n'as pas oublié, au moins ?\nAELYS | Bien sûr que non.\nJULIA | Alors ne pars pas sans moi.`,
+      obs2: `AELYS | On ira découvrir les étoiles ensemble.`,
+      sep: `JULIA | Écris-moi. Tous les jours.\nAELYS | Tous les soirs. Je te dirai quelles étoiles on voit, là-bas.\nJULIA | Ce sont les mêmes, idiote.\nAELYS | Justement.`
+    },
+    npc: {
+      mom: `MAMAN | Tu as lu la lettre ? Halcyon...\nMAMAN | Ton père serait fier. Moi, j'ai peur. Les deux à la fois, c'est possible, tu sais.`,
+      lib: `BIBLIOTHÉCAIRE | Mademoiselle Everhart. L'Atlas est à sa place, au rayon astronomie, comme toujours.\nBIBLIOTHÉCAIRE | Mademoiselle Hale est passée ce matin. Elle a encore écrit dans les marges, je suppose.`,
+      vas: `VASKO | La petite astronome ! Enfin, plus si petite. Halcyon, à ce qu'on dit ?\nVASKO | Les étoiles ne bougent pas. C'est nous qui passons. N'oublie pas d'où tu viens.`,
+      mira: `MIRA | Tu m'avais rapporté la lanterne, tu te souviens ? Le lendemain, à sept heures du matin. Personne ne fait ça.\nMIRA | Halcyon a de la chance.`,
+      jul: `JULIA | Tu as cette tête. La tête de quelqu'un qui va faire une chose énorme.\nJULIA | Fais-la. Mais raconte-moi tout.`,
+      gua: `GARDE DE HALCYON | Convocation ? ... Candidate Everhart. Salle d'examen, au fond du hall. Bonne chance.`,
+      gua0: `GARDE DE HALCYON | Accès réservé au personnel et aux candidats convoqués.`,
+      cand: `CANDIDAT | Tu as révisé les classes d'Entropies ? Moi, j'ai tout oublié en entrant.\nCANDIDAT | Il paraît que la simulation fait vraiment mal.`,
+      pas1: `PASSANT | Encore une alerte entropique dans le district nord. Halcyon a bouclé trois rues.\nPASSANT | Heureusement qu'ils sont là.`,
+      pas2: `PASSANTE | Il pleut tous les jours, maintenant. Avant, on voyait le ciel de temps en temps.`,
+      pas3: `VENDEUR | Deux bols, comme d'habitude ? Ah... tu es seule, aujourd'hui.`,
+      qz1: `Pourquoi les étoiles scintillent-elles ? | À cause des turbulences de l'atmosphère | Parce qu'elles s'allument et s'éteignent | À cause des satellites\nQuelle est l'étoile la plus proche de notre monde ? | Le Soleil | Proxima du Centaure | Sirius\nQue mesure une année-lumière ? | Une distance | Une durée | Une vitesse`,
+      qz2: `Dans une pièce, toutes les horloges reculent. Que faites-vous en premier ? | Évacuer les civils et isoler la zone | Remettre les horloges à l'heure | Attendre que le phénomène cesse\nUne Entropie imite la voix d'un proche. À quoi vous fiez-vous ? | Aux instruments, pas à vos oreilles | À la voix, si elle semble sincère | À ce qu'elle vous promet\nUn témoin se souvient d'un événement qui n'a jamais eu lieu. C'est… | Un signe possible d'exposition entropique | Forcément un mensonge | Sans importance`
+    },
+    w: { s1: 'Nos endroits. Tous.', s2: 'Trois jours.', s3: 'Ne pars pas sans moi.' },
+    pr: '', q: {}, boss: { n: 'Brèche simulée', sub: 'Mise en situation pratique' }, doors: ''
+  }
+};
+const GC_NV_L = {
+  10: {
+    ck: ['p1', 'p2', 'p3', 'p4', 'p5'],
+    ded: [['dA', 'p2', 'p3'], ['dB', 'p4', 'p5'], ['dC', 'p1', 'p4']],
+    cin: [['intro', 'Ouverture · Novalance'], ['a1', 'La petite place'], ['up', 'En haut des escaliers du parc'], ['star', 'La prairie des étoiles'], ['prom', 'La promesse'], ['fin', 'Dernière phrase']],
+    npc: [['mom', 'Maman'], ['mom2', 'Maman (après la couverture)'], ['vas', 'Vasko, le brocanteur'], ['vas2', 'Vasko (après la carte)'], ['mira', 'Mira, la réparatrice'], ['mira2', 'Mira (après la lanterne)'], ['jul', 'Julia'], ['julh', 'Julia, devant chez elle'], ['juz1', 'Julia · au marché'], ['juz2', 'Julia · devant Halcyon'], ['juz3', 'Julia · au parc'], ['juz4', 'Julia · aux Lilas'], ['pas1', 'Le voisin'], ['pas2', 'La passante'], ['pas3', 'Le vendeur de nouilles'], ['pas4', 'L’enfant au drone'], ['gard', 'Le gardien du parc'], ['gua', 'Le garde de Halcyon']],
+    wl: [['s1', 'Au début de la quête'], ['s2', 'Au parc'], ['s3', 'Après la promesse']]
+  },
+  11: {
+    ck: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'],
+    ded: [['dA', 'k1', 'k2'], ['dB', 'k3', 'k5'], ['dC', 'k4', 'k6']],
+    cin: [['intro', 'Ouverture · des années plus tard'], ['a1', 'La convocation'], ['m1', 'Souvenir · la bibliothèque'], ['m2', 'Souvenir · l’observatoire'], ['m3', 'Souvenir · la petite place'], ['m4', 'Souvenir · la prairie'], ['ex0', 'Examens · accueil'], ['ex3', 'Examens · la simulation'], ['res', 'Les résultats'], ['tell', 'Annoncer la nouvelle à Julia'], ['obs', 'L’observatoire, le dernier soir'], ['obs2', 'La réponse d’Aelys'], ['sep', 'La séparation']],
+    npc: [['mom', 'Maman'], ['lib', 'Le bibliothécaire'], ['vas', 'Vasko'], ['mira', 'Mira'], ['jul', 'Julia'], ['gua', 'Le garde de Halcyon (convoquée)'], ['gua0', 'Le garde de Halcyon (avant)'], ['cand', 'Un autre candidat'], ['pas1', 'Le passant'], ['pas2', 'La passante'], ['pas3', 'Le vendeur de nouilles'], ['qz1', 'Examen · sciences (une question par ligne : question | bonne réponse | mauvaise | mauvaise)'], ['qz2', 'Examen · phénomènes surnaturels (même format)']],
+    wl: [['s1', 'Au début du chapitre'], ['s2', 'Après les résultats'], ['s3', 'Le dernier soir']]
+  }
+};
+const GC_NV_NM = { mom: 'MAMAN', vas: 'VASKO', mira: 'MIRA', jul: 'JULIA', pas1: 'VOISIN', pas2: 'PASSANTE', pas3: 'VENDEUR', pas4: 'ENFANT', gard: 'GARDIEN', gua: 'GARDE DE HALCYON', lib: 'BIBLIOTHÉCAIRE', cand: 'CANDIDAT', exa: 'EXAMINATRICE' };
+function gcDjNvL() { return GC_NV_L[gcDjStChap] || GC_NV_L[10]; }
+
+// ----- tours recomposées (nb.png) : [x, y, largeur, hauteur, l, profondeur, étages, vitres, porte, style] -----
+const GC_NV_NB = [[0,0,192,288,6,3,6,[[12,110,18,14],[34,110,28,14],[66,110,28,14],[98,110,28,14],[130,110,28,14],[162,110,18,14],[12,132,18,24],[34,132,28,24],[66,132,28,24],[98,132,28,24],[130,132,28,24],[162,132,18,24],[12,164,18,24],[34,164,28,24],[66,164,28,24],[98,164,28,24],[130,164,28,24],[162,164,18,24],[12,196,18,24],[34,196,28,24],[66,196,28,24],[98,196,28,24],[130,196,28,24],[162,196,18,24],[12,228,18,24],[34,228,28,24],[130,228,28,24],[162,228,18,24],[12,260,18,24],[34,260,28,24],[130,260,28,24],[162,260,18,24]],[72,244,48,44],"A"],[192,0,160,320,5,3,7,[[12,110,18,14],[34,110,28,14],[66,110,28,14],[98,110,28,14],[130,110,18,14],[12,132,18,24],[34,132,28,24],[66,132,28,24],[98,132,28,24],[130,132,18,24],[12,164,18,24],[34,164,28,24],[66,164,28,24],[98,164,28,24],[130,164,18,24],[12,196,18,24],[34,196,28,24],[66,196,28,24],[98,196,28,24],[130,196,18,24],[12,228,18,24],[34,228,28,24],[66,228,28,24],[98,228,28,24],[130,228,18,24],[12,260,18,24],[130,260,18,24],[12,292,18,24],[130,292,18,24]],[56,276,48,44],"A"],[352,0,224,384,7,4,8,[[12,142,18,14],[34,142,28,14],[66,142,28,14],[98,142,28,14],[130,142,28,14],[162,142,28,14],[194,142,18,14],[12,164,18,24],[34,164,28,24],[66,164,28,24],[98,164,28,24],[130,164,28,24],[162,164,28,24],[194,164,18,24],[12,196,18,24],[34,196,28,24],[66,196,28,24],[98,196,28,24],[130,196,28,24],[162,196,28,24],[194,196,18,24],[12,228,18,24],[34,228,28,24],[66,228,28,24],[98,228,28,24],[130,228,28,24],[162,228,28,24],[194,228,18,24],[12,260,18,24],[34,260,28,24],[66,260,28,24],[98,260,28,24],[130,260,28,24],[162,260,28,24],[194,260,18,24],[12,292,18,24],[34,292,28,24],[66,292,28,24],[98,292,28,24],[130,292,28,24],[162,292,28,24],[194,292,18,24],[12,324,18,24],[34,324,28,24],[162,324,28,24],[194,324,18,24],[12,356,18,24],[34,356,28,24],[162,356,28,24],[194,356,18,24]],[88,340,48,44],"A"],[576,0,128,288,4,3,6,[[12,110,18,14],[34,110,28,14],[66,110,28,14],[98,110,18,14],[12,132,18,24],[34,132,28,24],[66,132,28,24],[98,132,18,24],[12,164,18,24],[34,164,28,24],[66,164,28,24],[98,164,18,24],[12,196,18,24],[34,196,28,24],[66,196,28,24],[98,196,18,24],[12,228,18,24],[98,228,18,24],[12,260,18,24],[98,260,18,24]],[48,244,32,44],"A"],[704,0,160,352,5,3,8,[[4,100,24,26],[36,100,24,26],[68,100,24,26],[100,100,24,26],[132,100,24,26],[4,132,24,26],[36,132,24,26],[68,132,24,26],[100,132,24,26],[132,132,24,26],[4,164,24,26],[36,164,24,26],[68,164,24,26],[100,164,24,26],[132,164,24,26],[4,196,24,26],[36,196,24,26],[68,196,24,26],[100,196,24,26],[132,196,24,26],[4,228,24,26],[36,228,24,26],[68,228,24,26],[100,228,24,26],[132,228,24,26],[4,260,24,26],[36,260,24,26],[68,260,24,26],[100,260,24,26],[132,260,24,26],[4,292,24,26],[36,292,24,26],[100,292,24,26],[132,292,24,26],[4,324,24,26],[36,324,24,26],[100,324,24,26],[132,324,24,26]],[64,288,32,64],"C"],[0,384,192,416,6,4,9,[[4,132,24,26],[36,132,24,26],[68,132,24,26],[100,132,24,26],[132,132,24,26],[164,132,24,26],[4,164,24,26],[36,164,24,26],[68,164,24,26],[100,164,24,26],[132,164,24,26],[164,164,24,26],[4,196,24,26],[36,196,24,26],[68,196,24,26],[100,196,24,26],[132,196,24,26],[164,196,24,26],[4,228,24,26],[36,228,24,26],[68,228,24,26],[100,228,24,26],[132,228,24,26],[164,228,24,26],[4,260,24,26],[36,260,24,26],[68,260,24,26],[100,260,24,26],[132,260,24,26],[164,260,24,26],[4,292,24,26],[36,292,24,26],[68,292,24,26],[100,292,24,26],[132,292,24,26],[164,292,24,26],[4,324,24,26],[36,324,24,26],[68,324,24,26],[100,324,24,26],[132,324,24,26],[164,324,24,26],[4,356,24,26],[36,356,24,26],[132,356,24,26],[164,356,24,26],[4,388,24,26],[36,388,24,26],[132,388,24,26],[164,388,24,26]],[80,352,32,64],"C"],[192,384,128,320,4,3,7,[[4,100,24,26],[36,100,24,26],[68,100,24,26],[100,100,24,26],[4,132,24,26],[36,132,24,26],[68,132,24,26],[100,132,24,26],[4,164,24,26],[36,164,24,26],[68,164,24,26],[100,164,24,26],[4,196,24,26],[36,196,24,26],[68,196,24,26],[100,196,24,26],[4,228,24,26],[36,228,24,26],[68,228,24,26],[100,228,24,26],[4,260,24,26],[100,260,24,26],[4,292,24,26],[100,292,24,26]],[48,256,32,64],"C"],[320,384,96,288,3,3,6,[[4,100,24,26],[36,100,24,26],[68,100,24,26],[4,132,24,26],[36,132,24,26],[68,132,24,26],[4,164,24,26],[36,164,24,26],[68,164,24,26],[4,196,24,26],[36,196,24,26],[68,196,24,26],[4,228,24,26],[68,228,24,26],[4,260,24,26],[68,260,24,26]],[32,224,32,64],"C"],[416,384,160,224,5,3,4,[[16,110,14,14],[34,110,28,14],[66,110,28,14],[98,110,28,14],[130,110,14,14],[16,132,14,24],[34,132,28,24],[66,132,28,24],[98,132,28,24],[130,132,14,24],[16,164,14,24],[34,164,28,24],[98,164,28,24],[130,164,14,24],[16,196,14,24],[34,196,28,24],[98,196,28,24],[130,196,14,24]],[64,160,32,64],"B"],[576,384,128,160,4,2,3,[[16,78,14,14],[34,78,28,14],[66,78,28,14],[98,78,14,14],[16,100,14,24],[98,100,14,24],[16,132,14,24],[98,132,14,24]],[48,96,32,64],"B"],[704,384,192,224,6,3,4,[[16,110,14,14],[34,110,28,14],[66,110,28,14],[98,110,28,14],[130,110,28,14],[162,110,14,14],[16,132,14,24],[34,132,28,24],[66,132,28,24],[98,132,28,24],[130,132,28,24],[162,132,14,24],[16,164,14,24],[34,164,28,24],[130,164,28,24],[162,164,14,24],[16,196,14,24],[34,196,28,24],[130,196,28,24],[162,196,14,24]],[80,160,32,64],"B"],[896,384,128,224,4,3,4,[[16,110,14,14],[34,110,28,14],[66,110,28,14],[98,110,14,14],[16,132,14,24],[34,132,28,24],[66,132,28,24],[98,132,14,24],[16,164,14,24],[98,164,14,24],[16,196,14,24],[98,196,14,24]],[48,160,32,64],"B"],[0,800,160,160,5,2,3,[[16,78,14,14],[34,78,28,14],[66,78,28,14],[98,78,28,14],[130,78,14,14],[16,100,14,24],[34,100,28,24],[98,100,28,24],[130,100,14,24],[16,132,14,24],[34,132,28,24],[98,132,28,24],[130,132,14,24]],[64,96,32,64],"B"],[160,800,96,160,3,2,3,[[16,78,14,14],[34,78,28,14],[66,78,14,14],[16,100,14,24],[66,100,14,24],[16,132,14,24],[66,132,14,24]],[32,96,32,64],"B"],[256,800,192,160,6,3,2,[],[48,96,96,64],"D"],[448,800,160,160,5,3,2,[],[32,96,96,64],"D"],[608,800,256,416,8,4,9,[[12,142,18,14],[34,142,28,14],[66,142,28,14],[98,142,28,14],[130,142,28,14],[162,142,28,14],[194,142,28,14],[226,142,18,14],[12,164,18,24],[34,164,28,24],[66,164,28,24],[98,164,28,24],[130,164,28,24],[162,164,28,24],[194,164,28,24],[226,164,18,24],[12,196,18,24],[34,196,28,24],[66,196,28,24],[98,196,28,24],[130,196,28,24],[162,196,28,24],[194,196,28,24],[226,196,18,24],[12,228,18,24],[34,228,28,24],[66,228,28,24],[98,228,28,24],[130,228,28,24],[162,228,28,24],[194,228,28,24],[226,228,18,24],[12,260,18,24],[34,260,28,24],[66,260,28,24],[98,260,28,24],[130,260,28,24],[162,260,28,24],[194,260,28,24],[226,260,18,24],[12,292,18,24],[34,292,28,24],[66,292,28,24],[98,292,28,24],[130,292,28,24],[162,292,28,24],[194,292,28,24],[226,292,18,24],[12,324,18,24],[34,324,28,24],[66,324,28,24],[98,324,28,24],[130,324,28,24],[162,324,28,24],[194,324,28,24],[226,324,18,24],[12,356,18,24],[34,356,28,24],[66,356,28,24],[162,356,28,24],[194,356,28,24],[226,356,18,24],[12,388,18,24],[34,388,28,24],[66,388,28,24],[162,388,28,24],[194,388,28,24],[226,388,18,24]],[104,372,48,44],"A"],[0,1216,224,448,7,4,10,[[4,132,24,26],[36,132,24,26],[68,132,24,26],[100,132,24,26],[132,132,24,26],[164,132,24,26],[196,132,24,26],[4,164,24,26],[36,164,24,26],[68,164,24,26],[100,164,24,26],[132,164,24,26],[164,164,24,26],[196,164,24,26],[4,196,24,26],[36,196,24,26],[68,196,24,26],[100,196,24,26],[132,196,24,26],[164,196,24,26],[196,196,24,26],[4,228,24,26],[36,228,24,26],[68,228,24,26],[100,228,24,26],[132,228,24,26],[164,228,24,26],[196,228,24,26],[4,260,24,26],[36,260,24,26],[68,260,24,26],[100,260,24,26],[132,260,24,26],[164,260,24,26],[196,260,24,26],[4,292,24,26],[36,292,24,26],[68,292,24,26],[100,292,24,26],[132,292,24,26],[164,292,24,26],[196,292,24,26],[4,324,24,26],[36,324,24,26],[68,324,24,26],[100,324,24,26],[132,324,24,26],[164,324,24,26],[196,324,24,26],[4,356,24,26],[36,356,24,26],[68,356,24,26],[100,356,24,26],[132,356,24,26],[164,356,24,26],[196,356,24,26],[4,388,24,26],[36,388,24,26],[68,388,24,26],[132,388,24,26],[164,388,24,26],[196,388,24,26],[4,420,24,26],[36,420,24,26],[68,420,24,26],[132,420,24,26],[164,420,24,26],[196,420,24,26]],[96,384,32,64],"C"]];
+let gcDjNvIm = null;
+function gcDjNvImg() {
+  if(!gcDjNvIm){
+    gcDjNvIm = {};
+    ['nb', 'nst', 'nob', 'ncar', 'nfu', 'nlab', 'nsky'].forEach((k) => { const im = new Image(); im.src = 'assets/dj-story/nova/' + k + '.png?v=1'; gcDjNvIm[k] = im; });
+  }
+  return gcDjNvIm;
+}
+function gcDjNvDraw(x, k, sx, sy, sw, sh, dx, dy, sc) {
+  const im = gcDjNvImg()[k];
+  if(!im || !im.naturalWidth) return;
+  x.drawImage(im, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(sw * sc), Math.round(sh * sc));
+}
+
+/* ----- La carte : la ville (x 2→107), le parc et la prairie au nord, le front de mer au sud ; les intérieurs à droite ----- */
+// zones : 30 centre Lumen · 31 les Lilas · 32 la petite place · 33 le parc · 34 quartier des Archives · 35 Halcyon · 36 la prairie · 37 le marché de nuit · 38 le front de mer
+//         40 maison d'Aelys · 41 bibliothèque · 42 salle d'examen de Halcyon · 43 observatoire
+// sol (gt) : 0 trottoir · 1 chaussée · 2 dalles · 3 herbe · 4 chemin · 5 ruelle · 6 intérieur
+const GC_NV_HR = [[24, 28], [56, 60]];
+const GC_NV_VR = [[34, 38], [70, 74]];
+const GC_NV_DOOR = { home: [5.5, 36], jhome: [15, 46], lib: [86, 45], hal: [91.5, 77], obs: [52, 12] };
+const GC_NV_IN = { home: [119.5, 11.7, 119.5, 12.55], lib: [123.5, 29.7, 123.5, 30.55], hal: [125.5, 49.6, 125.5, 50.55], obs: [143, 13.6, 143, 14.55] };
+function gcDjNvMap() {
+  const W = 150, H = 100;
+  const tiles = new Array(W * H).fill(0);
+  const zn = new Array(W * H).fill(0);
+  const gt = new Array(W * H).fill(0);
+  const box = (x0, y0, x1, y1, z, t) => { for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++){ tiles[y * W + x] = 1; zn[y * W + x] = z; gt[y * W + x] = t; } };
+  const sg = (x0, y0, x1, y1, t) => { for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) if(tiles[y * W + x]) gt[y * W + x] = t; };
+  const sz = (x0, y0, x1, y1, z) => { for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) if(tiles[y * W + x]) zn[y * W + x] = z; };
+  // la ville : trottoirs partout, puis les quartiers
+  box(2, 20, 107, 92, 30, 0);
+  sz(2, 20, 36, 87, 31);
+  sz(73, 20, 107, 60, 34);
+  sz(73, 61, 107, 87, 35);
+  // chaussées (5 cases), avenues nord-sud
+  GC_NV_HR.forEach((r) => sg(2, r[0], 107, r[1], 1));
+  GC_NV_VR.forEach((r) => sg(r[0], 24, r[1], 87, 1));
+  // la petite place, le marché de nuit, ruelles
+  sg(47, 37, 61, 55, 2); sz(47, 37, 61, 55, 32);
+  sg(40, 62, 68, 70, 2); sz(40, 62, 68, 70, 37);
+  [[22, 29, 23, 55], [17, 61, 18, 87]].forEach((r) => sg(r[0], r[1], r[2], r[3], 5));
+  // front de mer
+  sg(2, 88, 107, 92, 2); sz(2, 88, 107, 92, 38);
+  // le parc (herbe et chemins) et la prairie des étoiles ; un muret le sépare de la ville (escalier au milieu)
+  box(2, 2, 107, 18, 33, 3);
+  sz(78, 3, 104, 16, 36);
+  sg(53, 12, 55, 18, 4); sg(53, 15, 90, 16, 4); sg(89, 9, 91, 16, 4); sg(46, 12, 58, 13, 4);
+  box(52, 19, 56, 19, 33, 4);
+  // intérieurs
+  box(114, 4, 125, 12, 40, 6);
+  box(114, 17, 133, 30, 41, 6);
+  box(114, 35, 137, 50, 42, 6);
+  box(138, 4, 148, 14, 43, 6);
+  // murs : zone du sol le plus proche
+  const zw = new Array(W * H).fill(0);
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    if(tiles[y * W + x]) continue;
+    let best = 0, bd = 9;
+    for(let dy = -2; dy <= 2; dy++) for(let dx = -2; dx <= 2; dx++){
+      const X = x + dx, Y = y + dy;
+      if(X < 0 || Y < 0 || X >= W || Y >= H || !tiles[Y * W + X]) continue;
+      const d = Math.abs(dx) + Math.abs(dy);
+      if(d < bd){ bd = d; best = zn[Y * W + X]; }
+    }
+    zw[y * W + x] = best;
+  }
+  const R = [[2, 20, 106, 73, 'start'], [114, 4, 12, 9, 'home'], [114, 17, 20, 14, 'lib'], [114, 35, 24, 16, 'hal'], [138, 4, 11, 11, 'obs']].map((r) => ({ x0: r[0], y0: r[1], w: r[2], h: r[3], k: r[4] }));
+  const cells = R.map(() => ({ x: 0, y: 0, links: [] }));
+  const rooms = R.map((r, i) => {
+    const room = { cell: cells[i], x0: r.x0, y0: r.y0, w: r.w, h: r.h, k: r.k, done: true, seen: i === 0, doors: [], wave: 0 };
+    cells[i].room = room;
+    return room;
+  });
+  return { W, H, tiles, zn, zw, gt, rooms, start: rooms[0], story: 1, nova: 1 };
+}
+
+/* ----- Décor : rangées de tours (pied = bas de la façade), enseignes néon accrochées aux façades ----- */
+function gcDjNvB(add, q, foot) {
+  const M = GC_NV_NB[q[0]];
+  if(!M) return;
+  const x = q[1], w = M[4], H = M[5] + M[6];
+  add({ k: 'nb', b: q[0], x, y: foot, w, H, sg: q[2] || '', col: q[3] || '', nc: 1, sol: [x + 0.08, foot - H + 0.7, x + w - 0.08, foot - 0.04] });
+}
+function gcDjNvRow(add, foot, L) { L.forEach((q) => gcDjNvB(add, q, foot)); }
+const GC_NV_NEC = ['#ff3a8a', '#3af0ff', '#ffd23a', '#b04aff', '#5aff8a', '#ff8a3a', '#3a8aff'];
+function gcDjNvProps() {
+  const P = [];
+  const add = (o) => P.push(o);
+  // ----- les Lilas : petits immeubles d'habitation, la maison d'Aelys, celle de Julia -----
+  add({ k: 'nhome', x: 3, y: 36, w: 5, H: 5, nc: 1, sol: [3.08, 31.7, 7.92, 35.96] });
+  gcDjNvRow(add, 36, [[13, 9], [12, 12, 'EPICERIE', '#ffd23a'], [11, 17], [10, 24, 'LAVERIE', '#3af0ff'], [13, 30]]);
+  add({ k: 'njhome', x: 12, y: 46, w: 6, H: 5, nc: 1, sol: [12.08, 41.7, 17.92, 45.96] });
+  gcDjNvRow(add, 46, [[12, 3], [9, 8], [13, 18], [12, 24], [9, 29]]);
+  gcDjNvRow(add, 55, [[12, 3], [13, 8], [9, 11], [12, 15, 'TATOUAGE', '#ff3a8a'], [13, 24], [12, 27]]);
+  // ----- Lumen, le centre : la petite place entre les tours -----
+  gcDjNvRow(add, 36, [[8, 39, 'RAMEN', '#ff3a6a'], [10, 44, 'HOTEL', '#ffd23a'], [11, 50, 'BAR', '#b04aff'], [8, 54, 'LUMEN', '#3af0ff'], [10, 59, '24H', '#5aff8a'], [11, 65, 'CAFE', '#3a8aff']]);
+  gcDjNvRow(add, 55, [[2, 39, 'NOVA', '#ff8a3a'], [5, 62, 'HOLO TV', '#5ad8ff']]);
+  // ----- quartier des Archives : la vieille bibliothèque au milieu des tours -----
+  gcDjNvRow(add, 36, [[8, 75, 'CLINIQUE', '#5aff8a'], [10, 80], [11, 86, 'ARCADE', '#ff3a8a'], [8, 90], [10, 95, 'BAR', '#3af0ff'], [12, 101]]);
+  add({ k: 'nlib', x: 80, y: 45, w: 12, H: 5, nc: 1, sol: [80.08, 40.7, 91.92, 44.96] });
+  gcDjNvRow(add, 45, [[13, 76], [11, 93, 'LIVRES', '#ffd23a'], [12, 98], [13, 103]]);
+  gcDjNvRow(add, 55, [[10, 75], [8, 81], [11, 86, 'SYNTH', '#b04aff'], [10, 90], [8, 96], [11, 101], [13, 105]]);
+  // ----- les Lilas (sud) -----
+  gcDjNvRow(add, 68, [[10, 3, 'NOUILLES', '#ff8a3a'], [11, 10], [12, 19], [8, 24, 'PHARMA', '#5aff8a'], [11, 29]]);
+  gcDjNvRow(add, 77, [[12, 3], [9, 9], [13, 13], [12, 19], [9, 25, 'KARAOKE', '#ff3a8a'], [13, 30]]);
+  gcDjNvRow(add, 86, [[14, 3], [15, 10], [12, 19], [9, 25], [13, 30]]);
+  // ----- Lumen (sud) : les plus hautes tours, le marché de nuit à leurs pieds -----
+  gcDjNvRow(add, 86, [[17, 39, 'KARAOKE', '#ff3a8a'], [5, 46, 'CLUB', '#b04aff'], [16, 52, 'NOVA COLA', '#ff5a3a'], [2, 60, 'OBEY', '#3af0ff'], [7, 67]]);
+  // ----- Halcyon : le siège, son esplanade et son aire d'atterrissage -----
+  gcDjNvRow(add, 68, [[9, 75], [13, 79], [13, 100], [9, 103]]);
+  gcDjNvRow(add, 77, [[5, 82], [17, 88], [5, 95]]);
+  gcDjNvRow(add, 86, [[14, 75], [15, 81], [15, 96], [14, 101]]);
+  add({ k: 'npad', x: 91.5, y: 82.2, fl: 1 });
+  [[86.5, 78.4], [96.5, 78.4]].forEach((q) => add({ k: 'nflag', x: q[0], y: q[1], sol: [q[0], q[1] - 0.15, 0.3] }));
+  add({ k: 'nholo', x: 91.5, y: 64.2, big: 1, txt: 'HALCYON', col: '#5ad8ff' });
+  // ----- la petite place : fontaine holographique, bancs, kiosque, distributeurs -----
+  add({ k: 'nfount', x: 54, y: 46.2, sol: [54, 45.8, 2.1] });
+  [[49.5, 41], [58.5, 41], [58.5, 51.4]].forEach((q, i) => add({ k: 'nbench', x: q[0], y: q[1], v: i, sol: [q[0] - 1, q[1] - 0.45, q[0] + 1, q[1] + 0.04] }));
+  add({ k: 'nbench', x: 49.5, y: 51.4, v: 9, carve: 1, sol: [48.5, 50.95, 50.5, 51.44] });
+  [[47.4, 39.6], [60.6, 39.6], [47.4, 54.6], [60.6, 54.6]].forEach((q) => add({ k: 'nlamp', x: q[0], y: q[1], sol: [q[0], q[1] - 0.1, 0.3] }));
+  add({ k: 'nkiosk', x: 56.4, y: 40.2, sol: [56.05, 39.75, 56.75, 40.24] });
+  add({ k: 'nvend', x: 61.2, y: 46.6, v: 0, sol: [60.7, 46, 61.7, 46.64] });
+  add({ k: 'nvend', x: 61.2, y: 48.4, v: 1, sol: [60.7, 47.8, 61.7, 48.44] });
+  [[52.5, 37.6, 'STAY ASLEEP', '#ff3aa0'], [89, 37.8, 'HALCYON VOUS PROTEGE', '#5ad8ff'], [52, 57.2, 'CONSUME', '#ffd23a'], [18, 58.2, 'WATCH TV', '#3af0ff'], [55, 75.4, 'NOVALANCE', '#ff8a3a']].forEach((q) => add({ k: 'nholo', x: q[0], y: q[1], txt: q[2], col: q[3] }));
+  // ----- le marché de nuit : deux rangées d'étals sous auvents néon -----
+  [41, 45, 49, 53, 57, 61, 65].forEach((x, i) => add({ k: 'nstall', x, y: 64.6, col: GC_NV_NEC[i % 7], v: i, sol: [x - 1.4, 64, x + 1.4, 64.64] }));
+  add({ k: 'nramen', x: 43, y: 69.4, sol: [41.6, 68.8, 44.4, 69.44] });
+  [47, 51, 55, 63, 67].forEach((x, i) => add({ k: 'nstall', x, y: 69.4, col: GC_NV_NEC[(i + 3) % 7], v: i + 7, sol: [x - 1.4, 68.8, x + 1.4, 69.44] }));
+  add({ k: 'nstall', x: 59, y: 69.4, col: '#ffb03a', v: 20, rep: 1, sol: [57.6, 68.8, 60.4, 69.44] });
+  // ----- mobilier urbain -----
+  const lampY = [23.3, 36.6, 46.6, 55.6, 68.6, 86.6, 91.2];
+  lampY.forEach((y) => {
+    for(let x = 5; x <= 106; x += 8){
+      if(x > 32 && x < 40 || x > 68 && x < 76) continue;
+      if(y === 46.6 && (x > 33 && x < 75)) continue;
+      if((y === 55.6 || y === 68.6) && x > 46 && x < 62) continue;
+      if(y === 68.6 && (x > 40 && x < 70 || x > 80 && x < 102)) continue;
+      if(y === 23.3 && x > 49 && x < 59) continue;
+      if(Object.keys(GC_NV_DOOR).some((k) => Math.abs(GC_NV_DOOR[k][0] - x - 0.4) < 1.6 && Math.abs(GC_NV_DOOR[k][1] - y) < 1.5)) continue;
+      add({ k: 'nlamp', x: x + 0.4, y, sol: [x + 0.4, y - 0.1, 0.25] });
+    }
+  });
+  [[33.4, 23.4], [38.6, 23.4], [69.4, 23.4], [74.6, 23.4], [33.4, 55.6], [38.6, 55.6], [69.4, 55.6], [74.6, 55.6]].forEach((q) => add({ k: 'ntraf', x: q[0], y: q[1], h: q[1] < 40 ? 0 : 1, sol: [q[0], q[1] - 0.1, 0.22] }));
+  [[27.6, 36.5], [66.4, 36.5], [99.6, 36.5], [7.4, 68.5], [106, 45.5], [21.4, 86.5], [44.2, 55.6], [79.5, 86.5]].forEach((q, i) => add({ k: 'nvend', x: q[0], y: q[1], v: i % 2, sol: [q[0] - 0.5, q[1] - 0.55, q[0] + 0.5, q[1] + 0.04] }));
+  [[22.5, 31], [22.5, 41], [17.5, 63.5], [17.5, 80.5], [6, 88.9], [76.5, 71]].forEach((q, i) => add({ k: i % 2 ? 'nfire' : 'ndump', x: q[0], y: q[1], sol: i % 2 ? [q[0], q[1] - 0.2, 0.42] : [q[0] - 1, q[1] - 0.5, q[0] + 1, q[1] + 0.04] }));
+  [[31, 26.2], [52, 25.6], [88, 26.4], [12, 58.4], [66, 57.6], [97, 58.4], [36.4, 44], [72.4, 70], [36.6, 80], [72.4, 36], [57, 66.4], [20.5, 47.8]].forEach((q, i) => add({ k: 'nvent', x: q[0], y: q[1], v: i, fl: 1 }));
+  // ----- le parc : muret avec escalier, arbres, observatoire ; la prairie des étoiles -----
+  add({ k: 'nwall', x: 2, y: 19.6, x1: 108, g0: 52, g1: 57, nc: 1, sol: [2, 19, 51.96, 19.96] });
+  add({ k: 'sol', sol: [57.04, 19, 108, 19.96] });
+  add({ k: 'nstairs', x: 52, y: 19, fl: 1 });
+  add({ k: 'nlamp', x: 51.4, y: 20.6, sol: [51.4, 20.5, 0.25] }); add({ k: 'nlamp', x: 57.6, y: 20.6, sol: [57.6, 20.5, 0.25] });
+  add({ k: 'nobs', x: 47, y: 12, w: 10, nc: 1, sol: [47.3, 8.8, 56.7, 11.96] });
+  for(let i = 0; i < 80; i++){
+    const tx = 3 + gcDjStH(i * 3.7, 1.3) * 103, ty = 3 + gcDjStH(i * 1.9, 7.1) * 14.5;
+    if(tx > 44 && tx < 60) continue;
+    if(ty > 13.5 && ty < 17.6 && tx > 51 && tx < 92) continue;
+    if(tx > 79 && tx < 102 && ty > 3.5 && ty < 15.5) continue;
+    if(tx > 87.5 && tx < 92.5) continue;
+    add({ k: 'ntree', x: tx, y: ty, h: gcDjStH(i, 2.2), sol: [tx, ty - 0.2, 0.45] });
+  }
+  add({ k: 'ntree', x: 103.5, y: 9.5, h: 0.62, sol: [103.5, 9.3, 0.5] });
+  add({ k: 'nbench', x: 84.5, y: 13.4, v: 3, sol: [83.5, 12.95, 85.5, 13.44] });
+  for(let i = 0; i < 110; i++){ const tx = 79 + gcDjStH(i * 2.3, 5.5) * 25, ty = 3.5 + gcDjStH(i * 4.1, 0.7) * 12.5; add({ k: 'ngrass', x: tx, y: ty, v: i, fl: 1 }); }
+  for(let i = 0; i < 60; i++){ const tx = 3 + gcDjStH(i * 5.3, 2.5) * 74, ty = 3 + gcDjStH(i * 2.9, 9.7) * 15; if(tx > 44 && tx < 60 && ty > 7) continue; add({ k: 'nflow', x: tx, y: ty, v: i, fl: 1 }); }
+  add({ k: 'nspot', x: 90, y: 9.2, fl: 1 });
+  // ----- le front de mer -----
+  add({ k: 'nrail', x: 2, y: 93, x1: 108, nc: 1 });
+  [12, 30, 48, 66, 84, 100].forEach((x) => add({ k: 'nbench', x, y: 90.4, v: 2, sol: [x - 1, 89.95, x + 1, 90.44] }));
+  // ----- intérieurs : la chambre d'Aelys -----
+  add({ k: 'nwin', x: 121.5, wy: 3.9, v: 0 }); add({ k: 'nwin', x: 116.2, wy: 3.9, v: 0 });
+  add({ k: 'nposter', x: 118.7, wy: 3.9, v: 0 }); add({ k: 'nposter', x: 124.2, wy: 3.9, v: 1 });
+  add({ k: 'nbed', x: 123.6, y: 7.2, sol: [122.4, 4.4, 124.9, 7.24] });
+  add({ k: 'nscope', x: 120.6, y: 5.6, sol: [120.6, 5.4, 0.35] });
+  add({ k: 'ndesk', x: 115.8, y: 5.4, sol: [114.4, 4.4, 117.2, 5.44] });
+  add({ k: 'nshelf', x: 118.6, y: 4.8, sol: [117.7, 4.2, 119.5, 4.84] });
+  add({ k: 'ncupb', x: 114.7, y: 10.2, sol: [114, 8.9, 115.4, 10.24] });
+  add({ k: 'nrug', x: 120, y: 9, fl: 1 });
+  add({ k: 'nsofa', x: 118, y: 11.6, sol: [116.8, 11.05, 119.2, 11.64] });
+  add({ k: 'nplant', x: 125.2, y: 12, sol: [125.2, 11.9, 0.3] });
+  // la bibliothèque : rayonnages, tables de lecture, comptoir
+  for(let r = 0; r < 2; r++) for(let c = 0; c < 3; c++){ const x = 117 + c * 5.5, y = 20.8 + r * 3.4; add({ k: 'nbooks', x, y, v: r * 3 + c, sol: [x - 2.05, y - 0.7, x + 2.05, y + 0.04] }); }
+  [[117.5, 28.4], [122.5, 28.4], [129.5, 28.4]].forEach((q) => add({ k: 'ntable', x: q[0], y: q[1], sol: [q[0] - 1.25, q[1] - 0.6, q[0] + 1.25, q[1] + 0.04] }));
+  add({ k: 'nlibdesk', x: 131, y: 22.8, sol: [129.5, 22.1, 132.6, 22.84] });
+  add({ k: 'nwin', x: 128, wy: 16.9, v: 1 }); add({ k: 'nwin', x: 124, wy: 16.9, v: 1 });
+  // Halcyon : postes d'examen, simulateur, baies
+  for(let c = 0; c < 6; c++) add({ k: 'nexam', x: 116.8 + c * 2.7, y: 40.2, v: c, sol: [116.15 + c * 2.7, 39.6, 117.45 + c * 2.7, 40.24] });
+  add({ k: 'nsim', x: 131, y: 44.5, fl: 1 });
+  add({ k: 'nexdesk', x: 125.5, y: 37.6, sol: [124, 36.9, 127, 37.64] });
+  [[115, 49.6], [136.6, 49.6], [115, 36.6], [136.6, 36.6]].forEach((q) => add({ k: 'nrack', x: q[0], y: q[1], sol: [q[0] - 0.5, q[1] - 0.7, q[0] + 0.5, q[1] + 0.04] }));
+  add({ k: 'nwin', x: 119, wy: 34.9, v: 2 }); add({ k: 'nwin', x: 132, wy: 34.9, v: 2 });
+  // l'observatoire : grand télescope sous la coupole fendue, établi, pièces détachées
+  add({ k: 'nbigscope', x: 143, y: 8.6, sol: [141.9, 7.3, 144.1, 8.64] });
+  add({ k: 'nwork', x: 139.8, y: 12.6, sol: [138.7, 12.05, 141, 12.64] });
+  add({ k: 'nparts', x: 146.2, y: 12.4, fl: 1 });
+  add({ k: 'nslit', x: 143, wy: 3.9 });
+  return P;
+}
+
+/* ----- Le sol, les murs, l'eau, les toits lointains ----- */
+function gcDjNvTiles(x, g, t0x, t1x, t0y, t1y) {
+  const m = g.map, T = DJ_T, W = m.W, sc = T / 32;
+  const I = gcDjNvImg();
+  const st = I.nst && I.nst.naturalWidth ? I.nst : null;
+  x.imageSmoothingEnabled = false;
+  const tile = (c, r, px, py) => { if(st) x.drawImage(st, c * 32, r * 32, 32, 32, px, py, T, T); };
+  const wet = (g.nvRain || 0) > 0.05;
+  for(let ty = Math.max(0, t0y); ty <= Math.min(m.H - 1, t1y); ty++){
+    for(let tx = Math.max(0, t0x); tx <= Math.min(W - 1, t1x); tx++){
+      const i = ty * W + tx, px = tx * T, py = ty * T, h = gcDjStH(tx, ty);
+      if(m.tiles[i]){
+        const z = m.zn[i], t = m.gt[i];
+        if(t === 1){
+          x.fillStyle = '#3c4650'; x.fillRect(px, py, T, T);
+          if(h < 0.06) tile(h < 0.02 ? 0 : h < 0.04 ? 1 : 2, 4, px, py); else tile(1, 1, px, py);
+          // marquage : ligne centrale en pointillés, bords de trottoir
+          const hr = GC_NV_HR.find((r) => ty >= r[0] && ty <= r[1]), vr = GC_NV_VR.find((r) => tx >= r[0] && tx <= r[1]);
+          if(hr && !vr && ty === hr[0] + 2 && tx % 3 !== 0){ x.fillStyle = '#d8c05a'; x.fillRect(px, py + T / 2 - 2, T, 3); }
+          if(vr && !hr && tx === vr[0] + 2 && ty % 3 !== 0){ x.fillStyle = '#d8c05a'; x.fillRect(px + T / 2 - 2, py, 3, T); }
+          // passages piétons au bord des carrefours
+          if(hr && !vr && GC_NV_VR.some((r) => tx === r[0] - 1 || tx === r[1] + 1)){ x.fillStyle = 'rgba(230,230,224,0.85)'; for(let k = 2; k < T; k += 10) x.fillRect(px + 4, py + k, T - 8, 5); }
+          if(vr && !hr && GC_NV_HR.some((r) => ty === r[0] - 1 || ty === r[1] + 1)){ x.fillStyle = 'rgba(230,230,224,0.85)'; for(let k = 2; k < T; k += 10) x.fillRect(px + k, py + 4, 5, T - 8); }
+          if(ty > 0 && m.gt[i - W] !== 1 && m.tiles[i - W]){ x.fillStyle = '#20262c'; x.fillRect(px, py, T, 4); }
+          if(ty + 1 < m.H && m.gt[i + W] !== 1 && m.tiles[i + W]){ x.fillStyle = '#9aa4aa'; x.fillRect(px, py + T - 3, T, 3); }
+          if(tx > 0 && m.gt[i - 1] !== 1 && m.tiles[i - 1]){ x.fillStyle = '#20262c'; x.fillRect(px, py, 4, T); }
+          if(tx + 1 < W && m.gt[i + 1] !== 1 && m.tiles[i + 1]){ x.fillStyle = '#20262c'; x.fillRect(px + T - 4, py, 4, T); }
+        } else if(t === 0){
+          x.fillStyle = '#7a7470'; x.fillRect(px, py, T, T);
+          if(h < 0.09) tile(h < 0.03 ? 0 : h < 0.06 ? 1 : 2, 12, px, py); else if(h > 0.985) tile(1, 14, px, py); else tile(1, 9, px, py);
+          if(z === 31){ x.fillStyle = 'rgba(70,40,30,0.12)'; x.fillRect(px, py, T, T); }
+          if(z === 35){ x.fillStyle = 'rgba(180,200,220,0.18)'; x.fillRect(px, py, T, T); }
+        } else if(t === 2){
+          x.fillStyle = '#8a8478'; x.fillRect(px, py, T, T);
+          tile(11, 17, px, py);
+          if(z === 32 && (tx + ty) % 2 === 0){ x.fillStyle = 'rgba(40,30,60,0.12)'; x.fillRect(px, py, T, T); }
+          if(z === 38){ x.fillStyle = 'rgba(30,40,60,0.18)'; x.fillRect(px, py, T, T); }
+        } else if(t === 5){
+          x.fillStyle = '#3a3634'; x.fillRect(px, py, T, T); tile(h < 0.5 ? 1 : 4, 17, px, py);
+          x.fillStyle = 'rgba(10,6,16,0.35)'; x.fillRect(px, py, T, T);
+        } else if(t === 3){
+          x.fillStyle = z === 36 ? '#24402a' : '#2e5a2c'; x.fillRect(px, py, T, T);
+          gcDjStL(x, 'ter', h < 0.55 ? 22 : 21 + Math.floor(h * 7) % 3, h < 0.55 ? 3 : 5, 1, 1, px, py, T / 32);
+          if(z === 36){ x.fillStyle = 'rgba(10,20,40,0.28)'; x.fillRect(px, py, T, T); }
+        } else if(t === 4){
+          x.fillStyle = '#6a5a3a'; x.fillRect(px, py, T, T);
+          gcDjStL(x, 'ter', 16, h < 0.7 ? 3 : 5, 1, 1, px, py, T / 32);
+        } else {
+          gcDjNvFloor(x, z, tx, ty, px, py, h);
+        }
+        // sol mouillé : reflets froids
+        if(wet && (t === 0 || t === 1 || t === 2 || t === 5) && h > 0.8){ x.fillStyle = 'rgba(120,150,200,0.1)'; x.fillRect(px + 4, py + (h * 30 % 20), T - 8, 4); }
+        // ombres au pied des murs (intérieurs)
+        if(t === 6 && ty > 0 && !m.tiles[i - W]){ x.fillStyle = 'rgba(0,0,0,0.32)'; x.fillRect(px, py, T, 6); x.fillStyle = 'rgba(0,0,0,0.14)'; x.fillRect(px, py + 6, T, 8); }
+      } else {
+        const z = m.zw[i];
+        const below = ty + 1 < m.H && m.tiles[i + W];
+        if(z >= 40){ gcDjNvWall(x, z, tx, ty, px, py, below, m, i); continue; }
+        if(ty >= 93 && tx <= 108){ gcDjNvWater(x, g, tx, ty, px, py, h); continue; }
+        // la ville continue au-delà : toits lointains, petites fenêtres allumées
+        x.fillStyle = (Math.floor(tx / 3) + Math.floor(ty / 3)) % 2 ? '#141420' : '#181826'; x.fillRect(px, py, T, T);
+        if(h < 0.18){ x.fillStyle = h < 0.05 ? '#ffd28a' : h < 0.1 ? '#5ad8ff' : '#ff5aa0'; x.globalAlpha = 0.35 + 0.4 * gcDjStSun.n; x.fillRect(px + (h * 400) % 28, py + (h * 900) % 28, 4, 3); x.globalAlpha = 1; }
+        if(below){ x.fillStyle = '#0a0a12'; x.fillRect(px, py + T - 6, T, 6); }
+      }
+    }
+  }
+  if(gcDjNvGrp(gcDjStZone(g)) === 0) gcDjNvReflect(x, g);
+  return true;
+}
+function gcDjNvFloor(x, z, tx, ty, px, py, h) {
+  const T = DJ_T;
+  if(z === 40){
+    // parquet clair et chaud
+    x.fillStyle = (tx + ty) % 2 ? '#7a5434' : '#74502f'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#5a3a22'; for(let k = 0; k < 4; k++) x.fillRect(px, py + k * 10 + 9, T, 1);
+    x.fillStyle = '#8a6440'; x.fillRect(px + ((tx * 13 + ty * 7) % 4) * 10, py, 1, T);
+  } else if(z === 41){
+    // moquette bordeaux à motifs
+    x.fillStyle = '#4a1c24'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#5a2430'; x.fillRect(px + 4, py + 4, T - 8, T - 8);
+    x.fillStyle = '#6a3a24'; x.fillRect(px + T / 2 - 2, py + T / 2 - 2, 4, 4);
+  } else if(z === 42){
+    // dalles blanches de la salle d'examen, joints gris, une bande lumineuse tous les six carreaux
+    x.fillStyle = (tx + ty) % 2 ? '#d8dee6' : '#cfd6de'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#a8b2be'; x.fillRect(px, py, T, 2); x.fillRect(px, py, 2, T);
+    x.fillStyle = '#eef2f6'; x.fillRect(px + 2, py + 2, T - 4, 2);
+    if(ty % 6 === 3){ x.fillStyle = '#5ad8ff'; x.fillRect(px, py + T / 2 - 1, T, 2); }
+  } else {
+    // vieilles planches poussiéreuses de l'observatoire
+    x.fillStyle = (tx % 2) ? '#3a3024' : '#342a20'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#241c14'; x.fillRect(px, py, 1, T); x.fillRect(px, py + (tx * 17 % 3) * 13, T, 1);
+    if(h < 0.12){ x.fillStyle = 'rgba(200,200,190,0.1)'; x.fillRect(px + 6, py + 10, 14, 8); }
+  }
+}
+function gcDjNvWall(x, z, tx, ty, px, py, below, m, i) {
+  const T = DJ_T;
+  if(!below){
+    // dessus des murs : noir, avec un liseré là où le mur touche la pièce
+    x.fillStyle = '#08080c'; x.fillRect(px, py, T, T);
+    const W = m.W, ed = z === 42 ? '#5a7088' : z === 43 ? '#3a3640' : '#3a2a20';
+    x.fillStyle = ed;
+    if(ty + 2 < m.H && !m.tiles[i + W] && m.tiles[i + 2 * W]) x.fillRect(px, py + T - 3, T, 3);
+    if(ty > 0 && m.tiles[i - W]) x.fillRect(px, py, T, 4);
+    if(tx > 0 && m.tiles[i - 1]) x.fillRect(px, py, 4, T);
+    if(tx + 1 < W && m.tiles[i + 1]) x.fillRect(px + T - 4, py, 4, T);
+    return;
+  }
+  if(z === 40){
+    // papier peint bleu nuit à petites étoiles, plinthe
+    x.fillStyle = '#2a3460'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#f0e08a'; if((tx * 7 + ty) % 3 === 0) x.fillRect(px + 10, py + 9, 2, 2); if((tx * 5) % 4 === 1) x.fillRect(px + 26, py + 20, 2, 2);
+    x.fillStyle = '#1a1e3a'; x.fillRect(px, py, T, 4);
+    x.fillStyle = '#5a3a22'; x.fillRect(px, py + T - 8, T, 8); x.fillStyle = '#7a5434'; x.fillRect(px, py + T - 8, T, 2);
+  } else if(z === 41){
+    // boiseries sombres
+    x.fillStyle = '#3a2416'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#2a1a10'; for(let k = 3; k < T; k += 10) x.fillRect(px + k, py + 6, 3, T - 16);
+    x.fillStyle = '#5a3a22'; x.fillRect(px, py + T - 10, T, 10); x.fillStyle = '#7a5434'; x.fillRect(px, py + T - 10, T, 2);
+  } else if(z === 42){
+    // panneaux blancs, bande lumineuse bleue
+    x.fillStyle = '#c8d2dc'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#a8b4c0'; x.fillRect(px, py, 2, T);
+    x.fillStyle = '#5ad8ff'; x.fillRect(px, py + T - 14, T, 3);
+    x.fillStyle = '#7a8898'; x.fillRect(px, py + T - 6, T, 6);
+  } else {
+    // pierre fissurée de l'observatoire
+    x.fillStyle = '#4a4650'; x.fillRect(px, py, T, T);
+    x.fillStyle = '#3a3640'; x.fillRect(px, py + 13, T, 2); x.fillRect(px, py + 27, T, 2); x.fillRect(px + (ty % 2 ? 10 : 30), py, 2, 13);
+    if((tx + ty) % 4 === 0){ x.fillStyle = '#2a2630'; x.fillRect(px + 8, py + 4, 2, 18); x.fillRect(px + 10, py + 20, 6, 2); }
+  }
+}
+function gcDjNvWater(x, g, tx, ty, px, py, h) {
+  const T = DJ_T, t = g.t;
+  x.fillStyle = ty === 93 ? '#0e1a2c' : '#0a1424'; x.fillRect(px, py, T, T);
+  const k = Math.sin(t * 1.3 + tx * 0.9 + ty * 1.7);
+  x.fillStyle = 'rgba(90,140,200,' + (0.12 + 0.08 * k) + ')'; x.fillRect(px + ((tx * 11 + Math.floor(t * 6)) % 30), py + 10 + (ty % 3) * 8, 10, 2);
+  if(h < 0.3){ x.fillStyle = 'rgba(255,90,170,' + (0.16 + 0.1 * Math.sin(t * 2 + h * 20)) + ')'; x.fillRect(px + (h * 100) % 30, py + 22, 8, 2); }
+}
+
+/* ----- Lumière du jour et de la nuit à Novalance ----- */
+function gcDjNvOut(z) { return z >= 30 && z < 40; }
+function gcDjNvNight(g) { return gcDjStSun.n; }
+function gcDjNvNz(g) { const z = gcDjStZone(g); return gcDjNvOut(z) ? gcDjStSun.n : z === 43 ? 1 : 0; }
+function gcDjNvDkT(g) {
+  if(g.nvMem > 0.5) return [60, 40, 10, 0.08];
+  const z = gcDjStZone(g), S = gcDjStSun, rn = g.nvRain || 0;
+  const DW = [90, 40, 60, 0.28];
+  if(z === 33) return gcDjStMix([30, 40, 30, 0.1 + rn * 0.12], [6, 10, 32, 0.6], DW, S.n, S.w);
+  if(z === 36) return gcDjStMix([30, 40, 30, 0.1 + rn * 0.12], [4, 8, 28, 0.56], DW, S.n, S.w);
+  if(gcDjNvOut(z)) return gcDjStMix([40, 46, 62, 0.06 + rn * 0.2], [18, 8, 42, 0.5], DW, S.n, S.w);
+  if(z === 40) return S.n > 0.5 ? [26, 12, 34, 0.44] : [24, 16, 12, 0.12];
+  if(z === 41) return [18, 10, 6, 0.38];
+  if(z === 42) return [6, 14, 26, 0.1];
+  if(z === 43) return [4, 6, 22, 0.6];
+  return [6, 6, 16, 0.6];
+}
+function gcDjNvLr(g) {
+  const z = gcDjStZone(g), n = gcDjStSun.n;
+  if(g.nvMem > 0.5) return 700;
+  if(z === 33 || z === 36) return 460 - 100 * n;
+  if(gcDjNvOut(z)) return 620 - 300 * n;
+  if(z === 42) return 600;
+  return 300;
+}
+// lumières (trous dans l'obscurité) : réverbères, néons, étals, fenêtres, phares
+function gcDjNvLights(g, z, Lt) {
+  const T = DJ_T, cx = g.cam.x, cy = g.cam.y, n = gcDjStSun.n;
+  const near = (wx, wy) => Math.abs(wx - cx) < 1150 && Math.abs(wy - cy) < 800;
+  const out = gcDjNvOut(z);
+  (g.stProps || []).forEach((o) => {
+    const wx = o.x * T, wy = (o.y || o.wy || 0) * T;
+    if(!near(wx, wy)) return;
+    if(out){
+      if(o.k === 'nlamp') Lt.push([wx, wy - 2.3 * T, 200 + Math.sin(g.t * 6 + o.x) * 6, 0.25 + 0.7 * n]);
+      else if(o.k === 'nb' && o.sg){ const on = gcDjStNeon(g, o.x + o.y); if(on > 0) Lt.push([wx + o.w * T / 2, wy - (o.H - GC_NV_NB[o.b][5]) * T * 0.55, 150, (0.2 + 0.5 * n) * on]); }
+      else if(o.k === 'nstall' || o.k === 'nramen') Lt.push([wx, wy - 1.2 * T, 130, 0.35 + 0.45 * n]);
+      else if(o.k === 'nfount') Lt.push([wx, wy - 1.1 * T, 220, 0.4 + 0.4 * n]);
+      else if(o.k === 'nvend') Lt.push([wx, wy - 0.7 * T, 80, 0.2 + 0.4 * n]);
+      else if(o.k === 'nfire') Lt.push([wx, wy - 0.7 * T, 120 + Math.sin(g.t * 13 + o.x) * 14, 0.4 + 0.45 * n]);
+      else if(o.k === 'nholo') Lt.push([wx, wy, o.big ? 260 : 150, 0.15 + 0.35 * n]);
+      else if(o.k === 'nkiosk' || o.k === 'nflag') Lt.push([wx, wy - 0.8 * T, 70, 0.3 * n]);
+      else if(o.k === 'nb' && n > 0.3 && o.H > 6) Lt.push([wx + o.w * T / 2, wy - 1.2 * T, 110, 0.18 * n]);
+    } else if(z === 40 && (o.k === 'ndesk' || o.k === 'nwin')) Lt.push([wx, (o.wy ? o.wy + 2 : o.y - 1) * T, o.k === 'ndesk' ? 150 : 120, o.k === 'ndesk' ? 0.8 : 0.3 + 0.3 * n]);
+    else if(z === 41 && (o.k === 'ntable' || o.k === 'nlibdesk')) Lt.push([wx, wy - 0.9 * T, 150, 0.8]);
+    else if(z === 43 && o.k === 'nbigscope') Lt.push([wx, wy - 1.4 * T, 210, 0.75]);
+    else if(z === 43 && o.k === 'nwork') Lt.push([wx, wy - 0.8 * T, 120, 0.7 + Math.sin(g.t * 9) * 0.05]);
+  });
+  if(out){
+    (g.nvCars || []).forEach((c) => { const p = gcDjNvCarPos(c); if(near(p[0], p[1])) Lt.push([p[0] + (c.ax === 'h' ? c.d * 70 : 0), p[1] + (c.ax === 'v' ? c.d * 70 : -10), 90, 0.25 + 0.5 * n]); });
+    (g.nvFly || []).forEach((f) => { if(near(f.x, f.y)) Lt.push([f.x, f.y + f.alt, 70, 0.25 * n]); });
+  }
+}
+// sons d'ambiance de la ville : circulation, klaxons, pluie, néons qui grésillent ; grillons au parc
+function gcDjNvAmb(g, z) {
+  const n = gcDjStSun.n;
+  if(z === 33 || z === 36){ if(n > 0.5){ gcDjStSfx(Math.random() < 0.2 ? 'owl' : 'cricket'); return 2 + Math.random() * 3; } gcDjStSfx('bird'); return 2 + Math.random() * 3; }
+  if(gcDjNvOut(z)){ gcDjNvHum(Math.random() < 0.3 ? 'horn' : Math.random() < 0.5 ? 'zap' : 'car'); return 1.6 + Math.random() * 3; }
+  if(z === 40){ gcDjStSfx('tick'); return 6 + Math.random() * 6; }
+  if(z === 43){ gcDjStSfx(Math.random() < 0.5 ? 'creak' : 'cricket'); return 3 + Math.random() * 4; }
+  return 5;
+}
+// petits sons de ville synthétisés (pas de fichier) : klaxon, voiture qui passe, néon qui grésille
+let gcDjNvAc = null;
+function gcDjNvHum(k) {
+  try {
+    if(!gcDjMusicOn()) return;
+    if(!gcDjNvAc){ const W0 = window; const AC = W0.AudioContext || W0.webkitAudioContext; gcDjNvAc = new AC(); }
+    const A = gcDjNvAc, t = A.currentTime, v = 0.05 * gcDjVolG();
+    const gn = A.createGain(); gn.connect(A.destination);
+    if(k === 'horn'){
+      [330, 415].forEach((f) => { const o = A.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(gn); o.start(t); o.stop(t + 0.32); });
+      gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v * 0.5, t + 0.02); gn.gain.linearRampToValueAtTime(0, t + 0.32);
+    } else if(k === 'car'){
+      const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(60, t); o.frequency.linearRampToValueAtTime(95, t + 0.9); o.frequency.linearRampToValueAtTime(50, t + 1.8);
+      const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; o.connect(f); f.connect(gn); o.start(t); o.stop(t + 1.8);
+      gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v * 0.8, t + 0.9); gn.gain.linearRampToValueAtTime(0, t + 1.8);
+    } else {
+      const o = A.createOscillator(); o.type = 'square'; o.frequency.value = 120; o.connect(gn); o.start(t); o.stop(t + 0.18);
+      gn.gain.setValueAtTime(v * 0.25, t); gn.gain.setValueAtTime(0, t + 0.05); gn.gain.setValueAtTime(v * 0.2, t + 0.09); gn.gain.linearRampToValueAtTime(0, t + 0.18);
+    }
+  } catch(e){ /* pas de son */ }
+}
+
+/* ----- Circulation : voitures au sol (feux, arrêts), voitures volantes, drones ----- */
+// voitures : axe h/v, sens d = ±1, position le long de la route, file
+function gcDjNvCarPos(c) { return c.ax === 'h' ? [c.p * DJ_T, c.ln * DJ_T] : [c.ln * DJ_T, c.p * DJ_T]; }
+function gcDjNvTraffic(dt, g) {
+  if(!g.nvCars){
+    g.nvCars = [];
+    const H = [[25.7, -1], [27.5, 1], [57.7, -1], [59.5, 1]], V = [[35.4, 1], [37.2, -1], [71.4, 1], [73.2, -1]];
+    H.forEach((l, i) => { for(let k = 0; k < 6; k++) g.nvCars.push({ ax: 'h', ln: l[0], d: l[1], p: 4 + k * 17 + i * 5, v: 0, vm: 4.2 + gcDjStH(i, k) * 1.6, c: (i + k) % 3 }); });
+    V.forEach((l, i) => { for(let k = 0; k < 3; k++) g.nvCars.push({ ax: 'v', ln: l[0], d: l[1], p: 26 + k * 21 + i * 4, v: 0, vm: 3.8 + gcDjStH(k, i) * 1.4, c: (i + k) % 3 }); });
+  }
+  const ph = (g.t % 16) / 16, hg = ph < 0.44, vg = ph >= 0.5 && ph < 0.94;
+  g.nvLight = hg ? 0 : vg ? 1 : 2;
+  const me = g.P[g.me], mx = me.x / DJ_T, my = me.y / DJ_T;
+  g.nvCars.forEach((c) => {
+    let lim = c.vm;
+    const front = c.p + c.d * 1.6;
+    // feux : on s'arrête avant le carrefour si le feu est rouge pour notre axe
+    const X = c.ax === 'h' ? GC_NV_VR : GC_NV_HR, green = c.ax === 'h' ? hg : vg;
+    X.forEach((r) => { const stop = c.d > 0 ? r[0] - 0.4 : r[1] + 1.4, dd = (stop - front) * c.d; if(!green && dd > -0.2 && dd < 2.2) lim = Math.min(lim, Math.max(0, dd - 0.2) * 2); });
+    // la voiture de devant
+    g.nvCars.forEach((o) => { if(o === c || o.ax !== c.ax || o.ln !== c.ln) return; const dd = (o.p - c.p) * c.d; if(dd > 0 && dd < 4.2) lim = Math.min(lim, Math.max(0, dd - 3.4) * 3); });
+    // un piéton sur la chaussée : on freine (et on klaxonne)
+    const px = c.ax === 'h' ? mx : my, pl = c.ax === 'h' ? my : mx, dd = (px - c.p) * c.d;
+    if(Math.abs(pl - c.ln) < 1.1 && dd > 0 && dd < 4){ lim = 0; c.hk = (c.hk || 0) - dt; if(c.hk <= 0){ c.hk = 2.5; if(Math.hypot(c.p - px, 0) < 6) gcDjNvHum('horn'); } }
+    c.v += Math.max(-dt * 9, Math.min(dt * 3, lim - c.v));
+    c.p += c.d * c.v * dt;
+    const lo = c.ax === 'h' ? -2 : 21, hi = c.ax === 'h' ? 111 : 90;
+    if(c.p > hi) c.p = lo; if(c.p < lo) c.p = hi;
+  });
+  // voitures volantes : elles traversent le ciel au-dessus de la ville
+  if(!g.nvFly) g.nvFly = [];
+  g.nvFlyT = (g.nvFlyT || 0) - dt;
+  if(g.nvFlyT <= 0 && g.nvFly.length < 7 && gcDjNvOut(gcDjStZone(g))){
+    g.nvFlyT = 1.2 + Math.random() * 2.2;
+    const d = Math.random() < 0.5 ? 1 : -1;
+    g.nvFly.push({ x: g.cam.x - d * 1250, y: g.cam.y + (Math.random() - 0.5) * 900, d, sp: 260 + Math.random() * 180, alt: 150 + Math.random() * 120, c: Math.floor(Math.random() * 3), t: 0 });
+  }
+  g.nvFly.forEach((f) => { f.x += f.d * f.sp * dt; f.t += dt; });
+  g.nvFly = g.nvFly.filter((f) => Math.abs(f.x - g.cam.x) < 1400 && f.t < 20);
+  // drones : ils flottent près des tours et des étals
+  if(!g.nvDr){ g.nvDr = []; for(let i = 0; i < 9; i++) g.nvDr.push({ hx: (8 + gcDjStH(i, 4) * 96) * DJ_T, hy: (24 + gcDjStH(4, i) * 62) * DJ_T, ph: i * 1.7, r: 50 + i * 9 }); }
+  // vapeur des bouches d'aération
+  if(!g.nvSt) g.nvSt = [];
+  g.nvStT = (g.nvStT || 0) - dt;
+  if(g.nvStT <= 0){
+    g.nvStT = 0.12;
+    (g.stProps || []).forEach((o) => { if((o.k === 'nvent' || o.k === 'nramen') && Math.abs(o.x * DJ_T - g.cam.x) < 1000 && Math.abs(o.y * DJ_T - g.cam.y) < 700 && Math.random() < 0.5) g.nvSt.push({ x: o.x * DJ_T + (Math.random() - 0.5) * 20, y: (o.y - (o.k === 'nramen' ? 1.4 : 0)) * DJ_T, t: 0, l: 1.6 + Math.random(), r: 8 + Math.random() * 6 }); });
+  }
+  g.nvSt.forEach((s) => { s.t += dt; s.y -= 26 * dt; s.x += Math.sin(s.t * 2 + s.r) * 8 * dt; });
+  g.nvSt = g.nvSt.filter((s) => s.t < s.l).slice(-160);
+}
+// voitures au sol (sous les personnages)
+function gcDjNvCar1(x, g, c) {
+  const T = DJ_T, sc = T / 32 * 0.62;
+  {
+    const p = gcDjNvCarPos(c);
+    const grey = c.c === 1, pink = c.c === 2;
+    let r;
+    if(c.ax === 'h') r = c.d < 0 ? (grey ? [208, 256, 176, 96] : [0, 0, 192, 96]) : (grey ? [0, 256, 192, 96] : [200, 0, 184, 96]);
+    else r = c.d > 0 ? (grey ? [296, 104, 80, 152] : [0, 96, 96, 160]) : (grey ? [200, 108, 88, 148] : [104, 100, 88, 156]);
+    const w = r[2] * sc, h = r[3] * sc, dx = p[0] - w / 2, dy = c.ax === 'h' ? p[1] - h + 10 : p[1] - h / 2;
+    x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(Math.round(dx + 6), Math.round(dy + h - 8), Math.round(w - 12), 8);
+    x.save();
+    if(pink) x.filter = 'hue-rotate(260deg) saturate(1.6)';
+    gcDjNvDraw(x, 'ncar', r[0], r[1], r[2], r[3], dx, dy, sc);
+    x.restore();
+    // phares et feux arrière la nuit
+    const n = gcDjStSun.n;
+    if(n > 0.2){
+      x.save(); x.globalCompositeOperation = 'lighter';
+      if(c.ax === 'h'){
+        const fx = c.d > 0 ? dx + w - 4 : dx + 4, bx = c.d > 0 ? dx + 4 : dx + w - 4, yy = dy + h - 22;
+        const gr = x.createLinearGradient(fx, 0, fx + c.d * 120, 0); gr.addColorStop(0, 'rgba(255,240,200,' + 0.35 * n + ')'); gr.addColorStop(1, 'rgba(255,240,200,0)');
+        x.fillStyle = gr; x.beginPath(); x.moveTo(fx, yy - 3); x.lineTo(fx + c.d * 120, yy - 18); x.lineTo(fx + c.d * 120, yy + 16); x.lineTo(fx, yy + 4); x.fill();
+        x.fillStyle = 'rgba(255,30,60,' + 0.8 * n + ')'; x.fillRect(Math.round(bx - 2), Math.round(yy - 2), 4, 4);
+      } else {
+        const fy = c.d > 0 ? dy + h - 4 : dy + 4, by = c.d > 0 ? dy + 4 : dy + h - 4, xx = p[0];
+        const gr = x.createLinearGradient(0, fy, 0, fy + c.d * 110); gr.addColorStop(0, 'rgba(255,240,200,' + 0.32 * n + ')'); gr.addColorStop(1, 'rgba(255,240,200,0)');
+        x.fillStyle = gr; x.beginPath(); x.moveTo(xx - 12, fy); x.lineTo(xx + 12, fy); x.lineTo(xx + 30, fy + c.d * 110); x.lineTo(xx - 30, fy + c.d * 110); x.fill();
+        x.fillStyle = 'rgba(255,30,60,' + 0.8 * n + ')'; x.fillRect(Math.round(xx - 10), Math.round(by - 2), 4, 4); x.fillRect(Math.round(xx + 6), Math.round(by - 2), 4, 4);
+      }
+      x.restore();
+    }
+  }
+}
+// reflets des néons sur le sol mouillé (sous tout le reste)
+function gcDjNvReflect(x, g) {
+  const T = DJ_T, n = gcDjStSun.n, wet = 0.35 + (g.nvRain || 0) * 0.65;
+  if(n < 0.15) return;
+  x.save(); x.globalCompositeOperation = 'lighter';
+  (g.stProps || []).forEach((o) => {
+    if(!(o.k === 'nb' && o.sg) && o.k !== 'nholo' && o.k !== 'nlamp' && o.k !== 'nstall') return;
+    const wx = (o.k === 'nb' ? o.x + o.w / 2 : o.x) * T, wy = (o.k === 'nholo' ? o.y + 2.6 : o.y) * T;
+    if(Math.abs(wx - g.cam.x) > 1150 || Math.abs(wy - g.cam.y) > 800) return;
+    const col = o.k === 'nlamp' ? '#ffe2a0' : o.col || '#3af0ff';
+    const on = o.k === 'nlamp' ? 1 : gcDjStNeon(g, o.x + (o.y || 0));
+    const L = o.k === 'nlamp' ? 46 : 70, a = (o.k === 'nlamp' ? 0.12 : 0.2) * n * wet * on;
+    if(a <= 0.01) return;
+    for(let i = 0; i < 6; i++){
+      const yy = wy + 4 + i * (L / 6), wv = Math.sin(g.t * 3 + i * 1.3 + o.x) * 3;
+      x.globalAlpha = a * (1 - i / 6);
+      x.fillStyle = col;
+      x.fillRect(Math.round(wx - 12 + wv), Math.round(yy), 24 - i * 2, 3);
+    }
+  });
+  x.globalAlpha = 1; x.restore();
+}
+
+/* ----- Le décor (trié avec les personnages) ----- */
+function gcDjNvD(D, x, g) {
+  const T = DJ_T, cx0 = g.cam.x, cy0 = g.cam.y;
+  const vis = (px, py, w, h) => px + (w || 0) > cx0 - 1150 && px < cx0 + 1150 && py > cy0 - 800 && py - (h || 0) < cy0 + 800;
+  gcDjTbDrawSym(D, x, g);
+  (g.stProps || []).forEach((o) => {
+    if(o.k === 'sol' || o.k === 'nholo') return;
+    const px = (o.x || 0) * T, py = (o.y || o.wy || 0) * T;
+    if(o.k === 'nwall' || o.k === 'nrail'){ D.push({ y: o.k === 'nrail' ? py : py, f: () => gcDjNvProp(x, g, o) }); return; }
+    if(!vis(px, py, (o.w || 2) * T, (o.H || 4) * T)) return;
+    const y = o.fl ? -1e7 + py : o.wy !== undefined ? -1e8 : py;
+    D.push({ y, f: () => gcDjNvProp(x, g, o) });
+  });
+  (g.nvCars || []).forEach((c) => { const p = gcDjNvCarPos(c); if(vis(p[0] - 80, p[1], 160, 100)) D.push({ y: c.ax === 'h' ? p[1] : p[1] + 40, f: () => gcDjNvCar1(x, g, c) }); });
+  // indices à ramasser : une petite lueur dorée
+  gcDjStSlots(g).forEach((s) => { if(s.clue && vis(s.x * T, s.y * T)) D.push({ y: s.y * T - 2, f: () => gcDjNvGlint(x, g, s) }); });
+  const N = g.stN || {};
+  Object.keys(N).forEach((id) => {
+    const n = N[id];
+    if(!n.v || !vis(n.x, n.y)) return;
+    const o = { walk: n.walk, a: n.a, noShadow: n.ns };
+    D.push({ y: n.y, f: () => {
+      if(n.mem){ x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(255,200,120,0.25)', n.x, n.y - 30, 46); x.restore(); }
+      gcDjStSprDraw(x, g, n.s, n.pk || n.s, n.x, n.y, n.f, n.sc || 3.2, o);
+    } });
+  });
+  D.push({ y: 1e9 + 1, f: () => gcDjNvMask(x, g) });
+}
+// on ne voit que la zone où l'on est (les intérieurs sont ailleurs sur la carte)
+function gcDjNvGrp(z) { return z >= 40 ? z : 0; }
+function gcDjNvMask(x, g) {
+  const m = g.map, T = DJ_T;
+  if(!m) return;
+  const cg = gcDjNvGrp(gcDjStZone(g));
+  const t0x = Math.max(0, Math.floor((g.cam.x - 1150) / T)), t1x = Math.min(m.W - 1, Math.ceil((g.cam.x + 1150) / T));
+  const t0y = Math.max(0, Math.floor((g.cam.y - 800) / T)), t1y = Math.min(m.H - 1, Math.ceil((g.cam.y + 800) / T));
+  x.fillStyle = '#000';
+  for(let ty = t0y; ty <= t1y; ty++){
+    let run = -1;
+    for(let tx = t0x; tx <= t1x + 1; tx++){
+      let hide = false;
+      if(tx <= t1x){
+        const i = ty * m.W + tx, z = m.tiles[i] ? m.zn[i] : m.zw[i];
+        hide = cg ? gcDjNvGrp(z) !== cg : z >= 40 || tx >= 110;
+      }
+      if(hide && run < 0) run = tx;
+      if(!hide && run >= 0){ x.fillRect(run * T, ty * T, (tx - run) * T + 1, T + 1); run = -1; }
+    }
+  }
+}
+function gcDjNvGlint(x, g, s) {
+  const px = s.x * DJ_T, py = s.y * DJ_T - 18, k = 0.6 + Math.sin(g.t * 4 + s.x) * 0.4;
+  x.save(); x.globalCompositeOperation = 'lighter';
+  gcDjAdd(x, 'rgba(255,214,120,0.5)', px, py, 18 + k * 6);
+  x.fillStyle = 'rgba(255,240,200,' + (0.5 + k * 0.5) + ')';
+  x.fillRect(Math.round(px - 1), Math.round(py - 7 * k), 2, Math.round(14 * k)); x.fillRect(Math.round(px - 7 * k), Math.round(py - 1), Math.round(14 * k), 2);
+  x.restore();
+}
+// texte pixel (enseignes, hologrammes)
+function gcDjNvTxt(x, s, cx, cy, px, col, a, glow) {
+  x.save();
+  x.font = '600 ' + px + 'px "Pixelify Sans", "Share Tech Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if(glow){ x.globalAlpha = a * 0.35; x.fillStyle = col; for(let k = 0; k < 4; k++) x.fillText(s, Math.round(cx + [2, -2, 0, 0][k]), Math.round(cy + [0, 0, 2, -2][k])); }
+  x.globalAlpha = a; x.fillStyle = glow ? '#ffffff' : col; x.fillText(s, Math.round(cx), Math.round(cy));
+  if(glow){ x.globalAlpha = a * 0.55; x.fillStyle = col; x.fillText(s, Math.round(cx), Math.round(cy)); }
+  x.restore();
+}
+function gcDjNvProp(x, g, o) {
+  const T = DJ_T, sc = T / 32, n = gcDjStSun.n;
+  const R = (c, px, py, w, h) => { x.fillStyle = c; x.fillRect(Math.round(px), Math.round(py), Math.round(w), Math.round(h)); };
+  const px = (o.x || 0) * T, py = (o.y || o.wy || 0) * T;
+  x.imageSmoothingEnabled = false;
+  const k = o.k;
+  if(k === 'nb'){ gcDjNvBld(x, g, o); return; }
+  if(k === 'nhome' || k === 'njhome'){
+    // petite maison de ville : façade crème, toit plat, porche éclairé, jardinières
+    const w = o.w * T, top = py - 5 * T;
+    gcDjCiShadow(x, px + 4, py - 2, w - 8, 60);
+    R('#3a3446', px, top, w, 2 * T); R('#4a4258', px + 4, top + 4, w - 8, 2 * T - 10);
+    R('#2a2434', px + 10, top + 12, 26, 16); R('#5a5a66', px + w - 40, top + 10, 22, 22); R('#7a7a86', px + w - 36, top + 14, 14, 4);
+    R(k === 'nhome' ? '#c8b89a' : '#9ab0c0', px, top + 2 * T, w, 3 * T); R(k === 'nhome' ? '#a89878' : '#7a90a4', px, top + 2 * T, w, 6);
+    R('#2a2232', px, py - 6, w, 6);
+    const dx = (k === 'nhome' ? GC_NV_DOOR.home[0] : GC_NV_DOOR.jhome[0]) * T - 16;
+    R('#4a2e22', dx, py - 58, 32, 52); R('#6a4430', dx + 3, py - 55, 26, 49); R('#ffd27a', dx + 22, py - 32, 3, 3);
+    R('#3a3036', dx - 6, py - 64, 44, 6);
+    const lit = n > 0.4;
+    [[px + 14, top + 2 * T + 22], [px + w - 50, top + 2 * T + 22]].forEach((q, i) => {
+      if(Math.abs(q[0] + 18 - dx - 16) < 30) return;
+      R('#2a2a34', q[0] - 2, q[1] - 2, 40, 34); R(lit ? (i ? '#ffcf8a' : '#ffe0a0') : '#5a7890', q[0], q[1], 36, 30); R(lit ? '#e8a860' : '#8aa8c0', q[0], q[1] + 14, 36, 2); R('#2a2a34', q[0] + 17, q[1], 2, 30);
+      R('#5a3a2a', q[0] - 2, q[1] + 30, 40, 6); R('#d8486a', q[0] + 4, q[1] + 26, 6, 5); R('#ffd23a', q[0] + 16, q[1] + 26, 6, 5); R('#5aa04a', q[0] + 26, q[1] + 27, 8, 4);
+    });
+    if(lit){ x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(255,200,120,0.35)', dx + 16, py - 66, 40); x.restore(); }
+    R('#ffe8b0', dx + 12, py - 70, 8, 4);
+    if(k === 'nhome'){ R('#3a3a44', px + w - 20, py - 30, 10, 24); R('#5ad8ff', px + w - 18, py - 28, 6, 3); }
+    return;
+  }
+  if(k === 'nlib'){
+    // la vieille bibliothèque de pierre : colonnes, fronton, grandes portes, lanternes
+    const w = o.w * T, top = py - 5 * T;
+    gcDjCiShadow(x, px + 4, py - 2, w - 8, 70);
+    R('#6a645a', px, top + 18, w, 5 * T - 18); R('#7a7468', px, top + 18, w, 8);
+    x.fillStyle = '#7e786c'; x.beginPath(); x.moveTo(px - 6, top + 24); x.lineTo(px + w / 2, top - 10); x.lineTo(px + w + 6, top + 24); x.fill();
+    x.fillStyle = '#5a544a'; x.beginPath(); x.moveTo(px + 16, top + 20); x.lineTo(px + w / 2, top - 2); x.lineTo(px + w - 16, top + 20); x.fill();
+    gcDjNvTxt(x, 'BIBLIOTHÈQUE', px + w / 2, top + 36, 15, '#2a241c', 1);
+    for(let i = 0; i < 7; i++){ const cx = px + 24 + i * (w - 48) / 6; R('#9a9484', cx - 7, top + 48, 14, 5 * T - 60); R('#b0aa98', cx - 7, top + 48, 4, 5 * T - 60); R('#8a8474', cx - 10, top + 44, 20, 6); R('#8a8474', cx - 10, py - 18, 20, 6); }
+    R('#4a4238', px, py - 12, w, 12); R('#5a5246', px - 6, py - 6, w + 12, 6);
+    const dx = GC_NV_DOOR.lib[0] * T;
+    R('#2a1a12', dx - 24, py - 74, 48, 62); R('#4a2e1c', dx - 21, py - 71, 20, 59); R('#4a2e1c', dx + 1, py - 71, 20, 59); R('#c8a040', dx - 4, py - 44, 3, 6); R('#c8a040', dx + 2, py - 44, 3, 6);
+    [dx - 40, dx + 40].forEach((lx) => { R('#1a1a1a', lx - 1, py - 70, 3, 14); R('#2a2a2a', lx - 6, py - 82, 12, 14); R(n > 0.3 ? '#ffd88a' : '#c8b890', lx - 4, py - 80, 8, 10); });
+    for(let i = 0; i < 6; i++){ const wx = px + 34 + i * (w - 68) / 5; if(Math.abs(wx - dx) < 40) continue; R('#2a2a34', wx - 10, top + 70, 20, 40); R(n > 0.4 ? '#ffcf8a' : '#5a6a7a', wx - 8, top + 72, 16, 36); R('#2a2a34', wx - 1, top + 72, 2, 36); }
+    return;
+  }
+  if(k === 'nobs'){
+    // l'observatoire abandonné : coupole fendue, pierre fissurée, lierre
+    const w = o.w * T, cx = px + w / 2;
+    gcDjCiShadow(x, px + 10, py - 2, w - 20, 80);
+    R('#4a4650', px + 10, py - 3 * T, w - 20, 3 * T); R('#5a5660', px + 10, py - 3 * T, w - 20, 6);
+    for(let r = 0; r < 4; r++) for(let c = 0; c < 10; c++) R('#423e48', px + 14 + c * 36 + (r % 2) * 18, py - 3 * T + 12 + r * 28, 2, 26);
+    x.fillStyle = '#6a6e7a'; x.beginPath(); x.arc(cx, py - 3 * T, w / 2 - 22, Math.PI, 0); x.fill();
+    x.fillStyle = '#7a7e8a'; x.beginPath(); x.arc(cx, py - 3 * T, w / 2 - 22, Math.PI, Math.PI * 1.35); x.lineTo(cx, py - 3 * T); x.fill();
+    R('#0c0e1a', cx - 14, py - 3 * T - (w / 2 - 22), 28, w / 2 - 24);
+    for(let i = 0; i < 5; i++) R('#565a66', px + 40 + i * (w - 80) / 4, py - 3 * T - 2, 3, 4);
+    x.fillStyle = '#2e4a2a'; for(let i = 0; i < 26; i++){ const lx = px + 14 + gcDjStH(i, 3) * (w - 28), ly = py - 3 * T + gcDjStH(3, i) * 3 * T; x.fillRect(Math.round(lx), Math.round(ly), 6, 6); }
+    R('#1a1418', GC_NV_DOOR.obs[0] * T - 18, py - 56, 36, 54); R('#3a2a22', GC_NV_DOOR.obs[0] * T - 15, py - 53, 30, 51);
+    R('#2a2a2a', GC_NV_DOOR.obs[0] * T - 22, py - 60, 44, 4);
+    return;
+  }
+  if(k === 'nlamp'){
+    gcDjNvDraw(x, 'nob', 0, 0, 32, 96, px - 20, py - 120, sc);
+    const a = 0.3 + 0.7 * n;
+    x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(255,226,170,' + (0.4 * a) + ')', px, py - 104, 30); x.restore();
+    return;
+  }
+  if(k === 'ntraf'){
+    gcDjNvDraw(x, 'nob', 32, 32, 32, 96, px - 20, py - 120, sc);
+    const L = g.nvLight, ok = o.h === 0 ? L === 0 : L === 1, am = L === 2;
+    const col = am ? '#ffb020' : ok ? '#30ff70' : '#ff2840';
+    R(col, px - 3, py - 98 + (am ? 8 : ok ? 16 : 0), 6, 6);
+    x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, am ? 'rgba(255,176,32,0.5)' : ok ? 'rgba(48,255,112,0.5)' : 'rgba(255,40,64,0.5)', px, py - 95 + (am ? 8 : ok ? 16 : 0), 16); x.restore();
+    return;
+  }
+  if(k === 'nvend'){
+    gcDjNvDraw(x, 'nob', 64, o.v ? 64 : 0, 64, 64, px - 30, py - 62, sc * 0.75);
+    x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, o.v ? 'rgba(255,60,120,0.3)' : 'rgba(60,220,255,0.3)', px, py - 34, 34); x.restore();
+    return;
+  }
+  if(k === 'ndump'){ gcDjNvDraw(x, 'nob', 128, 96, 96, 64, px - 42, py - 56, sc * 0.7); return; }
+  if(k === 'nfire'){
+    gcDjNvDraw(x, 'nob', 160, 16, 32, 48, px - 20, py - 60, sc);
+    x.save(); x.globalCompositeOperation = 'lighter';
+    for(let i = 0; i < 4; i++){ const fy = py - 60 - ((g.t * 40 + i * 9) % 26), fx = px + Math.sin(g.t * 9 + i) * 5; R(i % 2 ? '#ffb020' : '#ff6020', fx - 2, fy, 4, 5); }
+    gcDjAdd(x, 'rgba(255,130,40,0.45)', px, py - 58, 34 + Math.sin(g.t * 13) * 4); x.restore();
+    return;
+  }
+  if(k === 'nkiosk'){ gcDjNvDraw(x, 'nob', 32, 192, 32, 64, px - 20, py - 80, sc); R('#5ad8ff', px - 8, py - 66, 16, 2 + Math.floor(g.t * 3) % 3); return; }
+  if(k === 'nvent'){
+    R('#2a2e34', px - 16, py - 10, 32, 20); R('#1a1c20', px - 13, py - 7, 26, 14);
+    for(let i = 0; i < 4; i++) R('#3a3e44', px - 12, py - 6 + i * 4, 24, 1);
+    return;
+  }
+  if(k === 'nbench'){
+    R('rgba(0,0,0,0.3)', px - 40, py - 4, 80, 6);
+    R('#3a3a44', px - 36, py - 14, 4, 14); R('#3a3a44', px + 32, py - 14, 4, 14);
+    R('#6a4a34', px - 40, py - 20, 80, 6); R('#5a3a28', px - 40, py - 34, 80, 6); R('#7a5a40', px - 40, py - 20, 80, 2);
+    if(o.carve){ R('#ffd27a', px - 6, py - 33, 3, 3); R('#ffd27a', px + 4, py - 32, 3, 3); }
+    return;
+  }
+  if(k === 'nfount'){
+    // fontaine : bassin de pierre, eau qui ondule, colonne holographique avec des étoiles qui tournent
+    R('rgba(0,0,0,0.3)', px - 86, py - 6, 172, 12);
+    x.fillStyle = '#4a4e5a'; x.beginPath(); x.ellipse(px, py - 20, 86, 30, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#1a3a5a'; x.beginPath(); x.ellipse(px, py - 22, 74, 23, 0, 0, Math.PI * 2); x.fill();
+    for(let i = 0; i < 5; i++){ x.strokeStyle = 'rgba(120,220,255,' + (0.3 - i * 0.05) + ')'; x.lineWidth = 2; x.beginPath(); x.ellipse(px, py - 22, ((g.t * 30 + i * 15) % 74), ((g.t * 30 + i * 15) % 74) * 0.31, 0, 0, Math.PI * 2); x.stroke(); }
+    R('#5a5e6a', px - 12, py - 40, 24, 22);
+    x.save(); x.globalCompositeOperation = 'lighter';
+    const gr = x.createLinearGradient(0, py - 160, 0, py - 40); gr.addColorStop(0, 'rgba(90,216,255,0)'); gr.addColorStop(1, 'rgba(90,216,255,0.35)');
+    x.fillStyle = gr; x.fillRect(px - 16, py - 160, 32, 120);
+    for(let i = 0; i < 10; i++){ const a = g.t * 0.8 + i * 0.63, yy = py - 50 - ((g.t * 18 + i * 12) % 110); const xx = px + Math.cos(a) * 26; R(i % 3 ? '#bff4ff' : '#ffffff', xx - 1, yy - 1, 3, 3); }
+    gcDjAdd(x, 'rgba(90,216,255,0.35)', px, py - 80, 70);
+    x.restore();
+    return;
+  }
+  if(k === 'nstall' || k === 'nramen'){
+    // étal du marché : comptoir, auvent néon, marchandises, petite lanterne
+    const col = k === 'nramen' ? '#ff3a3a' : o.col;
+    R('rgba(0,0,0,0.3)', px - 58, py - 4, 116, 6);
+    R('#3a2a24', px - 56, py - 34, 112, 30); R('#5a3e30', px - 56, py - 34, 112, 5);
+    R('#2a2a30', px - 54, py - 96, 4, 64); R('#2a2a30', px + 50, py - 96, 4, 64);
+    R(col, px - 60, py - 100, 120, 6); R('rgba(0,0,0,0.25)', px - 60, py - 94, 120, 10);
+    for(let i = 0; i < 6; i++) R(i % 2 ? col : '#1a1a22', px - 60 + i * 20, py - 94, 20, 8);
+    if(k === 'nramen'){
+      R('#d8d0c0', px - 40, py - 46, 20, 12); R('#d8d0c0', px - 8, py - 46, 20, 12); R('#c8302c', px + 24, py - 52, 16, 18);
+      for(let i = 0; i < 3; i++){ R('#ff3a3a', px - 50 + i * 44, py - 92, 10, 12); x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(255,60,60,0.4)', px - 45 + i * 44, py - 86, 18); x.restore(); }
+      gcDjNvTxt(x, 'RAMEN', px, py - 108, 12, '#ff3a3a', 0.6 + 0.4 * gcDjStNeon(g, o.x), true);
+    } else if(o.rep){
+      R('#5a5a64', px - 44, py - 48, 18, 14); R('#ffb03a', px - 40, py - 46, 10, 4); R('#8a8a94', px - 12, py - 44, 24, 10); R('#3af0ff', px + 22, py - 50, 12, 16);
+      gcDjNvTxt(x, 'REPARATIONS', px, py - 108, 11, col, 0.6 + 0.4 * gcDjStNeon(g, o.x), true);
+    } else {
+      const h = gcDjStH(o.v, 3);
+      for(let i = 0; i < 5; i++) R(['#ff5a6a', '#ffd23a', '#5aff8a', '#5ad8ff', '#c8a8ff'][(i + o.v) % 5], px - 46 + i * 20, py - 44 + (i % 2) * 3, 14, 10);
+      if(h > 0.5){ R('#e8dcc0', px - 20, py - 50, 40, 6); }
+    }
+    R('#ffd88a', px - 2, py - 80, 4, 6);
+    return;
+  }
+  if(k === 'ntree'){ gcDjStTree(x, o.h, px, py, gcDjStSun.n > 0.5); return; }
+  if(k === 'ngrass'){ const h = gcDjStH(o.v, 9); R(h < 0.5 ? '#2a5a2a' : '#3a6a34', px, py - 8, 2, 8); R('#2a5a2a', px + 3, py - 6, 2, 6); R('#4a7a3a', px - 3, py - 5, 2, 5); return; }
+  if(k === 'nflow'){ const h = gcDjStH(o.v, 5); R(['#e8e0f0', '#ffd23a', '#c86aa0', '#7aa8ff'][Math.floor(h * 4)], px - 2, py - 4, 4, 4); R('#2a5a2a', px - 1, py, 2, 4); return; }
+  if(k === 'nspot'){ x.fillStyle = 'rgba(90,120,70,0.35)'; x.beginPath(); x.ellipse(px, py, 70, 26, 0, 0, Math.PI * 2); x.fill(); return; }
+  if(k === 'nstairs'){
+    for(let i = 0; i < 5; i++){ R(i % 2 ? '#6a6670' : '#7a7680', px, py - 10 + i * 8, 5 * T, 8); R('#4a4650', px, py - 10 + i * 8 + 7, 5 * T, 1); }
+    return;
+  }
+  if(k === 'nwall'){
+    // muret de soutènement du parc, lierre, l'escalier au milieu
+    const a0 = Math.max(o.x, Math.floor((g.cam.x - 1150) / T)), a1 = Math.min(o.x1, Math.ceil((g.cam.x + 1150) / T));
+    for(let tx = a0; tx < a1; tx++){
+      if(tx >= o.g0 && tx < o.g1) continue;
+      const wx = tx * T, h = gcDjStH(tx, 19);
+      R('#5a5660', wx, py - 34, T, 30); R('#6a6670', wx, py - 34, T, 5); R('#48444e', wx, py - 22, T, 2); R('#48444e', wx + (tx % 2 ? 12 : 28), py - 34, 2, 12);
+      if(h < 0.45){ R('#2e5a2a', wx + 4, py - 34, 10, 14 + h * 30); R('#3a6a34', wx + 8, py - 30, 6, 10); }
+      R('rgba(0,0,0,0.3)', wx, py - 4, T, 6);
+    }
+    return;
+  }
+  if(k === 'nrail'){
+    const a0 = Math.max(o.x, Math.floor((g.cam.x - 1150) / T)), a1 = Math.min(o.x1, Math.ceil((g.cam.x + 1150) / T));
+    for(let tx = a0; tx < a1; tx++){ const wx = tx * T; R('#2a2e38', wx, py - 22, T, 3); R('#2a2e38', wx, py - 12, T, 2); R('#3a3e48', wx + 2, py - 24, 3, 22); }
+    return;
+  }
+  if(k === 'npad'){
+    x.fillStyle = 'rgba(40,60,80,0.8)'; x.beginPath(); x.ellipse(px, py, 120, 48, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#ffd23a'; x.lineWidth = 3; x.beginPath(); x.ellipse(px, py, 100, 38, 0, 0, Math.PI * 2); x.stroke();
+    gcDjNvTxt(x, 'H', px, py, 30, '#ffd23a', 0.9);
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, on = Math.floor(g.t * 4 + i) % 8 === 0; R(on ? '#ffffff' : '#5ad8ff', px + Math.cos(a) * 110 - 2, py + Math.sin(a) * 43 - 2, 4, 4); }
+    return;
+  }
+  if(k === 'nflag'){ R('#3a3e48', px - 2, py - 110, 4, 110); R('#1a2a44', px + 2, py - 106, 26, 40); R('#5ad8ff', px + 10, py - 92, 10, 10); return; }
+  // ----- intérieurs -----
+  if(k === 'nwin'){
+    const w = o.v === 2 ? 3 * T : 2 * T, wx = px - w / 2, wy = py - 4;
+    R('#1a1a24', wx - 4, wy - 4, w + 8, T + 8);
+    if(o.v === 2){ R(n > 0.5 ? '#0c1028' : '#7aa0c8', wx, wy, w, T); for(let i = 0; i < 6; i++) R(n > 0.5 ? ['#ff3a8a', '#3af0ff', '#ffd23a'][i % 3] : '#5a7090', wx + 8 + i * 18, wy + 18 - (i % 3) * 6, 10, 22); }
+    else {
+      R(n > 0.5 ? '#0a0e26' : '#8ab0d8', wx, wy, w, T);
+      if(n > 0.5) for(let i = 0; i < 9; i++) R('#e8e8ff', wx + gcDjStH(i, o.x) * (w - 4), wy + gcDjStH(o.x, i) * (T - 14), 2, 2);
+      for(let i = 0; i < 4; i++) R(n > 0.5 ? '#1a1830' : '#4a5a70', wx + i * w / 4, wy + T - 12 - (i % 2) * 6, w / 4 - 2, 12 + (i % 2) * 6);
+      if((g.nvRain || 0) > 0.1) for(let i = 0; i < 5; i++) R('rgba(200,220,255,0.4)', wx + ((i * 17 + g.t * 30) % w), wy + ((g.t * 90 + i * 11) % T), 1, 6);
+    }
+    R('#3a2a22', wx + w / 2 - 1, wy, 2, T); R('#3a2a22', wx, wy + T / 2 - 1, w, 2);
+    return;
+  }
+  if(k === 'nposter'){
+    R('#14142a', px - 14, py + 2, 28, 34);
+    for(let i = 0; i < 7; i++) R('#e8e8ff', px - 11 + gcDjStH(i, o.v + 2) * 22, py + 5 + gcDjStH(o.v + 2, i) * 26, 2, 2);
+    if(o.v){ x.fillStyle = '#d8a050'; x.beginPath(); x.arc(px, py + 19, 7, 0, Math.PI * 2); x.fill(); R('#e8c890', px - 12, py + 18, 24, 2); }
+    return;
+  }
+  if(k === 'nbed'){
+    R('rgba(0,0,0,0.3)', px - 50, py - 4, 100, 6);
+    R('#4a3020', px - 50, py - 112, 100, 108); R('#e8e4f0', px - 44, py - 104, 88, 26); R('#2a3a6a', px - 46, py - 80, 92, 72); R('#3a4a7a', px - 46, py - 80, 92, 6);
+    for(let i = 0; i < 6; i++) R('#ffd23a', px - 36 + gcDjStH(i, 1) * 72, py - 70 + gcDjStH(1, i) * 54, 3, 3);
+    return;
+  }
+  if(k === 'nscope'){
+    R('#2a2a30', px - 10, py - 4, 3, 30 - 30); R('#3a3a44', px - 12, py - 30, 3, 28); R('#3a3a44', px + 9, py - 30, 3, 28); R('#3a3a44', px - 1, py - 30, 3, 30);
+    x.save(); x.translate(px, py - 34); x.rotate(-0.7); R('#c8c0b0', -6, -30, 12, 40); R('#e8e0d0', -6, -30, 4, 40); R('#5a5a64', -7, -34, 14, 6); x.restore();
+    return;
+  }
+  if(k === 'ndesk'){
+    R('rgba(0,0,0,0.3)', px - 56, py - 4, 112, 6);
+    R('#5a3a24', px - 56, py - 40, 112, 10); R('#4a2e1c', px - 52, py - 30, 6, 28); R('#4a2e1c', px + 46, py - 30, 6, 28);
+    R('#e8e0d0', px - 30, py - 48, 26, 8); R('#3a6aa0', px + 6, py - 50, 18, 10);
+    R('#2a2a30', px + 32, py - 70, 3, 26); R('#3a3a44', px + 26, py - 76, 16, 8); R('#ffe0a0', px + 28, py - 70, 12, 3);
+    return;
+  }
+  if(k === 'nshelf'){
+    R('#4a2e1c', px - 36, py - 80, 72, 80);
+    for(let r = 0; r < 3; r++){ R('#2a1a10', px - 32, py - 74 + r * 24, 64, 20); for(let i = 0; i < 9; i++) R(['#8a2a2a', '#2a5a8a', '#c8a040', '#3a6a3a', '#6a3a8a'][(i + r) % 5], px - 30 + i * 7, py - 72 + r * 24 + (i % 3), 5, 18 - (i % 3)); }
+    return;
+  }
+  if(k === 'ncupb'){ R('rgba(0,0,0,0.3)', px - 28, py - 4, 56, 6); R('#5a3a24', px - 28, py - 100, 56, 96); R('#6a4a30', px - 24, py - 96, 22, 88); R('#6a4a30', px + 2, py - 96, 22, 88); R('#c8a040', px - 5, py - 56, 3, 8); R('#c8a040', px + 3, py - 56, 3, 8); return; }
+  if(k === 'nrug'){ x.fillStyle = '#5a2a3a'; x.beginPath(); x.ellipse(px, py, 80, 34, 0, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#c8a040'; x.lineWidth = 2; x.beginPath(); x.ellipse(px, py, 66, 26, 0, 0, Math.PI * 2); x.stroke(); return; }
+  if(k === 'nsofa'){ R('rgba(0,0,0,0.3)', px - 50, py - 4, 100, 6); R('#3a4a6a', px - 50, py - 44, 100, 40); R('#4a5a7a', px - 44, py - 30, 88, 16); R('#2a3a5a', px - 54, py - 40, 10, 36); R('#2a3a5a', px + 44, py - 40, 10, 36); return; }
+  if(k === 'nplant'){ R('#6a3a2a', px - 10, py - 18, 20, 18); for(let i = 0; i < 6; i++) R(i % 2 ? '#3a8a3a' : '#2a6a2a', px - 14 + i * 5, py - 44 + (i % 3) * 6, 5, 28 - (i % 3) * 6); return; }
+  if(k === 'nbooks'){
+    R('rgba(0,0,0,0.3)', px - 82, py - 4, 164, 6);
+    R('#3a2416', px - 82, py - 112, 164, 108);
+    for(let r = 0; r < 4; r++){ R('#1e120a', px - 78, py - 106 + r * 26, 156, 22); for(let i = 0; i < 24; i++) R(['#7a2424', '#24447a', '#a8842a', '#2e5a2e', '#5a2e6a', '#8a5a2a'][(i * 7 + r + o.v) % 6], px - 76 + i * 6.4, py - 104 + r * 26 + ((i + r) % 4), 5, 20 - ((i + r) % 4)); }
+    return;
+  }
+  if(k === 'ntable'){ R('rgba(0,0,0,0.3)', px - 50, py - 4, 100, 6); R('#5a3a24', px - 50, py - 34, 100, 12); R('#4a2e1c', px - 46, py - 22, 6, 20); R('#4a2e1c', px + 40, py - 22, 6, 20); R('#2a5a2a', px - 6, py - 56, 4, 22); R('#3a7a3a', px - 14, py - 62, 20, 10); R('#ffe0a0', px - 10, py - 58, 12, 4); R('#e8e0d0', px + 14, py - 40, 20, 6); return; }
+  if(k === 'nlibdesk'){ R('rgba(0,0,0,0.3)', px - 64, py - 4, 128, 6); R('#4a2e1c', px - 62, py - 40, 124, 38); R('#5a3a24', px - 64, py - 44, 128, 8); R('#e8e0d0', px - 30, py - 52, 30, 8); R('#2a2a30', px + 20, py - 70, 3, 26); R('#ffe0a0', px + 14, py - 74, 16, 6); return; }
+  if(k === 'nexam'){
+    R('rgba(0,0,0,0.3)', px - 30, py - 4, 60, 6); R('#c8d2dc', px - 30, py - 34, 60, 30); R('#a8b4c0', px - 30, py - 34, 60, 4);
+    R('#1a2a3a', px - 20, py - 64, 40, 28); R(o.v === 5 ? '#5aff8a' : '#5ad8ff', px - 17, py - 61, 34, 22);
+    for(let i = 0; i < 3; i++) R('#1a2a3a', px - 13, py - 57 + i * 6, 20 + (i * 7 % 9), 2);
+    gcDjNvTxt(x, String(o.v + 1), px, py - 20, 10, '#2a3a4a', 1);
+    return;
+  }
+  if(k === 'nsim'){
+    x.strokeStyle = 'rgba(90,216,255,0.7)'; x.lineWidth = 3; x.beginPath(); x.ellipse(px, py, 110, 44, 0, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = 'rgba(90,216,255,0.3)'; x.beginPath(); x.ellipse(px, py, 80, 30, 0, 0, Math.PI * 2); x.stroke();
+    x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(90,216,255,0.22)', px, py, 100); x.restore();
+    return;
+  }
+  if(k === 'nexdesk'){ R('rgba(0,0,0,0.3)', px - 64, py - 4, 128, 6); R('#e8eef4', px - 62, py - 36, 124, 32); R('#5ad8ff', px - 62, py - 36, 124, 3); R('#1a2a3a', px - 20, py - 60, 40, 24); R('#5ad8ff', px - 17, py - 57, 34, 18); return; }
+  if(k === 'nrack'){ R('#2a2e38', px - 20, py - 96, 40, 92); for(let i = 0; i < 8; i++){ R('#1a1e26', px - 16, py - 90 + i * 11, 32, 8); R(Math.floor(g.t * 3 + i * 1.7) % 3 ? '#3aff7a' : '#ff3a5a', px + 10, py - 88 + i * 11, 3, 3); } return; }
+  if(k === 'nbigscope'){
+    R('rgba(0,0,0,0.3)', px - 46, py - 4, 92, 6);
+    R('#3a3a44', px - 30, py - 30, 60, 26); R('#4a4a54', px - 30, py - 30, 60, 5);
+    x.save(); x.translate(px, py - 40); x.rotate(-0.95); R('#8a8478', -12, -96, 24, 104); R('#a8a294', -12, -96, 7, 104); R('#5a5660', -14, -102, 28, 10); R('#5a5660', -14, -40, 28, 6); x.restore();
+    R('#c8a040', px - 3, py - 46, 6, 6);
+    return;
+  }
+  if(k === 'nwork'){ R('rgba(0,0,0,0.3)', px - 46, py - 4, 92, 6); R('#4a3a2a', px - 46, py - 34, 92, 30); R('#5a4a36', px - 46, py - 36, 92, 5); R('#8a8a94', px - 30, py - 44, 16, 8); R('#c8a040', px - 6, py - 42, 10, 6); R('#ffb03a', px + 20, py - 52, 8, 14); x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(255,180,80,0.4)', px + 24, py - 46, 28); x.restore(); return; }
+  if(k === 'nparts'){ for(let i = 0; i < 7; i++) R(['#5a5a64', '#8a8478', '#3a3a44'][i % 3], px - 30 + gcDjStH(i, 4) * 60, py - 10 + gcDjStH(4, i) * 16, 8 + (i % 3) * 4, 5); return; }
+  if(k === 'nslit'){
+    const nn = gcDjStSun.n;
+    R('#0a0c1c', px - 24, py - 4, 48, T + 6);
+    if(nn > 0.4) for(let i = 0; i < 6; i++) R('#e8e8ff', px - 20 + gcDjStH(i, 7) * 40, py + gcDjStH(7, i) * (T - 4), 2, 2);
+    x.save(); x.globalCompositeOperation = 'lighter';
+    const gr = x.createLinearGradient(0, py, 0, py + 6 * T); gr.addColorStop(0, 'rgba(170,190,255,' + (0.18 * nn) + ')'); gr.addColorStop(1, 'rgba(170,190,255,0)');
+    x.fillStyle = gr; x.beginPath(); x.moveTo(px - 22, py); x.lineTo(px + 22, py); x.lineTo(px + 60, py + 6 * T); x.lineTo(px - 60, py + 6 * T); x.fill(); x.restore();
+    return;
+  }
+}
+// une tour : ombre portée, façade, fenêtres allumées la nuit, enseigne néon
+function gcDjNvBld(x, g, o) {
+  const M = GC_NV_NB[o.b], T = DJ_T, sc = T / 32;
+  const px = o.x * T, foot = o.y * T, w = M[2] * sc, h = M[3] * sc, top = foot - h;
+  gcDjCiShadow(x, px + 4, foot - 2, w - 8, h * 0.28);
+  gcDjNvDraw(x, 'nb', M[0], M[1], M[2], M[3], px, top, sc);
+  const n = gcDjStSun.n;
+  if(n > 0.05){
+    const P = M[7];
+    for(let i = 0; i < P.length; i++){
+      const q = P[i], hh = gcDjStH(o.x * 3.1 + i, o.y + o.b);
+      if(hh > 0.42) continue;
+      const fl = hh < 0.03 && Math.sin(g.t * 7 + i) > 0.6 ? 0.3 : 1;
+      x.globalAlpha = n * 0.75 * fl;
+      x.fillStyle = hh < 0.12 ? '#ffcf8a' : hh < 0.22 ? '#8ae8ff' : hh < 0.3 ? '#ff8ad0' : '#ffe8b8';
+      x.fillRect(Math.round(px + (q[0] + 2) * sc), Math.round(top + (q[1] + 2) * sc), Math.round((q[2] - 4) * sc), Math.round((q[3] - 4) * sc));
+    }
+    x.globalAlpha = 1;
+  }
+  // porte éclairée
+  const d = M[8];
+  if(n > 0.3){ x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(255,220,160,0.25)', px + (d[0] + d[2] / 2) * sc, top + (d[1] + 6) * sc, 30); x.restore(); }
+  if(o.sg){
+    const on = gcDjStNeon(g, o.x + o.y), fy = top + M[5] * 32 * sc + (M[6] * 32 * sc) * 0.32, cx = px + w / 2;
+    const tw = Math.max(46, o.sg.length * 11 + 16);
+    x.fillStyle = 'rgba(10,8,18,0.85)'; x.fillRect(Math.round(cx - tw / 2), Math.round(fy - 12), Math.round(tw), 24);
+    x.strokeStyle = o.col; x.globalAlpha = 0.4 + 0.6 * on; x.lineWidth = 2; x.strokeRect(Math.round(cx - tw / 2) + 1, Math.round(fy - 12) + 1, Math.round(tw) - 2, 22); x.globalAlpha = 1;
+    gcDjNvTxt(x, o.sg, cx, fy, 15, o.col, 0.25 + 0.75 * on * (0.45 + 0.55 * Math.max(n, 0.3)), true);
+  }
+}
+// au-dessus de tout (monde) : hologrammes, voitures volantes, drones, vapeur
+function gcDjNvTop(x, g) {
+  const T = DJ_T, n = gcDjStSun.n, z = gcDjStZone(g);
+  if(!gcDjNvOut(z)){ gcDjNvSteam(x, g); return; }
+  gcDjNvSteam(x, g);
+  // drones
+  (g.nvDr || []).forEach((d) => {
+    const dx = d.hx + Math.cos(g.t * 0.4 + d.ph) * d.r * 3, dy = d.hy + Math.sin(g.t * 0.7 + d.ph) * d.r;
+    if(Math.abs(dx - g.cam.x) > 1150 || Math.abs(dy - g.cam.y) > 800) return;
+    x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(Math.round(dx - 6), Math.round(dy + 70), 12, 3);
+    x.fillStyle = '#2a2e38'; x.fillRect(Math.round(dx - 8), Math.round(dy - 3), 16, 6); x.fillRect(Math.round(dx - 12), Math.round(dy - 5), 6, 2); x.fillRect(Math.round(dx + 6), Math.round(dy - 5), 6, 2);
+    const bl = Math.floor(g.t * 2 + d.ph) % 2;
+    x.fillStyle = bl ? '#ff3a4a' : '#3aff7a'; x.fillRect(Math.round(dx - 1), Math.round(dy + 2), 3, 2);
+    x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, bl ? 'rgba(255,58,74,0.4)' : 'rgba(58,255,122,0.4)', dx, dy + 3, 10);
+    if(n > 0.3){ const gr = x.createLinearGradient(0, dy, 0, dy + 70); gr.addColorStop(0, 'rgba(200,230,255,' + 0.12 * n + ')'); gr.addColorStop(1, 'rgba(200,230,255,0)'); x.fillStyle = gr; x.beginPath(); x.moveTo(dx - 3, dy); x.lineTo(dx + 3, dy); x.lineTo(dx + 16, dy + 70); x.lineTo(dx - 16, dy + 70); x.fill(); }
+    x.restore();
+  });
+  // hologrammes publicitaires
+  (g.stProps || []).forEach((o) => {
+    if(o.k !== 'nholo') return;
+    const px = o.x * T, py = o.y * T;
+    if(Math.abs(px - g.cam.x) > 1250 || Math.abs(py - g.cam.y) > 850) return;
+    const on = gcDjStNeon(g, o.x * 1.7), w = o.big ? 220 : Math.max(120, o.txt.length * 13 + 30), h = o.big ? 54 : 34;
+    const gl = Math.sin(g.t * 23 + o.x) > 0.96 ? (Math.random() - 0.5) * 16 : 0;
+    x.save();
+    x.globalCompositeOperation = 'lighter';
+    x.globalAlpha = (0.28 + 0.22 * n) * (0.6 + 0.4 * on);
+    x.fillStyle = o.col; x.fillRect(Math.round(px - w / 2 + gl), Math.round(py - h / 2), Math.round(w), Math.round(h));
+    x.globalAlpha = 0.18;
+    for(let yy = 0; yy < h; yy += 3) x.fillRect(Math.round(px - w / 2), Math.round(py - h / 2 + yy), Math.round(w), 1);
+    x.globalAlpha = 0.5 * on; x.strokeStyle = o.col; x.lineWidth = 2; x.strokeRect(Math.round(px - w / 2 + gl) + 1, Math.round(py - h / 2) + 1, Math.round(w) - 2, Math.round(h) - 2);
+    const gr = x.createLinearGradient(0, py + h / 2, 0, py + h / 2 + 90); gr.addColorStop(0, o.col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalAlpha = 0.12; x.fillStyle = gr; x.beginPath(); x.moveTo(px - w / 2, py + h / 2); x.lineTo(px + w / 2, py + h / 2); x.lineTo(px + 10, py + h / 2 + 90); x.lineTo(px - 10, py + h / 2 + 90); x.fill();
+    x.restore();
+    gcDjNvTxt(x, o.txt, px + gl, py + Math.sin(g.t * 2 + o.x) * 1.5, o.big ? 28 : 15, o.col, 0.75 * (0.5 + 0.5 * on), true);
+  });
+  // voitures volantes (ombre au sol, carrosserie sombre, lumières dessous)
+  const sc = T / 32 * 0.42;
+  (g.nvFly || []).forEach((f) => {
+    const r = f.d > 0 ? (f.c === 1 ? [0, 256, 192, 96] : [200, 0, 184, 96]) : (f.c === 1 ? [208, 256, 176, 96] : [0, 0, 192, 96]);
+    const w = r[2] * sc, h = r[3] * sc, bob = Math.sin(f.t * 2 + f.alt) * 4;
+    x.fillStyle = 'rgba(0,0,0,0.22)'; x.beginPath(); x.ellipse(f.x, f.y + f.alt, w * 0.4, 7, 0, 0, Math.PI * 2); x.fill();
+    x.save();
+    x.filter = 'brightness(' + (0.55 + 0.35 * (1 - n)) + ') hue-rotate(' + (f.c * 110 + 180) + 'deg) saturate(1.4)';
+    gcDjNvDraw(x, 'ncar', r[0], r[1], r[2], r[3], f.x - w / 2, f.y - h + bob, sc);
+    x.restore();
+    x.save(); x.globalCompositeOperation = 'lighter';
+    const uc = ['rgba(90,216,255,0.6)', 'rgba(255,58,160,0.6)', 'rgba(176,74,255,0.6)'][f.c];
+    gcDjAdd(x, uc, f.x, f.y + bob - 4, 26);
+    x.fillStyle = '#ffffff'; x.fillRect(Math.round(f.x + f.d * w * 0.45), Math.round(f.y - h * 0.5 + bob), 4, 3);
+    const gr = x.createLinearGradient(f.x + f.d * w * 0.45, 0, f.x + f.d * (w * 0.45 + 140), 0); gr.addColorStop(0, 'rgba(255,250,230,' + (0.25 + 0.2 * n) + ')'); gr.addColorStop(1, 'rgba(255,250,230,0)');
+    x.fillStyle = gr; x.beginPath(); const hx = f.x + f.d * w * 0.45, hy = f.y - h * 0.5 + bob; x.moveTo(hx, hy - 2); x.lineTo(hx + f.d * 140, hy - 22); x.lineTo(hx + f.d * 140, hy + 22); x.lineTo(hx, hy + 4); x.fill();
+    x.restore();
+  });
+  // navette de Halcyon (fin du chapitre I)
+  const S = g.nvShut;
+  if(S){
+    const sx = S.x, sy = S.y - S.alt;
+    x.fillStyle = 'rgba(0,0,0,' + (0.35 - S.alt / 1200) + ')'; x.beginPath(); x.ellipse(S.x, S.y, 90, 26, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#c8d2dc'; x.beginPath(); x.ellipse(sx, sy - 30, 84, 26, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#e8eef4'; x.beginPath(); x.ellipse(sx, sy - 38, 70, 16, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#1a2a44'; x.fillRect(Math.round(sx - 40), Math.round(sy - 44), 80, 8);
+    x.fillStyle = '#5ad8ff'; x.fillRect(Math.round(sx - 30), Math.round(sy - 22), 60, 3);
+    x.save(); x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(90,216,255,0.5)', sx, sy - 8, 60); x.restore();
+    gcDjNvTxt(x, 'HALCYON', sx, sy - 30, 12, '#1a2a44', 1);
+  }
+}
+function gcDjNvSteam(x, g) {
+  (g.nvSt || []).forEach((s) => {
+    const a = Math.sin(s.t / s.l * Math.PI) * 0.22;
+    x.fillStyle = 'rgba(210,215,230,' + a + ')';
+    x.beginPath(); x.arc(s.x, s.y, s.r + s.t * 10, 0, Math.PI * 2); x.fill();
+  });
+}
+
+/* ----- Atmosphère (sur l'image, après l'obscurité) : étalonnage, halos néon, pluie, brume, souvenirs ----- */
+function gcDjNvAtmos(x, g, bw, bh) {
+  const z = gcDjStZone(g), t = g.t, n = gcDjStSun.n, out = gcDjNvOut(z), rn = g.nvRain || 0;
+  const B = (wx, wy) => [(wx - g.cam.x) * DJ_BS + bw / 2, (wy - g.cam.y) * DJ_BS + bh / 2];
+  if(out && g.nvMem <= 0.5){
+    const k = n * 0.75, r = Math.round(255 - 125 * k - 30 * rn * (1 - n)), gg = Math.round(255 - 150 * k - 20 * rn * (1 - n)), b = Math.round(255 - 60 * k - 5 * rn);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')'; x.fillRect(0, 0, bw, bh);
+    x.globalCompositeOperation = 'source-over';
+    // halos des néons, réverbères, étals (couleurs mêlées dans l'air humide)
+    x.globalCompositeOperation = 'lighter';
+    (g.stProps || []).forEach((o) => {
+      let wx = 0, wy = 0, col = '', r0 = 0;
+      if(o.k === 'nb' && o.sg){ const M = GC_NV_NB[o.b]; wx = (o.x + o.w / 2) * DJ_T; wy = o.y * DJ_T - (M[3] * DJ_T / 32) + M[5] * DJ_T + M[6] * DJ_T * 0.32; col = o.col; r0 = 70; }
+      else if(o.k === 'nholo'){ wx = o.x * DJ_T; wy = o.y * DJ_T; col = o.col; r0 = o.big ? 140 : 80; }
+      else if(o.k === 'nlamp'){ wx = o.x * DJ_T; wy = o.y * DJ_T - 104; col = '#ffd890'; r0 = 46; }
+      else if(o.k === 'nstall' || o.k === 'nramen'){ wx = o.x * DJ_T; wy = o.y * DJ_T - 90; col = o.k === 'nramen' ? '#ff3a3a' : o.col; r0 = 60; }
+      else if(o.k === 'nfount'){ wx = o.x * DJ_T; wy = o.y * DJ_T - 80; col = '#5ad8ff'; r0 = 120; }
+      else return;
+      if(Math.abs(wx - g.cam.x) > 1200 || Math.abs(wy - g.cam.y) > 850) return;
+      const p = B(wx, wy), on = o.k === 'nlamp' ? 1 : gcDjStNeon(g, (o.x || 0) + (o.y || 0));
+      x.globalAlpha = (0.1 + 0.35 * n) * on * (1 + rn * 0.4);
+      x.drawImage(gcDjGlow(col), p[0] - r0, p[1] - r0, r0 * 2, r0 * 2);
+    });
+    x.globalAlpha = 1;
+    // pollution lumineuse au-dessus de la ville
+    if(n > 0.1){ const gr = x.createLinearGradient(0, 0, 0, bh * 0.5); gr.addColorStop(0, 'rgba(255,60,170,' + 0.07 * n + ')'); gr.addColorStop(1, 'rgba(60,40,160,0)'); x.fillStyle = gr; x.fillRect(0, 0, bw, bh * 0.5); }
+    x.globalCompositeOperation = 'source-over';
+  }
+  if((z === 33 || z === 36) && n > 0.3){
+    // brume au ras de l'herbe, lucioles
+    for(let i = 0; i < 3; i++){ const yy = bh * (0.55 + i * 0.14), gr = x.createLinearGradient(0, yy - 30, 0, yy + 30); gr.addColorStop(0, 'rgba(140,160,210,0)'); gr.addColorStop(0.5, 'rgba(140,160,210,' + 0.06 * n + ')'); gr.addColorStop(1, 'rgba(140,160,210,0)'); x.fillStyle = gr; x.fillRect(0, yy - 30, bw, 60); }
+    x.globalCompositeOperation = 'lighter';
+    for(let i = 0; i < 26; i++){ const fx = ((gcDjStH(i, 1) * bw * 1.3 + Math.sin(t * 0.5 + i) * 30 - g.cam.x * DJ_BS * 0.3) % bw + bw) % bw, fy = (gcDjStH(1, i) * bh + Math.cos(t * 0.6 + i) * 20) % bh, a = 0.5 + Math.sin(t * 3 + i * 2) * 0.5; x.globalAlpha = a * n; x.drawImage(gcDjGlow('#d8ff8a'), fx - 6, fy - 6, 12, 12); }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  }
+  // pluie : traits obliques et éclaboussures
+  if(rn > 0.02 && out){
+    x.strokeStyle = 'rgba(180,200,240,' + (0.22 + 0.15 * (1 - n)) + ')'; x.lineWidth = 1;
+    x.beginPath();
+    const N = Math.round(150 * rn);
+    for(let i = 0; i < N; i++){
+      const sp = 0.8 + gcDjStH(i, 2) * 0.6, yy = ((gcDjStH(2, i) * bh + t * 420 * sp) % (bh + 40)) - 20, xx = ((gcDjStH(i, 5) * (bw + 60) - t * 60 * sp - g.cam.x * DJ_BS * 0.05) % (bw + 60) + bw + 60) % (bw + 60) - 30;
+      x.moveTo(xx, yy); x.lineTo(xx - 4, yy + 12 * sp);
+    }
+    x.stroke();
+    x.fillStyle = 'rgba(200,215,245,0.35)';
+    for(let i = 0; i < Math.round(40 * rn); i++){ const ph = (t * 3 + gcDjStH(i, 8) * 7) % 1, xx = gcDjStH(i, 9) * bw, yy = gcDjStH(9, i) * bh; if(ph < 0.25){ const r = ph * 12; x.fillRect(xx - r, yy, r * 2, 1); } }
+  }
+  if(z === 40 && (g.nvRain || 0) > 0.1){ x.fillStyle = 'rgba(30,40,70,0.08)'; x.fillRect(0, 0, bw, bh); }
+  // souvenir : lumière dorée, bords qui s'effacent
+  if(g.nvMem > 0){
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(255,214,160,' + g.nvMem + ')'; x.fillRect(0, 0, bw, bh); x.globalCompositeOperation = 'source-over';
+    const gr = x.createRadialGradient(bw / 2, bh / 2, bh * 0.25, bw / 2, bh / 2, bh * 0.8); gr.addColorStop(0, 'rgba(255,240,210,0)'); gr.addColorStop(1, 'rgba(255,240,210,' + 0.55 * g.nvMem + ')');
+    x.fillStyle = gr; x.fillRect(0, 0, bw, bh);
+  }
+  // vignette
+  const vg = x.createRadialGradient(bw / 2, bh / 2, bh * 0.45, bw / 2, bh / 2, bh * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,' + (out ? 0.35 : 0.45) + ')');
+  x.fillStyle = vg; x.fillRect(0, 0, bw, bh);
+}
+
+/* ----- À l'écran : le ciel étoilé (caméra qui se lève), la promesse, les répliques de Julia en marchant ----- */
+function gcDjNvScreen(M, g, W, H) {
+  if(g.nvSky > 0) gcDjNvSky(M, g, W, H);
+  if(g.nvPinky > 0) gcDjNvPinky(M, g, W, H);
+  const S = g.nvSub;
+  if(S && !g.stCin && !g.stWin){
+    const a = Math.min(1, S.t * 4, (S.life - S.t) * 3);
+    M.save(); M.globalAlpha = Math.max(0, a); M.textAlign = 'center';
+    M.font = 'bold 12px "Share Tech Mono", monospace'; M.fillStyle = '#ff7aa8'; M.fillText(S.who.toUpperCase(), W / 2, H - 150);
+    M.font = 'italic 18px Georgia, serif'; const tw = M.measureText(S.s).width;
+    M.fillStyle = 'rgba(6,4,14,0.72)'; M.fillRect(W / 2 - tw / 2 - 16, H - 142, tw + 32, 30);
+    M.fillStyle = '#f4ecf4'; M.fillText(S.s, W / 2, H - 121);
+    M.restore();
+  }
+}
+function gcDjNvSky(M, g, W, H) {
+  const a = Math.min(1, g.nvSky), t = g.t, up = g.nvSkyUp || 0;
+  const I = gcDjNvImg(), sk = I.nsky && I.nsky.naturalWidth ? I.nsky : null;
+  M.save();
+  M.globalAlpha = a;
+  const gr = M.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#02030c'); gr.addColorStop(0.55, '#0a0c26'); gr.addColorStop(0.85, '#22164a'); gr.addColorStop(1, '#4a1e50');
+  M.fillStyle = gr; M.fillRect(0, 0, W, H);
+  const oy = up * H * 0.55;
+  // voie lactée
+  M.globalCompositeOperation = 'lighter';
+  for(let i = 0; i < 26; i++){
+    const u = i / 25, cx = W * (0.05 + u * 0.95), cy = H * (0.85 - u * 0.75) + oy * 0.6 + Math.sin(u * 7) * 26, r = H * (0.12 + 0.05 * Math.sin(u * 11));
+    const rg = M.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, 'rgba(150,140,220,' + 0.07 * a + ')'); rg.addColorStop(1, 'rgba(120,100,200,0)');
+    M.fillStyle = rg; M.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  for(let i = 0; i < 520; i++){
+    const u = gcDjStH(i, 3), v = gcDjStH(3, i);
+    const band = i < 260, cx = band ? W * (0.05 + u * 0.95) + (v - 0.5) * H * 0.22 : u * W, cy = band ? H * (0.85 - u * 0.75) + (v - 0.5) * H * 0.2 + oy * 0.6 : v * H * 1.4 - H * 0.2 + oy * 0.6;
+    if(cy < -4 || cy > H + 4) continue;
+    const tw = 0.55 + 0.45 * Math.sin(t * (1.5 + u * 3) + i);
+    const big = gcDjStH(i, 11) > 0.965;
+    M.globalAlpha = a * tw * (band ? 0.7 : 0.9);
+    M.fillStyle = big ? (i % 3 ? '#ffffff' : '#bcd4ff') : (i % 5 ? '#e8e8ff' : '#ffe8c8');
+    const s = big ? 2 : 1;
+    M.fillRect(Math.round(cx), Math.round(cy), s + 1, s + 1);
+    if(big){ M.globalAlpha = a * tw * 0.5; M.fillRect(Math.round(cx) - 3, Math.round(cy) + 1, 9, 1); M.fillRect(Math.round(cx) + 1, Math.round(cy) - 3, 1, 9); }
+  }
+  // une constellation qui s'allume pendant qu'Aelys parle du ciel
+  if(g.nvConst > 0){
+    const C = [[0.62, 0.22], [0.66, 0.3], [0.7, 0.27], [0.74, 0.33], [0.68, 0.4], [0.63, 0.46], [0.73, 0.47]];
+    M.globalAlpha = a * g.nvConst * 0.55; M.strokeStyle = '#9ab8ff'; M.lineWidth = 1; M.beginPath();
+    [[0, 1], [1, 2], [2, 3], [1, 4], [4, 5], [4, 6]].forEach((e) => { M.moveTo(C[e[0]][0] * W, C[e[0]][1] * H + oy * 0.6); M.lineTo(C[e[1]][0] * W, C[e[1]][1] * H + oy * 0.6); });
+    M.stroke();
+    C.forEach((c) => { M.globalAlpha = a * g.nvConst; M.fillStyle = '#ffffff'; M.fillRect(Math.round(c[0] * W) - 1, Math.round(c[1] * H + oy * 0.6) - 1, 3, 3); });
+  }
+  // étoiles filantes
+  for(let i = 0; i < 3; i++){
+    const ph = ((t * 0.16 + i * 0.37) % 1);
+    if(ph > 0.12) continue;
+    const k = ph / 0.12, sx = W * (0.2 + gcDjStH(Math.floor(t * 0.16 + i * 0.37), i) * 0.7), sy = H * (0.1 + gcDjStH(i, Math.floor(t * 0.16 + i * 0.37)) * 0.3) + oy * 0.6;
+    M.globalAlpha = a * Math.sin(k * Math.PI); M.strokeStyle = '#ffffff'; M.lineWidth = 2;
+    M.beginPath(); M.moveTo(sx + k * 160, sy + k * 70); M.lineTo(sx + k * 160 - 50, sy + k * 70 - 22); M.stroke();
+  }
+  M.globalCompositeOperation = 'source-over';
+  // la ville au loin, au pied de la colline (elle glisse hors de l'image quand la caméra se lève)
+  const gy = H * 0.76 + oy * 1.6;
+  if(sk){
+    const s = Math.max(2, Math.round(H / 240)), lw = 250 * s, lh = 170 * s;
+    M.imageSmoothingEnabled = false;
+    [[2, 0.55, 0.86, 3], [5, 1, 0.985, 7]].forEach((L) => {
+      const yy = Math.round(gy - lh * L[2] + 6);
+      if(yy > H) return;
+      M.globalAlpha = a * L[1];
+      let n0 = 0;
+      for(let xx = -((t * L[3]) % (lw * 2)); xx < W; xx += lw){
+        // une tuile sur deux est retournée : la ville ne se répète pas
+        if(n0++ % 2){ M.save(); M.translate(Math.round(xx) + lw, yy); M.scale(-1, 1); M.drawImage(sk, 0, L[0] * 170, 250, 170, 0, 0, lw, lh); M.restore(); }
+        else M.drawImage(sk, 0, L[0] * 170, 250, 170, Math.round(xx), yy, lw, lh);
+      }
+    });
+  }
+  // l'herbe de la prairie et les deux silhouettes allongées
+  if(gy < H + 10){
+    M.globalAlpha = a;
+    M.fillStyle = '#050a08'; M.fillRect(0, gy, W, H - gy + 10);
+    for(let i = 0; i < W; i += 4){ const hh = 6 + gcDjStH(i, 2) * 16 + Math.sin(t * 1.2 + i * 0.05) * 2; M.fillRect(i, gy - hh, 2, hh); }
+    if(g.nvTwo){
+      // deux silhouettes allongées tête contre tête, éclairées par la ville en contrebas
+      const u = Math.max(4, Math.round(H / 130)), cx = Math.round(W / 2), cy = Math.round(gy + 2 * u);
+      const R = (c, x0, y0, w, h) => { M.fillStyle = c; M.fillRect(cx + x0 * u, cy + y0 * u, w * u, h * u); };
+      const girl = (d, hair, rim) => {
+        const X = (x0, w) => d > 0 ? x0 : -x0 - w;
+        R('#06080c', X(1, 5), -5, 5, 5);
+        R(hair, X(1, 6), -6, 6, 2); R(hair, X(5, 3), -5, 3, 4);
+        R('#06080c', X(6, 14), -4, 14, 4);
+        R('#06080c', X(20, 5), -6, 5, 3); R('#06080c', X(24, 6), -4, 6, 3);
+        R(rim, X(6, 14), -4, 14, 1); R(rim, X(20, 5), -6, 5, 1); R(rim, X(1, 5), -5, 5, 1);
+      };
+      girl(-1, '#c8cce0', '#ff7ab0');
+      girl(1, '#4a2a1c', '#6ad0ff');
+      // leurs bras levés vers le ciel ; les petits doigts se rejoignent
+      const up = g.nvPinkyOn ? 1 : 0;
+      R('#06080c', -4, -9 - up * 3, 1, 5 + up * 3); R('#06080c', 3, -9 - up * 3, 1, 5 + up * 3);
+      if(up){ R('#06080c', -4, -13, 8, 1); M.globalCompositeOperation = 'lighter'; M.globalAlpha = a * 0.5; M.drawImage(gcDjGlow('#ffd890'), cx - 6 * u, cy - 19 * u, 12 * u, 12 * u); M.globalCompositeOperation = 'source-over'; M.globalAlpha = a; }
+    }
+  }
+  M.restore();
+}
+// gros plan : deux petits doigts qui s'accrochent
+function gcDjNvPinky(M, g, W, H) {
+  const a = Math.min(1, g.nvPinky), k = Math.min(1, (g.nvPinkyK || 0));
+  M.save();
+  M.globalAlpha = a * 0.94; M.fillStyle = '#04040c'; M.fillRect(0, 0, W, H);
+  M.globalAlpha = a;
+  const s = Math.max(5, Math.floor(Math.min(W, H) / 64)), cx = Math.round(W / 2), cy = Math.round(H / 2);
+  const off = Math.round((1 - k) * 16);
+  // une main : poing fermé vu de côté, pouce dessus, petit doigt tendu puis recourbé
+  const hand = (dir, skin, sh, sl, sl2, pinky) => {
+    const o = dir * off;
+    const box = (x0, y0, w, h) => { const X = dir > 0 ? x0 - o : -(x0 + w) + o; return [cx + X * s, cy + y0 * s, w * s, h * s]; };
+    const F = (c, r, e) => { const b = box(r[0], r[1], r[2], r[3]); M.fillStyle = c; M.fillRect(b[0] - e * s, b[1] - e * s, b[2] + 2 * e * s, b[3] + 2 * e * s); };
+    const parts = [[-21, -7, 8, 14], [-14, -6, 12, 12], [-11, -8, 6, 2]].concat(pinky);
+    parts.forEach((r) => F('#2a1812', r, 1));
+    F(sl, [-21, -7, 8, 14], 0); F(sl2, [-21, 4, 8, 3], 0); F(sl2, [-15, -7, 2, 14], 0);
+    F(skin, [-14, -6, 12, 12], 0); F(skin, [-11, -8, 6, 2], 0);
+    pinky.forEach((r) => F(skin, r, 0));
+    // plis des doigts repliés, ombre sous le poing
+    F(sh, [-6, -3, 4, 1], 0); F(sh, [-6, 0, 4, 1], 0); F(sh, [-6, 3, 3, 1], 0); F(sh, [-14, 5, 12, 1], 0); F(sh, [-3, -6, 1, 9], 0);
+    F('#fff2e4', [-12, -5, 5, 1], 0);
+  };
+  if(k > 0.6){ M.globalCompositeOperation = 'lighter'; M.globalAlpha = a * (k - 0.6) * (0.5 + 0.2 * Math.sin(g.t * 3)); M.drawImage(gcDjGlow('#ffb070'), cx - 14 * s, cy - 14 * s, 28 * s, 28 * s); M.globalCompositeOperation = 'source-over'; M.globalAlpha = a; }
+  // le petit doigt de gauche part du bas du poing et remonte ; celui de droite part du haut et redescend : ils s'enlacent
+  hand(-1, '#f0d4c0', '#c09a80', '#c83a62', '#962a48', [[-2, -2, 4, 2], [0, -2, 2, 6]]);
+  hand(1, '#f2dccc', '#c8a890', '#2a3a6a', '#1c2850', [[-2, 2, 4, 2], [0, -2, 2, 6]]);
+  M.restore();
+}
+
+/* ----- Personnages : Julia, la famille, les habitants, la foule ----- */
+Object.assign(GC_DJ_ST_PAL, {
+  nvJul: { y: '#4a2a1c', s: '#f2d8c4', e: '#1a1010', m: '#b05050', b: '#d0406a', w: '#f4f4f4', o: '#8a4a3a', k: '#1a1018' },
+  nvJul2: { c: '#4a2a1c', s: '#f0d4c0', e: '#1a1010', m: '#b04a50', d: '#c83a62', w: '#2a2838', k: '#1a1018' },
+  nvJulM: { c: '#c89a5a', s: '#fff0dc', e: '#6a4a2a', m: '#d89a7a', d: '#ffc89a', w: '#fff4e0', k: '#8a6a4a' },
+  nvMom: { c: '#8a6aa0', s: '#f0d0b0', e: '#1a1010', m: '#a04848', d: '#3a5a7a', w: '#d8d0e0', k: '#2a1a14' },
+  nvVas: { s: '#e8c8a8', h: '#d8d8d8', g: '#ffb03a', m: '#e8c8a8', v: '#5a3a6a', w: '#e0d8c8', p: '#2a2a3a', k: '#1a1010' },
+  nvMira: { c: '#ff5aa0', s: '#e8c0a0', e: '#1a1010', m: '#a04848', d: '#2a4a6a', w: '#3af0ff', k: '#1a1a24' },
+  nvGua: { s: '#d8b898', h: '#20242c', g: '#5ad8ff', m: '#d8b898', v: '#1a2a44', w: '#c8d8e8', p: '#141a26', k: '#0a0a10' },
+  nvLib: { s: '#e8d0b8', h: '#9a9aa0', g: '#c8a040', m: '#e8d0b8', v: '#4a3a2a', w: '#d8d0c0', p: '#2a2420', k: '#1a1010' },
+  nvExa: { h: '#d8d8e0', s: '#e4d8d0', g: '#5ad8ff', m: '#7a2a30', w: '#eef2f4', b: '#1a2a44', c: '#5ad8ff', p: '#2a3040', k: '#101014' },
+  nvC0: { s: '#e8c8a8', h: '#1a1a22', g: '#3af0ff', m: '#e8c8a8', v: '#ff3a8a', w: '#2a2a34', p: '#1a1a24', k: '#0a0a10' },
+  nvC1: { c: '#1a1a22', s: '#f0d0b8', e: '#1a1010', m: '#a04848', d: '#3af0ff', w: '#2a2a34', k: '#0a0a10' },
+  nvC2: { s: '#c89878', h: '#e8e8e8', g: '#b04aff', m: '#c89878', v: '#4a2a6a', w: '#d8d0e0', p: '#2a2a3a', k: '#0a0a10' },
+  nvC3: { c: '#ff8a3a', s: '#f0d0b0', e: '#1a1010', m: '#a04848', d: '#ffd23a', w: '#2a2a34', k: '#0a0a10' },
+  nvC4: { s: '#a87858', h: '#2a1a10', g: '#5aff8a', m: '#a87858', v: '#2a2a3a', w: '#3a3a4a', p: '#1a1a24', k: '#0a0a10' },
+  nvC5: { c: '#5ad8ff', s: '#f2dcc8', e: '#1a1010', m: '#a04848', d: '#5a2a8a', w: '#2a2a34', k: '#0a0a10' },
+  nvC6: { h: '#2a1a10', s: '#e8c8a8', e: '#1a1010', m: '#a04848', d: '#ff5a3a', k: '#1a1018' },
+  nvC7: { s: '#f0d0b0', h: '#8a5a3a', g: '#3a3a44', m: '#f0d0b0', v: '#3a6a8a', w: '#d8d8e0', p: '#2a2a3a', k: '#0a0a10' }
+});
+// les silhouettes de la foule et des créatures holographiques de l'examen
+const GC_NV_CROWD = [
+  [[4, 22.6], [104, 22.6]], [[3.5, 37.3], [32, 37.3]], [[40, 37.3], [68, 37.3]], [[76, 37.3], [106, 37.3]], [[3.5, 47.7], [33, 47.7]], [[76, 46.4], [106, 46.4]],
+  [[48, 40.2], [60, 40.2], [60, 53.6], [48, 53.6]], [[41, 66.6], [67, 66.6]], [[40, 71], [69, 71]], [[3.5, 89.6], [106, 89.6]], [[3.5, 69.3], [33, 69.3]], [[3.5, 78.3], [33, 78.3]],
+  [[76, 79], [100, 79], [100, 85], [82, 85]], [[40, 56.2], [46, 56.2]], [[63, 56.2], [69, 56.2]]
+];
+function gcDjNvCrowd(g) {
+  const N = g.stN, T = DJ_T;
+  let k = 0;
+  GC_NV_CROWD.forEach((path, i) => {
+    const nb = path.length > 2 ? 2 : path[1][0] - path[0][0] > 40 ? 3 : 2;
+    for(let j = 0; j < nb; j++){
+      const c = k++ % 8, s = c === 6 ? 'kid' : c % 2 ? 'mar' : 'hor';
+      const pi = j % path.length, a = path[pi], b = path[(pi + 1) % path.length], u = gcDjStH(i, j);
+      N['cr' + k] = { s, pk: 'nvC' + c, x: (a[0] + (b[0] - a[0]) * u) * T, y: (a[1] + (b[1] - a[1]) * u) * T, f: 1, v: 1, path: j % 2 ? path.slice().reverse() : path, pi: 1, wt: 0.4 + gcDjStH(j, i) * 2, sp: 38 + gcDjStH(k, 3) * 22 };
+    }
+  });
+}
+function gcDjNvInit(g) {
+  gcDjNvImg();
+  const T = DJ_T, p = g.P[g.me];
+  g.stN = {};
+  g.nvCars = null; g.nvFly = []; g.nvDr = null; g.nvSt = []; g.nvSub = null; g.nvSubQ = []; g.nvSeen = {};
+  g.nvSky = 0; g.nvSkyT = 0; g.nvSkyUp = 0; g.nvSkyUpT = 0; g.nvPinky = 0; g.nvPinkyT = 0; g.nvPinkyK = 0; g.nvPinkyOn = 0; g.nvTwo = 0; g.nvConst = 0; g.nvConstT = 0;
+  g.nvMem = 0; g.nvMemT = 0; g.nvShut = null; g.nvLock = 1;
+  const N = g.stN;
+  const P = (id, s, pk, x, y, o) => { N[id] = Object.assign({ s, pk, x: x * T, y: y * T, f: 1, v: 1 }, o || {}); };
+  gcDjNvCrowd(g);
+  if(g.stCh === 10){
+    g.stTod = 0.88; g.nvTod = 0.88; g.nvRain = 0;
+    P('jul', 'girl', 'nvJul', 48.6, 52.2, { fol: 1, sc: 2.8 });
+    P('mom', 'mar', 'nvMom', 121, 9.4, { f: -1 });
+    P('vas', 'hor', 'nvVas', 49, 63.9);
+    P('mira', 'mar', 'nvMira', 59, 68.7);
+    P('pas1', 'hor', 'nvC7', 10, 37.4, { path: [[6, 37.4], [30, 37.4]], pi: 1, wt: 2, sp: 34 });
+    P('pas2', 'mar', 'nvC3', 56.5, 43, { path: [[56.5, 43], [50, 43.4], [50.5, 49.6], [57, 49.4]], pi: 1, wt: 2.5, sp: 30 });
+    P('pas3', 'hor', 'nvC0', 43, 68.7);
+    P('pas4', 'kid', 'nvC6', 57.6, 52.6, { sc: 2.8 });
+    P('gard', 'hor', 'nvGua', 58.6, 21, { f: -1 });
+    P('gua', 'hor', 'nvGua', 93.4, 77.9, { f: -1 });
+    p.x = 50.4 * T; p.y = 52.3 * T;
+  } else {
+    g.stTod = 0.44; g.nvTod = 0.44; g.nvRain = 1;
+    P('jul', 'mar', 'nvJul2', 44.6, 70.6);
+    P('mom', 'mar', 'nvMom', 117, 10.2, { f: 1 });
+    P('vas', 'hor', 'nvVas', 49, 63.9);
+    P('mira', 'mar', 'nvMira', 59, 68.7);
+    P('libr', 'hor', 'nvLib', 131, 22.1);
+    P('gua', 'hor', 'nvGua', 93.4, 77.9, { f: -1 });
+    P('cand', 'hor', 'nvC4', 119.4, 45.6);
+    P('exa', 'nurse', 'nvExa', 125.5, 36.9);
+    P('pas1', 'hor', 'nvC2', 60, 37.4, { path: [[41, 37.4], [67, 37.4]], pi: 1, wt: 2, sp: 34 });
+    P('pas2', 'mar', 'nvC5', 52, 44, { path: [[52, 44], [57, 44], [57, 49.5], [51, 49.5]], pi: 1, wt: 2.5, sp: 30 });
+    P('pas3', 'hor', 'nvC0', 43, 68.7);
+    P('jmem', 'mar', 'nvJulM', 0, 0, { v: 0, mem: 1, a: 0.82, ns: 1 });
+    p.x = 119.5 * T; p.y = 8.6 * T;
+  }
+  p.aimX = 0; p.aimY = 1;
+  g.cam.x = p.x; g.cam.y = p.y;
+  g.stEye = 1; g.stFade = 1;
+  gcDjSunFix(g);
+}
+function gcDjSunFix(g) { gcDjStSunUpd(g); }
+// répliques de Julia en marchant (sans bloquer le jeu)
+function gcDjNvSay(txt) { const g = gcDjG; if(!g) return; gcDjStLines(txt).forEach((l) => g.nvSubQ.push({ who: l.who || 'JULIA', s: l.say })); }
+
+/* ----- Temps réel : circulation, ciel, souvenirs, répliques ----- */
+function gcDjNvFrame(dt, g) {
+  gcDjNvTraffic(dt, g);
+  const L = (a, b, r) => a + Math.max(-dt * r, Math.min(dt * r, b - a));
+  g.nvSky = L(g.nvSky, g.nvSkyT, 0.7);
+  g.nvSkyUp = L(g.nvSkyUp, g.nvSkyUpT, 0.28);
+  g.nvPinky = L(g.nvPinky, g.nvPinkyT, 1.2);
+  g.nvPinkyK = L(g.nvPinkyK, g.nvPinkyT > 0 ? 1 : 0, 0.55);
+  g.nvConst = L(g.nvConst, g.nvConstT, 0.6);
+  g.nvMem = L(g.nvMem, g.nvMemT, 1.1);
+  if(g.nvLock){ const d = (((g.nvTod - g.stTod) % 1) + 1.5) % 1 - 0.5; g.stTod = (g.stTod + Math.max(-dt * 0.08, Math.min(dt * 0.08, d)) + 1) % 1; }
+  if(g.nvSub){ g.nvSub.t += dt; if(g.nvSub.t > g.nvSub.life) g.nvSub = null; }
+  else if(g.nvSubQ && g.nvSubQ.length && !g.stCin && !g.stWin){ const q = g.nvSubQ.shift(); g.nvSub = { who: q.who, s: q.s, t: 0, life: Math.max(2.6, q.s.length * 0.065) }; }
+  const S = g.nvShut;
+  if(S){ S.alt = L(S.alt, S.altT, S.sp || 140); }
+}
+
+/* ----- Chaque image du jeu : déclencheurs, Julia qui suit ----- */
+function gcDjNvTick(dt, g, p, z, tx, ty) {
+  const D = g.stDone, C = gcDjStCh(), N = g.stN, q = g.stQ;
+  const J = N.jul;
+  if(J && J.fol && !g.stCin){
+    const dx = p.x - J.x, dy = p.y - J.y, L = Math.hypot(dx, dy);
+    if(L > 700){ J.x = p.x - 40; J.y = p.y + 6; }
+    else if(L > 62){ const sp = Math.min(260, 120 + L); J.x += dx / L * sp * dt; J.y += dy / L * sp * dt; J.walk = 1; if(Math.abs(dx) > 2) J.f = dx > 0 ? 1 : -1; }
+    else J.walk = 0;
+  }
+  const first = (k) => { if(g.nvSeen[k]) return false; g.nvSeen[k] = 1; return true; };
+  if(g.stCh === 10){
+    if(q >= 1 && q <= 2){
+      if(z === 37 && first('z37')) gcDjNvSay(C.npc.juz1);
+      if(z === 35 && first('z35')) gcDjNvSay(C.npc.juz2);
+      if(z === 33 && first('z33')){ gcDjNvSay(C.npc.juz3); gcDjStWhis(C.w.s2); }
+      if(z === 31 && first('z31')) gcDjNvSay(C.npc.juz4);
+    }
+    if(z === 32 && first('m32') && q >= 1) gcDjMsg('LA PETITE PLACE', 'Le cœur de Lumen · la fontaine aux étoiles');
+    if(z === 37 && first('m37')) gcDjMsg('LE MARCHÉ DE NUIT', 'Nouilles, pièces détachées et vieux trésors');
+    if(z === 35 && first('m35')) gcDjMsg('HALCYON', 'Ceux qui protègent la ville des Entropies');
+    if(z === 33 && first('m33')) gcDjMsg('LE PARC DES HAUTEURS', 'Là où la ville se tait');
+    if(z === 36 && first('m36')) gcDjMsg('LA PRAIRIE', 'Pas un néon · seulement le ciel');
+    if(q === 2 && z === 33 && ty < 17.4 && !D.up){ D.up = 1; gcDjStCin('up'); }
+  } else {
+    if(z === 31 && first('m31') && q >= 1) gcDjMsg('NOVALANCE', 'Il pleut presque tous les jours, maintenant');
+    if(z === 34 && first('m34')) gcDjMsg('LE QUARTIER DES ARCHIVES', 'La vieille bibliothèque résiste entre les tours');
+    if(z === 35 && first('m35')) gcDjMsg('HALCYON', 'Examens d’entrée aujourd’hui');
+    if(z === 33 && first('m33')) gcDjMsg('LE PARC DES HAUTEURS', 'L’observatoire abandonné, au bout du chemin');
+    if(q === 3 && J && Math.hypot(J.x - p.x, J.y - p.y) < 2.4 * DJ_T && !D.tell){ D.tell = 1; gcDjStCin('tell'); }
+    if(q === 4 && z === 43 && !D.obs){ D.obs = 1; gcDjStCin('obs'); }
+  }
+}
+
+/* ----- Ce qu'on peut examiner, à qui on peut parler ----- */
+function gcDjNvSlots(g) {
+  const q = g.stQ, D = g.stDone, F = (k) => g.stFound.indexOf(k) >= 0, N = g.stN;
+  const S = [];
+  const talk = (id, l) => { const n = N[id]; if(n && n.v) S.push({ k: id, x: n.x / DJ_T, y: n.y / DJ_T + 0.5, l: l || 'Parler', r: 80 }); };
+  const IN = GC_NV_IN;
+  if(g.stCh === 10){
+    if(q < 1) return S;
+    S.push({ k: 'home', x: GC_NV_DOOR.home[0], y: 36.6, l: 'Rentrer à la maison', r: 60 });
+    S.push({ k: 'homex', x: IN.home[2], y: IN.home[3], l: 'Sortir', r: 60 });
+    ['mom', 'vas', 'mira', 'pas1', 'pas2', 'pas3', 'pas4', 'gard', 'gua'].forEach((id) => talk(id));
+    if(!F('p1')) S.push({ k: 'p1', x: 114.7, y: 10.8, l: 'Ouvrir le placard', r: 70, clue: 1 });
+    if(!D.julh) S.push({ k: 'julh', x: GC_NV_DOOR.jhome[0], y: 46.6, l: 'Chez Julia', r: 60 });
+    if(!F('p5')) S.push({ k: 'p5', x: 54, y: 48.6, l: 'Lever les yeux', r: 80, clue: 1 });
+    if(q === 2) S.push({ k: 'spot', x: 90, y: 9.8, l: 'S’allonger dans l’herbe', r: 90, clue: 1 });
+    // Julia te suit : on ne lui parle que si rien d'autre n'est à portée
+    const me = g.P[g.me], J = N.jul;
+    if(J && J.v && !S.some((o) => Math.hypot(o.x * DJ_T - me.x, o.y * DJ_T - me.y) < (o.r || 80) + 40)) talk('jul', 'Parler à Julia');
+  } else {
+    if(q < 1) return S;
+    S.push({ k: 'home', x: GC_NV_DOOR.home[0], y: 36.6, l: 'Rentrer à la maison', r: 60 });
+    S.push({ k: 'homex', x: IN.home[2], y: IN.home[3], l: 'Sortir', r: 60 });
+    S.push({ k: 'libd', x: GC_NV_DOOR.lib[0], y: 45.6, l: 'Entrer dans la bibliothèque', r: 60 });
+    S.push({ k: 'libx', x: IN.lib[2], y: IN.lib[3], l: 'Sortir', r: 60 });
+    S.push({ k: 'obsd', x: GC_NV_DOOR.obs[0], y: 12.6, l: 'Entrer dans l’observatoire', r: 60 });
+    S.push({ k: 'obsx', x: IN.obs[2], y: IN.obs[3], l: 'Sortir', r: 60 });
+    S.push({ k: 'hal', x: GC_NV_DOOR.hal[0], y: 77.6, l: 'Entrer dans la tour de Halcyon', r: 60 });
+    S.push({ k: 'halx', x: IN.hal[2], y: IN.hal[3], l: 'Sortir', r: 60 });
+    ['mom', 'vas', 'mira', 'libr', 'pas1', 'pas2', 'pas3', 'gua', 'cand'].forEach((id) => talk(id));
+    if(q !== 3 && q !== 4) talk('jul', 'Parler à Julia');
+    if(q === 2) talk('exa', 'Se présenter à l’examinatrice');
+    if(q === 2 && D.exLose) S.push({ k: 'sim', x: 131, y: 44.5, l: 'Recommencer la simulation', r: 90 });
+    if(!F('k1')) S.push({ k: 'k1', x: 122.5, y: 24.9, l: 'Prendre l’Atlas', r: 80, clue: 1 });
+    if(!F('k2')) S.push({ k: 'k2', x: 143, y: 9.4, l: 'Regarder dans le télescope', r: 80, clue: 1 });
+    if(!F('k3')) S.push({ k: 'k3', x: 49.5, y: 52, l: 'S’asseoir sur le banc', r: 80, clue: 1 });
+    if(!F('k4')) S.push({ k: 'k4', x: 90, y: 9.8, l: 'S’allonger dans l’herbe', r: 90, clue: 1 });
+  }
+  return S;
+}
+function gcDjNvMemN(g) { return ['k1', 'k2', 'k3', 'k4'].filter((k) => g.stFound.indexOf(k) >= 0).length; }
+
+/* ----- Actions ----- */
+function gcDjNvUse(k) {
+  const g = gcDjG, C = gcDjStCh(), D = g.stDone, F = (c) => g.stFound.indexOf(c) >= 0, N = g.stN, IN = GC_NV_IN;
+  const tp = (q, msg) => { gcDjStSfx('door'); gcDjStTp(q[0], q[1], msg); const J = N.jul; if(J && J.fol){ window.setTimeout(() => { if(gcDjG === g){ J.x = q[0] * DJ_T - 36; J.y = q[1] * DJ_T + 4; } }, 320); } };
+  const out = (d) => [d[0], d[1] + 0.9];
+  if(k === 'home'){ tp(IN.home, g.stCh === 10 ? 'LA MAISON' : 'LA CHAMBRE D’AELYS'); return; }
+  if(k === 'homex'){ tp(out(GC_NV_DOOR.home)); return; }
+  if(k === 'libd'){ tp(IN.lib, 'LA BIBLIOTHÈQUE'); return; }
+  if(k === 'libx'){ tp(out(GC_NV_DOOR.lib)); return; }
+  if(k === 'obsd'){ tp(IN.obs, 'L’OBSERVATOIRE'); return; }
+  if(k === 'obsx'){ tp(out(GC_NV_DOOR.obs)); return; }
+  if(k === 'halx'){ tp(out(GC_NV_DOOR.hal)); return; }
+  if(k === 'hal'){
+    if(g.stQ >= 2){ tp(IN.hal, 'HALCYON · SALLE D’EXAMEN'); return; }
+    gcDjStTalk(GC_NV_NM.gua, 'p-gua', gcDjStLines(C.npc.gua0));
+    g.stAfter = () => gcDjStWhis(C.w.s1);
+    return;
+  }
+  const npcKey = k === 'libr' ? 'lib' : k;
+  const n = N[k];
+  if(n && !n.fol){ n.f = g.P[g.me].x > n.x ? 1 : -1; n.pw = Math.max(n.pw || 0, 2.5); }
+  if(g.stCh === 10){
+    if(k === 'mom'){ gcDjStTalk('MAMAN', 'p-mom', gcDjStLines(C.npc[F('p1') ? 'mom2' : 'mom'])); return; }
+    if(k === 'p1'){ gcDjStClue('p1'); gcDjStSfx('creak'); gcDjStWin('doc', 'p1'); g.stAfter = () => gcDjNvGot(); return; }
+    if(k === 'vas'){
+      const first = !F('p2');
+      gcDjStTalk('VASKO', 'p-vas', gcDjStLines(C.npc[first ? 'vas' : 'vas2']));
+      if(first) g.stAfter = () => { gcDjStClue('p2'); gcDjStSfx('ok'); gcDjStWin('doc', 'p2'); g.stAfter = () => gcDjNvGot(); };
+      return;
+    }
+    if(k === 'mira'){
+      const first = !F('p3');
+      gcDjStTalk('MIRA', 'p-mira', gcDjStLines(C.npc[first ? 'mira' : 'mira2']));
+      if(first) g.stAfter = () => { gcDjStClue('p3'); gcDjStSfx('ok'); gcDjStWin('doc', 'p3'); g.stAfter = () => gcDjNvGot(); };
+      return;
+    }
+    if(k === 'julh'){
+      D.julh = 1;
+      gcDjStTalk('JULIA', 'p-jul', gcDjStLines(C.npc.julh));
+      g.stAfter = () => { gcDjStClue('p4'); gcDjStSfx('creak'); gcDjStWin('doc', 'p4'); g.stAfter = () => gcDjStWhis('Relie tes indices sur le tableau (J).'); };
+      return;
+    }
+    if(k === 'p5'){ gcDjStClue('p5'); gcDjStSfx('tick'); gcDjStWin('doc', 'p5'); return; }
+    if(k === 'spot'){ gcDjStCin('star'); return; }
+    if(C.npc[npcKey]){ gcDjStTalk(GC_NV_NM[npcKey] || npcKey.toUpperCase(), 'p-' + npcKey, gcDjStLines(C.npc[npcKey])); return; }
+    return;
+  }
+  // ----- chapitre I -----
+  if(k === 'k1' || k === 'k2' || k === 'k3' || k === 'k4'){
+    gcDjStClue(k); gcDjStSfx('creak'); gcDjStWin('doc', k);
+    g.stAfter = () => gcDjStCin('m' + k.charAt(1));
+    return;
+  }
+  if(k === 'exa'){ gcDjStCin('ex0'); return; }
+  if(k === 'sim'){ gcDjNvExam(); return; }
+  if(k === 'gua'){ gcDjStTalk(GC_NV_NM.gua, 'p-gua', gcDjStLines(C.npc[g.stQ >= 2 ? 'gua' : 'gua0'])); return; }
+  if(C.npc[npcKey]){ gcDjStTalk(GC_NV_NM[npcKey] || npcKey.toUpperCase(), 'p-' + npcKey, gcDjStLines(C.npc[npcKey])); return; }
+}
+// prologue : la couverture, la carte et la lanterne réunies
+function gcDjNvGot() {
+  const g = gcDjG, F = (c) => g.stFound.indexOf(c) >= 0;
+  if(g.stQ === 1 && F('p1') && F('p2') && F('p3')){
+    g.stQ = 2; gcDjStSfx('ok');
+    gcDjMsg('LA PRAIRIE', 'Monte au-dessus du parc · l’escalier est au nord de la place');
+    gcDjNvSay('JULIA | On a tout ! Vite, avant que ta mère change d’avis !');
+  } else gcDjStHud();
+}
+function gcDjNvDed(id) {
+  const g = gcDjG, D = g.stDone;
+  D[id] = 1;
+  if(g.stCh === 10 && id === 'dB' && g.stQ === 1) gcDjNvSay('JULIA | La prairie... Tu avais déjà tout compris, hein ?');
+}
+
+/* ----- Examens de Halcyon : deux questionnaires, puis la simulation ----- */
+function gcDjNvQuiz(key, title, after) {
+  const g = gcDjG, C = gcDjStCh();
+  const Q = String(C.npc[key] || '').split('\n').map((l) => l.split('|').map((s) => s.trim())).filter((r) => r.length >= 3 && r[0]);
+  g.nvQz = { Q, i: 0, ok: 0, title, after, pick: -1 };
+  gcDjNvQuizDraw();
+}
+function gcDjNvQuizDraw() {
+  const g = gcDjG, Z = g.nvQz;
+  const w = document.getElementById('djStW');
+  if(!Z || !w) return;
+  g.stWin = 'quiz'; g.stTalk = null;
+  w.className = 'dj-st-w on';
+  if(Z.i >= Z.Q.length){
+    w.innerHTML = `<div class="dj-st-q"><small>// HALCYON · EXAMEN D’ENTRÉE · ${esc(Z.title)}</small><b>Épreuve terminée</b><p>Réponses justes : ${Z.ok} / ${Z.Q.length}</p><footer><button type="button" class="gc-sbtn" onclick="gcDjNvQuizEnd()"><span>Continuer ▸</span></button></footer></div>`;
+    return;
+  }
+  const r = Z.Q[Z.i];
+  if(!Z.ord || Z.ordI !== Z.i){ Z.ordI = Z.i; Z.ord = r.slice(1).map((_s, i) => i).sort(() => Math.random() - 0.5); }
+  const A2 = Z.ord.map((i) => [r[i + 1], i]);
+  const bt = A2.map((a) => {
+    const cls = Z.pick < 0 ? '' : a[1] === 0 ? ' ok' : a[1] === Z.pick ? ' no' : ' off';
+    return `<button type="button" class="${cls.trim()}" ${Z.pick >= 0 ? 'disabled' : ''} onclick="gcDjNvAns(${a[1]})">${esc(a[0])}</button>`;
+  }).join('');
+  w.innerHTML = `<div class="dj-st-q dj-nv-qz"><small>// HALCYON · EXAMEN D’ENTRÉE · ${esc(Z.title)} · QUESTION ${Z.i + 1} / ${Z.Q.length}</small><b>${esc(r[0])}</b><p>${Z.pick < 0 ? 'Choisis ta réponse.' : Z.pick === 0 ? 'Bonne réponse.' : 'Ce n’était pas la bonne réponse.'}</p><div class="dj-st-ql">${bt}</div></div>`;
+}
+function gcDjNvAns(i) {
+  const g = gcDjG, Z = g && g.nvQz;
+  if(!Z || Z.pick >= 0) return;
+  Z.pick = i;
+  if(i === 0){ Z.ok++; gcDjStSfx('ok'); } else gcDjStSfx('thud');
+  gcDjNvQuizDraw();
+  window.setTimeout(() => { if(gcDjG !== g || g.nvQz !== Z) return; Z.i++; Z.pick = -1; gcDjNvQuizDraw(); }, 1100);
+}
+function gcDjNvQuizEnd() {
+  const g = gcDjG, Z = g && g.nvQz;
+  if(!Z) return;
+  g.nvScore = (g.nvScore || 0) + Z.ok;
+  g.nvQz = null;
+  g.stAfter = Z.after;
+  gcDjStClose();
+}
+function gcDjNvExam() {
+  const g = gcDjG, p = g.P[g.me];
+  const m = { id: 'exam', s: { grp: ['nvh1', 'nvh2', 'nvh1'], bg: 'blanche' }, x: p.x, y: p.y - 60, hx: p.x, hy: p.y - 60, st: 'wander', t: 0, cd: 0, ex: 0 };
+  gcDjTbStart(g, m, false);
+}
+function gcDjNvTbEnd(g, tb) {
+  tb.party.forEach((u) => { u.hp = u.hpMax; u.mp = u.mpMax; });
+  g.tb = null;
+  gcDjTbDom(false);
+  if(tb.end === 'win'){ g.stDone.exLose = 0; window.setTimeout(() => { if(gcDjG === g) gcDjStCin('res'); }, 400); }
+  else { g.stDone.exLose = 1; gcDjMsg('SIMULATION INTERROMPUE', 'L’examinatrice vous laisse recommencer · anneau de simulation'); }
+}
+
+/* ----- Cinématiques ----- */
+function gcDjNvCin(k) {
+  const g = gcDjG, C = gcDjStCh(), N = g.stN, D = g.stDone;
+  const T = (tx, ty) => [tx * DJ_T, ty * DJ_T];
+  const lines = (id) => gcDjStLines(C.cin[id]);
+  let L = [];
+  let done = null;
+  const p = g.P[g.me];
+  if(g.stCh === 10){
+    if(k === 'intro'){
+      const NL = lines('intro');
+      g.stFade = 1; g.stEye = 1;
+      L = [{ pan: T(54, 80), d: 0.01 }, { fade: 0, d: 2.2 }];
+      if(NL[0]) L.push(NL[0]);
+      L.push({ pan: T(54, 64), d: 3.2 });
+      if(NL[1]) L.push(NL[1]);
+      L.push({ pan: T(54, 47), d: 3.2 });
+      NL.slice(2).forEach((l) => L.push(l));
+      L.push({ pan: 'me', d: 1.2 });
+      L = L.concat(lines('a1'));
+      done = () => {
+        g.stQ = 1;
+        gcDjMsg(C.t.toUpperCase(), C.sub);
+        window.setTimeout(() => { if(gcDjG === g && g.stQ === 1){ gcDjMsg('LE MONDE AU-DESSUS DE NOUS', 'Trouve une couverture, une carte du ciel et une lanterne'); gcDjStWhis(C.w.s1); } }, 3400);
+      };
+    } else if(k === 'up'){
+      L = [{ pan: T(70, 12), d: 1.6 }].concat(lines('up')).concat([{ pan: 'me', d: 1 }]);
+      done = () => gcDjMsg('LA PRAIRIE', 'À l’est du parc · l’herbe couchée, sous le grand arbre');
+    } else if(k === 'star'){
+      const SL = lines('star');
+      L = [{ fade: 1, d: 0.9 }, { fn: () => {
+        p.x = 90.6 * DJ_T; p.y = 10 * DJ_T; const J = N.jul; if(J){ J.x = 89.2 * DJ_T; J.y = 10 * DJ_T; J.walk = 0; }
+        g.nvTwo = 1; g.nvSkyT = 1; g.nvSky = 1; g.nvSkyUp = 0; g.nvSkyUpT = 0; g.stBars = 1;
+      } }, { fade: 0, d: 1.6 }, { wait: 1.2 }, { fn: () => { g.nvSkyUpT = 1; } }, { wait: 3.4 }];
+      SL.forEach((l, i) => { L.push(l); if(i === 2) L.push({ fn: () => { g.nvConstT = 1; } }); });
+      L.push({ fn: () => { g.nvConstT = 0; g.nvPinkyT = 1; g.nvPinkyOn = 1; } }, { wait: 2.2 });
+      L = L.concat(lines('prom'));
+      L.push({ wait: 1.4 }, { fn: () => { g.nvPinkyT = 0; g.nvSkyUpT = 1.35; } }, { wait: 2.4 });
+      L = L.concat(lines('fin'));
+      L.push({ wait: 2.2 }, { fade: 1, d: 2.4 });
+      done = () => { g.stQ = 3; gcDjStWin('end'); };
+    }
+  } else {
+    if(k === 'intro'){
+      const NL = lines('intro');
+      g.stFade = 1; g.stEye = 1;
+      L = [{ pan: 'me', d: 0.01 }, { fade: 0, d: 2 }].concat(NL).concat(lines('a1'));
+      done = () => {
+        gcDjStClue('k5'); gcDjStSfx('creak'); gcDjStWin('doc', 'k5');
+        g.stAfter = () => { g.stQ = 1; gcDjMsg(C.t.toUpperCase(), C.sub); window.setTimeout(() => { if(gcDjG === g && g.stQ === 1){ gcDjMsg('NOS ENDROITS', 'La bibliothèque, l’observatoire, la petite place, la prairie'); gcDjStWhis(C.w.s1); } }, 3400); };
+      };
+    } else if(k.length === 2 && k.charAt(0) === 'm' && '1234'.indexOf(k.charAt(1)) >= 0){
+      const J = N.jmem;
+      L = [{ fn: () => { g.nvMemT = 0.85; J.v = 1; J.x = p.x + 46; J.y = p.y + 4; J.f = -1; gcDjStSfx('whisper'); } }, { wait: 1.1 }].concat(lines(k)).concat([{ fn: () => { g.nvMemT = 0; } }, { wait: 1 }, { fn: () => { J.v = 0; } }]);
+      done = () => {
+        const n = gcDjNvMemN(g);
+        if(n >= 4 && g.stQ === 1){ g.stQ = 2; gcDjStSfx('ok'); gcDjMsg('LA TOUR DE HALCYON', 'Les examens commencent · au sud-est, sur l’esplanade'); }
+        else gcDjStWhis(n + ' / 4');
+      };
+    } else if(k === 'ex0'){
+      L = [{ pan: T(125.5, 39), d: 0.8 }].concat(lines('ex0')).concat([{ pan: 'me', d: 0.6 }]);
+      done = () => gcDjNvQuiz('qz1', 'CONNAISSANCES SCIENTIFIQUES', () => gcDjNvQuiz('qz2', 'PHÉNOMÈNES SURNATURELS', () => gcDjStCin('ex3')));
+    } else if(k === 'ex3'){
+      L = [{ mv: 'me', to: T(131, 45), d: 1.4 }].concat(lines('ex3'));
+      done = () => gcDjNvExam();
+    } else if(k === 'res'){
+      L = [{ pan: T(125.5, 39), d: 0.6 }].concat(lines('res')).concat([{ pan: 'me', d: 0.6 }]);
+      done = () => {
+        gcDjStClue('k6'); gcDjStSfx('ok'); gcDjStWin('doc', 'k6');
+        g.stAfter = () => { g.stQ = 3; const J = N.jul; J.x = 55.8 * DJ_T; J.y = 49 * DJ_T; J.v = 1; J.f = -1; gcDjMsg('JULIA', 'Annonce-lui la nouvelle · elle t’attend sur la petite place'); gcDjStWhis(C.w.s2); };
+      };
+    } else if(k === 'tell'){
+      L = lines('tell');
+      done = () => {
+        g.stQ = 4; g.nvTod = 0.86; g.nvRain = 0;
+        const J = N.jul; J.x = 141.2 * DJ_T; J.y = 11.6 * DJ_T; J.f = 1;
+        gcDjMsg('CE SOIR, À L’OBSERVATOIRE', 'Au bout du chemin du parc · la pluie s’est arrêtée');
+      };
+    } else if(k === 'obs'){
+      L = [{ mv: 'me', to: T(142.6, 11.8), d: 1.2 }].concat(lines('obs'));
+      L.push({ fn: () => { g.nvTwo = 0; g.nvSky = 0; g.nvSkyT = 1; g.nvSkyUp = 1; g.nvSkyUpT = 1.3; } }, { wait: 2.2 }, { fn: () => { g.nvConstT = 1; } });
+      L = L.concat(lines('obs2'));
+      L.push({ wait: 2 }, { fn: () => { g.nvConstT = 0; g.nvSkyT = 0; } }, { wait: 1.2 }, { fade: 1, d: 1.6 });
+      const SN = lines('sep');
+      L.push({ fn: () => {
+        g.nvSky = 0; g.nvSkyT = 0; g.nvTod = 0.28; g.stTod = 0.28; g.nvRain = 0.25;
+        p.x = 90.2 * DJ_T; p.y = 86.2 * DJ_T; const J = N.jul; J.x = 88.8 * DJ_T; J.y = 86.4 * DJ_T; J.f = 1;
+        g.cam.x = 91.5 * DJ_T; g.cam.y = 83 * DJ_T;
+        g.nvShut = { x: 91.5 * DJ_T, y: 82.6 * DJ_T, alt: 420, altT: 0, sp: 150 };
+      } }, { wait: 0.4 }, { say: 'Trois jours plus tard.', who: '' }, { fade: 0, d: 1.4 }, { wait: 2.4 });
+      L = L.concat(SN);
+      L.push({ mv: 'me', to: T(91.5, 83.4), d: 1.6 }, { fade: 1, d: 0.8 }, { fn: () => { p.x = 80 * DJ_T; p.y = 88.6 * DJ_T; const S = g.nvShut; if(S){ S.altT = 300; S.sp = 72; } } }, { fade: 0, d: 0.8 }, { pan: T(91.5, 75.5), d: 4.2 }, { wait: 1.2 }, { fade: 1, d: 1.8 });
+      done = () => { g.stQ = 5; gcDjStWin('end'); };
+    }
+  }
+  if(!L.length) return null;
+  return { L, done };
+}
+
+/* ----- Objectif à l'écran, journal des pistes ----- */
+function gcDjNvObj(g) {
+  const q = g.stQ, F = (k) => g.stFound.indexOf(k) >= 0;
+  if(g.stCh === 10){
+    if(q === 1) return 'Trouve une couverture, une carte du ciel et une lanterne (' + ['p1', 'p2', 'p3'].filter(F).length + ' / 3)';
+    if(q === 2) return 'Monte à la prairie, au-dessus du parc (escalier au nord de la place)';
+    return '';
+  }
+  if(q === 1) return 'Revois vos endroits : bibliothèque, observatoire, petite place, prairie (' + gcDjNvMemN(g) + ' / 4)';
+  if(q === 2) return 'Passe les examens d’entrée, dans la tour de Halcyon';
+  if(q === 3) return 'Annonce la nouvelle à Julia, sur la petite place';
+  if(q === 4) return 'Rejoins Julia à l’observatoire';
+  return '';
+}
+function gcDjNvPistes(g) {
+  const q = g.stQ, D = g.stDone, F = (k) => g.stFound.indexOf(k) >= 0, ded = (g.stDed || []).length, nd = gcDjStDEDL().length;
+  let main = [];
+  let side = [];
+  if(g.stCh === 10){
+    main = [
+      [F('p1'), 'La couverture', 'La couverture bleue, à la maison (les Lilas, à l’ouest).'],
+      [F('p2'), 'La carte du ciel', 'Vasko, le brocanteur du marché de nuit.'],
+      [F('p3'), 'La lanterne', 'Mira, la réparatrice du marché de nuit.'],
+      [q >= 3, 'La prairie', 'Monter au-dessus du parc, là où la ville se tait.']
+    ];
+    side = [[!!D.julh, 'Chez Julia', 'Passer devant chez elle, aux Lilas.'], [F('p5'), 'Le ciel de Novalance', 'Lever les yeux, sur la petite place.'], [ded >= nd, 'Le tableau', 'Relier les indices (' + ded + ' / ' + nd + ').']];
+    const rows = main.map((r) => gcDjStPiste(r, false)).concat(side.map((r) => gcDjStPiste(r, true)));
+    return `<ul class="dj-st-pis">${rows.join('')}</ul>`;
+  }
+  main = [
+    [F('k5'), 'La convocation', 'La lettre de Halcyon, arrivée ce matin.'],
+    [gcDjNvMemN(g) >= 4, 'Nos endroits', 'La bibliothèque, l’observatoire, la petite place, la prairie (' + gcDjNvMemN(g) + ' / 4).'],
+    [q >= 3, 'Les examens', 'Réussir les trois épreuves, dans la tour de Halcyon.'],
+    [q >= 4, 'Julia', 'Lui annoncer la nouvelle.'],
+    [q >= 5, 'L’observatoire', 'Le dernier soir.']
+  ];
+  side = [[ded >= nd, 'Le tableau', 'Relier les indices (' + ded + ' / ' + nd + ').']];
+  const rows = [];
+  for(let i = 0; i < main.length; i++){ rows.push(gcDjStPiste(main[i], false)); if(!main[i][0]) break; }
+  side.forEach((r) => rows.push(gcDjStPiste(r, true)));
+  return `<ul class="dj-st-pis">${rows.join('')}</ul>`;
+}
+
+/* ----- Musique : synthwave la nuit, nappe calme le jour, sonate sous les étoiles, pluie ----- */
+function gcDjNvMu(g, z, want) {
+  want.wonder = 0; want.lab = 0; want.fin = 0; want.pres = 0;
+  const n = gcDjStSun.n, out = gcDjNvOut(z);
+  want.nvrain = (g.nvRain || 0) * (out ? 0.9 : 0.3);
+  if(g.stEye < 0.3 && !g.stCin) return;
+  if(g.nvSky > 0.2 || g.nvMem > 0.2 || g.nvPinky > 0.2){ want.nvstar = 1; return; }
+  if(z === 33 || z === 36){ if(n > 0.5) want.nvstar = 0.7; else want.nvday = 0.6; return; }
+  if(z === 43){ want.nvstar = 0.75; return; }
+  if(out){ if(n > 0.5) want.nvcity = 1; else want.nvday = 0.85; return; }
+  if(z === 42){ want.nvcity = 0.35; return; }
+  if(z === 40 || z === 41){ want.nvday = 0.45; return; }
+}
+
+/* ----- Créatures de la simulation (examen) : mêmes silhouettes, nom et couleurs d'hologramme ----- */
+Object.assign(GC_DJ_TB_FOE, {
+  nvh1: { n: 'Entropie simulée', hp: 72, atk: 11, df: 3, spd: 11, h: 80, mv: ['hit', 'weak', 'hit'], cry: 'm3' },
+  nvh2: { n: 'Écho entropique', hp: 66, atk: 12, df: 2, spd: 13, h: 84, mv: ['hit', 'drain'], cry: 'm4' }
+});
+Object.assign(GC_DJ_TB_M, { nvh1: GC_DJ_TB_M.silh || GC_DJ_TB_M.ombre, nvh2: GC_DJ_TB_M.ombre || GC_DJ_TB_M.fantome });
+
+
 /* =====================================================================
    « Game (test) » : fenêtre de choix (Roguelike pour tous, RPG pour aki)
    et écran titre du RPG : un grand livre de contes en pixel art
@@ -20164,16 +21942,17 @@ function gcRpgMenu(k) {
       <button type="button" onclick="gcRpgSet()"><b>⚙ RÉGLAGES</b><small>Musique, titre, nom de l’histoire</small></button>
       <button type="button" onclick="gcRpgClose(true)"><b>◂ RETOUR AU SITE</b><small>Refermer le livre</small></button>`;
   } else if(T.menuK === 'story'){
-    const pr = gcRpgProg();
+    const pr = gcRpgProg('alice');
     h = `<header>HISTOIRES</header>
-      <button type="button" onclick="gcRpgStory()"><b>${esc(gcRpgStoryName())}</b><small>${pr > 1 ? 'En cours · Chapitre ' + GC_RPG_ROM[pr] : esc(gcDjStHeroName()) + ' · nouvelle histoire'}</small></button>
+      <button type="button" onclick="gcRpgStory('alice')"><b>${esc(gcRpgStoryName('alice'))}</b><small>${pr > 1 ? 'En cours · ' + gcRpgLblT(pr) : esc(gcDjStHeroName()) + ' · nouvelle histoire'}</small></button>
+      <button type="button" onclick="gcRpgStory('aelys')"><b>${esc(gcRpgStoryName('aelys'))}</b><small>${gcRpgProg('aelys') > 10 ? 'En cours · ' + gcRpgLblT(gcRpgProg('aelys')) : 'Aelys · Novalance · nouvelle histoire'}</small></button>
       <button type="button" class="off" disabled><b>???</b><small>Une autre histoire, bientôt</small></button>
       <button type="button" onclick="gcRpgMenu('main')"><b>◂ RETOUR</b><small>Le livre</small></button>`;
   } else if(T.menuK === 'cont'){
     const pr = gcRpgProg();
     h = `<header>${esc(gcRpgStoryName())}</header>
-      <button type="button" onclick="gcRpgGo(${pr})"><b>CONTINUER</b><small>Chapitre ${GC_RPG_ROM[pr]} · ${esc(gcRpgChapT(pr))}</small></button>
-      <button type="button" onclick="gcRpgRestart()"><b>RECOMMENCER</b><small>Depuis le chapitre I</small></button>
+      <button type="button" onclick="gcRpgGo(${pr})"><b>CONTINUER</b><small>${gcRpgLblT(pr)} · ${esc(gcRpgChapT(pr))}</small></button>
+      <button type="button" onclick="gcRpgRestart()"><b>RECOMMENCER</b><small>Depuis le début</small></button>
       <button type="button" onclick="gcRpgMenu('story')"><b>◂ RETOUR</b><small>Les histoires</small></button>`;
   } else {
     const keep = gcDjStChap;
@@ -20224,7 +22003,7 @@ function gcRpgGo(n) {
   T.st = 'go'; T.go = 0; T.goN = 0;
   T.menu.innerHTML = '';
   T.ov.classList.add('go');
-  const ch = n === 1 ? 1 : 2;
+  const ch = n;
   gcRpgMusicFade();
   window.setTimeout(() => { if(gcRpg === T) T.blk.classList.remove('out'); }, 1500);
   window.setTimeout(() => {
@@ -20273,15 +22052,25 @@ function gcRpgHeroClose() {
   gcRpgMenu('main');
 }
 const GC_RPG_LAST = 2;
-function gcRpgStoryName() { return String(gcRpgCfg().story || 'Le Pays où les enfants ne grandissent jamais'); }
-function gcRpgProg() { try { const n = Number(localStorage.getItem('rpgProg-alice')); return n >= 1 && n <= GC_RPG_LAST ? n : 1; } catch(e){ return 1; } }
-function gcRpgSetProg(n) { try { localStorage.setItem('rpgProg-alice', String(Math.max(1, Math.min(GC_RPG_LAST, n)))); } catch(e){ /* rien */ } }
+// les histoires du livre et leurs chapitres (10 = prologue d'Aelys, 11 = son chapitre I)
+const GC_RPG_ST = { alice: [1, 2], aelys: [10, 11] };
+let gcRpgSid = 'alice';
+function gcRpgSidOf(n) { return n >= 10 ? 'aelys' : 'alice'; }
+function gcRpgStoryName(sid) { const s = sid || gcRpgSid; return s === 'aelys' ? String(gcRpgCfg().story2 || 'Nous avions le temps') : String(gcRpgCfg().story || 'Le Pays où les enfants ne grandissent jamais'); }
+function gcRpgProg(sid) { const s = sid || gcRpgSid, L = GC_RPG_ST[s]; try { const n = Number(localStorage.getItem('rpgProg-' + s)); return L.indexOf(n) >= 0 ? n : L[0]; } catch(e){ return L[0]; } }
+function gcRpgSetProg(n) { const s = gcRpgSidOf(n), L = GC_RPG_ST[s]; if(L.indexOf(n) < 0) return; try { localStorage.setItem('rpgProg-' + s, String(n)); } catch(e){ /* rien */ } }
+function gcRpgNext(n) { const L = GC_RPG_ST[gcRpgSidOf(n)], i = L.indexOf(n); return i >= 0 && i < L.length - 1 ? L[i + 1] : n; }
+function gcRpgLbl(n) { return n === 10 ? 'PROLOGUE' : n === 11 ? 'CHAPITRE I' : 'CHAPITRE ' + GC_RPG_ROM[n]; }
+function gcRpgLblT(n) { return n === 10 ? 'Prologue' : n === 11 ? 'Chapitre I' : 'Chapitre ' + GC_RPG_ROM[n]; }
 function gcRpgChapT(n) { const keep = gcDjStChap; gcDjStChap = n; const t = String(gcDjStCh().t || ''); const s = String(gcDjStCh().sub || ''); gcDjStChap = keep; const i = t.indexOf('·'); gcRpgChapSub = s; return i >= 0 ? t.slice(i + 1).trim() : t; }
 let gcRpgChapSub = '';
-function gcRpgStory() { if(gcRpgProg() > 1) gcRpgMenu('cont'); else gcRpgGo(1); }
-function gcRpgRestart() { gcRpgSetProg(1); gcRpgGo(1); }
+function gcRpgStory(sid) { gcRpgSid = sid || 'alice'; const L = GC_RPG_ST[gcRpgSid]; if(gcRpgProg() > L[0]) gcRpgMenu('cont'); else gcRpgGo(L[0]); }
+function gcRpgRestart() { const L = GC_RPG_ST[gcRpgSid]; gcRpgSetProg(L[0]); gcRpgGo(L[0]); }
 // lance un chapitre : la carte « CHAPITRE N » puis l'histoire
 function gcRpgPlayChap(n) {
+  gcRpgSid = gcRpgSidOf(n);
+  // l'histoire d'Aelys se joue toujours avec Aelys ; celle d'Alice avec le héros choisi
+  if(gcRpgSid === 'aelys'){ if(gcDjCard(GC_NV_HERO)) gcDjHero = GC_NV_HERO; } else gcRpgHeroLoad();
   gcRpgSetProg(n);
   gcDjTiSkip = true;
   try { if(!gcIsDj()) gcSetMode('dj'); if(gcTab !== 'dj') gcSetTab('dj'); } catch(e){ /* rien */ } finally { gcDjTiSkip = false; }
@@ -20293,7 +22082,7 @@ function gcRpgPlayChap(n) {
 }
 // fin d'un chapitre : on enchaîne sur le suivant
 function gcRpgNextChap() {
-  const n = Math.min(GC_RPG_LAST, gcDjStChap + 1);
+  const n = gcRpgNext(gcDjStChap);
   try { gcDjStSndOff(); } catch(e){ /* rien */ }
   gcDjStop();
   gcRpgPlayChap(n);
@@ -20307,7 +22096,7 @@ function gcRpgCard(n, done) {
   el.id = 'djRpgCard'; el.className = 'dj-rpgc';
   el.innerHTML = `<div class="dj-rpgc-in"><small>${esc(gcRpgStoryName())}</small><i class="orn"><u></u><s></s><u></u></i><b class="num"></b><em class="tt">${esc(tt)}</em><i class="orn b"><u></u><s></s><u></u></i><p class="sub">${esc(sub)}</p></div><span class="skip">Toucher pour continuer</span><i class="dj-rpgc-sp"></i>`;
   document.body.appendChild(el);
-  const word = 'CHAPITRE ' + GC_RPG_ROM[n];
+  const word = gcRpgLbl(n);
   const num = el.querySelector('.num');
   let i = 0, fin = false;
   const typ = window.setInterval(() => { i++; num.textContent = word.slice(0, i); if(word.charAt(i - 1) !== ' ') gcRpgPageSnd(0.05); if(i >= word.length) window.clearInterval(typ); }, 95);
