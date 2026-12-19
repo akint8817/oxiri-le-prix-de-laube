@@ -1,0 +1,21 @@
+Combats au tour par tour du mode Histoire (Donjon) — sources (OpenGameArt.org)
+
+Monstres (tbm.png, découpés, rendus transparents, l'un recoloré) :
+- "Gilgaphoenixignis rpg ennemy sprite pack" par gilgaphoenixignis — CC-BY 3.0
+  https://opengameart.org/content/gilgaphoenixignis-rpg-ennemy-sprite-pack
+- "Monster Rebirth pack" par gilgaphoenixignis — CC-BY 4.0
+  https://opengameart.org/content/monster-rebirth-pack
+
+Décors (bg_*.jpg, redimensionnés et assombris) :
+- "Backgrounds" (battleback1-10) par Nidhoggn — CC0
+  https://opengameart.org/content/backgrounds-3
+
+Sons (sw1-3, swh, bow, m1-5 .mp3, convertis) :
+- "Swishes Sound Pack" par artisticdude — CC0  https://opengameart.org/content/swishes-sound-pack
+- "Battle Sound Effects" par Ogrebane — CC0  https://opengameart.org/content/battle-sound-effects
+- "Monster Sound Effects Pack" par Ogrebane — CC0  https://opengameart.org/content/monster-sound-effects-pack
+
+Musiques (converties) :
+- tb.mp3 : "Dark Shrine Loop" par qubodup (remix de yd) — CC0  https://opengameart.org/content/dark-shrine-loop
+- tbboss.mp3 : "Omens" par el-corleo — CC-BY 3.0  https://opengameart.org/content/omens
+- tbend.mp3 : "Creepy Toy" par Emma_MA — CC-BY 4.0  https://opengameart.org/content/creepy-toy

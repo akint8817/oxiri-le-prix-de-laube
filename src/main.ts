@@ -9575,7 +9575,7 @@ function gcDjMove(): number[] {
   const g = gcDjG;
   if(g.demo) return gcDjDemoMv();
   if(g.camp){ gcDjCampTick(); if(g.campWin) return [0, 0]; }
-  if(g.story && (g.stWin || g.stCin)) return [0, 0];
+  if(g.story && (g.stWin || g.stCin || g.tb)) return [0, 0];
   const K = g.keys;
   let dx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
   let dy = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0);
@@ -10007,7 +10007,7 @@ function gcDjFiring(): boolean {
   const g = gcDjG;
   if(g.demo) return gcDjDemoFire();
   if(g.camp && g.campWin) return false;
-  if(g.story && (g.stWin || g.stCin)) return false;
+  if(g.story && (g.stWin || g.stCin || g.tb)) return false;
   return !g.pause && (g.mdown || !!(g.touch.am && Math.hypot(g.touch.am.dx, g.touch.am.dy) > 0.2));
 }
 // déplacement d'un héros piloté sur cette machine
@@ -13793,7 +13793,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjStMenu()"><b>📖 HISTOIRE</b><small>Enquête · chapitres</small></button><button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v377 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v378 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -16842,7 +16842,7 @@ function gcDjStMap(): any {
       const ring = x === r.x0 - 1 || x === r.x0 + r.w || y === r.y0 - 1 || y === r.y0 + r.h;
       if(ring && tiles[y * W + x] === 1) doors.push(y * W + x);
     }
-    const room: any = { cell: cells[i], x0: r.x0, y0: r.y0, w: r.w, h: r.h, k: r.k, done: r.k !== 'fight' && r.k !== 'boss', seen: i === 0, doors, wave: 0 };
+    const room: any = { cell: cells[i], x0: r.x0, y0: r.y0, w: r.w, h: r.h, k: r.k, done: true, seen: i === 0, doors, wave: 0 };
     cells[i].room = room;
     return room;
   });
@@ -16988,6 +16988,7 @@ function gcDjStStart(): void {
   p.x = 15 * DJ_T; p.y = 33.3 * DJ_T; p.aimX = 0; p.aimY = 1;
   g.cam.x = p.x; g.cam.y = p.y;
   g.stDed = []; g.stSel = ''; g.stTab = 'tab'; g.stBoardMsg = ''; g.stNewDed = '';
+  g.tbParty = null; g.tbInv = null;
   g.stQ = 0; g.stFound = []; g.stDone = {}; g.stFl = 1; g.stFlT = 2; g.stBlk = 0; g.stFlash = 0; g.stFade = 1; g.stBars = 0; g.stTxt = null;
   g.stEye = 0; g.stMem = 0; g.stFrz = 0; g.stSlow = 0; g.stLook = 0; g.stEpi = 0; g.stDoc = null; g.stTick = 0; g.stBird = 0;
   g.stDk = [0, 0, 0, 1];
@@ -17022,6 +17023,7 @@ function gcDjStStart(): void {
   el.id = 'djSt';
   if(ov) ov.appendChild(el);
   if(g.stCh === 1) gcDjSt1Init(g);
+  gcDjTbInit(g);
   gcDjStHud();
   gcDjStCin('intro');
 }
@@ -17200,6 +17202,8 @@ function gcDjStFrame(dt: number): void {
   const g = gcDjG;
   if(!g || !g.story || g.stFrm === g.last) return;
   g.stFrm = g.last;
+  if(g.tb){ gcDjTbStep(dt); gcDjStMuTick(dt, g); return; }
+  gcDjTbWorld(dt, g);
   if(g.stTxt){ g.stTxt.t += dt; if(g.stTxt.t > g.stTxt.life) g.stTxt = null; }
   g.stFlash = Math.max(0, g.stFlash - dt * 1.6);
   g.stBlk = Math.max(0, g.stBlk - dt);
@@ -17450,6 +17454,7 @@ function gcDjStUse(): void {
 function gcDjStKey(k: string, e: any): boolean {
   const g = gcDjG;
   if(!g || !g.story) return false;
+  if(g.tb) return gcDjTbKey(k, e);
   const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if(g.stCin){
     if(k === 'Escape'){ e.preventDefault(); gcDjStCinSkip(); }
@@ -18021,6 +18026,7 @@ function gcDjStD(D: any[], x: any, g: any): void {
   const T = DJ_T, I = gcDjStIm();
   const cx0 = g.cam.x, cy0 = g.cam.y;
   const vis = (px: number, py: number) => Math.abs(px - cx0) < 1100 && Math.abs(py - cy0) < 760;
+  gcDjTbDrawSym(D, x, g);
   if(g.stMem <= 0) gcDjStForest(D, x, g);
   (g.stProps || []).forEach((o: any) => {
     const px = (o.x || 0) * T, py = (o.y || o.wy || 0) * T;
@@ -18607,13 +18613,13 @@ function gcDjStPost(M: any, g: any): void {
 }
 
 /* ----- Musique (packs CC0) : boîte à musique au Pays des Merveilles, couloir oppressant, Présence, final ----- */
-const GC_DJ_ST_TR: any = { wonder: 'wonder.mp3', lab: 'lab.mp3', pres: 'pres.mp3', fin: 'fin.mp3' };
+const GC_DJ_ST_TR: any = { wonder: 'wonder.mp3', lab: 'lab.mp3', pres: 'pres.mp3', fin: 'fin.mp3', tb: 'tb/tb.mp3', tbb: 'tb/tbboss.mp3' };
 function gcDjStMuTick(dt: number, g: any): void {
   if(!gcDjStMu) gcDjStMu = { el: {}, v: {}, hb: {} };
   const M = gcDjStMu;
   const base = gcDjMusicOn() ? 0.7 * gcDjVolG() : 0;
   const z = gcDjStZone(g);
-  const want: any = { wonder: 0, lab: 0, pres: 0, fin: 0 };
+  const want: any = { wonder: 0, lab: 0, pres: 0, fin: 0, tb: 0, tbb: 0 };
   if(g.stEpi) want.fin = 1;
   else if(g.stMem > 0 || g.stFrz || g.stEye < 0.3){ /* silence */ }
   else if(gcDjStLabZ(z)) want.lab = 1;
@@ -18621,10 +18627,12 @@ function gcDjStMuTick(dt: number, g: any): void {
   if(g.stCh === 1 && !g.stEpi){ want.wonder = g.stWl && !g.stFrz ? 1 : 0; want.lab = !g.stWl && z && g.stEye >= 0.3 ? (z === 12 ? 0.3 : 0.42) : 0; }
   const P = g.stPr;
   if(P && P.on && P.hid <= 0 && !g.lock && !g.stEpi){ const me = g.P[g.me]; want.pres = Math.max(0, 1 - Math.hypot(P.x - me.x, P.y - me.y) / 560); }
+  if(g.tb){ Object.keys(want).forEach(k => { want[k] = 0; }); if(g.tb.phase !== 'end') want[g.tb.boss ? 'tbb' : 'tb'] = 1; }
   Object.keys(want).forEach(k => {
     const tv = want[k] * base * (k === 'wonder' ? 0.7 : 0.9);
     let v = M.v[k] || 0;
-    v += Math.max(-dt * 0.45, Math.min(dt * 0.45, tv - v));
+    const rt = g.tb || k === 'tb' || k === 'tbb' ? 1.6 : 0.45;
+    v += Math.max(-dt * rt, Math.min(dt * rt, tv - v));
     M.v[k] = v;
     let el = M.el[k];
     if(v > 0.002 && !el){ el = new Audio('assets/dj-story/' + GC_DJ_ST_TR[k]); el.loop = k !== 'fin'; el.volume = 0; M.el[k] = el; }
@@ -19681,6 +19689,712 @@ function gcDjCiTick(g: any, p: any, z: number, tx: number, ty: number): void {
   if(z === 15 && !D.ci15){ D.ci15 = 1; const t = gcDjCiTxt('L7'); gcDjMsg((t[0] || '').toUpperCase(), t[1] || ''); }
   const X = p.x / DJ_T, Y = p.y / DJ_T;
   GC_DJ_CI_L.forEach((q: any[]) => { if(!D[q[0]] && X >= q[1] && X <= q[3] && Y >= q[2] && Y <= q[4]) gcDjCiFind(g, q[0]); });
+}
+
+
+/* =====================================================================
+   Mode Histoire : combats au tour par tour (vue de côté, équipe de 3)
+   Monstres : gilgaphoenixignis (CC-BY 3.0 / 4.0) · décors : Nidhoggn (CC0)
+   Sons : artisticdude, Ogrebane (CC0) · musiques : qubodup (CC0), el-corleo (CC-BY 3.0), Emma_MA (CC-BY 4.0)
+   ===================================================================== */
+const GC_DJ_TB_M: any = {"coeur":[0,0,115,166],"blouse":[117,0,82,135],"masque":[201,0,150,112],"arbre":[353,0,91,107],"horreur":[446,0,80,79],"champi":[528,0,72,72],"ombre":[602,0,46,66],"farceur":[650,0,59,63],"dodo":[711,0,44,62],"tete":[757,0,58,60],"bouffon":[817,0,48,50],"silh":[867,0,48,50],"peine":[917,0,48,50],"trois":[0,168,63,48],"buisson":[65,168,43,45],"coffre":[110,168,47,37],"terreur":[159,168,37,35],"fantome":[198,168,20,30],"oeuf":[220,168,29,24]};
+// monstres : nom, PV, attaque, défense, vitesse, taille à l'écran, attaques
+const GC_DJ_TB_FOE: any = {
+  oeuf: { n: 'Œuf fêlé', hp: 55, atk: 9, df: 2, spd: 7, h: 44, mv: ['hit', 'hit', 'weak'], cry: 'm2' },
+  fantome: { n: 'Petit fantôme', hp: 46, atk: 10, df: 1, spd: 14, h: 52, mv: ['hit', 'drain'], cry: 'm3' },
+  terreur: { n: 'Ronce rampante', hp: 70, atk: 11, df: 3, spd: 9, h: 56, mv: ['hit', 'weak'], cry: 'm1' },
+  buisson: { n: 'Buisson aux yeux', hp: 66, atk: 10, df: 3, spd: 10, h: 62, mv: ['hit', 'weak', 'hit'], cry: 'm3' },
+  champi: { n: 'Champignon à dents', hp: 82, atk: 12, df: 4, spd: 8, h: 74, mv: ['hit', 'multi'], cry: 'm1' },
+  dodo: { n: 'Le Dodo', hp: 70, atk: 11, df: 3, spd: 15, h: 70, mv: ['hit', 'multi'], cry: 'm2' },
+  trois: { n: 'L’Œil triple', hp: 76, atk: 12, df: 3, spd: 11, h: 60, mv: ['hit', 'weak', 'all'], cry: 'm4' },
+  tete: { n: 'Tête souriante', hp: 92, atk: 13, df: 4, spd: 9, h: 72, mv: ['hit', 'drain'], cry: 'm5' },
+  bouffon: { n: 'Le Bouffon', hp: 86, atk: 13, df: 3, spd: 14, h: 70, mv: ['multi', 'all', 'hit'], cry: 'm4' },
+  coffre: { n: 'Boîte à jouets', hp: 96, atk: 15, df: 6, spd: 7, h: 58, mv: ['hit', 'drain'], cry: 'm5' },
+  silh: { n: 'Silhouette', hp: 80, atk: 13, df: 3, spd: 13, h: 80, mv: ['hit', 'weak'], cry: 'm3' },
+  peine: { n: 'Enfant effacé', hp: 80, atk: 13, df: 3, spd: 12, h: 80, mv: ['hit', 'drain'], cry: 'm3' },
+  ombre: { n: 'Ombre', hp: 86, atk: 14, df: 4, spd: 13, h: 84, mv: ['hit', 'multi'], cry: 'm4' },
+  farceur: { n: 'Le Farceur', hp: 90, atk: 13, df: 4, spd: 12, h: 80, mv: ['all', 'weak', 'hit'], cry: 'm2' },
+  horreur: { n: 'Horreur', hp: 124, atk: 15, df: 5, spd: 10, h: 100, mv: ['hit', 'all', 'drain'], cry: 'm5' },
+  arbre: { n: 'Arbre mort', hp: 140, atk: 15, df: 7, spd: 6, h: 124, mv: ['hit', 'all'], cry: 'm1' },
+  masque: { n: 'Masque du rire', hp: 170, atk: 16, df: 6, spd: 9, h: 112, mv: ['all', 'weak', 'drain'], cry: 'm4' },
+  coeur: { n: 'Cœur de la Reine', hp: 190, atk: 17, df: 6, spd: 8, h: 150, mv: ['hit', 'all', 'drain'], cry: 'm5' },
+  blouse: { n: 'La Femme en blouse blanche', hp: 520, atk: 18, df: 6, spd: 11, h: 168, mv: ['inj', 'eff', 'note', 'inj'], cry: 'm4', boss: 1 }
+};
+// compagnons (sprites du Donjon) et leurs compétences
+const GC_DJ_TB_ALLY: any = {
+  alice: { n: 'Alice', hp: 112, atk: 14, df: 5, spd: 13, sk: [['Lame de cartes', 9, 'one', 1.9], ['Pluie de cartes', 14, 'all', 0.9]] },
+  isolde: { n: 'Isolde', hp: 132, atk: 11, df: 8, spd: 10, sk: [['Soin', 8, 'heal1', 0.45], ['Rempart', 12, 'guard', 2]] },
+  juliette: { n: 'Juliette', hp: 100, atk: 15, df: 4, spd: 15, sk: [['Double entaille', 8, 'multi', 0.85], ['Feinte', 10, 'stun', 1.2]] },
+  edne: { n: 'Edne', hp: 122, atk: 12, df: 7, spd: 11, sk: [['Prière', 14, 'healall', 0.25], ['Lumière', 8, 'one', 1.6]] },
+  adeline: { n: 'Adeline', hp: 102, atk: 13, df: 5, spd: 12, sk: [['Flamme', 12, 'all', 1.0], ['Brasier', 10, 'one', 1.75]] },
+  sirin: { n: 'Sirin', hp: 106, atk: 12, df: 5, spd: 12, sk: [['Chant', 14, 'healall', 0.25], ['Gel', 9, 'stun', 1.3]] },
+  sirinr: { n: 'Sirin', hp: 106, atk: 12, df: 5, spd: 12, sk: [['Chant', 14, 'healall', 0.25], ['Gel', 9, 'stun', 1.3]] },
+  yuelin: { n: 'Yuelin', hp: 112, atk: 14, df: 5, spd: 13, sk: [['Yin-yang', 10, 'drain', 1.5], ['Encre', 12, 'all', 0.8]] }
+};
+const GC_DJ_TB_ORDER = ['alice', 'isolde', 'juliette', 'edne', 'adeline', 'sirin', 'yuelin'];
+const GC_DJ_TB_ITEM: any = { the: ['Thé chaud', 'Rend 60 PV à un allié'], bisc: ['Biscuit « Mange-moi »', 'Rend 20 PM à un allié'], plume: ['Plume du Dodo', 'Relève un allié à terre'] };
+// rencontres visibles sur la carte : chapitre, condition, position, monstres, décor
+const GC_DJ_TB_SYM: any[] = [
+  { id: 'a1', ch: 1, c: 'mem4', x: 11.5, y: 28.5, r: 3, grp: ['champi', 'oeuf', 'oeuf'], bg: 'jardin' },
+  { id: 'a2', ch: 1, c: 'mem4', x: 18.5, y: 36.5, r: 3, grp: ['dodo', 'buisson'], bg: 'jardin' },
+  { id: 'b1', ch: 2, c: 'inst', x: 94.5, y: 23.5, r: 2.5, grp: ['silh', 'peine'], bg: 'institut' },
+  { id: 'b2', ch: 2, c: 'inst', x: 100.5, y: 24.5, r: 2.5, grp: ['fantome', 'ombre', 'fantome'], bg: 'institut' },
+  { id: 'b3', ch: 2, c: 'inst', x: 97.5, y: 29.5, r: 2.5, grp: ['tete', 'coffre'], bg: 'institut' },
+  { id: 'bb', ch: 2, c: 'inst', x: 97.5, y: 41.2, r: 0, grp: ['blouse'], bg: 'blanche', boss: 1 }
+];
+let gcDjTbIm: any = null;
+function gcDjTbImg(k: string): any {
+  if(!gcDjTbIm) gcDjTbIm = {};
+  if(!gcDjTbIm[k]){ const im = new Image(); im.src = 'assets/dj-story/tb/' + k + '?v=2'; gcDjTbIm[k] = im; }
+  return gcDjTbIm[k];
+}
+function gcDjTbOk(im: any): boolean { return !!(im && im.complete && im.naturalWidth); }
+function gcDjTbSnd(k: string, v?: number): void {
+  if(!gcDjMusicOn()) return;
+  try { const a = new Audio('assets/dj-story/tb/' + k + '.mp3'); a.volume = Math.min(1, (v || 0.8) * gcDjVolG()); a.play().catch(() => { /* attend un geste */ }); } catch(e){ /* rien */ }
+}
+function gcDjTbR(a: number, b: number): number { return a + Math.random() * (b - a); }
+
+/* ----- Rencontres sur la carte ----- */
+function gcDjTbCond(g: any, c: string): boolean {
+  if(c === 'mem4') return !!g.stWl && g.stQ === 4 && !g.stFrz;
+  if(c === 'inst') return g.stQ >= 6 && g.stQ < 10 && !g.stEpi;
+  return false;
+}
+function gcDjTbInit(g: any): void {
+  g.tb = null;
+  g.tbSym = GC_DJ_TB_SYM.filter((s: any) => s.ch === g.stCh).map((s: any) => ({ id: s.id, s, x: s.x * DJ_T, y: s.y * DJ_T, hx: s.x * DJ_T, hy: s.y * DJ_T, st: 'wander', t: 0, tx: s.x * DJ_T, ty: s.y * DJ_T, cd: 0, ex: 0, face: 1 }));
+  if(!g.tbInv) g.tbInv = { the: 3, bisc: 2, plume: 1 };
+}
+function gcDjTbFree(g: any, x: number, y: number): boolean {
+  const W = g.map.W, tx = Math.floor(x / DJ_T), ty = Math.floor(y / DJ_T);
+  if(tx < 0 || ty < 0 || tx >= W || ty >= g.map.H) return false;
+  const i = ty * W + tx;
+  if(!g.map.tiles[i]) return false;
+  return !gcDjStSolid(x, y, i);
+}
+function gcDjTbWorld(dt: number, g: any): void {
+  if(!g.tbSym || g.tb || g.stCin || g.stWin) return;
+  const me = g.P[g.me];
+  if(!me) return;
+  g.tbSym.forEach((m: any) => {
+    if(g.stDone['tb_' + m.id] || !gcDjTbCond(g, m.s.c)) return;
+    m.t += dt; m.cd = Math.max(0, m.cd - dt); m.ex = Math.max(0, m.ex - dt);
+    const d = Math.hypot(me.x - m.x, me.y - m.y);
+    if(m.s.boss){
+      if(d < DJ_T * 3.2 && m.cd <= 0) gcDjTbStart(g, m, false);
+      return;
+    }
+    if(m.st === 'stun'){ if(m.cd <= 0) m.st = 'wander'; return; }
+    if(m.st === 'wander' && d < DJ_T * 4.2){ m.st = 'chase'; m.ex = 0.9; gcDjTbSnd(GC_DJ_TB_FOE[m.s.grp[0]].cry, 0.45); }
+    if(m.st === 'chase' && (d > DJ_T * 8 || Math.hypot(m.x - m.hx, m.y - m.hy) > DJ_T * 7)){ m.st = 'wander'; m.tx = m.hx; m.ty = m.hy; }
+    let tx = m.tx, ty = m.ty, sp = 46;
+    if(m.st === 'chase'){ tx = me.x; ty = me.y; sp = 128; }
+    else if(Math.hypot(tx - m.x, ty - m.y) < 6 || m.t > 3.5){ m.t = 0; const a = Math.random() * Math.PI * 2, r = Math.random() * m.s.r * DJ_T; m.tx = m.hx + Math.cos(a) * r; m.ty = m.hy + Math.sin(a) * r; }
+    const dx = tx - m.x, dy = ty - m.y, L = Math.hypot(dx, dy) || 1;
+    const nx = m.x + dx / L * sp * dt, ny = m.y + dy / L * sp * dt;
+    if(gcDjTbFree(g, nx, m.y)) m.x = nx;
+    if(gcDjTbFree(g, m.x, ny)) m.y = ny;
+    if(Math.abs(dx) > 2) m.face = dx > 0 ? 1 : -1;
+    if(d < DJ_T * 0.85 && m.cd <= 0) gcDjTbStart(g, m, m.st === 'wander');
+  });
+}
+// dessin des rencontres sur la carte : le premier monstre du groupe, en petit, avec une ombre et des yeux qui brillent
+function gcDjTbDrawSym(D: any[], x: any, g: any): void {
+  if(!g.tbSym) return;
+  const A = gcDjTbImg('tbm.png');
+  if(!gcDjTbOk(A)) return;
+  g.tbSym.forEach((m: any) => {
+    if(g.stDone['tb_' + m.id] || !gcDjTbCond(g, m.s.c)) return;
+    if(Math.abs(m.x - g.cam.x) > 1100 || Math.abs(m.y - g.cam.y) > 760) return;
+    D.push({ y: m.y, f: () => {
+      const k = m.s.grp[0], q = GC_DJ_TB_M[k];
+      const H = m.s.boss ? 120 : 62, sc = Math.max(1, Math.round(H / q[3] * 2) / 2);
+      const w = q[2] * sc, h = q[3] * sc;
+      const bob = Math.sin(g.t * 3 + m.hx) * 3, blink = m.st === 'stun' ? (Math.floor(g.t * 10) % 2 ? 0.35 : 0.8) : 1;
+      x.save();
+      x.fillStyle = 'rgba(0,0,0,0.45)'; x.beginPath(); x.ellipse(m.x, m.y, w * 0.42, 9, 0, 0, Math.PI * 2); x.fill();
+      x.globalAlpha = blink * 0.85;
+      x.shadowColor = m.s.boss ? 'rgba(230,240,255,0.9)' : 'rgba(200,20,40,0.9)'; x.shadowBlur = 16;
+      x.imageSmoothingEnabled = false;
+      x.translate(m.x, m.y - 4 + bob); if(m.face < 0 && !m.s.boss) x.scale(-1, 1);
+      x.drawImage(A, q[0], q[1], q[2], q[3], -w / 2, -h, w, h);
+      x.restore();
+      if(m.ex > 0){ x.save(); x.font = '700 30px "Pixelify Sans", monospace'; x.textAlign = 'center'; x.fillStyle = '#ff3040'; x.strokeStyle = '#000'; x.lineWidth = 5; x.strokeText('!', m.x, m.y - h - 14); x.fillText('!', m.x, m.y - h - 14); x.restore(); }
+    } });
+  });
+}
+
+/* ----- L'équipe ----- */
+function gcDjTbParty(g: any): any[] {
+  const me = g.P[g.me];
+  const lk = me.spr || '';
+  const st = me.st || { hp: 7, ar: 3, pw: 1.1, spd: 230, crit: 10 };
+  const base = gcDjBaseOf(me.hero) || { cls: 'melee', name: 'Arme' };
+  const spc = GC_DJ_SPEC[me.spec] || { n: 'Attaque spéciale' };
+  const skL: any = base.cls === 'livre' ? [spc.n, 12, 'all', 1.15] : base.cls === 'feu' ? [spc.n, 10, 'multi3', 0.65] : [spc.n, 10, 'one', 2.0];
+  const lead: any = { id: 'lead', key: lk, im: me.im, n: (me.hero && me.hero.name ? me.hero.name : 'Héros').split(/[ ,·]/)[0],
+    hpMax: 40 + Math.round(st.hp * 12), atk: Math.round(9 + st.pw * 5), df: Math.round(2 + st.ar * 1.2), spd: Math.round(st.spd / 19), crit: st.crit || 10,
+    sk: [skL, ['Second souffle', 8, 'self', 0.35]] };
+  if(!g.tbParty || g.tbParty.lk !== lk + '|' + lead.n){
+    const comp = GC_DJ_TB_ORDER.filter((k: string) => k !== lk && !(lk === 'sirinr' && k === 'sirin')).slice(0, 2);
+    const mk = (k: string) => { const A = GC_DJ_TB_ALLY[k]; return { id: k, key: k, n: A.n, hpMax: A.hp, atk: A.atk, df: A.df, spd: A.spd, crit: 8, sk: A.sk }; };
+    const L = [lead].concat(comp.map(mk));
+    L.forEach((u: any) => { u.hp = u.hpMax; u.mpMax = 40; u.mp = 40; });
+    g.tbParty = { lk: lk + '|' + lead.n, L };
+  } else {
+    const o = g.tbParty.L[0];
+    Object.assign(o, { im: lead.im, atk: lead.atk, df: lead.df, spd: lead.spd, crit: lead.crit, sk: lead.sk });
+    if(o.hpMax !== lead.hpMax){ o.hp = Math.min(lead.hpMax, Math.round(o.hp / o.hpMax * lead.hpMax)); o.hpMax = lead.hpMax; }
+  }
+  return g.tbParty.L;
+}
+
+/* ----- Début et fin d'un combat ----- */
+function gcDjTbStart(g: any, m: any, surprise: boolean): void {
+  if(g.tb) return;
+  const di = g.df !== undefined ? g.df : 0;
+  const hm = [0.9, 1.1, 1.35][di] || 1, am = [0.9, 1.05, 1.2][di] || 1;
+  const party = gcDjTbParty(g);
+  party.forEach((u: any) => { u.guard = 0; u.gt = 0; u.weak = 0; u.stun = 0; u.fl = 0; u.lunge = 0; u.dead = u.hp <= 0; });
+  const boss = !!m.s.boss;
+  const n = m.s.grp.length;
+  const SL = boss ? [[118, 204]] : n === 1 ? [[118, 190]] : n === 2 ? [[86, 158], [150, 192]] : [[66, 148], [152, 156], [108, 194]];
+  const foes = m.s.grp.map((k: string, i: number) => {
+    const F = GC_DJ_TB_FOE[k];
+    const nm = boss ? (gcDjStCh().boss.n || F.n) : F.n;
+    return { id: 'f' + i, key: k, n: nm + (n > 1 && m.s.grp.filter((q: string) => q === k).length > 1 ? ' ' + 'ABC'.charAt(i) : ''), hpMax: Math.round(F.hp * hm), hp: Math.round(F.hp * hm), atk: Math.round(F.atk * am), df: F.df, spd: F.spd,
+      mv: F.mv, cry: F.cry, h: F.h, x: SL[i][0], y: SL[i][1], fl: 0, lunge: 0, dead: false, die: 0, stun: 0, weak: 0, def: 0, boss: !!F.boss, rage: 0 };
+  });
+  g.tb = { m, party, foes, boss, bg: m.s.bg, phase: 'intro', t: 0, steps: [], wait: 0, order: [], cur: null, menuI: 0, sub: '', subI: 0, tgt: null, tgtI: 0, msg: '', msgT: 0,
+    fx: [], nums: [], shake: 0, flash: 1, surprise, round: 0, end: '', endT: 0, hov: -1 };
+  g.mdown = false;
+  gcDjStSfx('sting');
+  gcDjTbSnd(GC_DJ_TB_FOE[m.s.grp[0]].cry, 0.7);
+  gcDjTbDom(true);
+  gcDjTbMsg(boss ? (foes[0].n + ' · ' + (gcDjStCh().boss.sub || 'Boss')) : surprise ? 'Attaque surprise ! Votre équipe agit en premier.' : 'Des souvenirs corrompus surgissent !', 2.6);
+}
+function gcDjTbEnd(g: any): void {
+  const tb = g.tb;
+  if(!tb) return;
+  const m = tb.m, me = g.P[g.me];
+  if(tb.end === 'win'){
+    g.stDone['tb_' + m.id] = 1;
+    tb.party.forEach((u: any) => { if(u.hp <= 0) u.hp = Math.ceil(u.hpMax * 0.25); u.mp = Math.min(u.mpMax, u.mp + 12); });
+    if(tb.boss && g.stCh === 2) gcDjStBossWin();
+  } else {
+    // fuite ou défaite : le monstre se fige un moment et on recule
+    m.st = 'stun'; m.cd = tb.end === 'lose' ? 5 : 3.5;
+    if(tb.end === 'lose'){ tb.party.forEach((u: any) => { u.hp = u.hpMax; u.mp = u.mpMax; }); m.x = m.hx; m.y = m.hy; }
+    const a = Math.atan2(me.y - m.y, me.x - m.x);
+    for(let r = 2.6; r >= 0.6; r -= 0.4){
+      const nx = m.x + Math.cos(a) * r * DJ_T, ny = m.y + Math.sin(a) * r * DJ_T;
+      if(gcDjTbFree(g, nx, ny) && Math.hypot(nx - m.x, ny - m.y) > DJ_T * 1.4){ me.x = nx; me.y = ny; break; }
+    }
+    if(m.s.boss){ m.cd = 3; }
+  }
+  g.tb = null;
+  gcDjTbDom(false);
+  if(tb.end === 'lose') gcDjMsg('LE SOUVENIR VOUS REJETTE', 'Votre équipe se relève · le monstre attend toujours');
+}
+
+/* ----- Déroulement : ordre des tours, actions, animations ----- */
+function gcDjTbAlive(L: any[]): any[] { return L.filter((u: any) => !u.dead && u.hp > 0); }
+function gcDjTbMsg(t: string, d?: number): void { const tb = gcDjG && gcDjG.tb; if(!tb) return; tb.msg = t; tb.msgT = d || 1.6; gcDjTbUi(); }
+function gcDjTbStep(dt: number): void {
+  const g = gcDjG, tb = g && g.tb;
+  if(!tb) return;
+  tb.t += dt; tb.msgT = Math.max(0, tb.msgT - dt); tb.shake = Math.max(0, tb.shake - dt); tb.flash = Math.max(0, tb.flash - dt * 2.2);
+  tb.party.concat(tb.foes).forEach((u: any) => { u.fl = Math.max(0, u.fl - dt * 3); u.lunge = Math.max(0, u.lunge - dt * 2.4); if(u.dead && u.die < 1) u.die = Math.min(1, u.die + dt * 1.3); });
+  tb.nums = tb.nums.filter((q: any) => (q.t += dt) < 1.1);
+  tb.fx = tb.fx.filter((q: any) => (q.t += dt) < q.d);
+  if(tb.phase === 'intro'){ if(tb.t > 1.1){ tb.phase = 'turn'; gcDjTbNext(); } }
+  else if(tb.phase === 'act'){
+    tb.wait -= dt;
+    while(tb.wait <= 0 && tb.steps.length){ const s = tb.steps.shift(); s.f(); tb.wait += s.d; }
+    if(tb.wait <= 0 && !tb.steps.length){ tb.phase = 'turn'; gcDjTbNext(); }
+  } else if(tb.phase === 'end'){
+    tb.endT += dt;
+    if(tb.endT > (tb.end === 'flee' ? 0.9 : 2.6)) gcDjTbEnd(g);
+  }
+  gcDjTbDraw(g, tb);
+}
+function gcDjTbNext(): void {
+  const g = gcDjG, tb = g.tb;
+  if(!tb || tb.phase === 'end') return;
+  if(!gcDjTbAlive(tb.foes).length){ gcDjTbFinish('win'); return; }
+  if(!gcDjTbAlive(tb.party).length){ gcDjTbFinish('lose'); return; }
+  tb.order = tb.order.filter((u: any) => !u.dead && u.hp > 0);
+  if(!tb.order.length){
+    tb.round++;
+    let L = gcDjTbAlive(tb.party).concat(gcDjTbAlive(tb.foes));
+    L.forEach((u: any) => { u.ini = u.spd * gcDjTbR(0.85, 1.15) + (tb.round === 1 && tb.surprise && tb.party.indexOf(u) >= 0 ? 100 : 0); });
+    L.sort((a: any, b: any) => b.ini - a.ini);
+    tb.order = L;
+  }
+  const u = tb.order.shift();
+  tb.cur = u;
+  if(u.gt > 0){ u.gt--; if(!u.gt) u.guard = 0; }
+  if(u.def){ u.def = 0; }
+  if(u.weak > 0) u.weak--;
+  if(u.stun > 0){ u.stun--; tb.phase = 'act'; tb.steps = [{ d: 0.9, f: () => gcDjTbMsg(u.n + ' est étourdi(e) et ne peut pas agir.') }]; tb.wait = 0; gcDjTbUi(); return; }
+  if(tb.party.indexOf(u) >= 0){ tb.phase = 'cmd'; tb.sub = ''; tb.menuI = 0; gcDjTbUi(); return; }
+  gcDjTbAi(u);
+}
+function gcDjTbFinish(r: string): void {
+  const g = gcDjG, tb = g.tb;
+  tb.phase = 'end'; tb.end = r; tb.endT = 0; tb.cur = null;
+  if(r === 'win'){ gcDjTbSnd('tbend', 0.7); gcDjTbMsg(tb.boss ? 'Le souvenir se dissipe…' : 'Les souvenirs corrompus s’effacent.', 3); }
+  else if(r === 'lose'){ gcDjTbSnd('tbend', 0.7); gcDjTbMsg('Votre équipe est à terre…', 3); }
+  else gcDjTbMsg('Vous prenez la fuite !', 1);
+  gcDjTbUi();
+}
+// dégâts : attaque × puissance − défense, avec un peu de hasard et des coups critiques
+function gcDjTbDmg(a: any, t: any, mult: number): any {
+  let d = a.atk * mult * gcDjTbR(0.92, 1.1) - t.df * (t.weak > 0 ? 0.45 : 0.9);
+  const crit = Math.random() * 100 < (a.crit || 6);
+  if(crit) d *= 1.6;
+  if(t.guard) d *= 0.5;
+  if(t.def) d *= 0.5;
+  return { v: Math.max(1, Math.round(d)), crit };
+}
+function gcDjTbHit(t: any, v: number, crit: boolean, col?: string): void {
+  const tb = gcDjG.tb;
+  t.hp = Math.max(0, t.hp - v); t.fl = 1;
+  tb.nums.push({ x: t.x, y: t.y - (t.h || 60) * 0.6, s: String(v) + (crit ? '!' : ''), c: col || (crit ? '#ffd23a' : '#ffffff'), t: 0, big: crit });
+  if(crit) tb.shake = 0.22;
+  gcDjTbSnd(crit ? 'swh' : ['sw1', 'sw2', 'sw3'][Math.floor(Math.random() * 3)], 0.7);
+  if(t.hp <= 0 && !t.dead){
+    t.dead = true; t.die = 0;
+    if(tb.foes.indexOf(t) >= 0){ gcDjTbSnd(t.cry, 0.8); for(let i = 0; i < 26; i++) tb.fx.push({ k: 'px', x: t.x + gcDjTbR(-24, 24), y: t.y - gcDjTbR(0, t.h), vx: gcDjTbR(-20, 20), vy: gcDjTbR(-60, -20), t: 0, d: gcDjTbR(0.7, 1.3), c: Math.random() < 0.6 ? '#b01428' : '#2a0810' }); }
+  }
+  gcDjTbUi();
+}
+function gcDjTbHeal(t: any, v: number): void {
+  const tb = gcDjG.tb;
+  const was = t.hp <= 0;
+  t.hp = Math.min(t.hpMax, t.hp + v); if(was && t.hp > 0) t.dead = false;
+  tb.nums.push({ x: t.x, y: t.y - 50, s: '+' + v, c: '#7dffa0', t: 0 });
+  for(let i = 0; i < 12; i++) tb.fx.push({ k: 'sp', x: t.x + gcDjTbR(-16, 16), y: t.y - gcDjTbR(0, 50), vx: 0, vy: gcDjTbR(-40, -16), t: 0, d: 0.9, c: '#9dffb8' });
+  gcDjTbUi();
+}
+function gcDjTbFx(k: string, x: number, y: number, c?: string): void { gcDjG.tb.fx.push({ k, x, y, t: 0, d: k === 'slash' ? 0.32 : 0.55, c: c || '#ffffff', r: Math.random() * 6 }); }
+// actions de l'équipe
+function gcDjTbDo(u: any, act: any): void {
+  const g = gcDjG, tb = g.tb;
+  tb.phase = 'act'; tb.wait = 0; tb.steps = []; tb.sub = ''; gcDjTbUi();
+  const S = (d: number, f: any) => tb.steps.push({ d, f });
+  const tg = act.t;
+  if(act.k === 'atk'){
+    S(0.25, () => { u.lunge = 1; gcDjTbMsg(u.n + ' attaque !'); });
+    S(0.35, () => { const t = tg.dead ? gcDjTbAlive(tb.foes)[0] : tg; if(!t) return; gcDjTbFx('slash', t.x, t.y - t.h * 0.5); const r = gcDjTbDmg(u, t, 1); gcDjTbHit(t, r.v, r.crit); });
+  } else if(act.k === 'def'){
+    S(0.6, () => { u.def = 1; u.mp = Math.min(u.mpMax, u.mp + 6); gcDjTbMsg(u.n + ' se met en garde (+6 PM).'); gcDjTbFx('ring', u.x, u.y - 30, '#9fd8ff'); });
+  } else if(act.k === 'flee'){
+    S(0.6, () => {
+      if(tb.boss){ gcDjTbMsg('Impossible de fuir ce souvenir !'); return; }
+      if(Math.random() < 0.65){ gcDjTbFinish('flee'); tb.steps = []; }
+      else gcDjTbMsg('La fuite échoue !');
+    });
+  } else if(act.k === 'item'){
+    const it = act.it;
+    S(0.3, () => { g.tbInv[it]--; gcDjTbMsg(u.n + ' utilise ' + GC_DJ_TB_ITEM[it][0] + '.'); });
+    S(0.6, () => {
+      if(it === 'the') gcDjTbHeal(tg, 60);
+      else if(it === 'bisc'){ tg.mp = Math.min(tg.mpMax, tg.mp + 20); tb.nums.push({ x: tg.x, y: tg.y - 50, s: '+20 PM', c: '#8fc8ff', t: 0 }); gcDjTbUi(); }
+      else if(it === 'plume') gcDjTbHeal(tg, Math.round(tg.hpMax * 0.5));
+    });
+  } else if(act.k === 'sk'){
+    const s = act.s, kind = s[2], pw = s[3];
+    S(0.35, () => { u.mp -= s[1]; u.lunge = 1; gcDjTbMsg(u.n + ' · ' + s[0] + ' !'); gcDjTbFx('cast', u.x, u.y - 30, kind.indexOf('heal') >= 0 || kind === 'self' ? '#9dffb8' : kind === 'guard' ? '#9fd8ff' : '#ff8ad8'); gcDjTbUi(); });
+    if(kind === 'one' || kind === 'stun' || kind === 'drain'){
+      S(0.4, () => { const t = tg.dead ? gcDjTbAlive(tb.foes)[0] : tg; if(!t) return; gcDjTbFx('burst', t.x, t.y - t.h * 0.5, '#ff6ad0'); const r = gcDjTbDmg(u, t, pw); gcDjTbHit(t, r.v, r.crit);
+        if(kind === 'stun' && !t.dead && Math.random() < 0.55){ t.stun = 1; tb.nums.push({ x: t.x, y: t.y - t.h - 8, s: 'ÉTOURDI', c: '#ffd23a', t: 0 }); }
+        if(kind === 'drain') gcDjTbHeal(u, Math.round(r.v / 2)); });
+    } else if(kind === 'all'){
+      S(0.45, () => gcDjTbAlive(tb.foes).forEach((t: any) => { gcDjTbFx('burst', t.x, t.y - t.h * 0.5, '#c88aff'); const r = gcDjTbDmg(u, t, pw); gcDjTbHit(t, r.v, r.crit); }));
+    } else if(kind === 'multi' || kind === 'multi3'){
+      const n = kind === 'multi3' ? 3 : 2;
+      for(let i = 0; i < n; i++) S(0.26, () => { const L = gcDjTbAlive(tb.foes); if(!L.length) return; const t = kind === 'multi' && !tg.dead ? tg : L[Math.floor(Math.random() * L.length)]; gcDjTbFx('slash', t.x, t.y - t.h * 0.5); const r = gcDjTbDmg(u, t, pw); gcDjTbHit(t, r.v, r.crit); });
+    } else if(kind === 'heal1'){
+      S(0.5, () => gcDjTbHeal(tg, Math.round(tg.hpMax * pw)));
+    } else if(kind === 'healall'){
+      S(0.5, () => gcDjTbAlive(tb.party).forEach((t: any) => gcDjTbHeal(t, Math.round(t.hpMax * pw))));
+    } else if(kind === 'self'){
+      S(0.5, () => gcDjTbHeal(u, Math.round(u.hpMax * pw)));
+    } else if(kind === 'guard'){
+      S(0.5, () => { gcDjTbAlive(tb.party).forEach((t: any) => { t.guard = 1; t.gt = pw + 1; gcDjTbFx('ring', t.x, t.y - 30, '#9fd8ff'); }); gcDjTbMsg('L’équipe est protégée pendant ' + pw + ' tours.'); });
+    }
+  }
+  S(0.35, () => { /* petite pause */ });
+}
+// les monstres choisissent leur attaque
+function gcDjTbAi(u: any): void {
+  const g = gcDjG, tb = g.tb;
+  tb.phase = 'act'; tb.wait = 0; tb.steps = []; gcDjTbUi();
+  const S = (d: number, f: any) => tb.steps.push({ d, f });
+  const P = gcDjTbAlive(tb.party);
+  const pick = () => { const L = gcDjTbAlive(tb.party); const w = L.map((t: any) => t.id === 'lead' ? 1.3 : 1); let r = Math.random() * w.reduce((a: number, b: number) => a + b, 0); for(let i = 0; i < L.length; i++){ r -= w[i]; if(r <= 0) return L[i]; } return L[0]; };
+  if(!P.length) return;
+  if(u.boss && !u.rage && u.hp < u.hpMax * 0.5){
+    u.rage = 1;
+    S(1.3, () => { tb.flash = 1; tb.shake = 0.5; gcDjStSfx('sting'); gcDjTbSnd(u.cry, 0.9); gcDjTbMsg('Elle ne sourit plus. Ses notes deviennent illisibles…', 2.2); });
+  }
+  const nAct = u.boss && u.rage ? 2 : 1;
+  for(let a = 0; a < nAct; a++){
+    const mv = u.mv[Math.floor(Math.random() * u.mv.length)];
+    if(mv === 'hit' || mv === 'inj'){
+      let t: any = null;
+      S(0.35, () => { t = pick(); u.lunge = 1; gcDjTbMsg(u.n + (mv === 'inj' ? ' · Injection !' : ' attaque !')); });
+      S(0.4, () => { if(!t || t.dead) t = pick(); if(!t) return; gcDjTbFx('claw', t.x, t.y - 30, '#ff2a40'); const r = gcDjTbDmg(u, t, mv === 'inj' ? 1.45 : 1); gcDjTbHit(t, r.v, r.crit, '#ff6a6a'); if(mv === 'inj' && !t.dead && Math.random() < 0.4){ t.stun = 1; tb.nums.push({ x: t.x, y: t.y - 76, s: 'ENGOURDI', c: '#ffd23a', t: 0 }); } });
+    } else if(mv === 'multi'){
+      S(0.3, () => { u.lunge = 1; gcDjTbMsg(u.n + ' se déchaîne !'); });
+      for(let i = 0; i < 2; i++) S(0.28, () => { const t = pick(); if(!t) return; gcDjTbFx('claw', t.x, t.y - 30, '#ff2a40'); const r = gcDjTbDmg(u, t, 0.65); gcDjTbHit(t, r.v, r.crit, '#ff6a6a'); });
+    } else if(mv === 'all' || mv === 'eff'){
+      S(0.5, () => { u.lunge = 1; tb.flash = 0.6; gcDjTbSnd(u.cry, 0.7); gcDjTbMsg(u.n + (mv === 'eff' ? ' · Effacement !' : ' pousse un cri terrible !')); });
+      S(0.45, () => gcDjTbAlive(tb.party).forEach((t: any) => { gcDjTbFx('claw', t.x, t.y - 30, '#a02aff'); const r = gcDjTbDmg(u, t, mv === 'eff' ? 0.9 : 0.7); gcDjTbHit(t, r.v, r.crit, '#ff6a6a'); if(mv === 'eff') t.weak = 2; }));
+    } else if(mv === 'drain'){
+      let t: any = null;
+      S(0.35, () => { t = pick(); u.lunge = 1; gcDjTbMsg(u.n + ' aspire les souvenirs !'); });
+      S(0.45, () => { if(!t || t.dead) t = pick(); if(!t) return; gcDjTbFx('burst', t.x, t.y - 30, '#601020'); const r = gcDjTbDmg(u, t, 0.9); gcDjTbHit(t, r.v, r.crit, '#ff6a6a'); u.hp = Math.min(u.hpMax, u.hp + Math.round(r.v * 0.6)); tb.nums.push({ x: u.x, y: u.y - u.h * 0.7, s: '+' + Math.round(r.v * 0.6), c: '#7dffa0', t: 0 }); gcDjTbUi(); });
+    } else if(mv === 'weak'){
+      let t: any = null;
+      S(0.35, () => { t = pick(); gcDjTbMsg(u.n + ' fixe ' + (t ? t.n : '') + '… la peur l’affaiblit.'); });
+      S(0.5, () => { if(!t) return; t.weak = 3; gcDjTbFx('ring', t.x, t.y - 30, '#a02aff'); tb.nums.push({ x: t.x, y: t.y - 70, s: 'DÉFENSE ↓', c: '#c88aff', t: 0 }); gcDjTbUi(); });
+    } else if(mv === 'note'){
+      S(0.9, () => { u.def = 1; u.weak = 0; gcDjTbFx('ring', u.x, u.y - 60, '#e8f0ff'); gcDjTbMsg(u.n + ' prend des notes. « Le sujet résiste. »'); });
+    }
+  }
+  S(0.35, () => { /* pause */ });
+}
+
+/* ----- Commandes (clavier, souris, toucher) ----- */
+function gcDjTbCmds(): any[] { const g = gcDjG; return [['atk', 'Attaque'], ['sk', 'Compétence'], ['item', 'Objet'], ['def', 'Défense'], ['flee', g.tb && g.tb.boss ? 'Fuir ✕' : 'Fuir']]; }
+function gcDjTbSubList(u: any): any[] {
+  const g = gcDjG;
+  if(g.tb.sub === 'sk') return u.sk.map((s: any, i: number) => ({ i, l: s[0], r: s[1] + ' PM', ok: u.mp >= s[1], s }));
+  if(g.tb.sub === 'item') return Object.keys(GC_DJ_TB_ITEM).map((k: string) => ({ k, l: GC_DJ_TB_ITEM[k][0], r: '× ' + (g.tbInv[k] || 0), ok: (g.tbInv[k] || 0) > 0, d: GC_DJ_TB_ITEM[k][1] }));
+  return [];
+}
+function gcDjTbPick(i: number): void {
+  const g = gcDjG, tb = g && g.tb;
+  if(!tb || tb.phase !== 'cmd') return;
+  const u = tb.cur;
+  if(!tb.sub){
+    const c = gcDjTbCmds()[i];
+    if(!c) return;
+    tb.menuI = i;
+    gcDjTbSnd('bow', 0.25);
+    if(c[0] === 'atk'){ gcDjTbTgt({ k: 'atk' }, 'foe'); return; }
+    if(c[0] === 'sk' || c[0] === 'item'){ tb.sub = c[0]; tb.subI = 0; gcDjTbUi(); return; }
+    gcDjTbDo(u, { k: c[0] });
+    return;
+  }
+  const L = gcDjTbSubList(u), e = L[i];
+  if(!e || !e.ok) return;
+  tb.subI = i;
+  if(tb.sub === 'sk'){
+    const k = e.s[2];
+    if(k === 'one' || k === 'stun' || k === 'drain' || k === 'multi') gcDjTbTgt({ k: 'sk', s: e.s }, 'foe');
+    else if(k === 'heal1') gcDjTbTgt({ k: 'sk', s: e.s }, 'ally');
+    else gcDjTbDo(u, { k: 'sk', s: e.s, t: null });
+  } else gcDjTbTgt({ k: 'item', it: e.k }, e.k === 'plume' ? 'dead' : 'ally');
+}
+function gcDjTbTgt(act: any, side: string): void {
+  const tb = gcDjG.tb;
+  const L = gcDjTbTgtList(side);
+  if(!L.length){ gcDjTbMsg(side === 'dead' ? 'Personne n’est à terre.' : 'Aucune cible.'); return; }
+  tb.tgt = { act, side }; tb.tgtI = 0; tb.phase = 'tgt'; gcDjTbUi();
+}
+function gcDjTbTgtList(side: string): any[] {
+  const tb = gcDjG.tb;
+  if(side === 'foe') return gcDjTbAlive(tb.foes);
+  if(side === 'dead') return tb.party.filter((u: any) => u.hp <= 0);
+  return gcDjTbAlive(tb.party);
+}
+function gcDjTbConfirm(i?: number): void {
+  const tb = gcDjG.tb;
+  if(!tb || tb.phase !== 'tgt') return;
+  const L = gcDjTbTgtList(tb.tgt.side);
+  const t = L[i !== undefined ? i : tb.tgtI];
+  if(!t) return;
+  const a = Object.assign({}, tb.tgt.act, { t });
+  tb.tgt = null;
+  gcDjTbDo(tb.cur, a);
+}
+function gcDjTbBack(): void {
+  const tb = gcDjG.tb;
+  if(!tb) return;
+  if(tb.phase === 'tgt'){ tb.phase = 'cmd'; tb.tgt = null; gcDjTbUi(); }
+  else if(tb.phase === 'cmd' && tb.sub){ tb.sub = ''; gcDjTbUi(); }
+}
+function gcDjTbKey(k: string, e: any): boolean {
+  const g = gcDjG, tb = g && g.tb;
+  if(!tb) return false;
+  if(e && e.preventDefault) e.preventDefault();
+  const up = k === 'ArrowUp' || k === 'KeyW' || k === 'KeyZ', dn = k === 'ArrowDown' || k === 'KeyS';
+  const lf = k === 'ArrowLeft' || k === 'KeyA' || k === 'KeyQ', rt = k === 'ArrowRight' || k === 'KeyD';
+  const ok = k === 'Enter' || k === 'Space' || k === 'KeyF' || k === 'KeyE', no = k === 'Escape' || k === 'Backspace' || k === 'KeyX';
+  if(tb.phase === 'cmd'){
+    const n = tb.sub ? gcDjTbSubList(tb.cur).length : gcDjTbCmds().length;
+    if(up || dn){ if(tb.sub) tb.subI = (tb.subI + (up ? n - 1 : 1)) % n; else tb.menuI = (tb.menuI + (up ? n - 1 : 1)) % n; gcDjTbSnd('sw1', 0.15); gcDjTbUi(); }
+    else if(ok) gcDjTbPick(tb.sub ? tb.subI : tb.menuI);
+    else if(no) gcDjTbBack();
+  } else if(tb.phase === 'tgt'){
+    const n = gcDjTbTgtList(tb.tgt.side).length;
+    if(up || dn || lf || rt){ tb.tgtI = (tb.tgtI + (up || lf ? n - 1 : 1)) % n; gcDjTbSnd('sw1', 0.15); gcDjTbUi(); }
+    else if(ok) gcDjTbConfirm();
+    else if(no) gcDjTbBack();
+  }
+  return true;
+}
+
+/* ----- Affichage : décor, monstres, équipe, effets ----- */
+let gcDjTbCv: any = null;
+function gcDjTbView(c: any): any {
+  const W = c.width, H = c.height;
+  const s = Math.min(W / 480, H / 290);
+  return { s, ox: (W - 480 * s) / 2, oy: Math.max(0, (H - 290 * s) * (H > W ? 0.22 : 0.35)), W, H };
+}
+function gcDjTbDraw(g: any, tb: any): void {
+  const c = gcDjTbCv;
+  if(!c) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cw = Math.round(c.clientWidth * dpr), ch = Math.round(c.clientHeight * dpr);
+  if(c.width !== cw || c.height !== ch){ c.width = cw; c.height = ch; }
+  const x = c.getContext('2d');
+  if(!x) return;
+  const V = gcDjTbView(c), s = V.s;
+  const sx = tb.shake > 0 ? gcDjTbR(-5, 5) * dpr : 0, sy = tb.shake > 0 ? gcDjTbR(-4, 4) * dpr : 0;
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = '#05040a'; x.fillRect(0, 0, V.W, V.H);
+  const bg = gcDjTbImg('bg_' + tb.bg + '.jpg');
+  if(gcDjTbOk(bg)){
+    const k = Math.max(V.W / bg.naturalWidth, V.H / bg.naturalHeight);
+    x.imageSmoothingEnabled = true;
+    x.drawImage(bg, (V.W - bg.naturalWidth * k) / 2 + sx, (V.H - bg.naturalHeight * k) / 2 + sy, bg.naturalWidth * k, bg.naturalHeight * k);
+    x.imageSmoothingEnabled = false;
+  }
+  // brume qui passe au sol
+  x.save(); x.globalAlpha = 0.16 + Math.sin(tb.t * 0.7) * 0.05; x.fillStyle = tb.bg === 'blanche' ? '#ffffff' : '#8a90b8';
+  for(let i = 0; i < 6; i++){ const fx = ((tb.t * 18 + i * 190) % (V.W + 400)) - 200; x.beginPath(); x.ellipse(fx, V.oy + 230 * s + Math.sin(i * 2 + tb.t) * 10 * s, 160 * s, 18 * s, 0, 0, Math.PI * 2); x.fill(); }
+  x.restore();
+  const P = (vx: number, vy: number) => [V.ox + vx * s + sx, V.oy + vy * s + sy];
+  const A = gcDjTbImg('tbm.png');
+  const intro = Math.min(1, tb.t / 0.9);
+  // monstres
+  tb.foes.forEach((f: any, i: number) => {
+    if(f.dead && f.die >= 1) return;
+    const q = GC_DJ_TB_M[f.key];
+    const sc = Math.max(1, Math.round(f.h / q[3] * s));
+    const w = q[2] * sc, h = q[3] * sc;
+    const slide = (1 - intro) * -260 * s;
+    const br = Math.sin(tb.t * 2.2 + i * 1.7) * 2 * s;
+    const p = P(f.x + f.lunge * 16, f.y);
+    const px = p[0] + slide, py = p[1];
+    x.fillStyle = 'rgba(0,0,0,0.5)'; x.beginPath(); x.ellipse(px, py, w * 0.42, 7 * s, 0, 0, Math.PI * 2); x.fill();
+    if(!gcDjTbOk(A)) return;
+    x.save();
+    x.globalAlpha = f.dead ? Math.max(0, 1 - f.die) : 1;
+    if(f.dead){ x.beginPath(); x.rect(px - w, py - h * (1 - f.die), w * 2, h * 2); x.clip(); }
+    x.drawImage(A, q[0], q[1], q[2], q[3], Math.round(px - w / 2), Math.round(py - h + br), w, h);
+    if(f.fl > 0){ x.globalCompositeOperation = 'lighter'; x.globalAlpha = f.fl * 0.8; x.drawImage(A, q[0], q[1], q[2], q[3], Math.round(px - w / 2), Math.round(py - h + br), w, h); }
+    x.restore();
+    if(f.stun > 0 && !f.dead) gcDjTbStars(x, px, py - h - 6 * s, s, tb.t);
+    f.sx = px; f.sy = py; f.sw = w; f.sh = h;
+  });
+  // équipe : sprites du Donjon, tournés vers la gauche
+  const PL = [[370, 140], [400, 167], [430, 194]];
+  tb.party.forEach((u: any, i: number) => {
+    u.x = PL[i][0]; u.y = PL[i][1];
+    const p = P(u.x - u.lunge * 18 + (1 - intro) * 220, u.y);
+    const sc = Math.max(2, Math.round(2.2 * s));
+    const dead = u.hp <= 0;
+    const act = tb.cur === u && (tb.phase === 'cmd' || tb.phase === 'tgt');
+    x.fillStyle = 'rgba(0,0,0,0.5)'; x.beginPath(); x.ellipse(p[0], p[1], 12 * sc, 3 * sc, 0, 0, Math.PI * 2); x.fill();
+    if(act){ x.save(); x.globalAlpha = 0.35 + Math.sin(tb.t * 6) * 0.2; x.fillStyle = '#ffd25a'; x.beginPath(); x.ellipse(p[0], p[1], 15 * sc, 4 * sc, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+    const bob = !dead && Math.sin(tb.t * 4 + i) > 0.2 ? sc : 0;
+    x.save();
+    x.translate(Math.round(p[0]), Math.round(p[1]));
+    if(dead){ x.rotate(-Math.PI / 2); x.globalAlpha = 0.6; }
+    x.scale(-1, 1);
+    if(u.key && GC_DJ_SPRD[u.key]){
+      const S = gcDjSpr(u.key, false);
+      const fr = S.st;
+      x.drawImage(fr, -fr.width * sc / 2, -fr.height * sc + bob * 0, fr.width * sc, fr.height * sc);
+      if(u.fl > 0){ x.globalCompositeOperation = 'lighter'; x.globalAlpha = u.fl * 0.7; x.drawImage(S.wh, -fr.width * sc / 2, -fr.height * sc, fr.width * sc, fr.height * sc); }
+    } else if(u.im && u.im.complete && u.im.naturalWidth){
+      const R = 15 * sc;
+      x.beginPath(); x.arc(0, -R - 4 * sc, R, 0, Math.PI * 2); x.closePath(); x.save(); x.clip();
+      const k2 = Math.max(R * 2 / u.im.naturalWidth, R * 2 / u.im.naturalHeight);
+      x.imageSmoothingEnabled = true; x.drawImage(u.im, -u.im.naturalWidth * k2 / 2, -R - 4 * sc - u.im.naturalHeight * k2 * 0.3, u.im.naturalWidth * k2, u.im.naturalHeight * k2); x.restore();
+      x.strokeStyle = '#f2e6c8'; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(0, -R - 4 * sc, R, 0, Math.PI * 2); x.stroke();
+    }
+    x.restore();
+    if((u.guard || u.def) && !dead){ x.save(); x.globalAlpha = 0.35 + Math.sin(tb.t * 5) * 0.15; x.strokeStyle = '#9fd8ff'; x.lineWidth = 2 * dpr; x.beginPath(); x.ellipse(p[0], p[1] - 14 * sc, 13 * sc, 17 * sc, 0, 0, Math.PI * 2); x.stroke(); x.restore(); }
+    if(u.stun > 0 && !dead) gcDjTbStars(x, p[0], p[1] - 32 * sc, s, tb.t);
+    u.sx = p[0]; u.sy = p[1]; u.sw = 24 * sc; u.sh = 32 * sc;
+  });
+  // curseur de cible
+  if(tb.phase === 'tgt' && tb.tgt){
+    const L = gcDjTbTgtList(tb.tgt.side), t = L[tb.tgtI];
+    if(t){
+      const top = t.sy - (t.sh || 60) - 10 * s + Math.sin(tb.t * 8) * 3 * s;
+      x.fillStyle = '#ffd25a'; x.strokeStyle = '#06060c'; x.lineWidth = 2 * dpr;
+      x.beginPath(); x.moveTo(t.sx, top + 9 * s); x.lineTo(t.sx - 7 * s, top); x.lineTo(t.sx + 7 * s, top); x.closePath(); x.fill(); x.stroke();
+      gcDjTbText(x, t.n, t.sx, top - 6 * s, 9 * s, '#f3e6c4');
+    }
+  }
+  // effets
+  tb.fx.forEach((q: any) => {
+    const k = q.t / q.d;
+    const p = q.k === 'px' || q.k === 'sp' ? P(q.x + (q.vx || 0) * q.t, q.y + (q.vy || 0) * q.t) : P(q.x, q.y);
+    x.save();
+    if(q.k === 'slash' || q.k === 'claw'){
+      x.globalAlpha = 1 - k; x.strokeStyle = q.c; x.lineWidth = (q.k === 'claw' ? 2 : 3) * s; x.lineCap = 'round';
+      const n = q.k === 'claw' ? 3 : 1;
+      for(let j = 0; j < n; j++){ const o = (j - (n - 1) / 2) * 8 * s; x.beginPath(); x.moveTo(p[0] - 22 * s + o, p[1] - 22 * s); x.lineTo(p[0] - 22 * s + o + 44 * s * Math.min(1, k * 2.4), p[1] - 22 * s + 44 * s * Math.min(1, k * 2.4)); x.stroke(); }
+    } else if(q.k === 'burst' || q.k === 'cast' || q.k === 'ring'){
+      x.globalAlpha = (1 - k) * 0.9; x.strokeStyle = q.c; x.lineWidth = 3 * s;
+      x.beginPath(); x.arc(p[0], p[1], (6 + k * (q.k === 'ring' ? 26 : 34)) * s, 0, Math.PI * 2); x.stroke();
+      if(q.k !== 'ring'){ x.fillStyle = q.c; for(let j = 0; j < 8; j++){ const a = j * Math.PI / 4 + q.r; const r = (8 + k * 30) * s; x.fillRect(Math.round(p[0] + Math.cos(a) * r), Math.round(p[1] + Math.sin(a) * r), 3 * s, 3 * s); } }
+    } else if(q.k === 'px' || q.k === 'sp'){
+      x.globalAlpha = 1 - k; x.fillStyle = q.c; x.fillRect(Math.round(p[0]), Math.round(p[1]), 3 * s, 3 * s);
+    }
+    x.restore();
+  });
+  // chiffres de dégâts
+  tb.nums.forEach((q: any) => {
+    const p = P(q.x, q.y - q.t * 26);
+    x.save(); x.globalAlpha = Math.min(1, (1.1 - q.t) * 3);
+    gcDjTbText(x, q.s, p[0], p[1] - (q.t < 0.15 ? (0.15 - q.t) * 60 * s : 0), (q.big ? 15 : 11) * s, q.c);
+    x.restore();
+  });
+  // bandes d'entrée et flash
+  if(tb.t < 0.9){ const k = 1 - tb.t / 0.9; x.fillStyle = '#000'; for(let i = 0; i < 12; i++){ const hh = V.H / 12; const w = V.W * k * (i % 2 ? 1 : 0.85); x.fillRect(i % 2 ? V.W - w : 0, i * hh, w, hh + 1); } }
+  if(tb.flash > 0){ x.fillStyle = tb.boss ? 'rgba(255,255,255,' + tb.flash * 0.7 + ')' : 'rgba(180,10,30,' + tb.flash * 0.45 + ')'; x.fillRect(0, 0, V.W, V.H); }
+  // vignette
+  const vg = x.createRadialGradient(V.W / 2, V.H * 0.45, V.H * 0.3, V.W / 2, V.H * 0.5, V.W * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.72)'); x.fillStyle = vg; x.fillRect(0, 0, V.W, V.H);
+  if(tb.phase === 'end' && tb.end !== 'flee'){
+    const k = Math.min(1, tb.endT / 0.6);
+    x.fillStyle = 'rgba(0,0,0,' + k * 0.45 + ')'; x.fillRect(0, 0, V.W, V.H);
+    x.save(); x.globalAlpha = k;
+    gcDjTbText(x, tb.end === 'win' ? 'VICTOIRE' : 'LE SOUVENIR VOUS REJETTE', V.W / 2, V.H * 0.38, (tb.end === 'win' ? 34 : 22) * s, tb.end === 'win' ? '#ffd25a' : '#ff4058');
+    if(tb.end === 'win') gcDjTbText(x, 'L’équipe récupère un peu de PM', V.W / 2, V.H * 0.38 + 26 * s, 9 * s, '#f3e6c4');
+    x.restore();
+  }
+}
+function gcDjTbText(x: any, t: string, cx: number, cy: number, px: number, col: string): void {
+  x.save(); x.font = '700 ' + Math.round(px) + 'px "Pixelify Sans", "Share Tech Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineJoin = 'round'; x.lineWidth = Math.max(3, px * 0.28); x.strokeStyle = '#06060c'; x.strokeText(t, cx, cy); x.fillStyle = col; x.fillText(t, cx, cy); x.restore();
+}
+function gcDjTbStars(x: any, cx: number, cy: number, s: number, t: number): void {
+  x.save(); x.fillStyle = '#ffd25a';
+  for(let i = 0; i < 3; i++){ const a = t * 4 + i * 2.1; x.fillRect(Math.round(cx + Math.cos(a) * 12 * s), Math.round(cy + Math.sin(a) * 4 * s), 3 * s, 3 * s); }
+  x.restore();
+}
+
+/* ----- Interface (fenêtres de RPG en pixel art) ----- */
+function gcDjTbDom(on: boolean): void {
+  let el: any = document.getElementById('djTb');
+  if(!on){ if(el) el.remove(); gcDjTbCv = null; return; }
+  if(!document.getElementById('djPxFont')){ const l = document.createElement('link'); l.id = 'djPxFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap'; document.head.appendChild(l); }
+  gcDjTbCss();
+  const host = gcDjStEl() ? gcDjStEl().parentElement : document.body;
+  if(!el){ el = document.createElement('div'); el.id = 'djTb'; host.appendChild(el); }
+  el.innerHTML = '<canvas class="dj-tb-cv"></canvas><div class="dj-tb-msg"></div><div class="dj-tb-ord"></div><div class="dj-tb-ui"><div class="dj-tb-win dj-tb-cmd"></div><div class="dj-tb-win dj-tb-pty"></div></div>';
+  gcDjTbCv = el.querySelector('canvas');
+  gcDjTbCv.addEventListener('pointerdown', (e: any) => gcDjTbTap(e));
+  gcDjTbCv.addEventListener('pointermove', (e: any) => gcDjTbHover(e));
+  gcDjTbUi();
+}
+function gcDjTbHit2(e: any): any {
+  const g = gcDjG, tb = g && g.tb, c = gcDjTbCv;
+  if(!tb || !c || tb.phase !== 'tgt') return null;
+  const r = c.getBoundingClientRect(), dpr = c.width / r.width;
+  const px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
+  const L = gcDjTbTgtList(tb.tgt.side);
+  for(let i = 0; i < L.length; i++){ const u = L[i]; if(Math.abs(px - u.sx) < u.sw * 0.6 && py < u.sy + 10 && py > u.sy - u.sh - 10) return i; }
+  return null;
+}
+function gcDjTbTap(e: any): void {
+  const i = gcDjTbHit2(e);
+  if(i !== null) gcDjTbConfirm(i);
+}
+function gcDjTbHover(e: any): void {
+  const tb = gcDjG && gcDjG.tb;
+  const i = gcDjTbHit2(e);
+  if(tb && i !== null && i !== tb.tgtI){ tb.tgtI = i; gcDjTbUi(); }
+}
+function gcDjTbUi(): void {
+  const g = gcDjG, tb = g && g.tb;
+  const el: any = document.getElementById('djTb');
+  if(!tb || !el) return;
+  const m = el.querySelector('.dj-tb-msg'), o = el.querySelector('.dj-tb-ord'), cm = el.querySelector('.dj-tb-cmd'), pt = el.querySelector('.dj-tb-pty');
+  m.textContent = tb.msg || '';
+  m.style.opacity = tb.msg ? '1' : '0';
+  const nx = [tb.cur].concat(tb.order).filter((u: any) => u && !u.dead && u.hp > 0).slice(0, 7);
+  o.innerHTML = nx.length && tb.phase !== 'end' ? '<small>TOUR</small>' + nx.map((u: any, i: number) => `<span class="${tb.party.indexOf(u) >= 0 ? 'al' : 'en'}${i === 0 ? ' on' : ''}">${esc(u.n)}</span>`).join('') : '';
+  // commandes
+  let h = '';
+  if(tb.phase === 'cmd' || tb.phase === 'tgt'){
+    const u = tb.cur;
+    if(tb.phase === 'tgt') h = `<header>${esc(u.n)}</header><p class="dj-tb-hint">Choisis une cible<br><small>↑ ↓ / clic · Entrée · Échap pour revenir</small></p><button type="button" class="dj-tb-bk" onclick="gcDjTbBack()">◂ Retour</button>`;
+    else if(!tb.sub) h = `<header>${esc(u.n)}</header>` + gcDjTbCmds().map((c: any, i: number) => `<button type="button" class="${i === tb.menuI ? 'on' : ''}${c[0] === 'flee' && tb.boss ? ' off' : ''}" onclick="gcDjTbPick(${i})">${esc(c[1])}</button>`).join('');
+    else {
+      const L = gcDjTbSubList(u);
+      h = `<header>${esc(tb.sub === 'sk' ? 'Compétences' : 'Objets')}</header>` + L.map((e: any, i: number) => `<button type="button" class="${i === tb.subI ? 'on' : ''}${e.ok ? '' : ' off'}" onclick="gcDjTbPick(${i})" title="${escAttr(e.d || '')}"><span>${esc(e.l)}</span><em>${esc(e.r)}</em></button>`).join('') + `<button type="button" class="dj-tb-bk" onclick="gcDjTbBack()">◂ Retour</button>`;
+    }
+  } else h = `<header>${tb.phase === 'end' ? '' : '…'}</header>`;
+  cm.innerHTML = h;
+  cm.style.visibility = tb.phase === 'cmd' || tb.phase === 'tgt' ? 'visible' : 'hidden';
+  pt.innerHTML = tb.party.map((u: any) => `<div class="dj-tb-pm${tb.cur === u ? ' on' : ''}${u.hp <= 0 ? ' ko' : ''}"><b>${esc(u.n)}${u.weak > 0 ? ' <i>↓</i>' : ''}${u.guard || u.def ? ' <i class="g">◈</i>' : ''}</b>
+    <span class="hp"><i style="width:${Math.round(u.hp / u.hpMax * 100)}%"></i></span><em>${u.hp}<small>/${u.hpMax}</small></em>
+    <span class="mp"><i style="width:${Math.round(u.mp / u.mpMax * 100)}%"></i></span><em class="m">${u.mp}<small> PM</small></em></div>`).join('');
+}
+function gcDjTbCss(): void {
+  if(document.getElementById('djTbCss')) return;
+  const s = document.createElement('style'); s.id = 'djTbCss';
+  s.textContent = `
+#djTb{ position:absolute; inset:0; z-index:60; background:#05040a; font-family:'Pixelify Sans','Share Tech Mono',monospace; user-select:none; -webkit-user-select:none; touch-action:none; }
+#djTb .dj-tb-cv{ position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated; }
+#djTb .dj-tb-msg{ position:absolute; left:50%; top:14px; transform:translateX(-50%); max-width:min(760px,92%); padding:8px 18px; background:#141a3a; border:3px solid #f2e6c8; outline:3px solid #06060c; box-shadow:0 4px 0 rgba(0,0,0,.5); color:#f3e6c4; font:600 17px 'Pixelify Sans',monospace; text-shadow:2px 2px 0 #06060c; text-align:center; transition:opacity .2s; pointer-events:none; }
+#djTb .dj-tb-ord{ position:absolute; right:14px; top:64px; display:flex; flex-direction:column; gap:3px; align-items:flex-end; pointer-events:none; }
+#djTb .dj-tb-ord small{ font:400 11px 'Pixelify Sans',monospace; color:#ffd25a; letter-spacing:.1em; text-shadow:1px 1px 0 #000; }
+#djTb .dj-tb-ord span{ font:600 12px 'Pixelify Sans',monospace; padding:2px 8px; background:rgba(20,26,58,.86); border:2px solid #3a4270; color:#cfd6ff; text-shadow:1px 1px 0 #000; }
+#djTb .dj-tb-ord span.en{ border-color:#6a2030; color:#ffb0b8; } #djTb .dj-tb-ord span.on{ border-color:#ffd25a; color:#fff3c8; transform:translateX(-6px); }
+#djTb .dj-tb-ui{ position:absolute; left:12px; right:12px; bottom:12px; display:flex; gap:10px; align-items:flex-end; pointer-events:none; }
+#djTb .dj-tb-win{ background:#141a3a; border:3px solid #f2e6c8; outline:3px solid #06060c; box-shadow:0 5px 0 rgba(0,0,0,.55), inset 0 0 0 2px #2a3266; color:#f3e6c4; pointer-events:auto; }
+#djTb .dj-tb-cmd{ width:250px; padding:8px 8px 10px; }
+#djTb .dj-tb-cmd header{ font:600 13px 'Pixelify Sans',monospace; color:#ffd25a; letter-spacing:.08em; padding:0 6px 6px; text-shadow:1px 1px 0 #06060c; text-transform:uppercase; }
+#djTb .dj-tb-cmd button{ display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; background:none; border:0; color:#f3e6c4; font:600 18px 'Pixelify Sans',monospace; padding:4px 8px 4px 26px; cursor:pointer; position:relative; text-shadow:2px 2px 0 #06060c; }
+#djTb .dj-tb-cmd button em{ font-style:normal; font-size:14px; color:#9fb4ff; }
+#djTb .dj-tb-cmd button.on{ color:#ffd25a; background:rgba(255,210,90,.08); }
+#djTb .dj-tb-cmd button.on::before{ content:'▶'; position:absolute; left:6px; color:#ffd25a; font-size:13px; animation:djTbBl .7s steps(2) infinite; }
+#djTb .dj-tb-cmd button.off{ color:#6a6e88; } #djTb .dj-tb-cmd button.off em{ color:#4a4e66; }
+#djTb .dj-tb-cmd .dj-tb-bk{ font-size:14px; color:#bcb4d8; margin-top:4px; }
+#djTb .dj-tb-hint{ margin:2px 8px 6px; font:400 15px 'Pixelify Sans',monospace; color:#f3e6c4; } #djTb .dj-tb-hint small{ font-size:12px; color:#a8a4c8; }
+#djTb .dj-tb-pty{ flex:1; max-width:520px; margin-left:auto; padding:8px 12px; display:flex; flex-direction:column; gap:5px; }
+#djTb .dj-tb-pm{ display:grid; grid-template-columns:110px 1fr 74px 64px 58px; align-items:center; gap:8px; padding:3px 6px; border:2px solid transparent; }
+#djTb .dj-tb-pm.on{ border-color:#ffd25a; background:rgba(255,210,90,.07); } #djTb .dj-tb-pm.ko{ opacity:.5; }
+#djTb .dj-tb-pm b{ font:600 16px 'Pixelify Sans',monospace; color:#f3e6c4; text-shadow:2px 2px 0 #06060c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #djTb .dj-tb-pm b i{ font-style:normal; color:#c88aff; } #djTb .dj-tb-pm b i.g{ color:#9fd8ff; }
+#djTb .dj-tb-pm span{ height:9px; background:#06060c; border:2px solid #06060c; box-shadow:0 0 0 1px #3a4270; position:relative; overflow:hidden; }
+#djTb .dj-tb-pm span i{ position:absolute; left:0; top:0; bottom:0; background:linear-gradient(#7dffa0,#2fb85a); transition:width .35s; }
+#djTb .dj-tb-pm span.mp i{ background:linear-gradient(#8fc8ff,#3a6ad8); } #djTb .dj-tb-pm span.mp{ height:6px; }
+#djTb .dj-tb-pm em{ font:600 15px 'Pixelify Sans',monospace; font-style:normal; color:#f3e6c4; text-align:right; text-shadow:1px 1px 0 #06060c; } #djTb .dj-tb-pm em small{ font-size:11px; color:#9a98b8; } #djTb .dj-tb-pm em.m{ color:#9fc4ff; }
+@keyframes djTbBl{ 50%{ opacity:.25; } }
+@media (max-width: 760px){
+  #djTb .dj-tb-ui{ left:6px; right:6px; bottom:6px; gap:6px; }
+  #djTb .dj-tb-cmd{ width:42%; padding:5px; } #djTb .dj-tb-cmd button{ font-size:15px; padding:5px 6px 5px 22px; }
+  #djTb .dj-tb-pty{ padding:5px 6px; } #djTb .dj-tb-pm{ grid-template-columns:1fr 54px; grid-template-rows:auto auto auto; gap:2px 6px; }
+  #djTb .dj-tb-pm b{ grid-column:1 / span 2; font-size:13px; } #djTb .dj-tb-pm em{ font-size:12px; }
+  #djTb .dj-tb-msg{ font-size:13px; top:8px; padding:5px 10px; } #djTb .dj-tb-ord{ top:auto; bottom:auto; display:none; }
+}
+@media (max-height: 460px){ #djTb .dj-tb-ord{ display:none; } #djTb .dj-tb-cmd button{ font-size:14px; padding:2px 6px 2px 22px; } #djTb .dj-tb-pm{ padding:1px 4px; } }
+`;
+  document.head.appendChild(s);
 }
 
 
