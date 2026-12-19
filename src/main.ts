@@ -13800,7 +13800,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v381 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v382 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -21086,43 +21086,72 @@ function gcRpgDraw(T: any, dt: number): void {
 function gcRpgBook(T: any, x: any, cx: number, cy: number, open: number): void {
   const PW = GC_RPG_PW, PH = GC_RPG_PH, top0 = cy - PH / 2;
   const R = (a: number, b: number, w: number, h: number, col: string) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), w, h); };
-  const lift = (d: number) => Math.round(5 * Math.sin(Math.min(1, d * 1.7) * Math.PI / 2) - 2 * d);
+  // les pages se creusent vers la reliure puis s'arrondissent : courbe douce
+  const lift = (d: number) => Math.round(6 * (1 - Math.exp(-d * 6.5)) - 1.6 * d);
   const coverP = T.st === 'closed' ? 0 : T.st === 'opening' ? Math.min(1, T.op * 1.15) : 1;
   const leftOn = coverP >= 0.5;
-  // couverture du dessous (dos et côté droit) et tranche des pages
-  if(leftOn){ R(cx - PW - 4, top0 - 2, PW + 4, PH + 8, '#4a121a'); R(cx - PW - 4, top0 - 2, PW + 4, 1, '#6a2028'); R(cx - PW - 4, top0 + PH + 5, PW + 4, 1, '#22080c'); }
-  R(cx, top0 - 2, PW + 4, PH + 8, '#4a121a'); R(cx, top0 - 2, PW + 4, 1, '#6a2028'); R(cx, top0 + PH + 5, PW + 4, 1, '#22080c');
-  for(let i = 0; i < 3; i++){
-    const c = i % 2 ? '#a8946a' : '#cdbb8e';
-    R(cx, top0 + PH + 1 + i, PW + 1, 1, c);
-    if(leftOn) R(cx - PW, top0 + PH + 1 + i, PW, 1, c);
-  }
-  R(cx + PW + 1, top0 + 2, 2, PH - 1, '#b8a47a');
-  // pages
+  // couverture du dessous : cuir, un peu plus grande que les pages, avec son épaisseur
+  const cov = (a: number, w: number) => {
+    R(a, top0 - 4, w, PH + 11, '#4a121a');
+    R(a, top0 - 4, w, 1, '#6e2230');
+    R(a, top0 + PH + 6, w, 1, '#2a0a10');
+    R(a, top0 + PH + 7, w, 2, '#1a0608');
+  };
+  if(leftOn) cov(cx - PW - 6, PW + 6);
+  cov(cx, PW + 6);
+  R(cx - 1, top0 - 4, 2, PH + 13, '#2e0a10');
+  // une page : colonne par colonne, ombrée vers la reliure, tranche des feuillets dessous
   const page = (side: number, sp: number) => {
     for(let i = 0; i < PW; i++){
-      const d = (i + 0.5) / PW, xx = side < 0 ? cx - 1 - i : cx + i, l = lift(d);
-      let col = '#eadcb2';
-      if(d < 0.06) col = '#a8936a'; else if(d < 0.14) col = '#c8b48a'; else if(d < 0.22) col = '#dccb9e'; else if(d > 0.96) col = '#d4c294';
-      R(xx, top0 - l, 1, PH, col);
-      R(xx, top0 - l, 1, 1, '#f6ecca');
+      const d = (i + 0.5) / PW, xx = side < 0 ? cx - 1 - i : cx + i, l = lift(d), y0 = top0 - l;
+      let col = '#ecdfb8';
+      if(d < 0.035) col = '#9c8660'; else if(d < 0.08) col = '#b9a278'; else if(d < 0.15) col = '#d4c196'; else if(d < 0.26) col = '#e3d3a8'; else if(d > 0.975) col = '#d6c498';
+      R(xx, y0, 1, PH, col);
+      R(xx, y0, 1, 1, d < 0.08 ? '#c9b48a' : '#f8eed0');
+      // tranche du bloc de pages, qui suit la courbe
+      R(xx, y0 + PH, 1, 1, '#c4b085');
+      R(xx, y0 + PH + 1, 1, 1, '#e2d2a6');
+      R(xx, y0 + PH + 2, 1, 1, '#b39e72');
+      R(xx, y0 + PH + 3, 1, 1, '#d8c79a');
+      R(xx, y0 + PH + 4, 1, Math.max(1, 2 + l - 1), '#8a7450');
     }
+    // tranche latérale : les feuillets empilés
+    const ex = side < 0 ? cx - PW - 1 : cx + PW, le = lift(1);
+    for(let y = 0; y < PH + 4; y++){ R(ex, top0 - le + y, 1, 1, y % 2 ? '#b8a47a' : '#e0d0a4'); R(ex + side, top0 - le + y + 1, 1, 1, y % 2 ? '#a08c62' : '#cdbb8e'); }
     gcRpgPageInk(T, x, cx, top0, side, sp, lift);
   };
-  if(leftOn) page(-1, T.flip >= 0 && T.flip < 1 ? T.spread : T.spread);
+  if(leftOn) page(-1, T.spread);
   page(1, T.flip >= 0 ? (T.spread + 1) % GC_RPG_ILL.length : T.spread);
-  // gouttière
-  R(cx - 1, top0 + 2, 2, PH - 3, 'rgba(60,40,20,0.45)');
-  // page qui tourne
+  // creux de la reliure
+  x.fillStyle = 'rgba(70,45,20,0.35)'; x.fillRect(cx - 3, top0 + 1, 6, PH - 1);
+  x.fillStyle = 'rgba(50,30,12,0.45)'; x.fillRect(cx - 1, top0, 2, PH);
+  // page qui tourne : une feuille qui se soulève depuis la reliure et se courbe
   if(T.flip >= 0 && T.st !== 'closed'){
     const p = T.flip, ce = Math.cos(Math.PI * p), up = Math.sin(Math.PI * p);
-    const span = Math.round(PW * Math.abs(ce));
+    const span = Math.max(1, Math.round(PW * Math.abs(ce)));
+    const front = ce >= 0;
+    // ombre portée sur la page du dessous
+    for(let q = 0; q < 7; q++){
+      const xs = front ? cx + span + q : cx - span - 1 - q;
+      if((front && xs >= cx + PW) || (!front && xs < cx - PW)) break;
+      const dq = (q + 0.5) / PW + (span / PW);
+      x.fillStyle = 'rgba(60,40,15,' + (0.22 * up * (1 - q / 7)).toFixed(3) + ')';
+      x.fillRect(xs, top0 - lift(Math.min(1, dq)) + 1, 1, PH - 2);
+    }
+    let prevY = 0;
     for(let i = 0; i < span; i++){
-      const u = (i + 0.5) / PW, xx = ce >= 0 ? cx + i : cx - 1 - i;
-      const l = lift(u) + Math.round(up * 14 * u / Math.max(0.1, Math.abs(ce) + 0.25));
-      const col = ce >= 0 ? (u > 0.9 ? '#e0cfa2' : '#f0e4bf') : (u > 0.9 ? '#cdbb8e' : '#e2d2a6');
-      R(xx, top0 - Math.min(l, 24), 1, PH, col);
-      if(i === span - 1) R(xx, top0 - Math.min(l, 24), 1, PH, '#b8a47a');
+      const u = (i + 0.5) / span, xx = front ? cx + i : cx - 1 - i;
+      const curl = Math.round(up * (4 + 12 * Math.pow(u, 1.4)));
+      const l = lift(u * Math.abs(ce)) + curl, y0 = top0 - l;
+      let col = front ? '#f1e5c0' : '#ddcc9e';
+      if(u < 0.05) col = front ? '#c2ad82' : '#b49e72'; else if(u < 0.14) col = front ? '#dccb9f' : '#cbb98c'; else if(u > 0.92) col = front ? '#e4d6ac' : '#cfbd90';
+      R(xx, y0, 1, PH, col);
+      R(xx, y0, 1, 1, front ? '#fff6dc' : '#ecdcb0');
+      R(xx, y0 + PH - 1, 1, 1, front ? '#cdbb8e' : '#a8946a');
+      // quelques lignes de texte qui passent sur la feuille
+      if(front && u > 0.18 && u < 0.86) for(let ln = 0; ln < 7; ln++) if(((i * 7 + ln * 13) % 9) > 2) R(xx, y0 + 8 + ln * 5, 1, 1, 'rgba(90,68,48,0.55)');
+      if(i === span - 1){ R(xx, y0, 1, PH, front ? '#b8a47a' : '#8a7450'); if(i > 0 && Math.abs(y0 - prevY) > 1) R(xx, Math.min(y0, prevY), 1, Math.abs(y0 - prevY), '#b8a47a'); }
+      prevY = y0;
     }
   }
   // couverture du dessus : fermée, puis qui s'ouvre vers la gauche
