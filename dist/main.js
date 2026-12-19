@@ -8367,6 +8367,11 @@ function gcSetMode(m) {
   localStorage.setItem('gcMode', gcMode);
 }
 function gcToggleMode() {
+  // « Game (test) » : fenêtre de choix Roguelike / RPG
+  if(!gcIsDj() && !gcDjNet && !gcDjG && gcDjOk()){ gcGamePick(); return; }
+  gcToggleModeGo();
+}
+function gcToggleModeGo() {
   const dj = !gcIsDj();
   if(dj && !gcDjNet && !gcDjG && gcDjOk() && gcDjTitleOpen(true)) return;
   gcSetMode(dj ? 'dj' : 'tcg');
@@ -8384,8 +8389,8 @@ function gcModeUi() {
   if(b){
     b.hidden = !(gcDjOk() || gcDjNet);
     b.classList.toggle('on', dj);
-    b.innerHTML = dj ? `${GC_ICO_MODE.tcg}<span>TCG</span>` : `${GC_ICO_MODE.dj}<span>Donjon${GC_DJ_TEST}</span>`;
-    b.title = dj ? 'Revenir au mode TCG (duels, deck, effets des cartes)' : 'Passer en mode Donjon (stats et pouvoirs des cartes dans le Donjon)';
+    b.innerHTML = dj ? `${GC_ICO_MODE.tcg}<span>TCG</span>` : `${GC_ICO_MODE.dj}<span>Game${GC_DJ_TEST}</span>`;
+    b.title = dj ? 'Revenir au mode TCG (duels, deck, effets des cartes)' : 'Game (test) : choisir un jeu';
   }
   document.querySelectorAll('.gc-tabs button').forEach(t => {
     const k = t.dataset.t || '';
@@ -8902,6 +8907,8 @@ function gcDjLeave() {
 }
 // en sortant d'une partie on revient au camp (un invité encore dans un salon attend l'hôte sur l'écran Donjon)
 function gcDjBackCamp() {
+  // depuis le RPG, on revient au livre des contes
+  if(gcRpgOn){ gcDjStop(); try { gcDjStSndOff(); } catch(e){ /* rien */ } gcRenderView(); gcRpgOpen(); return; }
   gcDjStop();
   if(gcTab !== 'dj') return;
   gcRenderView();
@@ -8922,7 +8929,7 @@ function gcDjEndUi(win) {
   const tm = Math.floor(g.t);
   m.className = 'dj-msg menu ' + g.over;
   m.innerHTML = `<b>${win ? 'VICTOIRE' : g.P.length > 1 ? 'L’ÉQUIPE EST TOMBÉE' : 'TU ES TOMBÉ'}</b><small>Étage ${g.floor} · ${g.kills} ennemis vaincus · ${g.rooms} salles nettoyées · ${Math.floor(tm / 60)} min ${String(tm % 60).padStart(2, '0')}</small>
-    <div class="dj-mb">${g.story ? '<button type="button" class="gc-sbtn" onclick="gcDjStRetry()"><span>Recommencer le chapitre</span></button>' : g.host ? '<button type="button" class="gc-sbtn" onclick="gcDjStart()"><span>Rejouer</span></button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDjBackCamp()">Retour au camp</button></div>`;
+    <div class="dj-mb">${g.story ? '<button type="button" class="gc-sbtn" onclick="gcDjStRetry()"><span>Recommencer le chapitre</span></button>' : g.host ? '<button type="button" class="gc-sbtn" onclick="gcDjStart()"><span>Rejouer</span></button>' : ''}<button type="button" class="gc-btn ghost" onclick="gcDjBackCamp()">${g.story && gcRpgOn ? 'Retour au livre' : 'Retour au camp'}</button></div>`;
   if(g.cry > 0){ gcDjArmCss(); const s = document.createElement('small'); s.className = 'dj-cryw'; s.innerHTML = gcCrystal() + ' +' + g.cry + ' cristaux d’Essence ajoutés à ton compte'; m.insertBefore(s, m.querySelector('.dj-mb')); }
 }
 
@@ -13264,10 +13271,10 @@ function gcDjTiTitleHtml() {
       <button type="button" class="pri" style="--i:0" onclick="gcDjTiGo('camp')"><b>JOUER</b><small>Le camp · héros · aventure</small></button>
       <button type="button" style="--i:1" onclick="gcDjTiSalon()"><b>SALON MULTIJOUEUR</b><small>Jusqu’à 4 joueurs</small></button>
       <button type="button" style="--i:2" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${mu ? 'ON' : 'OFF'}</b><small>Thèmes des mondes</small></button>
-      ${isAki() ? `<button type="button" style="--i:3" onclick="gcDjStMenu()"><b>📖 HISTOIRE</b><small>Enquête · chapitres</small></button><button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
+      ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v378 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v379 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -19867,6 +19874,560 @@ function gcDjTbCss() {
   #djTb .dj-tb-msg{ font-size:13px; top:8px; padding:5px 10px; } #djTb .dj-tb-ord{ top:auto; bottom:auto; display:none; }
 }
 @media (max-height: 460px){ #djTb .dj-tb-ord{ display:none; } #djTb .dj-tb-cmd button{ font-size:14px; padding:2px 6px 2px 22px; } #djTb .dj-tb-pm{ padding:1px 4px; } }
+`;
+  document.head.appendChild(s);
+}
+
+
+/* =====================================================================
+   « Game (test) » : fenêtre de choix (Roguelike pour tous, RPG pour aki)
+   et écran titre du RPG : un grand livre de contes en pixel art
+   ===================================================================== */
+let gcRpgOn = false;
+let gcRpg = null;
+
+/* ----- Fenêtre de choix ----- */
+function gcGamePick() {
+  gcRpgCss();
+  gcGamePickClose();
+  const ov = document.createElement('div');
+  ov.id = 'gcGamePick'; ov.className = 'gc-gpick';
+  const aki = isAki();
+  ov.innerHTML = `<div class="gc-gpick-w" role="dialog" aria-label="Game (test)">
+    <header><b>GAME</b><small>· test</small><button type="button" class="gc-gpick-x" onclick="gcGamePickClose()" aria-label="Fermer">✕</button></header>
+    <div class="gc-gpick-l">
+      <button type="button" class="gc-gpick-c" onclick="gcGamePickGo('rl')"><i class="ic ic-rl"></i><span><b>ROGUELIKE</b><small>Le Donjon · combats, armes, boss, multijoueur</small></span></button>
+      ${aki ? `<button type="button" class="gc-gpick-c rpg" onclick="gcGamePickGo('rpg')"><i class="ic ic-rpg"></i><span><b>RPG</b><small>Le livre des contes · enquête et souvenirs</small></span></button>` : ''}
+    </div></div>`;
+  ov.addEventListener('pointerdown', (e) => { if(e.target === ov) gcGamePickClose(); });
+  document.body.appendChild(ov);
+  const b = ov.querySelector('.gc-gpick-c'); if(b) b.focus();
+}
+function gcGamePickClose() { const el = document.getElementById('gcGamePick'); if(el) el.remove(); }
+function gcGamePickGo(k) {
+  gcGamePickClose();
+  if(k === 'rpg'){ gcRpgOpen(); return; }
+  gcToggleModeGo();
+}
+
+/* ----- Écran titre du RPG ----- */
+const GC_RPG_PW = 78, GC_RPG_PH = 50;
+// petites gravures en pixel art pour les pages (# encre, o rehaut)
+const GC_RPG_ILL = [
+  [ '....#....#....', '.....#..#.....', '.....####.....', '....######....', '...########...', '...##oooo##...', '...#oooooo#...', '...##oooo##...', '..###.oo.###..', '..##..##..##..', '.....####.....', '...########...', '..##########..', '.#.########.#.', '.#.########.#.', '..##########..', '.############.', '##############', '#####oooo#####', '.....#..#.....', '....##..##....' ],
+  [ '..#.#.........', '..#.#.........', '..#o#.........', '..#o#.........', '..###.........', '.#####........', '.##o##........', '.#####........', '..###.........', '.#####...ooo..', '#######.o.#.o.', '#######.o.##o.', '.#####..o...o.', '.#####...ooo..', '.##.##........', '.##.##........', '##..##........' ],
+  [ '....o..o......', '...o..o.......', '....o..o......', '..............', '..##########..', '..#oooooooo#..', '..##########.##', '..##########..#', '..##########.##', '...########...', '....######....', '.############.' ],
+  [ '....#####....', '..##ooooo##..', '.#ooooooooo#.', '.#oooo#oooo#.', '#ooooo#ooooo#', '#ooooo#ooooo#', '#ooooo###ooo#', '#ooooooooooo#', '#ooooooooooo#', '.#ooooooooo#.', '.#ooooooooo#.', '..##ooooo##..', '....#####....' ],
+  [ '.###...###.', '#####.#####', '##o########', '#o#########', '###########', '.#########.', '..#######..', '...#####...', '....###....', '.....#.....' ]
+];
+const GC_RPG_BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function gcRpgBay(x, y) { return (GC_RPG_BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16; }
+function gcRpgRnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+function gcRpgOpen() {
+  if(!isAki()) return;
+  gcRpgCss();
+  gcRpgOn = true;
+  try { gcBgStop(false); } catch(e){ /* rien */ }
+  try { gcDjFsAuto(); } catch(e){ /* rien */ }
+  let ov = document.getElementById('djRpg');
+  if(ov) ov.remove();
+  ov = document.createElement('div');
+  ov.id = 'djRpg'; ov.className = 'dj-rpg';
+  ov.innerHTML = `<canvas class="dj-rpg-cv"></canvas>
+    <div class="dj-rpg-tt"><small>OXIRI · MODE HISTOIRE</small><b>Le Livre des Contes</b><em>« Il était une fois… et ce n’était pas un conte. »</em></div>
+    <div class="dj-rpg-press">▶ Appuie sur une touche pour ouvrir le livre</div>
+    <nav class="dj-rpg-menu"></nav><i class="dj-rpg-blk"></i>`;
+  document.body.appendChild(ov);
+  document.body.classList.add('dj-rpg-on');
+  const T = { ov, cv: ov.querySelector('canvas'), menu: ov.querySelector('.dj-rpg-menu'), blk: ov.querySelector('.dj-rpg-blk'),
+    t: 0, last: 0, raf: 0, st: 'closed', op: 0, flip: -1, fdir: 1, spread: 0, nextFlip: 6, parts: [], k: 0, VW: 0, VH: 0, bg: null, vig: null, glow: {}, menuK: 'main', sel: 0, go: 0, goN: 0, zoom: 1 };
+  gcRpg = T;
+  // le Donjon s'ouvre derrière le livre, prêt pour lancer un chapitre
+  gcDjTiSkip = true;
+  try { if(!gcIsDj()) gcSetMode('dj'); if(gcTab !== 'dj') gcSetTab('dj'); } catch(e){ /* rien */ } finally { gcDjTiSkip = false; }
+  const press = () => { if(gcRpg === T && T.st === 'closed') gcRpgOpenBook(); };
+  ov.addEventListener('pointerdown', (e) => { if(!e.target.closest('.dj-rpg-menu')) press(); });
+  T.key = (e) => gcRpgKey(e);
+  window.addEventListener('keydown', T.key, true);
+  gcRpgMusic(true);
+  window.setTimeout(() => { if(gcRpg === T) T.blk.classList.add('out'); }, 40);
+  T.raf = requestAnimationFrame((ts) => gcRpgLoop(ts));
+}
+function gcRpgClose(site) {
+  const T = gcRpg;
+  if(!T) return;
+  cancelAnimationFrame(T.raf);
+  window.removeEventListener('keydown', T.key, true);
+  T.ov.remove();
+  document.body.classList.remove('dj-rpg-on');
+  gcRpg = null;
+  if(site){
+    gcRpgOn = false;
+    gcRpgMusic(false);
+    try { gcDjFsOff(); } catch(e){ /* rien */ }
+    window.setTimeout(() => { try { gcBgStart(); } catch(e){ /* rien */ } }, 400);
+    if(gcIsDj()) gcSetMode('tcg');
+    gcTab = 'banner'; gcRenderView();
+    if(typeof gcModeUi === 'function') gcModeUi();
+  }
+}
+let gcRpgAu = null;
+function gcRpgMusic(on) {
+  try {
+    if(on){
+      if(!gcRpgAu){ gcRpgAu = new Audio('assets/dj-story/wonder.mp3'); gcRpgAu.loop = true; }
+      gcRpgAu.volume = gcDjMusicOn() ? 0.55 * gcDjVolG() : 0;
+      gcRpgAu.currentTime = 0;
+      gcRpgAu.play().catch(() => { /* attend un geste */ });
+    } else if(gcRpgAu){ gcRpgAu.pause(); }
+  } catch(e){ /* rien */ }
+}
+let gcRpgAc = null;
+// bruit de page qui tourne (souffle filtré)
+function gcRpgPageSnd(v) {
+  if(!gcDjMusicOn()) return;
+  try {
+    const W = window;
+    if(!gcRpgAc) gcRpgAc = new (W.AudioContext || W.webkitAudioContext)();
+    const ac = gcRpgAc, n = Math.floor(ac.sampleRate * 0.32);
+    const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for(let i = 0; i < n; i++){ const t = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.25)), 2) * (0.6 + 0.4 * Math.sin(t * 40)); }
+    const s = ac.createBufferSource(); s.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.7;
+    const gn = ac.createGain(); gn.gain.value = (v || 0.22) * gcDjVolG();
+    s.connect(f); f.connect(gn); gn.connect(ac.destination); s.start();
+  } catch(e){ /* rien */ }
+}
+function gcRpgOpenBook() {
+  const T = gcRpg;
+  if(!T || T.st !== 'closed') return;
+  T.st = 'opening'; T.op = 0;
+  gcRpgMusic(true);
+  gcRpgPageSnd(0.35);
+  T.ov.classList.add('open');
+}
+
+/* ----- Menu ----- */
+function gcRpgMenu(k) {
+  const T = gcRpg;
+  if(!T) return;
+  if(k) T.menuK = k;
+  T.sel = 0;
+  let h = '';
+  if(T.menuK === 'main'){
+    h = `<header>LE LIVRE</header>
+      <button type="button" onclick="gcRpgMenu('chap')"><b>LIRE UNE HISTOIRE</b><small>Choisir un chapitre</small></button>
+      <button type="button" onclick="gcRpgFlipNow()"><b>FEUILLETER</b><small>Tourner une page</small></button>
+      <button type="button" onclick="gcRpgClose(true)"><b>◂ RETOUR AU SITE</b><small>Refermer le livre</small></button>`;
+  } else {
+    const keep = gcDjStChap;
+    const tt = (n) => { gcDjStChap = n; const t = String(gcDjStCh().t || ''); gcDjStChap = keep; const i = t.indexOf('·'); return i >= 0 ? t.slice(i + 1).trim() : t; };
+    const L = [[1, tt(1)], [2, tt(2)], [3, 'Les enfants oubliés'], [4, 'Ce qui ne lui appartient pas'], [5, 'Le dernier souvenir']];
+    h = `<header>CHAPITRES</header>` + L.map((c) => c[0] <= 2
+      ? `<button type="button" onclick="gcRpgGo(${c[0]})"><b>CHAPITRE ${c[0]}</b><small>${esc(c[1])}</small></button>`
+      : `<button type="button" class="off" disabled><b>CHAPITRE ${c[0]}</b><small>Bientôt · ${esc(c[1])}</small></button>`).join('')
+      + `<button type="button" onclick="gcRpgMenu('main')"><b>◂ RETOUR</b><small>Le livre</small></button>`;
+  }
+  T.menu.innerHTML = h;
+  T.menu.querySelectorAll('button').forEach((b, i) => { b.addEventListener('mouseenter', () => { if(!b.disabled){ T.sel = i; gcRpgSel(); } }); });
+  gcRpgSel();
+}
+function gcRpgSel() {
+  const T = gcRpg;
+  if(!T) return;
+  const B = Array.prototype.slice.call(T.menu.querySelectorAll('button'));
+  B.forEach((b, i) => b.classList.toggle('on', i === T.sel));
+}
+function gcRpgKey(e) {
+  const T = gcRpg;
+  if(!T) return;
+  const k = e.code || e.key;
+  if(T.st === 'closed'){ if(k !== 'Tab'){ e.preventDefault(); gcRpgOpenBook(); } return; }
+  if(T.st !== 'menu') return;
+  const B = Array.prototype.slice.call(T.menu.querySelectorAll('button'));
+  const ok = (i) => B[i] && !B[i].disabled;
+  if(k === 'ArrowDown' || k === 'KeyS' || k === 'ArrowUp' || k === 'KeyW' || k === 'KeyZ'){
+    e.preventDefault();
+    const d = k === 'ArrowDown' || k === 'KeyS' ? 1 : -1;
+    let i = T.sel;
+    for(let n = 0; n < B.length; n++){ i = (i + d + B.length) % B.length; if(ok(i)) break; }
+    T.sel = i; gcRpgSel(); gcRpgPageSnd(0.06);
+  } else if(k === 'Enter' || k === 'Space' || k === 'KeyF'){
+    e.preventDefault(); if(ok(T.sel)) B[T.sel].click();
+  } else if(k === 'Escape' || k === 'Backspace'){
+    e.preventDefault(); if(T.menuK !== 'main') gcRpgMenu('main');
+  }
+}
+function gcRpgFlipNow() { const T = gcRpg; if(T && T.flip < 0) gcRpgFlip(T); }
+function gcRpgFlip(T) { if(T.flip >= 0) return; T.flip = 0; gcRpgPageSnd(); }
+function gcRpgGo(n) {
+  const T = gcRpg;
+  if(!T || T.st !== 'menu') return;
+  T.st = 'go'; T.go = 0; T.goN = 0;
+  T.menu.innerHTML = '';
+  T.ov.classList.add('go');
+  gcDjStChap = n === 1 ? 1 : 2;
+  try { if(gcRpgAu){ const a = gcRpgAu, v0 = a.volume; let i = 0; const id = window.setInterval(() => { i++; a.volume = Math.max(0, v0 * (1 - i / 16)); if(i >= 16){ window.clearInterval(id); a.pause(); } }, 90); } } catch(e){ /* rien */ }
+  window.setTimeout(() => { if(gcRpg === T) T.blk.classList.remove('out'); }, 1500);
+  window.setTimeout(() => {
+    if(gcRpg !== T) return;
+    gcRpgClose(false);
+    gcDjTiSkip = true;
+    try { if(!gcIsDj()) gcSetMode('dj'); if(gcTab !== 'dj') gcSetTab('dj'); } catch(e){ /* rien */ } finally { gcDjTiSkip = false; }
+    gcRenderView();
+    window.setTimeout(() => { try { gcDjStStart(); } catch(e){ console.error('Histoire', e); } }, 60);
+  }, 2300);
+}
+
+/* ----- Boucle et dessin ----- */
+function gcRpgLoop(ts) {
+  const T = gcRpg;
+  if(!T) return;
+  const dt = T.last ? Math.min(0.05, (ts - T.last) / 1000) : 0.016;
+  T.last = ts; T.t += dt;
+  if(T.st === 'opening'){
+    T.op = Math.min(1, T.op + dt / 1.5);
+    if(T.op >= 1){ T.st = 'menu'; T.nextFlip = 5; gcRpgMenu('main'); }
+  }
+  if(T.flip >= 0){
+    T.flip += dt / (T.st === 'go' ? 0.34 : 0.85);
+    if(T.flip >= 1){ T.flip = -1; T.spread = (T.spread + 1) % GC_RPG_ILL.length; }
+  }
+  if(T.st === 'menu'){ T.nextFlip -= dt; if(T.nextFlip <= 0){ T.nextFlip = 7; gcRpgFlip(T); } }
+  if(T.st === 'go'){
+    T.go += dt;
+    if(T.flip < 0 && T.goN < 3){ T.goN++; gcRpgFlip(T); }
+    T.zoom = 1 + Math.pow(Math.max(0, T.go - 0.9) / 1.4, 2) * 2.4;
+  }
+  gcRpgDraw(T, dt);
+  T.raf = requestAnimationFrame((t2) => gcRpgLoop(t2));
+}
+function gcRpgSize(T) {
+  const W = window.innerWidth, H = window.innerHeight;
+  let k = Math.max(2, Math.floor(Math.min(W / 300, H / 170)));
+  if(W / k < 190) k = Math.max(1, Math.floor(W / 190));
+  const VW = Math.ceil(W / k), VH = Math.ceil(H / k);
+  if(T.k === k && T.VW === VW && T.VH === VH) return;
+  T.k = k; T.VW = VW; T.VH = VH;
+  T.cv.width = VW; T.cv.height = VH;
+  T.cv.style.width = VW * k + 'px'; T.cv.style.height = VH * k + 'px';
+  T.desk = Math.round(VH * (VH > VW ? 0.6 : 0.64));
+  T.cx = Math.round(VW / 2); T.cy = Math.min(VH - 32, T.desk + 28);
+  T.bg = gcRpgBg(T); T.vig = gcRpgVig(T);
+  T.glow = { candle: gcRpgGlowCv(64, '255,170,80', 0.42), page: gcRpgGlowCv(58, '255,226,160', 0.36), small: gcRpgGlowCv(14, '255,200,120', 0.7) };
+}
+function gcRpgGlowCv(r, rgb, a) {
+  const c = document.createElement('canvas'); c.width = c.height = r * 2;
+  const x = c.getContext('2d');
+  for(let y = 0; y < r * 2; y++) for(let xx = 0; xx < r * 2; xx++){
+    const d = Math.hypot(xx - r + 0.5, y - r + 0.5) / r;
+    if(d >= 1) continue;
+    const v = Math.pow(1 - d, 1.6);
+    if(gcRpgBay(xx, y) < v){ x.fillStyle = 'rgba(' + rgb + ',' + (a * (0.45 + v * 0.55)).toFixed(3) + ')'; x.fillRect(xx, y, 1, 1); }
+  }
+  return c;
+}
+// décor fixe : mur, étagères de livres, bureau
+function gcRpgBg(T) {
+  const VW = T.VW, VH = T.VH, c = document.createElement('canvas'); c.width = VW; c.height = VH;
+  const x = c.getContext('2d');
+  const R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  const WALL = ['#120b17', '#170e1b', '#1c111f', '#211422', '#261725'];
+  for(let y = 0; y < T.desk; y++){
+    const f = y / T.desk * (WALL.length - 1);
+    for(let xx = 0; xx < VW; xx++){ const i = Math.min(WALL.length - 1, Math.floor(f + gcRpgBay(xx, y) * 0.999)); x.fillStyle = WALL[i]; x.fillRect(xx, y, 1, 1); }
+  }
+  // boiseries du mur
+  for(let xx = 6; xx < VW; xx += 34){ R(xx, 0, 1, T.desk, 'rgba(0,0,0,0.25)'); R(xx + 1, 0, 1, T.desk, 'rgba(255,220,180,0.03)'); }
+  // étagères à gauche et à droite
+  const shelfW = Math.max(36, T.cx - GC_RPG_PW - 22);
+  const rnd = gcRpgRnd(7);
+  const BK = ['#5a2228', '#2a3858', '#4a4424', '#3c2a4c', '#5a3a22', '#2c4a3a', '#6a5030', '#442030'];
+  [0, VW - shelfW].forEach((sx, side) => {
+    R(sx, 0, shelfW, T.desk, '#140c10');
+    R(side ? sx : sx + shelfW - 3, 0, 3, T.desk, '#3a2414'); R(side ? sx + 3 : sx + shelfW - 4, 0, 1, T.desk, '#24160c');
+    for(let sy = 8; sy < T.desk - 10; sy += 27){
+      let bx = sx + (side ? 5 : 2);
+      const end = sx + shelfW - (side ? 2 : 5);
+      while(bx < end - 3){
+        const w = 3 + Math.floor(rnd() * 4), h = 13 + Math.floor(rnd() * 8);
+        if(bx + w > end) break;
+        const col = BK[Math.floor(rnd() * BK.length)];
+        if(rnd() < 0.08 && bx + h < end){ // livre couché
+          R(bx, sy + 20 - w, h, w, col); R(bx, sy + 20 - w, h, 1, 'rgba(255,255,255,0.08)'); R(bx + 2, sy + 20 - w + 1, h - 4, 1, 'rgba(220,180,90,0.35)'); bx += h + 1; continue;
+        }
+        R(bx, sy + 20 - h, w, h, col); R(bx, sy + 20 - h, 1, h, 'rgba(255,255,255,0.1)'); R(bx + w - 1, sy + 20 - h, 1, h, 'rgba(0,0,0,0.3)');
+        if(h > 15) R(bx, sy + 20 - h + 3, w, 1, 'rgba(220,180,90,0.45)');
+        if(rnd() < 0.4) R(bx, sy + 20 - 4, w, 1, 'rgba(220,180,90,0.3)');
+        bx += w + (rnd() < 0.15 ? 2 : 0);
+      }
+      R(sx, sy + 20, shelfW, 3, '#3b2616'); R(sx, sy + 20, shelfW, 1, '#5c3c22'); R(sx, sy + 23, shelfW, 1, '#0c0608');
+    }
+  });
+  // fenêtre ronde au clair de lune, au fond
+  const wx = T.cx, wr = Math.min(30, Math.round(T.desk * 0.2)), wy = Math.max(wr + 30, Math.round(T.desk * 0.48));
+  for(let y = -wr; y <= wr; y++) for(let xx = -wr; xx <= wr; xx++){
+    const d = Math.hypot(xx, y);
+    if(d <= wr && d > wr - 3) R(wx + xx, wy + y, 1, 1, d > wr - 1 ? '#0a0608' : '#3a2414');
+    else if(d <= wr - 3){ const v = 1 - (y + wr) / (2 * wr); R(wx + xx, wy + y, 1, 1, gcRpgBay(xx, y) < v * 0.6 ? '#1d2448' : '#141a36'); }
+  }
+  R(wx - wr + 3, wy, wr * 2 - 6, 1, '#3a2414'); R(wx, wy - wr + 3, 1, wr * 2 - 6, '#3a2414');
+  const mx = wx + Math.round(wr * 0.35), my = wy - Math.round(wr * 0.35);
+  for(let y = -6; y <= 6; y++) for(let xx = -6; xx <= 6; xx++){ const d = Math.hypot(xx, y); if(d <= 5.5 && Math.hypot(xx + 2, y - 1) > 4.6) R(mx + xx, my + y, 1, 1, d > 4.6 ? '#c8c2a4' : '#f2ecd0'); }
+  const sr = gcRpgRnd(3);
+  for(let i = 0; i < 9; i++){ const a = sr() * Math.PI * 2, d = sr() * (wr - 6); const px = Math.round(wx + Math.cos(a) * d), py = Math.round(wy + Math.sin(a) * d); if(Math.hypot(px - mx, py - my) > 7) R(px, py, 1, 1, '#9aa4d8'); }
+  // rayon de lune
+  for(let y = wy + wr; y < T.desk; y++){ const w = 8 + (y - wy - wr) * 0.5, x0 = wx - 4 + (y - wy - wr) * 0.35; for(let xx = 0; xx < w; xx++) if(gcRpgBay(Math.round(x0 + xx), y) < 0.1) R(Math.round(x0 + xx), y, 1, 1, 'rgba(150,170,255,0.22)'); }
+  // bureau
+  for(let y = T.desk; y < VH; y++){
+    const pl = Math.floor((y - T.desk) / 9);
+    const base = pl % 2 ? '#3a2214' : '#43281a';
+    R(0, y, VW, 1, base);
+    if((y - T.desk) % 9 === 0) R(0, y, VW, 1, '#22130a');
+  }
+  const wr2 = gcRpgRnd(11);
+  for(let i = 0; i < VW * 0.6; i++){ R(Math.floor(wr2() * VW), T.desk + 1 + Math.floor(wr2() * (VH - T.desk)), 2 + Math.floor(wr2() * 6), 1, 'rgba(0,0,0,0.18)'); }
+  R(0, T.desk, VW, 1, '#6a4428'); R(0, T.desk + 1, VW, 1, '#2a180c');
+  return c;
+}
+function gcRpgVig(T) {
+  const c = document.createElement('canvas'); c.width = T.VW; c.height = T.VH;
+  const x = c.getContext('2d');
+  x.fillStyle = '#05030a';
+  for(let y = 0; y < T.VH; y++) for(let xx = 0; xx < T.VW; xx++){
+    const dx = (xx - T.VW / 2) / (T.VW / 2), dy = (y - T.VH * 0.55) / (T.VH * 0.6);
+    const v = Math.max(0, Math.hypot(dx * 0.9, dy) - 0.72) * 1.5;
+    if(v > 0 && gcRpgBay(xx, y) < v) x.fillRect(xx, y, 1, 1);
+  }
+  return c;
+}
+function gcRpgDraw(T, dt) {
+  gcRpgSize(T);
+  const x = T.cv.getContext('2d');
+  if(!x) return;
+  x.imageSmoothingEnabled = false;
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  x.drawImage(T.bg, 0, 0);
+  const R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), w, h); };
+  const open = T.st === 'closed' ? 0 : T.st === 'opening' ? T.op : 1;
+  const e = open < 0.5 ? 2 * open * open : 1 - Math.pow(-2 * open + 2, 2) / 2;
+  const cx = T.cx + Math.round(-GC_RPG_PW / 2 * (1 - e)), cy = T.cy;
+  // bougie à droite du livre
+  const fl = 0.82 + Math.sin(T.t * 11) * 0.06 + Math.sin(T.t * 23.7) * 0.05 + (Math.random() - 0.5) * 0.06;
+  const kx = Math.min(T.VW - 14, T.cx + GC_RPG_PW + 22), ky = T.desk + 14;
+  x.globalCompositeOperation = 'lighter'; x.globalAlpha = fl;
+  x.drawImage(T.glow.candle, kx - 64, ky - 22 - 64);
+  if(open > 0){ x.globalAlpha = 0.55 * open + Math.sin(T.t * 2) * 0.06; x.drawImage(T.glow.page, T.cx - 58, cy - 66); }
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  // ombre du livre sur le bureau
+  x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(cx - (GC_RPG_PW + 6) * e, cy + GC_RPG_PH / 2 + 4, (GC_RPG_PW + 6) * (1 + e), 4);
+  gcRpgBook(T, x, cx, cy, open);
+  // bougie
+  R(kx - 3, ky - 14, 6, 15, '#e6dcc0'); R(kx - 3, ky - 14, 1, 15, '#fff6dc'); R(kx + 2, ky - 14, 1, 15, '#b4a88a'); R(kx - 2, ky - 15, 4, 1, '#d4c8a8');
+  R(kx - 5, ky + 1, 10, 2, '#7a5a30'); R(kx - 6, ky + 3, 12, 1, '#4a3418');
+  R(kx, ky - 17, 1, 2, '#2a1a10');
+  const fh = 5 + Math.round(Math.sin(T.t * 13) * 1.2 + Math.random() * 0.8), sw = Math.round(Math.sin(T.t * 7) * 0.8);
+  R(kx - 1 + sw, ky - 17 - fh, 3, fh - 1, '#ff9a2a'); R(kx + sw, ky - 18 - fh, 1, 2, '#ffd27a'); R(kx + sw, ky - 16 - fh + 2, 1, fh - 3, '#fff3c0');
+  // vision : la gravure de la page s'élève au-dessus du livre
+  if(open >= 1){
+    const ill = GC_RPG_ILL[T.spread], s = T.k >= 3 ? 3 : 2;
+    const fa = T.flip >= 0 ? Math.abs(Math.cos(Math.PI * T.flip)) : 1;
+    const a = (0.5 + Math.sin(T.t * 1.6) * 0.12) * fa;
+    const w = ill[0].length * s, h = ill.length * s;
+    const vx = T.cx - Math.round(w / 2), vy = Math.round(cy - GC_RPG_PH / 2 - 12 - h + Math.sin(T.t * 1.1) * 3);
+    x.globalAlpha = a * 0.5; x.globalCompositeOperation = 'lighter';
+    x.drawImage(T.glow.page, T.cx - 58, vy + h / 2 - 58);
+    x.globalCompositeOperation = 'source-over';
+    for(let r = 0; r < ill.length; r++) for(let q = 0; q < ill[r].length; q++){
+      const ch = ill[r][q]; if(ch === '.') continue;
+      if(gcRpgBay(q + r, r + Math.floor(T.t * 6)) > 0.92) continue;
+      x.globalAlpha = a * (ch === 'o' ? 0.7 : 1);
+      x.fillStyle = ch === 'o' ? '#fff2c0' : '#ffc95a';
+      x.fillRect(vx + q * s, vy + r * s, s, s);
+    }
+    x.globalAlpha = 1;
+  }
+  // étincelles qui montent des pages
+  if((open > 0.6 && T.st !== 'go') || T.st === 'go'){
+    const n = (T.st === 'go' ? 60 : 16) * dt;
+    for(let i = 0; i < Math.floor(n + Math.random()); i++){
+      T.parts.push({ x: T.cx + (Math.random() * 2 - 1) * (GC_RPG_PW - 8), y: cy - GC_RPG_PH / 2 + Math.random() * GC_RPG_PH * 0.8, vy: -(8 + Math.random() * 14), ph: Math.random() * 6, l: 0, m: 1.6 + Math.random() * 2.2, c: Math.random() < 0.7 ? '#ffd27a' : Math.random() < 0.5 ? '#fff4d0' : '#c9a8ff' });
+    }
+  }
+  if(T.st === 'closed' && Math.random() < dt * 3) T.parts.push({ x: T.cx + (Math.random() * 2 - 1) * GC_RPG_PW * 0.45, y: cy - GC_RPG_PH / 2 + 4, vy: -(4 + Math.random() * 6), ph: Math.random() * 6, l: 0, m: 2, c: '#ffd27a' });
+  // poussière dans la lueur de la bougie
+  if(Math.random() < dt * 2) T.parts.push({ x: kx + (Math.random() - 0.5) * 60, y: ky - 30 - Math.random() * 30, vy: -(1 + Math.random() * 3), ph: Math.random() * 6, l: 0, m: 4, c: 'rgba(255,220,170,0.6)', dust: 1 });
+  T.parts = T.parts.filter((p) => (p.l += dt) < p.m);
+  T.parts.forEach((p) => {
+    p.y += p.vy * dt; p.x += Math.sin(p.l * 2.4 + p.ph) * (p.dust ? 4 : 9) * dt;
+    const k = p.l / p.m, a = Math.min(1, k * 6) * (1 - k);
+    x.globalAlpha = a; x.fillStyle = p.c;
+    x.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+    if(!p.dust && k > 0.25 && k < 0.45 && Math.floor(p.l * 10) % 3 === 0){ x.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1); x.fillRect(Math.round(p.x), Math.round(p.y) - 1, 1, 3); }
+  });
+  x.globalAlpha = 1;
+  x.drawImage(T.vig, 0, 0);
+  // zoom final vers les pages
+  T.cv.style.transform = T.zoom > 1.001 ? 'scale(' + T.zoom.toFixed(3) + ')' : '';
+  T.cv.style.transformOrigin = '50% ' + Math.round((cy - 8) / T.VH * 100) + '%';
+}
+// le livre : couverture, tranche, pages courbées, page qui tourne
+function gcRpgBook(T, x, cx, cy, open) {
+  const PW = GC_RPG_PW, PH = GC_RPG_PH, top0 = cy - PH / 2;
+  const R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), w, h); };
+  const lift = (d) => Math.round(5 * Math.sin(Math.min(1, d * 1.7) * Math.PI / 2) - 2 * d);
+  const coverP = T.st === 'closed' ? 0 : T.st === 'opening' ? Math.min(1, T.op * 1.15) : 1;
+  const leftOn = coverP >= 0.5;
+  // couverture du dessous (dos et côté droit) et tranche des pages
+  if(leftOn){ R(cx - PW - 4, top0 - 2, PW + 4, PH + 8, '#4a121a'); R(cx - PW - 4, top0 - 2, PW + 4, 1, '#6a2028'); R(cx - PW - 4, top0 + PH + 5, PW + 4, 1, '#22080c'); }
+  R(cx, top0 - 2, PW + 4, PH + 8, '#4a121a'); R(cx, top0 - 2, PW + 4, 1, '#6a2028'); R(cx, top0 + PH + 5, PW + 4, 1, '#22080c');
+  for(let i = 0; i < 3; i++){
+    const c = i % 2 ? '#a8946a' : '#cdbb8e';
+    R(cx, top0 + PH + 1 + i, PW + 1, 1, c);
+    if(leftOn) R(cx - PW, top0 + PH + 1 + i, PW, 1, c);
+  }
+  R(cx + PW + 1, top0 + 2, 2, PH - 1, '#b8a47a');
+  // pages
+  const page = (side, sp) => {
+    for(let i = 0; i < PW; i++){
+      const d = (i + 0.5) / PW, xx = side < 0 ? cx - 1 - i : cx + i, l = lift(d);
+      let col = '#eadcb2';
+      if(d < 0.06) col = '#a8936a'; else if(d < 0.14) col = '#c8b48a'; else if(d < 0.22) col = '#dccb9e'; else if(d > 0.96) col = '#d4c294';
+      R(xx, top0 - l, 1, PH, col);
+      R(xx, top0 - l, 1, 1, '#f6ecca');
+    }
+    gcRpgPageInk(T, x, cx, top0, side, sp, lift);
+  };
+  if(leftOn) page(-1, T.flip >= 0 && T.flip < 1 ? T.spread : T.spread);
+  page(1, T.flip >= 0 ? (T.spread + 1) % GC_RPG_ILL.length : T.spread);
+  // gouttière
+  R(cx - 1, top0 + 2, 2, PH - 3, 'rgba(60,40,20,0.45)');
+  // page qui tourne
+  if(T.flip >= 0 && T.st !== 'closed'){
+    const p = T.flip, ce = Math.cos(Math.PI * p), up = Math.sin(Math.PI * p);
+    const span = Math.round(PW * Math.abs(ce));
+    for(let i = 0; i < span; i++){
+      const u = (i + 0.5) / PW, xx = ce >= 0 ? cx + i : cx - 1 - i;
+      const l = lift(u) + Math.round(up * 14 * u / Math.max(0.1, Math.abs(ce) + 0.25));
+      const col = ce >= 0 ? (u > 0.9 ? '#e0cfa2' : '#f0e4bf') : (u > 0.9 ? '#cdbb8e' : '#e2d2a6');
+      R(xx, top0 - Math.min(l, 24), 1, PH, col);
+      if(i === span - 1) R(xx, top0 - Math.min(l, 24), 1, PH, '#b8a47a');
+    }
+  }
+  // couverture du dessus : fermée, puis qui s'ouvre vers la gauche
+  if(coverP < 1){
+    const ce = Math.cos(Math.PI * coverP), up = Math.sin(Math.PI * coverP), CW = PW + 4;
+    const span = Math.max(1, Math.round(CW * Math.abs(ce)));
+    for(let i = 0; i < span; i++){
+      const u = (i + 0.5) / CW, xx = ce >= 0 ? cx + i : cx - 1 - i;
+      const l = Math.round(up * 18 * u) + 1;
+      const front = ce >= 0;
+      R(xx, top0 - 3 - l, 1, PH + 7, front ? '#6a1822' : '#3a0e14');
+      if(front){
+        const fx = Math.round(i / Math.abs(ce || 1));
+        if(fx === 4 || fx === CW - 5) R(xx, top0 + 1 - l, 1, PH - 1, '#d8a84a');
+        else if(fx > 4 && fx < CW - 5){ R(xx, top0 + 1 - l, 1, 1, '#d8a84a'); R(xx, top0 + PH - 1 - l, 1, 1, '#d8a84a'); }
+        if(fx === 1) R(xx, top0 - 3 - l, 1, PH + 7, '#4a1018');
+      }
+    }
+    if(ce > 0.6){
+      // emblème : serrure dorée et lune
+      const ex = cx + Math.round(CW / 2 * ce), ey = top0 + Math.round(PH / 2) - 1;
+      const glow = T.st === 'closed' ? 0.6 + Math.sin(T.t * 2.4) * 0.4 : 1;
+      x.globalAlpha = glow;
+      for(let y = -4; y <= 4; y++) for(let q = -4; q <= 4; q++){ const d = Math.hypot(q, y); if(d <= 4.2 && d > 3.1) R(ex + q, ey - 4 + y, 1, 1, '#f0c860'); }
+      R(ex - 1, ey - 6, 2, 3, '#f0c860'); R(ex - 2, ey - 3, 4, 1, '#f0c860'); R(ex - 2, ey - 2, 4, 5, '#f0c860'); R(ex - 1, ey - 5, 2, 7, '#2a0a10');
+      R(ex - 14, ey + 10, 28, 1, '#d8a84a'); R(ex - 9, ey + 13, 18, 1, '#d8a84a');
+      x.globalAlpha = 1;
+      [[cx + 2, top0 - 1], [cx + CW - 5, top0 - 1], [cx + 2, top0 + PH + 2], [cx + CW - 5, top0 + PH + 2]].forEach((q) => { if(q[0] < cx + CW * ce){ R(q[0], q[1] - 1, 3, 3, '#d8a84a'); R(q[0] + 1, q[1], 1, 1, '#fff0b0'); } });
+      // reflet qui passe sur le cuir
+      if(T.st === 'closed'){ const gx = cx + ((T.t * 30) % (CW + 40)) - 20; for(let y = 0; y < PH + 6; y++){ const xx = Math.round(gx + y * 0.5); if(xx > cx && xx < cx + CW - 1) R(xx, top0 - 2 + y, 1, 1, 'rgba(255,230,200,0.12)'); } }
+    }
+  }
+}
+// contenu des pages : gravure à gauche, lettrine et texte à droite
+function gcRpgPageInk(T, x, cx, top0, side, sp, lift) {
+  const PW = GC_RPG_PW;
+  const P = (px, py, col) => {
+    const xx = side < 0 ? cx - 1 - px : cx + px, d = (px + 0.5) / PW;
+    x.fillStyle = col; x.fillRect(xx, Math.round(top0 - lift(d) + py), 1, 1);
+  };
+  const rnd = gcRpgRnd(sp * 97 + (side < 0 ? 5 : 13));
+  if(side < 0){
+    const ill = GC_RPG_ILL[sp], s = 2, w = ill[0].length * s, h = ill.length * s;
+    const ox = Math.round(PW / 2 - w / 2) + 4, oy = Math.max(4, Math.round(22 - h / 2) + 2);
+    for(let r = 0; r < ill.length; r++) for(let q = 0; q < ill[r].length; q++){
+      const ch = ill[r][q]; if(ch === '.') continue;
+      for(let a = 0; a < s; a++) for(let b = 0; b < s; b++) P(PW - 1 - (ox + q * s + a), oy + r * s + b, ch === 'o' ? '#b88a4a' : '#3a2416');
+    }
+    // cadre et légende
+    for(let i = 12; i < PW - 8; i++){ P(PW - 1 - i, 3, '#9a7a4a'); P(PW - 1 - i, 46, '#9a7a4a'); }
+    for(let i = 0; i < 3; i++){ const L = 10 + Math.floor(rnd() * 22); for(let q = 0; q < L; q++) if(rnd() > 0.12) P(PW - 1 - (Math.round(PW / 2) - L / 2 + q + 4), 40 + i * 0, '#6a5038'); }
+  } else {
+    // lettrine
+    for(let a = 0; a < 6; a++) for(let b = 0; b < 7; b++) P(10 + a, 6 + b, (a === 0 || a === 5 || b === 0 || b === 6) ? '#8a1c22' : (a + b) % 3 ? '#c03a2a' : '#e0b050');
+    for(let ln = 0; ln < 8; ln++){
+      const y = 7 + ln * 5, x0 = ln < 2 ? 19 : 10, L = Math.min(PW - 18 - x0, 30 + Math.floor(rnd() * 30));
+      let q = 0;
+      while(q < L){ const wl = 2 + Math.floor(rnd() * 6); for(let i = 0; i < wl && q < L; i++, q++) P(x0 + q, y, '#5a4430'); q += 2; }
+    }
+  }
+}
+
+/* ----- Styles ----- */
+function gcRpgCss() {
+  if(!document.getElementById('djPxFont')){ const l = document.createElement('link'); l.id = 'djPxFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap'; document.head.appendChild(l); }
+  if(document.getElementById('djRpgCss')) return;
+  const s = document.createElement('style'); s.id = 'djRpgCss';
+  s.textContent = `
+.gc-gpick{ position:fixed; inset:0; z-index:9000; background:rgba(4,3,10,.72); display:flex; align-items:center; justify-content:center; padding:16px; font-family:'Pixelify Sans',monospace; animation:gcGpIn .18s steps(3); }
+.gc-gpick-w{ width:min(520px,100%); background:#141a3a; border:3px solid #f2e6c8; outline:3px solid #06060c; box-shadow:0 8px 0 rgba(0,0,0,.6), inset 0 0 0 2px #2a3266; color:#f3e6c4; padding:12px 14px 16px; }
+.gc-gpick-w header{ display:flex; align-items:baseline; gap:8px; padding:0 2px 10px; border-bottom:2px dashed #3a4270; margin-bottom:12px; }
+.gc-gpick-w header b{ font:700 24px 'Pixelify Sans',monospace; color:#ffd25a; letter-spacing:.12em; text-shadow:3px 3px 0 #06060c; }
+.gc-gpick-w header small{ font:400 15px 'Pixelify Sans',monospace; color:#a8a4c8; }
+.gc-gpick-x{ margin-left:auto; background:none; border:2px solid #3a4270; color:#f3e6c4; font:600 15px 'Pixelify Sans',monospace; width:32px; height:30px; cursor:pointer; }
+.gc-gpick-x:hover{ border-color:#ffd25a; color:#ffd25a; }
+.gc-gpick-l{ display:flex; flex-direction:column; gap:10px; }
+.gc-gpick-c{ display:flex; align-items:center; gap:14px; text-align:left; background:#0e1330; border:3px solid #3a4270; color:#f3e6c4; padding:12px 14px; cursor:pointer; font-family:'Pixelify Sans',monospace; position:relative; }
+.gc-gpick-c:hover, .gc-gpick-c:focus-visible{ border-color:#ffd25a; background:#1a2148; outline:none; }
+.gc-gpick-c:hover::before, .gc-gpick-c:focus-visible::before{ content:'▶'; position:absolute; left:-20px; color:#ffd25a; animation:gcGpBl .7s steps(2) infinite; }
+.gc-gpick-c b{ display:block; font:700 22px 'Pixelify Sans',monospace; letter-spacing:.08em; text-shadow:2px 2px 0 #06060c; }
+.gc-gpick-c small{ display:block; font:400 14px 'Pixelify Sans',monospace; color:#a8b0e0; margin-top:2px; }
+.gc-gpick-c.rpg b{ color:#ffd25a; }
+.gc-gpick .ic{ width:44px; height:44px; flex:none; image-rendering:pixelated; background-size:100% 100%; }
+.gc-gpick .ic-rl{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23cfd6ff' d='M8 1h2v2H9v1H8v1H7v1H6v1H5V6H4V5h1V4h1V3h1V2h1z'/%3E%3Cpath fill='%23ffd25a' d='M2 6h1v1h1v1h1v1H4v1H3V9H2V8H1V7h1z'/%3E%3Cpath fill='%23b0402a' d='M1 9h1v1H1z'/%3E%3C/svg%3E"); }
+.gc-gpick .ic-rpg{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%236a1822' d='M0 2h11v8H0z'/%3E%3Cpath fill='%23eadcb2' d='M1 2h4v7H1zM6 2h4v7H6z'/%3E%3Cpath fill='%23a8936a' d='M5 2h1v7H5z'/%3E%3Cpath fill='%235a4430' d='M2 4h2v1H2zM2 6h2v1H2zM7 4h2v1H7zM7 6h1v1H7z'/%3E%3Cpath fill='%23ffd25a' d='M8 0h1v1H8zM3 0h1v1H3z'/%3E%3C/svg%3E"); }
+@keyframes gcGpIn{ from{ opacity:0; } }
+@keyframes gcGpBl{ 50%{ opacity:.2; } }
+body.dj-rpg-on{ overflow:hidden; }
+.dj-rpg{ position:fixed; inset:0; z-index:8500; background:#05030a; overflow:hidden; font-family:'Pixelify Sans',monospace; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+.dj-rpg-cv{ position:absolute; left:0; top:0; image-rendering:pixelated; image-rendering:crisp-edges; }
+.dj-rpg-tt{ position:absolute; left:50%; top:5%; transform:translate(-50%,-10px); text-align:center; opacity:0; transition:opacity 1.2s .4s, transform 1.2s .4s; pointer-events:none; width:92%; }
+.dj-rpg.open .dj-rpg-tt{ opacity:1; transform:translate(-50%,0); }
+.dj-rpg-tt small{ display:block; font:600 clamp(11px,1.4vw,15px) 'Pixelify Sans',monospace; letter-spacing:.3em; color:#c9a8ff; text-shadow:2px 2px 0 #06060c; }
+.dj-rpg-tt b{ display:block; font:700 clamp(30px,5.4vw,64px) 'Pixelify Sans',monospace; color:#ffd25a; letter-spacing:.04em; line-height:1.05; text-shadow:0 4px 0 #8a4a12, 4px 8px 0 #06060c; margin:4px 0; }
+.dj-rpg-tt em{ display:block; font:400 clamp(12px,1.5vw,17px) 'Pixelify Sans',monospace; font-style:normal; color:#e8dcc0; text-shadow:2px 2px 0 #06060c; }
+.dj-rpg-press{ position:absolute; left:50%; top:46%; transform:translateX(-50%); font:600 clamp(14px,1.8vw,20px) 'Pixelify Sans',monospace; color:#f3e6c4; text-shadow:2px 2px 0 #06060c; letter-spacing:.06em; white-space:nowrap; animation:gcGpBl 1.1s steps(2) infinite; }
+.dj-rpg.open .dj-rpg-press{ display:none; }
+.dj-rpg-menu{ position:absolute; left:3%; top:50%; transform:translateY(-50%); width:min(270px,30vw); display:flex; flex-direction:column; gap:2px; background:#141a3a; border:3px solid #f2e6c8; outline:3px solid #06060c; box-shadow:0 6px 0 rgba(0,0,0,.6), inset 0 0 0 2px #2a3266; padding:10px 8px; }
+.dj-rpg-menu:empty{ display:none; }
+.dj-rpg-menu header{ font:600 13px 'Pixelify Sans',monospace; color:#ffd25a; letter-spacing:.16em; padding:0 8px 6px; text-shadow:1px 1px 0 #06060c; }
+.dj-rpg-menu button{ position:relative; text-align:left; background:none; border:0; color:#f3e6c4; padding:5px 8px 5px 28px; cursor:pointer; font-family:'Pixelify Sans',monospace; }
+.dj-rpg-menu button b{ display:block; font:700 19px 'Pixelify Sans',monospace; letter-spacing:.04em; text-shadow:2px 2px 0 #06060c; }
+.dj-rpg-menu button small{ display:block; font:400 13px 'Pixelify Sans',monospace; color:#a8b0e0; }
+.dj-rpg-menu button.on{ background:rgba(255,210,90,.08); } .dj-rpg-menu button.on b{ color:#ffd25a; }
+.dj-rpg-menu button.on::before{ content:'▶'; position:absolute; left:8px; top:7px; color:#ffd25a; font-size:13px; animation:gcGpBl .7s steps(2) infinite; }
+.dj-rpg-menu button.off{ cursor:default; } .dj-rpg-menu button.off b{ color:#6a6e88; } .dj-rpg-menu button.off small{ color:#4e5272; }
+.dj-rpg-blk{ position:absolute; inset:0; background:#000; pointer-events:none; opacity:1; transition:opacity .9s; }
+.dj-rpg-blk.out{ opacity:0; }
+.dj-rpg.go .dj-rpg-tt{ opacity:0; transition:opacity .5s; }
+@media (orientation: portrait){
+  .dj-rpg-menu{ left:50%; top:auto; bottom:3%; transform:translateX(-50%); width:min(330px,90vw); }
+  .dj-rpg-tt{ top:4%; }
+}
+@media (max-height: 460px) and (orientation: landscape){ .dj-rpg-menu{ width:min(215px,27vw); padding:5px; left:2%; } .dj-rpg-menu header{ padding-bottom:2px; } .dj-rpg-menu button{ padding:3px 6px 3px 24px; } .dj-rpg-menu button b{ font-size:14px; } .dj-rpg-menu button small{ font-size:10px; } .dj-rpg-menu button.on::before{ top:4px; left:6px; } .dj-rpg-tt b{ font-size:26px; } .dj-rpg-tt em{ font-size:11px; } .dj-rpg-tt{ top:3%; } }
 `;
   document.head.appendChild(s);
 }
