@@ -13274,7 +13274,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v380 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v381 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -16298,7 +16298,14 @@ function gcDjStChRaw() {
   Object.keys(D.ded).forEach(k => { o.ded[k] = Object.assign({}, D.ded[k], (c.ded || {})[k] || {}); });
   return o;
 }
-function gcDjStImg(k) { const d = cityPagesCache; const o = d['gcdj-stimg-k' + gcDjStChap + '-' + k]; if(o && o.img) return o.img; const o2 = k === 'p-alice' ? d['gcdj-stimg-k2-p-alice'] : null; return o2 && o2.img ? o2.img : ''; }
+// images par défaut des indices (Wikimedia Commons, voir assets/dj-story/clues/CREDITS-clues.txt) : l'image d'Aki passe toujours devant
+const GC_DJ_ST_CLIMG = { 1: ['e1', 'e3', 'e4', 'e8'], 2: ['c3', 'c4', 'c5', 'c8', 'c9', 'c10', 'c11'] };
+function gcDjStImg(k) {
+  const d = cityPagesCache;
+  const o = d['gcdj-stimg-k' + gcDjStChap + '-' + k]; if(o && o.img) return o.img;
+  const o2 = k === 'p-alice' ? d['gcdj-stimg-k2-p-alice'] : null; if(o2 && o2.img) return o2.img;
+  return (GC_DJ_ST_CLIMG[gcDjStChap] || []).indexOf(k) >= 0 ? 'assets/dj-story/clues/' + k + '.jpg?v=1' : '';
+}
 function gcDjStIm() {
   if(!gcDjStIms){
     gcDjStIms = {};
@@ -17013,13 +17020,20 @@ function gcDjStWin(k, a) {
   let h = '';
   if(k === 'doc' && a){
     const c = C.c[a];
-    h = `<div class="dj-st-doc"><small>// INDICE · ${gcDjStCKL().indexOf(a) + 1}</small><b>${esc(c.n)}</b>${gcDjStPic(gcDjStImg(a))}<p>${esc(c.txt)}</p><footer>Ajouté au dossier · Espace ou ✕ pour fermer</footer></div>`;
+    const n = gcDjStCKL().indexOf(a) + 1, im = gcDjStImg(a);
+    h = `<div class="dj-st-doc dj-ev"><header class="dj-ev-hd"><span>PIÈCE À CONVICTION</span><b>N° ${String(n).padStart(2, '0')}</b></header>
+      <div class="dj-ev-case">AFFAIRE N° ${gcDjStChap}-06 · ${esc(String(C.t).toUpperCase())}</div>
+      <div class="dj-ev-ph" style="--r:${(n * 7) % 5 - 2}deg">${im ? `<img src="${escAttr(im)}" alt="">` : '<i class="sil"></i>'}<u></u><u class="r"></u></div>
+      <h3 class="dj-ev-t">${esc(c.n)}</h3><p class="dj-ev-tx">${esc(c.txt)}</p>
+      <i class="dj-ev-stamp">PREUVE</i>
+      <footer class="dj-ev-ft"><span>Classé au dossier</span><span>Espace ou ✕ pour fermer</span></footer></div>`;
   } else if(k === 'dos'){
-    const L = g.stFound.map((id) => `<button type="button" onclick="gcDjStWin('doc','${id}')">${gcDjStImg(id) ? `<img src="${escAttr(gcDjStImg(id))}" alt="">` : '<i></i>'}<span>${esc(C.c[id].n)}</span></button>`).join('');
+    const CK = gcDjStCKL();
+    const L = g.stFound.map((id, i) => { const im = gcDjStImg(id); return `<button type="button" class="dj-pol" style="--r:${((i * 37) % 7) - 3}deg" onclick="gcDjStWin('doc','${id}')"><i class="clip"></i>${im ? `<img src="${escAttr(im)}" alt="">` : '<i class="sil"></i>'}<span>${esc(C.c[id].n)}</span><em>N° ${String(CK.indexOf(id) + 1).padStart(2, '0')}</em></button>`; }).join('');
     const tab = g.stTab || 'tab';
-    const tabs = `<nav class="dj-st-tabs">${[['tab', '🧷 Tableau'], ['ind', '📁 Indices'], ['pis', '📜 Pistes']].map((q) => `<button type="button" class="${tab === q[0] ? 'on' : ''}" onclick="gcDjStTab('${q[0]}')">${q[1]}</button>`).join('')}</nav>`;
-    const body = tab === 'ind' ? `<div class="dj-st-dl">${L || '<p class="dj-st-none">Aucun indice pour le moment. Examine ce qui t’entoure (F).</p>'}</div>` : tab === 'pis' ? gcDjStPistes(g) : gcDjStBoard(g);
-    h = `<div class="dj-st-dos"><small>// DOSSIER D’ENQUÊTE</small><b>${esc(C.t)}</b>${tabs}${body}<footer>${g.stFound.length} / ${gcDjStCKL().length} indices · ${(g.stDed || []).length} / ${gcDjStDEDL().length} déductions · J ou ✕ pour fermer</footer></div>`;
+    const tabs = `<nav class="dj-fd-tabs">${[['tab', 'Tableau'], ['ind', 'Pièces'], ['pis', 'Carnet']].map((q) => `<button type="button" class="${tab === q[0] ? 'on' : ''}" onclick="gcDjStTab('${q[0]}')">${q[1]}</button>`).join('')}</nav>`;
+    const body = tab === 'ind' ? `<div class="dj-st-dl dj-fd-pol">${L || '<p class="dj-st-none">Aucune pièce pour le moment. Examine ce qui t’entoure (F).</p>'}</div>` : tab === 'pis' ? `<div class="dj-nb">${gcDjStPistes(g)}</div>` : gcDjStBoard(g);
+    h = `<div class="dj-st-dos dj-fd">${tabs}<div class="dj-fd-in"><header class="dj-fd-hd"><small>DOSSIER D’ENQUÊTE · AFFAIRE N° ${gcDjStChap}-06</small><b>${esc(C.t)}</b><i class="dj-fd-st">CONFIDENTIEL</i></header>${body}<footer class="dj-fd-ft"><span>${g.stFound.length} / ${CK.length} pièces</span><span>${(g.stDed || []).length} / ${gcDjStDEDL().length} déductions</span><span>J ou ✕ pour fermer</span></footer></div></div>`;
   } else if(k === 'q'){
     const L = g.stFound.map((id) => `<button type="button" onclick="gcDjStAns('${id}')">${esc(C.c[id].n)}</button>`).join('');
     h = `<div class="dj-st-q"><small>// SUJET 006 — ${esc(gcDjStHeroName().toUpperCase())} · LA PORTE NE S’OUVRE QU’À LA VÉRITÉ</small><b>${esc(C.q.txt)}</b><p>Choisis l’indice qui répond à la question.</p><div class="dj-st-ql">${L}</div><footer><button type="button" class="gc-btn ghost" onclick="gcDjStClose()">Revenir plus tard</button></footer></div>`;
@@ -17077,24 +17091,26 @@ function gcDjStLink(a, b) {
 }
 function gcDjStBoard(g) {
   const C = gcDjStCh(), F = g.stFound;
-  const vw = window.innerWidth || 1000, cols = vw < 520 ? 2 : vw < 760 ? 3 : 4, cw = vw < 760 ? 124 : 150, ch = vw < 760 ? 72 : 84, gx = vw < 760 ? 10 : 16, gy = vw < 760 ? 18 : 24;
+  const vw = window.innerWidth || 1000, sm = vw < 760, cols = vw < 520 ? 2 : sm ? 3 : 4, cw = sm ? 104 : 136, ch = sm ? 118 : 150, gx = sm ? 12 : 24, gy = sm ? 16 : 22;
   const pos = {};
-  F.forEach((id, i) => { pos[id] = [10 + (i % cols) * (cw + gx), 14 + Math.floor(i / cols) * (ch + gy)]; });
-  const H = 24 + Math.max(1, Math.ceil(F.length / cols)) * (ch + gy);
+  const ox = Math.max(14, Math.round(((sm ? Math.min(vw - 40, cols * (cw + gx) + 28) : 700) - cols * (cw + gx) + gx) / 2));
+  F.forEach((id, i) => { pos[id] = [ox + (i % cols) * (cw + gx) + ((i * 13) % 9) - 4, 18 + Math.floor(i / cols) * (ch + gy) + ((i * 29) % 11) - 5]; });
+  const H = 36 + Math.max(1, Math.ceil(F.length / cols)) * (ch + gy);
   const lines = (g.stDed || []).map((d) => {
     const q = gcDjStDEDL().find((x) => x[0] === d);
     if(!q || !pos[q[1]] || !pos[q[2]]) return '';
     const a = pos[q[1]], b = pos[q[2]];
-    const x1 = a[0] + cw / 2, y1 = a[1] + 10, x2 = b[0] + cw / 2, y2 = b[1] + 10, sag = 18 + Math.hypot(x2 - x1, y2 - y1) * 0.18;
-    return `<path class="${g.stNewDed === d ? 'new' : ''}" d="M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag} ${x2} ${y2}"/>`;
+    const x1 = a[0] + cw / 2, y1 = a[1] + 9, x2 = b[0] + cw / 2, y2 = b[1] + 9, sag = 14 + Math.hypot(x2 - x1, y2 - y1) * 0.12;
+    const dd = `M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag} ${x2} ${y2}`;
+    return `<path class="sh" d="${dd}"/><path class="${g.stNewDed === d ? 'new' : ''}" d="${dd}"/>`;
   }).join('');
   const cards = F.map((id, i) => {
     const p = pos[id], im = gcDjStImg(id);
-    return `<button type="button" class="dj-st-pin${g.stSel === id ? ' sel' : ''}" style="left:${p[0]}px;top:${p[1]}px;transform:rotate(${((i * 37) % 7) - 3}deg)" onclick="gcDjStPick('${id}')"><i class="pn"></i>${im ? `<img src="${escAttr(im)}" alt="">` : ''}<span>${esc(C.c[id].n)}</span></button>`;
+    return `<button type="button" class="dj-st-pin dj-pol${g.stSel === id ? ' sel' : ''}" style="left:${p[0]}px;top:${p[1]}px;width:${cw}px;height:${ch}px;--r:${((i * 37) % 7) - 3}deg" onclick="gcDjStPick('${id}')"><i class="pn"></i>${im ? `<img src="${escAttr(im)}" alt="">` : '<i class="sil"></i>'}<span>${esc(C.c[id].n)}</span></button>`;
   }).join('');
-  const ded = (g.stDed || []).map((d) => `<div class="dj-st-ded${g.stNewDed === d ? ' new' : ''}"><em>${esc(C.ded[d].n)}</em><p>${esc(C.ded[d].txt)}</p></div>`).join('');
+  const ded = (g.stDed || []).map((d, i) => `<div class="dj-st-ded dj-note${g.stNewDed === d ? ' new' : ''}" style="--r:${((i * 53) % 7) - 3}deg"><i class="tp"></i><em>${esc(C.ded[d].n)}</em><p>${esc(C.ded[d].txt)}</p></div>`).join('');
   const msg = g.stBoardMsg ? esc(g.stBoardMsg) : g.stSel ? 'Choisis un deuxième indice à relier à « ' + esc(C.c[g.stSel].n) + ' ».' : 'Clique sur deux indices pour les relier par un fil rouge.';
-  return `<p class="dj-st-bh">${msg}</p>${F.length ? `<div class="dj-st-board" style="height:${H}px">${cards}<svg width="100%" height="${H}">${lines}</svg></div>` : '<p class="dj-st-none">Aucun indice pour le moment.</p>'}${ded ? `<div class="dj-st-dedl"><small>// DÉDUCTIONS</small>${ded}</div>` : ''}`;
+  return `<p class="dj-st-bh dj-bh">${msg}</p>${F.length ? `<div class="dj-cork-fr"><div class="dj-st-board dj-cork" style="height:${H}px">${cards}<svg width="100%" height="${H}">${lines}</svg></div></div>` : '<p class="dj-st-none">Aucun indice pour le moment.</p>'}${ded ? `<div class="dj-st-dedl dj-notes"><small>DÉDUCTIONS</small><div>${ded}</div></div>` : ''}`;
 }
 // journal des pistes : ce qui est fait, ce qu'il reste à suivre
 function gcDjStPistes(g) {
@@ -18332,6 +18348,7 @@ function gcDjStCss() {
   if(document.getElementById('djStCss')) return;
   const st = document.createElement('style');
   st.id = 'djStCss';
+  if(!document.getElementById('djDetFont')){ const l = document.createElement('link'); l.id = 'djDetFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Special+Elite&family=Caveat:wght@500;700&display=swap'; document.head.appendChild(l); }
   st.textContent = `
 .dj-ov.stcin .dj-hud, .dj-ov.stcin .dj-st-top, .dj-ov.stcin .dj-touch, .dj-ov.stcin .dj-vol, .dj-ov.stcin .dj-fs-b{ opacity:0 !important; pointer-events:none !important; transition:opacity .4s; }
 .dj-ov.story .dj-msg b{ color:#f0dada; text-shadow:0 0 18px rgba(200,20,40,.6); font-family: Georgia, serif; letter-spacing:.08em; }
@@ -18402,6 +18419,78 @@ function gcDjStCss() {
 .dj-st-row{ display:flex; gap:10px; align-items:center; } .dj-st-row span{ flex:none; font-size:12px; color:#b8a89c; }
 .dj-st-ei{ display:flex; gap:10px; align-items:center; } .dj-st-ei img,.dj-st-ei i{ width:96px; height:60px; object-fit:cover; background:#0a0606; border:1px solid #3a2420; display:block; }
 .dj-st-ei label{ position:relative; overflow:hidden; cursor:pointer; } .dj-st-ei input[type=file]{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+/* ===== Style enquête : fiche, dossier, tableau en liège ===== */
+.dj-st-w .dj-ev{ position:relative; width:min(540px,92vw); background:#efe4c8; background-image:repeating-linear-gradient(0deg, transparent 0 25px, rgba(90,110,160,.16) 25px 26px), radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.35), transparent 60%), radial-gradient(ellipse at 80% 90%, rgba(120,80,30,.18), transparent 55%); color:#2a2016; border:none; border-radius:2px; padding:18px 22px 14px; box-shadow:0 0 0 1px #b9a77e, 8px 12px 0 rgba(0,0,0,.45), 0 24px 60px rgba(0,0,0,.7); font-family:'Special Elite','Courier New',monospace; transform:rotate(-.6deg); }
+.dj-ev-hd{ display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid #2a2016; padding-bottom:6px; }
+.dj-ev-hd span{ font:400 13px 'Special Elite',monospace; letter-spacing:.22em; color:#5a1a14; }
+.dj-ev-hd b{ font:400 20px 'Special Elite',monospace !important; color:#2a2016 !important; margin:0 !important; display:inline !important; }
+.dj-ev-case{ font-size:11px; letter-spacing:.14em; color:#6a5a44; margin:6px 0 12px; }
+.dj-ev-ph{ position:relative; width:min(330px,86%); margin:6px auto 14px; background:#fbf8f0; padding:10px 10px 30px; box-shadow:2px 4px 10px rgba(0,0,0,.35); transform:rotate(var(--r,0deg)); }
+.dj-ev-ph img{ display:block; width:100%; max-height:34vh; object-fit:cover; filter:sepia(.35) contrast(1.05) brightness(.95); }
+.dj-ev-ph .sil,.dj-pol .sil{ display:block; width:100%; aspect-ratio:4/3; background:radial-gradient(circle at 50% 30%, #5a5048 0 14%, transparent 15%), radial-gradient(ellipse at 50% 85%, #5a5048 0 34%, transparent 35%), #2a2420; }
+.dj-ev-ph u{ position:absolute; top:-9px; left:-14px; width:62px; height:20px; background:rgba(236,226,180,.82); transform:rotate(-32deg); box-shadow:0 1px 2px rgba(0,0,0,.2); text-decoration:none; }
+.dj-ev-ph u.r{ left:auto; right:-14px; transform:rotate(30deg); }
+.dj-ev-t{ font:400 20px 'Special Elite',monospace; margin:0 0 6px; color:#1a120c; text-decoration:underline; text-decoration-color:rgba(160,20,20,.5); text-underline-offset:4px; }
+.dj-ev-tx{ white-space:pre-wrap; font:400 15px/1.62 'Special Elite','Courier New',monospace !important; color:#2a2016 !important; margin:0 !important; }
+.dj-ev-stamp{ position:absolute; top:58px; right:18px; font:700 22px 'Special Elite',monospace; font-style:normal; color:rgba(170,20,24,.78); border:3px double rgba(170,20,24,.78); padding:2px 10px; transform:rotate(12deg); letter-spacing:.14em; mix-blend-mode:multiply; pointer-events:none; animation:djStamp .45s cubic-bezier(.2,1.6,.4,1) both .15s; }
+@keyframes djStamp{ from{ opacity:0; transform:rotate(12deg) scale(2.2); } to{ opacity:1; transform:rotate(12deg) scale(1); } }
+.dj-ev-ft{ display:flex !important; justify-content:space-between; gap:10px; margin-top:14px !important; padding-top:8px; border-top:1px dashed #8a7a5a; font:400 11px 'Special Elite',monospace !important; color:#6a5a44 !important; letter-spacing:.06em; }
+.dj-st-w .dj-fd{ position:relative; width:min(780px,95vw); max-height:88vh; overflow:visible; background:none; border:none; padding:0; box-shadow:none; display:flex; flex-direction:column; }
+.dj-fd-tabs{ display:flex; gap:4px; padding-left:22px; position:relative; z-index:2; }
+.dj-fd-tabs button{ background:#b88e52; color:#3a2410; border:none; border-radius:8px 8px 0 0; padding:7px 18px 8px; font:400 14px 'Special Elite',monospace; letter-spacing:.08em; cursor:pointer; box-shadow:inset 0 -6px 8px -6px rgba(0,0,0,.35); }
+.dj-fd-tabs button.on{ background:#d9b57a; color:#1a0e04; padding-top:10px; margin-top:-3px; box-shadow:none; }
+.dj-fd-tabs button:hover{ color:#000; }
+.dj-fd-in{ position:relative; background:#d9b57a; background-image:radial-gradient(ellipse at 20% 0%, rgba(255,240,200,.35), transparent 50%), repeating-linear-gradient(90deg, rgba(120,80,30,.05) 0 2px, transparent 2px 5px); border-radius:0 6px 6px 6px; padding:14px 18px 10px; overflow:auto; max-height:calc(88vh - 40px); box-shadow:8px 12px 0 rgba(0,0,0,.45), 0 24px 60px rgba(0,0,0,.7); color:#2a1a0a; font-family:'Special Elite',monospace; }
+.dj-fd-hd{ position:relative; margin-bottom:10px; }
+.dj-fd-hd small{ display:block; font:400 11px 'Special Elite',monospace !important; letter-spacing:.2em; color:#5a3a14 !important; }
+.dj-fd-hd b{ display:block; font:400 24px 'Special Elite',monospace !important; color:#1a0e04 !important; margin:2px 0 0 !important; }
+.dj-fd-st{ position:absolute; right:4px; top:2px; font:700 16px 'Special Elite',monospace; font-style:normal; color:rgba(160,18,22,.72); border:2px solid rgba(160,18,22,.72); padding:1px 8px; transform:rotate(-8deg); letter-spacing:.16em; mix-blend-mode:multiply; }
+.dj-fd-ft{ display:flex !important; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; margin-top:12px !important; padding-top:8px; border-top:1px dashed rgba(60,30,10,.4); font:400 11px 'Special Elite',monospace !important; color:#5a3a14 !important; }
+.dj-bh{ font:700 19px 'Caveat',cursive !important; color:#3a1a0a !important; margin:0 0 8px !important; }
+.dj-cork-fr{ padding:10px; background:linear-gradient(135deg,#6a4426,#3e2412 60%,#5a381e); border-radius:3px; box-shadow:inset 0 0 0 2px #2a160a, 0 6px 14px rgba(0,0,0,.45); }
+.dj-st-w .dj-cork{ width:100%; max-width:100%; border:none; border-radius:0; background-color:#b4875a; background-image:radial-gradient(rgba(90,50,20,.55) 1px, transparent 1.6px), radial-gradient(rgba(240,200,150,.4) 1px, transparent 1.6px), radial-gradient(ellipse at 30% 20%, rgba(255,220,170,.25), transparent 60%); background-size:7px 7px, 11px 11px, 100% 100%; background-position:0 0, 3px 4px, 0 0; box-shadow:inset 0 0 30px rgba(40,20,5,.55); }
+.dj-cork svg path{ fill:none; stroke:#b3121c; stroke-width:2.4; stroke-linecap:round; }
+.dj-cork svg path.sh{ stroke:rgba(0,0,0,.32); stroke-width:3; transform:translate(2px,3px); }
+.dj-cork svg path.new{ stroke-dasharray:900; stroke-dashoffset:900; animation:djYarn 1s ease forwards; }
+@keyframes djYarn{ to{ stroke-dashoffset:0; } }
+.dj-pol{ position:relative; background:#fbf8ef; border:none; padding:7px 7px 0; color:#2a1a0a; cursor:pointer; box-shadow:2px 4px 8px rgba(0,0,0,.4); transform:rotate(var(--r,0deg)); transition:transform .15s, box-shadow .15s; display:flex; flex-direction:column; text-align:center; }
+.dj-pol img{ display:block; width:100%; aspect-ratio:4/3; object-fit:cover; filter:sepia(.4) contrast(1.05); background:#2a2420; }
+.dj-pol span{ display:block; font:700 15px/1.05 'Caveat',cursive; color:#1a1410; padding:5px 2px 6px; }
+.dj-pol:hover{ transform:rotate(0deg) scale(1.05); box-shadow:4px 8px 14px rgba(0,0,0,.5); z-index:4; }
+.dj-st-w .dj-st-pin.dj-pol{ position:absolute; outline:none; }
+.dj-st-w .dj-st-pin.dj-pol img{ height:auto; }
+.dj-st-pin.dj-pol .pn{ position:absolute; top:-5px; left:50%; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #ff8a8a, #c0121c 55%, #6a0a0e); box-shadow:1px 3px 3px rgba(0,0,0,.5); z-index:3; }
+.dj-st-w .dj-st-pin.dj-pol.sel{ outline:none; box-shadow:0 0 0 3px #ffd84a, 0 0 18px rgba(255,216,74,.8), 2px 6px 12px rgba(0,0,0,.5); transform:rotate(0deg) scale(1.06); z-index:5; }
+.dj-fd-pol{ display:grid !important; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)) !important; gap:22px 18px !important; padding:12px 6px 4px; }
+.dj-st-w .dj-fd-pol .dj-pol{ background:#fbf8ef; border:none; padding:7px 7px 0; gap:0; color:#2a1a0a; text-align:center; font:inherit; }
+.dj-st-w .dj-fd-pol .dj-pol:hover{ border:none; }
+.dj-st-w .dj-fd-pol .dj-pol img{ aspect-ratio:4/3; background:#2a2420; }
+.dj-st-w .dj-fd-pol .dj-pol i.clip{ width:12px; aspect-ratio:auto; background:none; display:block; }
+.dj-st-w .dj-fd-pol .dj-pol i.sil{ aspect-ratio:4/3; }
+.dj-fd-pol .dj-pol .clip{ position:absolute; top:-10px; left:16px; width:12px; height:30px; border:2px solid #8a8e94; border-radius:6px; border-bottom-color:transparent; box-shadow:1px 1px 0 rgba(0,0,0,.25); z-index:2; }
+.dj-fd-pol .dj-pol em{ position:absolute; bottom:-8px; right:-6px; background:#f4e9c8; border:1px solid #b9a77e; font:400 10px 'Special Elite',monospace; font-style:normal; color:#5a1a14; padding:1px 5px; transform:rotate(6deg); }
+.dj-notes{ margin-top:16px !important; }
+.dj-notes > small{ display:block; font:400 12px 'Special Elite',monospace !important; letter-spacing:.2em; color:#5a3a14 !important; margin-bottom:8px; }
+.dj-notes > div{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:14px; }
+.dj-st-w .dj-note{ position:relative; background:#f7e37a; background-image:linear-gradient(180deg, rgba(255,255,255,.25), transparent 40%); border:none; padding:14px 12px 10px; box-shadow:2px 5px 8px rgba(0,0,0,.35); transform:rotate(var(--r,0deg)); color:#2a2008; }
+.dj-note .tp{ position:absolute; top:-8px; left:50%; width:56px; height:16px; margin-left:-28px; background:rgba(240,236,220,.75); transform:rotate(-3deg); }
+.dj-st-w .dj-note em{ display:block; font:700 20px/1 'Caveat',cursive !important; color:#7a0e12 !important; }
+.dj-st-w .dj-note p{ font:500 16px/1.15 'Caveat',cursive !important; color:#2a2008 !important; margin:4px 0 0 !important; }
+.dj-note.new{ animation:djNote .6s cubic-bezier(.2,1.5,.4,1); }
+@keyframes djNote{ from{ transform:rotate(var(--r,0deg)) scale(.4); opacity:0; } }
+.dj-nb{ background:#fbf6e4; background-image:linear-gradient(90deg, transparent 38px, rgba(200,40,40,.45) 38px 39px, transparent 39px), repeating-linear-gradient(0deg, transparent 0 27px, rgba(80,110,170,.28) 27px 28px); padding:14px 14px 14px 50px; box-shadow:2px 4px 10px rgba(0,0,0,.3); }
+.dj-nb .dj-st-pis li{ border:none !important; background:none !important; padding:2px 0 !important; }
+.dj-nb .dj-st-pis b{ font:700 21px/1.1 'Caveat',cursive !important; color:#1a1a3a !important; }
+.dj-nb .dj-st-pis span{ font:500 17px/1.1 'Caveat',cursive !important; color:#3a3a5a !important; }
+.dj-nb .dj-st-pis li i{ font:700 20px 'Caveat',cursive; color:#b3121c; }
+.dj-nb .dj-st-pis li.ok b{ text-decoration:line-through; text-decoration-color:rgba(180,20,20,.7); }
+.dj-st-w .dj-fd .dj-st-none,.dj-st-w .dj-ev .dj-st-none{ color:#5a3a14; font-family:'Special Elite',monospace; }
+@media (max-width: 760px), (max-height: 520px){
+  .dj-st-w .dj-ev{ padding:12px 14px 10px; } .dj-ev-ph{ width:min(250px,80%); } .dj-ev-ph img{ max-height:24vh; } .dj-ev-tx{ font-size:13px !important; } .dj-ev-t{ font-size:17px; } .dj-ev-stamp{ font-size:16px; top:48px; }
+  .dj-fd-in{ padding:10px 10px 8px; } .dj-fd-hd b{ font-size:19px !important; } .dj-fd-st{ font-size:12px; } .dj-fd-tabs button{ padding:5px 12px 6px; font-size:12px; }
+  .dj-fd-pol{ grid-template-columns:repeat(auto-fill, minmax(104px,1fr)) !important; gap:16px 12px !important; } .dj-pol span{ font-size:13px; }
+  .dj-cork-fr{ padding:6px; } .dj-notes > div{ grid-template-columns:1fr 1fr; }
+}
 .dj-st-ed footer{ padding:12px 20px; border-top:1px solid #3a2420; display:flex; gap:14px; align-items:center; } .dj-st-ed footer small{ color:#8a7470; font-size:11px; }
 `;
   document.head.appendChild(st);

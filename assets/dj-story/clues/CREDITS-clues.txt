@@ -1,0 +1,27 @@
+Images par défaut des indices du mode Histoire (remplaçables dans l'éditeur ✎).
+Toutes viennent de Wikimedia Commons (https://commons.wikimedia.org), réduites et recadrées pour le jeu.
+
+c3.jpg  — « Child drawing age 3 crayon on paper » — auteur : My daughter Teresa (Wikimedia Commons) — CC BY-SA 3.0
+          https://commons.wikimedia.org/wiki/File:Child_drawing_age_3_crayon_on_paper.jpg
+c4.jpg  — « Alice's mad tea party, colour » — John Tenniel — domaine public
+          https://commons.wikimedia.org/wiki/File:John_Tenniel-_Alice%27s_mad_tea_party,_colour.jpg
+c5.jpg  — « Royal Herbert Hospital, Woolwich: a Basement Ward » — Edward Ardizzone (IWM) — domaine public
+          https://commons.wikimedia.org/wiki/File:Royal_Herbert_Hospital,_Woolwich-_a_Basement_Ward_Art.IWMARTLD1549.jpg
+c8.jpg  — « Drawing on the Wall » — auteur inconnu — domaine public
+          https://commons.wikimedia.org/wiki/File:Drawing_on_the_Wall.png
+c9.jpg  — « The medical age (1901) » — Internet Archive Book Images — sans restriction connue
+          https://commons.wikimedia.org/wiki/File:The_medical_age_-_a_semi-monthly_journal_of_medicine_and_surgery_(1901)_(14793679483).jpg
+c10.jpg — « Vintage Modernage Transistorized Reel-to-Reel "Book Corder" Tape Recorder » — Joe Haupt — CC BY-SA 2.0
+          https://commons.wikimedia.org/wiki/File:Vintage_Modernage_Transistorized_Reel-to-Reel_%22Book_Corder%22_Tape_Recorder_(8338200366).jpg
+c11.jpg — « Antique wall clock » — Amitbalani — CC0
+          https://commons.wikimedia.org/wiki/File:Antique_wall_clock.jpg
+e1.jpg  — « One Hundred Dollars Reward. » — Nova Scotia Archives — sans restriction connue
+          https://commons.wikimedia.org/wiki/File:One_Hundred_Dollars_Reward._(7976718459).jpg
+e3.jpg  — « Portrait of unidentified woman in Victorian dress » (DPLA) — domaine public
+          https://commons.wikimedia.org/wiki/File:Portrait_of_unidentified_woman_in_Victorian_dress_-_DPLA_-_e2e4011705724c8ec3b7e6a0249dae7a.jpg
+e4.jpg  — « Elderly unidentified man and woman, Seattle, ca 1890 » — Eggan — domaine public
+          https://commons.wikimedia.org/wiki/File:Elderly_unidentified_man_and_woman,_Seattle,_Washington,_ca_1890_(PORTRAITS_548).jpg
+e8.jpg  — « Merry Are the Bells and Merry would they Ring » — S. C. Burnside — domaine public
+          https://commons.wikimedia.org/wiki/File:Merry_Are_the_Bells_and_Merry_would_they_Ring.jpg
+
+Licences : CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/ · CC BY-SA 2.0 https://creativecommons.org/licenses/by-sa/2.0/ · CC0 https://creativecommons.org/publicdomain/zero/1.0/
