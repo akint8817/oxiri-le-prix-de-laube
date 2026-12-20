@@ -10244,6 +10244,7 @@ function gcDjTiles(x, g, t0x, t1x, t0y, t1y) {
   if(g.story && gcDjStTiles(x, g, t0x, t1x, t0y, t1y)) return;
   if(gcPrOn(g)){ gcPrTiles(x, g, t0x, t1x, t0y, t1y); return; }
   if(gcBiOn(g)){ gcBiTiles(x, g, t0x, t1x, t0y, t1y); return; }
+  if(gcCpOn(g)){ gcCpTiles(x, g, t0x, t1x, t0y, t1y); return; }
   const m = g.map, W = m.W, T = DJ_T, B = g.bio;
   const TX = gcDjTex(B), TS = TX.width / GC_DJ_TEXN;
   g.lights = [];
@@ -11137,7 +11138,7 @@ function gcDjHole() {
   return c;
 }
 function gcDjLight(x, g, bw, bh, offX, offY) {
-  const D = g.camp ? [3, 6, 18, 0.93] : g.story ? gcDjStDk(g) : GC_DJ_DARK[g.bio.id] || [0, 0, 0, 0.4];
+  const D = g.camp ? [8, 6, 12, 0.9] : g.story ? gcDjStDk(g) : GC_DJ_DARK[g.bio.id] || [0, 0, 0, 0.4];
   if(!g.lc) g.lc = document.createElement('canvas');
   const s = 0.25, lw = Math.ceil(bw * s), lh = Math.ceil(bh * s);
   if(g.lc.width !== lw || g.lc.height !== lh){ g.lc.width = lw; g.lc.height = lh; }
@@ -13246,6 +13247,8 @@ function gcDjTiScene(sc) {
   T.ov.className = 'dj-ti sc-' + sc;
   if(sc === 'title'){
     T.ui.innerHTML = gcDjTiTitleHtml();
+    // nouvel écran titre « l'aube sur les ruines » (sinon l'ancien, avec le jeu qui tourne derrière)
+    if(gcTaOn()){ gcDjCampStop(); T.ov.classList.remove('eng'); gcTaStart(T); gcTaMenuPx(T); gcDjTiMusic(true); return; }
     // le vrai jeu tourne derrière le logo (sinon décor en pixel art)
     gcDjCampStop();
     T.ov.classList.remove('eng');
@@ -13255,6 +13258,7 @@ function gcDjTiScene(sc) {
     if(gcDjDemo){ const D = gcDjDemo; D.k = D.k - 1; gcDjDemoNext(); }
     gcDjTiMusic(true);
   } else {
+    gcTaStop(T);
     gcDjTiMuOk = true;
     try { gcDjDemoStop(); } finally { gcDjTiMuOk = false; }
     // le camp est une vraie salle du jeu (sinon l'ancien décor dessiné)
@@ -13295,7 +13299,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v387 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v388 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -13307,6 +13311,7 @@ function gcDjTiSalon() {
 function gcDjTiPress() {
   const T = gcDjTi;
   if(!T || T.menu) return;
+  gcTaSkip(T);
   T.menu = true;
   T.ov.classList.add('menu');
   T.flash = 1;
@@ -13317,6 +13322,8 @@ function gcDjTiMu() {
   const on = gcDjMusicOn();
   if(on) gcDjTiMusic(true);
   document.querySelectorAll('.dj-ti-mu b').forEach((b) => { b.textContent = 'MUSIQUE · ' + (on ? 'ON' : 'OFF'); });
+  document.querySelectorAll('.dj-ti-mu img.ta-mi, .dj-ti-mu i.ta-d').forEach((e) => e.remove());
+  if(gcDjTi && gcDjTi.ta) gcTaMenuPx(gcDjTi);
 }
 // quitter l'écran titre : vers l'écran Donjon (aventure, salon) ou retour au portail
 function gcDjTiClose(to) {
@@ -13440,7 +13447,7 @@ function gcDjTiFrame(ts) {
   if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
   const x = cv.getContext('2d');
   x.setTransform(1, 0, 0, 1, 0, 0);
-  if(T.sc === 'title'){ if(!gcDjDemo) gcDjTiTitleDraw(T, x, W, H, dt, dpr); }
+  if(T.sc === 'title'){ if(T.ta) gcTaDraw(T, x, W, H, dt); else if(!gcDjDemo) gcDjTiTitleDraw(T, x, W, H, dt, dpr); }
   else if(T.sc === 'camp' && !(gcDjG && gcDjG.camp)) gcDjTiCampDraw(T, x, W, H, dt, dpr);
 }
 
@@ -13887,6 +13894,7 @@ body.dj-ti-on{ overflow:hidden; }
   .dj-ca-obj em{ display:none; }
 }`;
   st.textContent += GC_DJ_PXCSS;
+  st.textContent += gcTaMenuCss();
   // police du titre (style affiche western)
   if(!document.getElementById('djTiFont')){ const l = document.createElement('link'); l.id = 'djTiFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Sancreek&display=swap'; document.head.appendChild(l); }
   document.head.appendChild(st);
@@ -14064,7 +14072,7 @@ function gcDjCampBuild(party, me, host) {
   // seul au camp, rien ne part sur le réseau ; à plusieurs, l'hôte fait tourner le camp pour tout le monde
   g.net = !host || party.length > 1;
   g.bio = GC_DJ_W.find((b) => b.id === 'foret') || g.bio;
-  g.map = gcDjCampMap();
+  g.map = gcCpMap();
   g.cur = g.map.start; g.lock = null; g.portal = null;
   g.items = []; g.en = []; g.lg = [];
   const st = GC_DJ_CAMPS.find((s) => s.k === 'go');
@@ -14100,7 +14108,7 @@ function gcDjCampTick() {
   g.campNear = best;
   // étincelles du feu de camp
   const f = GC_DJ_CAMPS[0];
-  if(Math.random() < 0.5) g.fx.push({ x: f.tx * DJ_T + (Math.random() - 0.5) * 14, y: f.ty * DJ_T - 16, vx: (Math.random() - 0.5) * 20, vy: -50 - Math.random() * 60, life: 0.9, max: 0.9, col: Math.random() < 0.5 ? '#ffd38a' : '#ff7a3a', sz: 2 });
+  if(Math.random() < 0.5) g.fx.push({ x: f.tx * DJ_T + (Math.random() - 0.5) * 14, y: f.ty * DJ_T - 40, vx: (Math.random() - 0.5) * 20, vy: -50 - Math.random() * 60, life: 0.9, max: 0.9, col: Math.random() < 0.5 ? '#ffd38a' : '#ff7a3a', sz: 2 });
 }
 function gcDjCampUse() {
   const g = gcDjG;
@@ -14124,6 +14132,7 @@ function gcDjCampD(D, x, g) {
   });
 }
 function gcDjCampObj(x, g, s, cx, cy) {
+  if(gcCpOn(g)){ gcCpObj(x, g, s, cx, cy); return; }
   const t = g.t, near = g.campNear === s.k;
   // tout tombe sur la grille des pixels du jeu (2 unités) : pas de bord flou
   const Q = (v) => Math.round(v / 2) * 2;
@@ -14298,6 +14307,7 @@ function gcDjMoonTex(t) {
 }
 // trous dans l'obscurité : feu (vacillant), autel, lune
 function gcDjCampLit(L, g, lit) {
+  if(gcCpOn(g)){ gcCpLit(L, g, lit); return; }
   const f = GC_DJ_CAMPS[0], fk = gcDjCampFlick(g.t);
   lit(f.tx * DJ_T, f.ty * DJ_T - 16, 260 + fk * 30, 1);
   lit(f.tx * DJ_T, f.ty * DJ_T - 16, 120, 0.9);
@@ -14310,6 +14320,7 @@ function gcDjCampLit(L, g, lit) {
 }
 // ambiance du camp par-dessus l'éclairage : lune bleutée, reflets, chaleur du feu, vignette froide
 function gcDjCampAtmos(x, g, bw, bh) {
+  if(gcCpOn(g)){ gcCpAtmos(x, g, bw, bh); return; }
   const t = g.t, ox = g.offX || 0, oy = g.offY || 0;
   x.save();
   x.setTransform(DJ_BS, 0, 0, DJ_BS, ox, oy);
@@ -23556,6 +23567,741 @@ function gcBiPod(x, g, e, m, look, lx, ly, R) {
 }
 
 
+/* ===== Le Refuge : le camp devient un hall abandonné du complexe, sûr et chaud au milieu des ruines ===== */
+function gcCpOn(g) { return !!(g && g.camp && !g.story); }
+// trous dans le toit (coordonnées monde) : la lune passe par là
+const GC_CP_HOLES = [
+  [[470, 170], [560, 150], [640, 190], [720, 170], [770, 240], [740, 330], [780, 400], [700, 470], [610, 450], [540, 480], [480, 420], [500, 340], [440, 280]],
+  [[220, 520], [290, 500], [330, 560], [300, 620], [230, 610], [200, 560]],
+];
+function gcCpIn(px, py, poly) {
+  let c = false;
+  for(let i = 0, j = poly.length - 1; i < poly.length; j = i++){
+    const a = poly[i], b = poly[j];
+    if((a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+}
+function gcCpHole(px, py) { return GC_CP_HOLES.some((p) => gcCpIn(px, py, p)); }
+// carte du refuge : un hall rectangulaire, quatre piles de caisses
+function gcCpMap() {
+  const W = 25, H = 21, x0 = 3, y0 = 3, w = 19, h = 14;
+  const tiles = new Uint8Array(W * H);
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) tiles[(y0 + y) * W + x0 + x] = 1;
+  [[4, 4], [20, 4], [4, 15], [20, 15]].forEach((q) => { tiles[q[1] * W + q[0]] = 0; });
+  const room = { cell: { x: 0, y: 0, links: [] }, x0, y0, w, h, k: 'start', done: true, seen: true, doors: [], wave: 0 };
+  return { W, H, tiles, rooms: [room], start: room, camp: 1 };
+}
+function gcCpTiles(x, g, t0x, t1x, t0y, t1y) {
+  const m = g.map, W = m.W, T = DJ_T, t = g.t;
+  const TX = gcPrImg('camp/tiles');
+  g.lights = [];
+  t0y = Math.max(0, t0y - 2);
+  const fl = (i) => i >= 0 && i < m.tiles.length && !!m.tiles[i];
+  const tile = (c, r, px, py) => { if(TX) x.drawImage(TX, c * 20, r * 20, 20, 20, px, py, T, T); else { x.fillStyle = r === 3 ? '#0b0a0c' : '#1e1b1d'; x.fillRect(px, py, T, T); } };
+  const f = GC_DJ_CAMPS[0], fx = f.tx * DJ_T, fy = f.ty * DJ_T;
+  // 1) sol : dalles, tapis autour du brasero et sous la capsule, sacs de couchage, flaques sous le trou du toit
+  const beds = [[10, 11], [14, 11], [11, 8], [15, 9]];
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(!m.tiles[i]) continue;
+    const px = tx * T, py = ty * T, h = gcDjH(tx, ty);
+    let v = h < 0.5 ? 0 : h < 0.66 ? 1 : h < 0.78 ? 2 : h < 0.88 ? 6 : h < 0.95 ? 8 : 9;
+    if(tx === 3 || tx === 21) v = h < 0.5 ? 3 : 0;
+    if(tx >= 11 && tx <= 13 && ty >= 9 && ty <= 10) v = 4;
+    if(tx >= 5 && tx <= 6 && ty >= 7 && ty <= 8) v = 5;
+    if(beds.some((b) => b[0] === tx && b[1] === ty)) v = 10;
+    if(tx === 17 && ty === 15) v = 11;
+    const hole = gcCpHole(px + 20, py + 20);
+    if(hole && h > 0.8 && v !== 4 && v !== 5 && v !== 10) v = 7;
+    tile(v, 0, px, py);
+    if(v === 7){
+      // flaque d'eau de pluie : la lune s'y reflète, des ronds quand une goutte tombe
+      if(Math.sin(t * 0.8 + tx * 1.7 + ty) > 0.6){ x.fillStyle = 'rgba(210,225,255,0.55)'; x.fillRect(px + 14 + Math.round(Math.sin(t * 0.6) * 2) * 2, py + 20, 6, 2); }
+      const ph = (t * 0.7 + gcDjH(tx + 9, ty) * 5) % 2.4;
+      if(ph < 0.8){ x.strokeStyle = 'rgba(190,210,255,' + (0.5 - ph * 0.6).toFixed(3) + ')'; x.lineWidth = 2; x.beginPath(); x.ellipse(px + 20, py + 22, 3 + ph * 14, 1.5 + ph * 6, 0, 0, Math.PI * 2); x.stroke(); }
+    }
+  }
+  // 2) ombres au pied des murs
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(!m.tiles[i]) continue;
+    const px = tx * T, py = ty * T;
+    if(ty > 0 && !fl(i - W)){ x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(px, py, T, 6); x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(px, py + 6, T, 8); x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(px, py + 14, T, 8); }
+    if(tx > 0 && !fl(i - 1)){ x.fillStyle = 'rgba(0,0,0,0.42)'; x.fillRect(px, py, 4, T); x.fillStyle = 'rgba(0,0,0,0.16)'; x.fillRect(px + 4, py, 6, T); }
+    if(tx < W - 1 && !fl(i + 1)){ x.fillStyle = 'rgba(0,0,0,0.32)'; x.fillRect(px + T - 4, py, 4, T); }
+  }
+  // 3) murs : caisses, casiers, sacs de sable et tuyaux en bas ; fenêtres de nuit et affiches en haut
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(m.tiles[i]) continue;
+    const px = tx * T, py = ty * T;
+    const below = ty + 1 < m.H && fl(i + W);
+    const below2 = !below && ty + 2 < m.H && fl(i + W * 2);
+    // piles de caisses au milieu du hall
+    const pile = below && ty > 3 && ty < 16 && tx > 3 && tx < 21;
+    let near = below || below2;
+    if(!near) for(let dy = -2; dy <= 2 && !near; dy++) for(let dx = -2; dx <= 2 && !near; dx++){ if(fl(i + dy * W + dx)) near = true; }
+    if(!near) continue;
+    if(pile){
+      x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(px - 2, py + T - 4, T + 4, 8);
+      tile(0, 1, px, py);
+      // la pile dépasse au-dessus de sa case
+      if(TX) x.drawImage(TX, 0, 20, 20, 10, px + 4, py - 16, T - 8, 20);
+      continue;
+    }
+    if(below){
+      const v = Math.floor(gcDjH(tx + 7, ty + 19) * 4);
+      tile(v, 1, px, py);
+      if(tx % 5 === 2){
+        // lampe grillagée au mur, lumière chaude (une sur trois grésille)
+        const bz = tx % 3 === 0 ? (Math.sin(t * 23 + tx) > -0.2 && Math.sin(t * 3.1 + tx) > -0.7 ? 1 : 0.1) : 1;
+        x.fillStyle = '#141214'; x.fillRect(px + 14, py + 2, 12, 10);
+        x.fillStyle = bz > 0.5 ? '#ffd38a' : '#3a2a1a'; x.fillRect(px + 16, py + 4, 8, 6);
+        x.fillStyle = '#141214'; x.fillRect(px + 19, py + 4, 2, 6); x.fillRect(px + 16, py + 6, 8, 2);
+        if(bz > 0.5) gcDjAdd(x, 'rgba(255,190,100,0.4)', px + 20, py + 8, 22);
+        g.lights.push([px + 20, py + 30, 150, 0.55 * bz]);
+      }
+      if(v === 1 && (tx % 2 === 0)){ const on = Math.sin(t * 3 + tx) > 0; x.fillStyle = on ? '#7dffb6' : '#1a3a2a'; x.fillRect(px + 30, py + 10, 2, 2); }
+      if(v === 3){
+        // tuyau qui fuit : petits jets de vapeur
+        if(Math.random() < 0.06) g.fx.push({ x: px + 22, y: py + 12, vx: (Math.random() - 0.5) * 14, vy: -18 - Math.random() * 12, life: 1.2, max: 1.2, col: 'rgba(200,205,215,0.35)', sz: 3 });
+        if(Math.random() < 0.01) g.fx.push({ x: px + 20, y: py + 26, vx: 0, vy: 50, life: 0.4, max: 0.4, col: 'rgba(170,200,230,0.6)', sz: 1 });
+      }
+    } else if(below2){
+      const v = Math.floor(gcDjH(tx + 11, ty + 5) * 4);
+      tile(v, 2, px, py);
+      if(v !== 2){
+        g.lights.push([px + 20, py + 48, 80, 0.22]);
+        // étoiles qui scintillent dans les fenêtres
+        for(let k = 0; k < 2; k++){ const s = gcDjH(tx * 3 + k, ty + 40); if(Math.sin(t * (1.5 + s * 2) + s * 20) > 0.7){ x.fillStyle = '#e8eeff'; x.fillRect(px + 6 + Math.floor(s * 12) * 2, py + 10 + k * 6, 2, 2); } }
+        // projecteur lointain qui balaie le ciel de temps en temps
+        const sw = ((t * 0.12 + tx * 0.05) % 4);
+        if(sw < 1){ x.globalAlpha = 0.18 * Math.sin(sw * Math.PI); x.fillStyle = '#c8d8ff'; for(let k = 0; k < 7; k++) x.fillRect(px + 6 + Math.round(sw * 24) + k * 2, py + 32 - k * 4, 2, 4); x.globalAlpha = 1; }
+      }
+    } else {
+      const v = Math.floor(gcDjH(tx + 3, ty + 29) * 4);
+      tile(v, 3, px, py);
+      if(ty > 0 && fl(i - W)){ x.fillStyle = '#4a4244'; x.fillRect(px, py, T, 2); x.fillStyle = '#1e1b1d'; x.fillRect(px, py + 2, T, 4); x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(px, py + 6, T, 2); }
+      if(fl(i + 1)){ x.fillStyle = '#2a2628'; x.fillRect(px + T - 4, py, 2, T); x.fillStyle = '#4a4244'; x.fillRect(px + T - 2, py, 2, T); }
+      if(fl(i - 1)){ x.fillStyle = '#4a4244'; x.fillRect(px, py, 2, T); x.fillStyle = '#2a2628'; x.fillRect(px + 2, py, 2, T); }
+    }
+  }
+  // lumière chaude du brasero sur le sol
+  g.lights.push([fx, fy - 16, 300, 0.5]);
+}
+// objets des stations, dessinés au pixel près
+function gcCpObj(x, g, s, cx, cy) {
+  const t = g.t, near = g.campNear === s.k;
+  const Q = (v) => Math.round(v / 2) * 2;
+  const R = (c, px, py, w, h) => { x.fillStyle = c; x.fillRect(Q(px), Q(py), Math.max(2, Q(w)), Math.max(2, Q(h))); };
+  x.fillStyle = 'rgba(0,0,0,0.45)'; gcDjEll(x, cx, cy + 8, s.r + 4, 7);
+  if(s.k === 'fire'){
+    // bidon rouillé percé de trous, le feu sort par le haut
+    R('#2a1a14', cx - 16, cy - 24, 32, 32);
+    R('#5a3424', cx - 14, cy - 24, 28, 32); R('#7a4a30', cx - 14, cy - 24, 6, 32); R('#3a2218', cx + 8, cy - 24, 6, 32);
+    R('#8a5a3a', cx - 16, cy - 26, 32, 4); R('#1a100c', cx - 14, cy - 22, 28, 2);
+    R('#4a2c1e', cx - 16, cy - 12, 32, 2); R('#4a2c1e', cx - 16, cy + 2, 32, 2);
+    const fk = gcDjCampFlick(t);
+    [[-8, -16], [0, -6], [6, -18], [-4, 0], [8, -2]].forEach((q, k) => { R(fk > 0.5 || k % 2 ? '#ffb040' : '#ff6a20', cx + q[0], cy + q[1], 4, 4); R('#ffe7a8', cx + q[0] + 1, cy + q[1] + 1, 2, 2); });
+    const F = gcDjFireFrames();
+    const fr = F[Math.floor(t * 9) % F.length], ps = 4;
+    x.drawImage(fr, Q(cx - fr.width * ps / 2), Q(cy - 26 - fr.height * ps + 6), fr.width * ps, fr.height * ps);
+    gcDjAdd(x, 'rgba(255,140,60,0.24)', cx, cy - 40, 160 + fk * 20);
+    gcDjAdd(x, 'rgba(255,190,110,0.32)', cx, cy - 44, 46);
+    gcDjAdd(x, 'rgba(255,120,40,0.35)', cx, cy - 4, 30);
+    return;
+  }
+  if(near){ x.strokeStyle = 'rgba(159,234,255,' + (0.5 + Math.sin(t * 6) * 0.3) + ')'; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, cy + 8, s.r + 10, 9, 0, 0, Math.PI * 2); x.stroke(); }
+  if(s.k === 'hero'){
+    // capsule de stase : socle, vitre cyan, bulles, anneau lumineux
+    R('#1a1c22', cx - 18, cy - 4, 36, 12); R('#3a404a', cx - 18, cy - 4, 36, 2); R('#0e1014', cx - 14, cy + 6, 28, 2);
+    const pu = 0.5 + Math.sin(t * 3) * 0.5;
+    R(pu > 0.5 ? '#6fe7ff' : '#3aa8c8', cx - 14, cy + 2, 28, 2);
+    R('#22262e', cx - 14, cy - 56, 28, 52); R('#3a404a', cx - 14, cy - 56, 28, 2);
+    R('#0e2a34', cx - 10, cy - 52, 20, 44);
+    for(let k = 0; k < 11; k++){ R(k % 3 === 0 ? '#1e5a6e' : '#164454', cx - 10, cy - 52 + k * 4, 20, 2); }
+    R('#9feaff', cx - 8, cy - 50, 2, 38);
+    // silhouette qui flotte dans la capsule
+    const b = Math.round(Math.sin(t * 1.6) * 1) * 2;
+    R('#4ac8e8', cx - 3, cy - 44 + b, 6, 6); R('#3ab0d0', cx - 4, cy - 38 + b, 8, 14); R('#2a90b0', cx - 4, cy - 24 + b, 3, 8); R('#2a90b0', cx + 1, cy - 24 + b, 3, 8);
+    for(let k = 0; k < 4; k++){ const yy = cy - 10 - ((t * 16 + k * 11) % 40); R('#c8f8ff', cx - 6 + (k * 5) % 12, yy, 2, 2); }
+    R('#3a404a', cx - 16, cy - 60, 32, 6); R('#545c68', cx - 16, cy - 60, 32, 2); R(Math.sin(t * 5) > 0 ? '#ff4a5a' : '#5a1a22', cx + 10, cy - 58, 2, 2);
+    gcDjAdd(x, 'rgba(111,231,255,0.5)', cx, cy - 30, near ? 66 : 50);
+    return;
+  }
+  if(s.k === 'gear'){
+    // armurerie : râtelier métallique, trois armes, caisse de munitions, lampe de chantier
+    R('#2a2c30', cx - 24, cy - 40, 4, 48); R('#2a2c30', cx + 20, cy - 40, 4, 48); R('#3e4248', cx - 24, cy - 40, 48, 4); R('#3e4248', cx - 24, cy - 14, 48, 4);
+    [-14, -2, 10].forEach((ox, k) => {
+      R('#16181c', cx + ox, cy - 36, 4, 22); R(k === 1 ? '#5a3a22' : '#2a2c30', cx + ox, cy - 18, 4, 8); R('#5a606a', cx + ox, cy - 36, 2, 18); R('#0c0d10', cx + ox - 2, cy - 26, 4, 4);
+    });
+    R('#3a4a2a', cx - 10, cy - 6, 22, 12); R('#5a6a40', cx - 10, cy - 6, 22, 2); R('#c8a040', cx - 4, cy - 2, 8, 2);
+    R('#2a2c30', cx + 16, cy - 50, 2, 10); R('#ffc060', cx + 12, cy - 52, 10, 4);
+    gcDjAdd(x, 'rgba(255,190,90,0.4)', cx + 17, cy - 44, near ? 60 : 44);
+    return;
+  }
+  if(s.k === 'multi'){
+    // antenne radio : mât, émetteur, voyant rouge, ondes
+    R('#2a2c30', cx - 2, cy - 64, 4, 70); R('#4a4e56', cx - 2, cy - 64, 2, 70);
+    for(let k = 0; k < 4; k++){ R('#3a3e46', cx - 8 + k, cy - 60 + k * 12, 16 - k * 2, 2); }
+    R(Math.sin(t * 4) > 0 ? '#ff3a4a' : '#4a1018', cx - 2, cy - 68, 4, 4);
+    R('#1e2024', cx - 16, cy - 16, 32, 22); R('#3a3e46', cx - 16, cy - 16, 32, 2);
+    R('#0a1a12', cx - 12, cy - 12, 14, 10);
+    for(let k = 0; k < 4; k++){ const hh = 2 + Math.floor((Math.sin(t * 6 + k * 1.7) * 0.5 + 0.5) * 3) * 2; R('#5aff9a', cx - 11 + k * 3, cy - 4 - hh, 2, hh); }
+    R('#c8a040', cx + 6, cy - 12, 6, 2); R('#545c68', cx + 6, cy - 8, 6, 6);
+    const ph = (t * 0.8) % 1.6;
+    if(ph < 1){ x.strokeStyle = 'rgba(111,231,255,' + (0.5 - ph * 0.5).toFixed(3) + ')'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy - 66, 6 + ph * 34, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
+    gcDjAdd(x, 'rgba(255,60,80,0.4)', cx, cy - 66, 20);
+    gcDjAdd(x, 'rgba(90,255,150,0.25)', cx - 5, cy - 7, near ? 40 : 28);
+  }
+}
+// guirlande d'ampoules tendue au-dessus du hall (coordonnées monde)
+const GC_CP_GARL = [[160, 200], [460, 250], [760, 190], [860, 300], [600, 330], [300, 300]];
+function gcCpGarland(g, fn) {
+  const t = g.t;
+  for(let s = 0; s < GC_CP_GARL.length - 1; s++){
+    const a = GC_CP_GARL[s], b = GC_CP_GARL[s + 1];
+    const n = 9;
+    for(let k = 0; k <= n; k++){
+      const u = k / n, sag = Math.sin(u * Math.PI) * 34 + Math.sin(t * 1.2 + s) * 3 * Math.sin(u * Math.PI);
+      fn(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + sag, s * 10 + k, k === 0 || k === n);
+    }
+  }
+}
+const GC_CP_BULB = ['#ffd38a', '#ff9a6a', '#ffe7c0', '#ffb860'];
+// lumières : brasero, capsule, ampoules, lune par le toit
+function gcCpLit(L, g, lit) {
+  const f = GC_DJ_CAMPS[0], fk = gcDjCampFlick(g.t);
+  lit(f.tx * DJ_T, f.ty * DJ_T - 30, 270 + fk * 30, 1);
+  lit(f.tx * DJ_T, f.ty * DJ_T - 30, 120, 0.9);
+  const h = GC_DJ_CAMPS.find((q) => q.k === 'hero');
+  if(h) lit(h.tx * DJ_T, h.ty * DJ_T - 30, 120, 0.55);
+  const gr = GC_DJ_CAMPS.find((q) => q.k === 'gear');
+  if(gr) lit(gr.tx * DJ_T + 17, gr.ty * DJ_T - 40, 90, 0.45);
+  gcCpGarland(g, (px, py, k, end) => { if(!end && k % 2 === 0) lit(px, py + 40, 70, 0.28); });
+  const M = gcCpMoonTex(g.t);
+  L.globalAlpha = 0.44 * M.cl;
+  L.drawImage(M.c, 0, 0, 1000, 840);
+  L.globalAlpha = 1;
+}
+// texture de la lumière de lune qui tombe par les trous du toit, coupée par les poutres
+let gcCpMoonC = null;
+function gcCpMoonTex(t) {
+  const step = Math.floor(t * 2);
+  // ombres de nuages qui passent : la lumière baisse puis revient
+  const cl = 0.55 + 0.45 * Math.max(0, Math.min(1, 0.5 + Math.sin(t * 0.13) * 0.9 + Math.sin(t * 0.31 + 1) * 0.4));
+  if(gcCpMoonC && gcCpMoonC.step === step){ gcCpMoonC.cl = cl; return gcCpMoonC; }
+  const MW = 1000, MH = 840, S = 4, cw = MW / S, ch = MH / S;
+  if(!gcCpMoonC){ const c = document.createElement('canvas'); c.width = cw; c.height = ch; gcCpMoonC = { c, step: -1, pts: [], cl }; }
+  gcCpMoonC.step = step; gcCpMoonC.cl = cl;
+  const x = gcCpMoonC.c.getContext('2d', { willReadFrequently: true });
+  x.globalCompositeOperation = 'source-over';
+  x.clearRect(0, 0, cw, ch);
+  x.fillStyle = 'rgb(120,145,230)';
+  GC_CP_HOLES.forEach((poly) => { x.beginPath(); poly.forEach((p, i) => { if(i) x.lineTo(p[0] / S, p[1] / S); else x.moveTo(p[0] / S, p[1] / S); }); x.closePath(); x.fill(); });
+  // poutres du toit qui coupent la lumière
+  x.globalCompositeOperation = 'destination-out';
+  x.fillStyle = '#000';
+  [[420, 260, 820, 200, 14], [440, 380, 800, 440, 10], [600, 140, 560, 500, 12], [190, 580, 340, 540, 8]].forEach((b) => {
+    x.save(); x.translate(b[0] / S, b[1] / S); x.rotate(Math.atan2(b[3] - b[1], b[2] - b[0]));
+    x.fillRect(0, -b[4] / S / 2, Math.hypot(b[2] - b[0], b[3] - b[1]) / S, Math.max(2, b[4] / S));
+    x.restore();
+  });
+  // câbles qui pendent et se balancent un peu
+  for(let k = 0; k < 3; k++){ const bx = (520 + k * 80) / S + Math.round(Math.sin(step * 0.4 + k) * 1); x.fillRect(bx, 180 / S, 1, (120 + k * 40) / S); }
+  x.globalCompositeOperation = 'source-over';
+  const data = x.getImageData(0, 0, cw, ch).data;
+  const lit = (px, py) => { px = Math.floor(px); py = Math.floor(py); return px >= 0 && py >= 0 && px < cw && py < ch && data[(py * cw + px) * 4 + 3] > 100; };
+  const hs = (k) => { const v = Math.sin(k * 91.7 + 3.1) * 1e4; return v - Math.floor(v); };
+  const pts = [];
+  for(let i = 0; i < 80; i++){ const px = hs(i * 5 + 300) * cw, py = hs(i * 5 + 301) * ch; if(lit(px, py) && lit(px + 3, py) && lit(px - 3, py)) pts.push([px * S, py * S]); }
+  gcCpMoonC.pts = pts;
+  return gcCpMoonC;
+}
+// ambiance du refuge : rayons de lune poussiéreux, pluie fine par le trou, guirlande, chaleur du brasero
+function gcCpAtmos(x, g, bw, bh) {
+  const t = g.t, ox = g.offX || 0, oy = g.offY || 0;
+  x.save();
+  x.setTransform(DJ_BS, 0, 0, DJ_BS, ox, oy);
+  x.imageSmoothingEnabled = false;
+  x.globalCompositeOperation = 'lighter';
+  const M = gcCpMoonTex(t);
+  x.globalAlpha = 0.1 * M.cl;
+  x.drawImage(M.c, 0, 0, 1000, 840);
+  // poussière qui flotte dans la lumière de lune
+  x.fillStyle = '#dbe4ff';
+  M.pts.forEach((p, i) => {
+    const yy = p[1] + ((t * (6 + (i % 4) * 2) + i * 37) % 60) - 30, xx = p[0] + Math.sin(t * 0.7 + i) * 8;
+    if(!gcCpHole(xx, yy)) return;
+    x.globalAlpha = (0.3 + (i % 3) * 0.2) * M.cl;
+    x.fillRect(Math.round(xx / 2) * 2, Math.round(yy / 2) * 2, 2, 2);
+  });
+  // pluie fine qui tombe par le trou du toit
+  x.fillStyle = '#9fb4e8';
+  for(let i = 0; i < 46; i++){
+    const s = (i * 0.618) % 1, px = 450 + s * 330, ph = (t * 1.6 + i * 0.37) % 1, py = 150 + ph * 340 + Math.sin(i) * 20;
+    if(!gcCpHole(px, py)) continue;
+    x.globalAlpha = 0.35;
+    x.fillRect(Math.round(px / 2) * 2, Math.round(py / 2) * 2, 2, 8);
+  }
+  // chaleur orangée autour du brasero
+  const f = GC_DJ_CAMPS[0], fk = gcDjCampFlick(t), fx = f.tx * DJ_T, fy = f.ty * DJ_T - 30;
+  x.globalAlpha = 0.12 + fk * 0.05;
+  const gr = x.createRadialGradient(fx, fy, 10, fx, fy, 300);
+  gr.addColorStop(0, 'rgba(255,150,70,0.9)'); gr.addColorStop(1, 'rgba(255,110,40,0)');
+  x.fillStyle = gr; x.fillRect(fx - 300, fy - 300, 600, 600);
+  x.globalCompositeOperation = 'source-over';
+  x.globalAlpha = 1;
+  // guirlande : fil sombre et ampoules chaudes (une sur sept est grillée et clignote)
+  let prev = null;
+  gcCpGarland(g, (px, py, k, end) => {
+    if(prev && !end){ x.strokeStyle = '#0c0a0c'; x.lineWidth = 2; x.beginPath(); x.moveTo(prev[0], prev[1]); x.lineTo(px, py); x.stroke(); }
+    prev = end && k % 10 === 9 ? null : [px, py];
+    if(end) return;
+    const dead = k % 7 === 3, on = dead ? Math.sin(t * 19 + k) > 0.4 : true;
+    const c = GC_CP_BULB[k % 4];
+    x.fillStyle = '#1a1416'; x.fillRect(Math.round(px / 2) * 2 - 2, Math.round(py / 2) * 2, 4, 2);
+    x.fillStyle = on ? c : '#3a2a22'; x.fillRect(Math.round(px / 2) * 2 - 2, Math.round(py / 2) * 2 + 2, 4, 4);
+    if(on){ x.globalCompositeOperation = 'lighter'; gcDjAdd(x, 'rgba(255,190,110,0.35)', px, py + 4, 14); x.globalCompositeOperation = 'source-over'; }
+  });
+  x.restore();
+  // vignette sombre et froide, le brasero reste au centre de la chaleur
+  x.save();
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const sx = fx * DJ_BS + ox, sy = fy * DJ_BS + oy, Rr = Math.max(bw, bh) * 0.75;
+  const vg = x.createRadialGradient(sx, sy, Rr * 0.2, sx, sy, Rr);
+  vg.addColorStop(0, 'rgba(8,6,10,0)'); vg.addColorStop(0.45, 'rgba(10,8,16,0.3)'); vg.addColorStop(1, 'rgba(4,3,8,0.82)');
+  x.fillStyle = vg; x.fillRect(0, 0, bw, bh);
+  x.restore();
+}
+
+
+/* ===== Écran titre « l'aube sur les ruines » : intro glitchée, ville engloutie sous un ciel couvert, tout en pixel art ===== */
+const GC_TA_W = 320, GC_TA_H = 180, GC_TA_HZ = 116, GC_TA_SX = 118, GC_TA_SY = 34;
+const GC_TA_GL = 1.6, GC_TA_LIT = 1.95, GC_TA_END = 3.3;
+// rampe sépia-violette, du presque noir au blanc crème
+const GC_TA_PAL = ['#050409', '#09080f', '#0e0c16', '#14111e', '#1b1727', '#232031', '#2d293c', '#383448', '#454157', '#545067', '#656179', '#78748c', '#8e8aa1', '#a7a3b8', '#c3c0d0', '#e4e2ec'];
+const GC_TA_BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+let gcTaSeen = false;
+
+// lettres qui manquaient à la police pixel 5×7 du jeu (ajoutées une fois pour tout le Donjon)
+const GC_TA_F = {
+  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'], H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'], Q: ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'],
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'], V: ['#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
+  W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'], Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
+  Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
+  '0': ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'], '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+  '2': ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'], '3': ['####.', '....#', '....#', '.###.', '....#', '....#', '####.'],
+  '4': ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'], '5': ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
+  '6': ['.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.'], '7': ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
+  '8': ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'], '9': ['.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.'],
+  '-': ['.....', '.....', '.....', '.###.', '.....', '.....', '.....'], '.': ['..', '..', '..', '..', '..', '##', '##'],
+  ':': ['..', '##', '##', '..', '##', '##', '..'], '!': ['#', '#', '#', '#', '#', '.', '#'], '?': ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'],
+};
+function gcTaFontFix() { Object.keys(GC_TA_F).forEach((k) => { if(!GC_DJ_PXS[k]) GC_DJ_PXS[k] = GC_TA_F[k]; }); }
+function gcTaOn() { try { return localStorage.getItem('djTiAube') !== '0'; } catch(e){ return true; } }
+function gcTaRnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function gcTaHash(x, y) { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); }
+function gcTaNoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = gcTaHash(xi, yi), b = gcTaHash(xi + 1, yi), c = gcTaHash(xi, yi + 1), d = gcTaHash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function gcTaFbm(x, y) { let s = 0, a = 0.5, f = 1; for(let i = 0; i < 4; i++){ s += gcTaNoise(x * f, y * f) * a; f *= 2.03; a *= 0.5; } return s; }
+function gcTaRgb(i) { const h = GC_TA_PAL[Math.max(0, Math.min(15, i))]; return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+function gcTaCv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// lettres du titre, dessinées au pixel (traits épais verticaux, déliés fins, empattements)
+const GC_TA_GLY = {
+  O: ['....####....', '..##....##..', '.##......##.', '.#........#.', '##........##', '##........##', '##........##', '##........##', '##........##', '##........##', '##........##', '.#........#.', '.##......##.', '..##....##..', '....####....'],
+  X: ['####....####', '.##......#..', '..##....#...', '..##....#...', '...##..#....', '....##.#....', '.....##.....', '.....##.....', '....#.##....', '....#..##...', '...#...##...', '...#....##..', '..#.....##..', '.#.......##.', '####....####'],
+  I: ['######', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '######'],
+  R: ['#######.....', '.##....##...', '.##.....##..', '.##.....##..', '.##.....##..', '.##....##...', '.######.....', '.##..##.....', '.##...##....', '.##....##...', '.##....##...', '.##.....##..', '.##.....##..', '.##......##.', '####.....###'],
+};
+// couches fixes : ciel, ville lointaine, immeubles proches, premier plan
+function gcTaBuild(A) {
+  const W = GC_TA_W, H = GC_TA_H, HZ = GC_TA_HZ, SX = GC_TA_SX, SY = GC_TA_SY;
+  const P = (g, i, x, y, w, h) => { g.fillStyle = GC_TA_PAL[Math.max(0, Math.min(15, i))]; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  // ciel couvert, percé par le soleil (dégradé tramé)
+  const sky = gcTaCv(W, HZ), sg = sky.getContext('2d'), id = sg.createImageData(W, HZ);
+  for(let y = 0; y < HZ; y++) for(let x = 0; x < W; x++){
+    const b = (GC_TA_BAY[(y % 4) * 4 + (x % 4)] + 0.5) / 16 - 0.5;
+    const dx = x - SX, dy = (y - SY) * 1.3, d2 = dx * dx + dy * dy;
+    const glow = 5.4 * Math.exp(-d2 / 520) + 2.4 * Math.exp(-d2 / 7000);
+    const base = 2.2 + (y / HZ) * 2.8 - 1.6 * Math.pow((x - 160) / 160, 2) - (1 - y / HZ) * 0.6;
+    const n = gcTaFbm(x * 0.018 + 3, y * 0.05 + 7);
+    const c = Math.max(0, Math.min(1, (n - 0.42) / 0.22)) * (1.15 - (y / HZ) * 0.55);
+    const edge = c * (1 - c) * 4;
+    let L = base + glow * (1 - c * 0.55) - c * 2.6 + edge * (glow * 0.5 + 1.1);
+    if(d2 < 20) L = 15; else if(d2 < 34) L = Math.max(L, 13);
+    const q = Math.max(0, Math.min(15, Math.floor(L + b + 0.5)));
+    const r = gcTaRgb(q), o = (y * W + x) * 4;
+    id.data[o] = r[0]; id.data[o + 1] = r[1]; id.data[o + 2] = r[2]; id.data[o + 3] = 255;
+  }
+  sg.putImageData(id, 0, 0);
+  A.sky = sky;
+  // ville lointaine : tours voilées par la brume, une tour penchée, un pont cassé
+  const far = gcTaCv(W, HZ + 2), fg = far.getContext('2d');
+  const R = gcTaRnd(91);
+  const tower = (x0, w, h, col, rim, spire, broken) => {
+    for(let i = 0; i < w; i++){
+      let top = HZ - h;
+      if(broken) top += Math.floor(Math.abs(Math.sin(i * 1.7 + x0)) * 5) + (i > w * 0.6 ? Math.floor((i - w * 0.6) * 1.2) : 0);
+      P(fg, col, x0 + i, top, 1, HZ + 2 - top);
+    }
+    if(spire){ P(fg, col, x0 + Math.floor(w / 2), HZ - h - 10, 1, 10); P(fg, col, x0 + Math.floor(w / 2) - 1, HZ - h - 4, 3, 1); }
+    const side = x0 + w / 2 < SX ? x0 + w - 1 : x0;
+    for(let y = HZ - h + 3; y < HZ; y++) if(R() < 0.75) P(fg, rim, side, y, 1, 1);
+    for(let wy = HZ - h + 5; wy < HZ - 3; wy += 4) for(let wx = x0 + 1; wx < x0 + w - 1; wx += 3) if(R() < 0.35) P(fg, col - 1, wx, wy, 1, 2);
+  };
+  [[150, 10, 38, 1, 0], [164, 7, 26, 0, 1], [176, 12, 52, 1, 0], [192, 8, 30, 0, 1], [206, 14, 44, 0, 1], [224, 9, 34, 1, 0], [240, 11, 60, 0, 1], [256, 8, 28, 0, 0], [96, 9, 30, 0, 1], [86, 6, 22, 0, 0], [124, 8, 24, 1, 0], [136, 6, 18, 0, 1], [270, 12, 40, 1, 1]].forEach((q) => tower(q[0], q[1], q[2], 3, 5, !!q[3], !!q[4]));
+  // tour penchée
+  for(let i = 0; i < 9; i++){ const top = HZ - 46 + Math.floor(i * 1.6); for(let y = top; y < HZ + 2; y++) P(fg, 3, 280 + i + Math.floor((HZ - y) * 0.18), y, 1, 1); }
+  // pont cassé
+  P(fg, 3, 60, HZ - 16, 46, 2); P(fg, 3, 122, HZ - 15, 26, 2); for(let k = 0; k < 4; k++) P(fg, 3, 66 + k * 12, HZ - 14, 2, 16);
+  P(fg, 4, 106, HZ - 15, 2, 3); P(fg, 4, 120, HZ - 14, 2, 3);
+  A.far = far;
+  // immeubles proches sur les côtés, éclairés côté soleil, avec des lianes qui pendent
+  const mid = gcTaCv(W, HZ + 2), mg = mid.getContext('2d');
+  const R2 = gcTaRnd(17);
+  const bld = (x0, w, top, litRight) => {
+    for(let i = 0; i < w; i++){ const t2 = top + (i < 3 ? 3 - i : 0) + Math.floor(Math.abs(Math.sin(i * 0.9 + x0)) * 3) * (i > w - 6 ? 1 : 0); P(mg, 1, x0 + i, t2, 1, HZ + 2 - t2); }
+    for(let wy = top + 6; wy < HZ - 4; wy += 6) for(let wx = x0 + 2; wx < x0 + w - 3; wx += 4){ P(mg, 0, wx, wy, 2, 3); if(R2() < 0.15) P(mg, 3, wx, wy, 2, 1); }
+    for(let fy = top + 11; fy < HZ - 2; fy += 12) P(mg, 2, x0, fy, w, 1);
+    const sx = litRight ? x0 + w - 1 : x0;
+    for(let y = top + 2; y < HZ; y++){ P(mg, 5, sx, y, 1, 1); if(R2() < 0.5) P(mg, 3, sx + (litRight ? -1 : 1), y, 1, 1); }
+    for(let k = 0; k < w / 3; k++){ const vx = x0 + 1 + Math.floor(R2() * (w - 2)), vl = 4 + Math.floor(R2() * 14); for(let j = 0; j < vl; j++) if(R2() < 0.85) P(mg, 0, vx + (j % 5 === 4 ? 1 : 0), top + j, 1, 1); }
+  };
+  bld(0, 26, 22, true); bld(24, 18, 46, true); bld(40, 14, 64, true);
+  bld(292, 28, 30, false); bld(274, 20, 52, false); bld(262, 12, 70, false);
+  // girders visibles dans un étage effondré
+  for(let k = 0; k < 4; k++){ P(mg, 1, 6 + k * 5, 60, 1, 10); P(mg, 5, 6 + k * 5, 60, 1, 1); }
+  P(mg, 1, 4, 58, 20, 2);
+  A.mid = mid;
+  // premier plan : charpente d'acier en haut à gauche, lampadaire penché, débris dans l'eau, roseaux, lianes ornementales
+  const fo = gcTaCv(W, H), og = fo.getContext('2d');
+  const line = (x1, y1, x2, y2, i, th) => { const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)); for(let k = 0; k <= n; k++){ P(og, i, x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n, th, th); } };
+  line(0, 26, 58, 0, 0, 4); line(0, 44, 74, 2, 0, 3); for(let k = 0; k < 6; k++){ const ax = 6 + k * 11; line(ax, 24 - k * 4, ax + 9, 34 - k * 6, 0, 2); }
+  line(40, 0, 42, 30, 0, 2); P(og, 0, 38, 28, 8, 4); line(42, 32, 46, 60, 1, 1);
+  for(let k = 0; k < 6; k++) P(og, 3, 8 + k * 11, 22 - k * 5, 1, 1);
+  // lampadaire penché qui sort de l'eau à droite
+  line(250, 178, 262, 98, 1, 2); line(262, 98, 276, 94, 1, 2); P(og, 1, 274, 94, 6, 3); P(og, 9, 275, 97, 4, 1);
+  // débris : toit de voiture, dalles, panneau
+  P(og, 1, 70, 150, 34, 5); P(og, 2, 74, 146, 24, 4); P(og, 6, 74, 146, 24, 1); P(og, 0, 70, 155, 34, 2);
+  P(og, 1, 190, 158, 26, 6); P(og, 5, 190, 158, 26, 1); P(og, 1, 214, 154, 12, 10); P(og, 5, 214, 154, 12, 1);
+  line(140, 172, 150, 140, 1, 2); P(og, 2, 144, 134, 16, 10); P(og, 6, 144, 134, 16, 1); P(og, 4, 147, 137, 10, 1); P(og, 4, 147, 140, 7, 1);
+  // roseaux et herbes au bord
+  const R3 = gcTaRnd(5);
+  for(let k = 0; k < 40; k++){ const left = k < 20, bx = left ? Math.floor(R3() * 60) : 260 + Math.floor(R3() * 60), hh = 6 + Math.floor(R3() * 22); for(let j = 0; j < hh; j++) P(og, j > hh - 3 ? 3 : 1, bx + Math.round(Math.sin(j * 0.25 + k) * (j / hh) * 2), H - j, 1, 1); }
+  P(og, 0, 0, H - 6, W, 6);
+  // lianes ornementales (crème) qui montent des coins et s'enroulent, feuilles et petites fleurs
+  const vine = (x0, y0, dir, len, curl, seed) => {
+    const r = gcTaRnd(seed);
+    let x = x0, y = y0, a = -Math.PI / 2 + dir * 0.5;
+    const pts = [];
+    for(let k = 0; k < len; k++){ pts.push([x, y]); a += dir * (0.003 + Math.pow(k / len, 2.2) * curl); x += Math.cos(a) * 1.2; y += Math.sin(a) * 1.2; }
+    pts.forEach((p, k) => { P(og, 0, p[0] + 1, p[1] + 1, 1, 1); P(og, 6, p[0], p[1], 1, 1); if(k < len * 0.6) P(og, 5, p[0] + 1, p[1], 1, 1); });
+    for(let k = 8; k < len - 4; k += 7 + Math.floor(r() * 4)){
+      const p = pts[k], s = k % 2 ? 1 : -1, ll = 4 + Math.floor(r() * 3);
+      for(let j = 1; j <= ll; j++){ const lx = p[0] + s * j, ly = p[1] - j * 0.6 - Math.sin(j / ll * Math.PI) * 1.4; P(og, 7, lx, ly, 1, 1); if(j > 1 && j < ll) P(og, 5, lx, ly + 1, 1, 1); }
+    }
+    for(let k = 0; k < 3; k++){ const p = pts[Math.floor(len * (0.35 + k * 0.22))]; P(og, 9, p[0] - 1, p[1] - 2, 1, 1); P(og, 9, p[0] + 1, p[1] - 2, 1, 1); P(og, 9, p[0], p[1] - 3, 1, 1); P(og, 9, p[0], p[1] - 1, 1, 1); og.fillStyle = '#c8203a'; og.fillRect(Math.round(p[0]), Math.round(p[1] - 2), 1, 1); }
+  };
+  vine(8, 178, 1, 120, 0.16, 3); vine(30, 178, 1, 76, 0.22, 8); vine(2, 150, 1, 56, 0.2, 12); vine(50, 178, 1, 40, 0.3, 15);
+  vine(312, 178, -1, 120, 0.16, 4); vine(290, 178, -1, 76, 0.22, 9); vine(318, 150, -1, 56, 0.2, 13); vine(270, 178, -1, 40, 0.3, 16);
+  vine(318, 4, -1, 44, -0.18, 21);
+  A.fore = fo;
+  A.comp = gcTaCv(W, HZ);
+  A.lo = gcTaCv(W, H);
+  const C = gcTaRnd(44);
+  A.dust = Array.from({ length: 48 }, () => ({ x: C() * W, y: C() * H, v: 2 + C() * 5, p: C() * 6.3, s: C() < 0.15 ? 2 : 1 }));
+  A.pet = Array.from({ length: 6 }, () => ({ x: C() * W, y: C() * H, p: C() * 6.3 }));
+  A.birds = null;
+}
+
+// la nuit sur les ruines : lueur d'incendie à l'horizon, projecteurs, fenêtres et néons qui grésillent, feux rouges des tours
+function gcTaNight(A, g, t, dt, layer) {
+  const LW = GC_TA_W, HZ = GC_TA_HZ;
+  if(!A.win){
+    const r = gcTaRnd(77);
+    const okAt = (cv, x, y) => { try { return cv.getContext('2d').getImageData(x, y, 1, 1).data[3] > 200; } catch(e){ return true; } };
+    A.win = Array.from({ length: 90 }, () => { const far = r() < 0.6; return { far, x: far ? 86 + Math.floor(r() * 200) : (r() < 0.5 ? 2 + Math.floor(r() * 50) : 264 + Math.floor(r() * 54)), y: far ? HZ - 6 - Math.floor(r() * 40) : 30 + Math.floor(r() * 80), c: r() < 0.8 ? (r() < 0.5 ? '#c98a3e' : '#8a5a2e') : r() < 0.6 ? '#4fb7cf' : '#c8203a', f: r() < 0.3, p: r() * 6.3 }; });
+    A.win.forEach((w) => { if(w.far){ w.x -= w.x % 3; w.y -= w.y % 4; } else { w.x -= w.x % 4; w.y -= w.y % 6; } });
+    A.win = A.win.filter((w) => okAt(w.far ? A.far : A.mid, w.x, w.y) && okAt(w.far ? A.far : A.mid, w.x + 1, w.y + 1)).slice(0, 40);
+    A.bea = [[181, HZ - 53], [245, HZ - 61], [211, HZ - 45], [12, 20], [305, 28]];
+    A.neo = [[36, 50, '#ff2a4a', 3], [282, 58, '#6fe7ff', 4], [298, 76, '#ff2a4a', 7]];
+  }
+  if(layer === 'far'){
+    // lueur rouge d'incendie au loin, qui vacille
+    const fl = 0.75 + 0.25 * Math.sin(t * 1.7) * Math.sin(t * 2.9 + 1);
+    for(let k = 0; k < 22; k++){ g.globalAlpha = (0.15 - k * 0.0065) * fl; g.fillStyle = '#b01830'; g.fillRect(0, HZ - 2 - k, LW, 1); }
+    g.globalAlpha = 0.12 * fl; g.fillStyle = '#ff5a3a'; g.fillRect(150, HZ - 6, 120, 4);
+    // projecteurs qui balaient les nuages
+    g.globalCompositeOperation = 'lighter';
+    [[200, 0.25, 0.9], [262, -0.2, 0.7]].forEach((s, i) => {
+      const a = -Math.PI / 2 + s[1] + Math.sin(t * 0.23 * s[2] + i * 2) * 0.45, len = 120;
+      g.globalAlpha = 0.07; g.fillStyle = '#b8c4ff';
+      g.beginPath(); g.moveTo(s[0], HZ - 30); g.lineTo(s[0] + Math.cos(a - 0.05) * len, HZ - 30 + Math.sin(a - 0.05) * len); g.lineTo(s[0] + Math.cos(a + 0.05) * len, HZ - 30 + Math.sin(a + 0.05) * len); g.closePath(); g.fill();
+    });
+    g.globalCompositeOperation = 'source-over';
+  }
+  // fenêtres allumées (certaines grésillent)
+  A.win.forEach((w) => {
+    if(w.far !== (layer === 'far')) return;
+    if(w.f && Math.sin(t * 17 + w.p * 9) < -0.2) return;
+    g.globalAlpha = w.far ? 0.55 : 0.75; g.fillStyle = w.c; g.fillRect(w.x, w.y, w.far ? 1 : 2, w.far ? 1 : 3);
+  });
+  g.globalAlpha = 1;
+  if(layer === 'far'){
+    // feux rouges au sommet des tours
+    A.bea.slice(0, 3).forEach((b, i) => { if(Math.sin(t * 3 + i * 2) > 0.3){ g.fillStyle = '#ff2a4a'; g.fillRect(b[0], b[1], 1, 1); g.globalAlpha = 0.3; g.fillRect(b[0] - 1, b[1] - 1, 3, 3); g.globalAlpha = 1; } });
+  } else {
+    A.bea.slice(3).forEach((b, i) => { if(Math.sin(t * 2.4 + i * 3) > 0.2){ g.fillStyle = '#ff2a4a'; g.fillRect(b[0], b[1], 2, 2); g.globalAlpha = 0.25; g.fillRect(b[0] - 2, b[1] - 2, 6, 6); g.globalAlpha = 1; } });
+    // enseignes au néon accrochées aux immeubles, une grésille
+    A.neo.forEach((n, i) => {
+      const on = i === 1 ? Math.sin(t * 23) > -0.3 && Math.sin(t * 2.7) > -0.6 : true;
+      g.fillStyle = '#0a0810'; g.fillRect(n[0] - 1, n[1] - 1, 4, 14);
+      if(!on) return;
+      g.fillStyle = n[2]; g.fillRect(n[0], n[1], 2, 12);
+      for(let k = 0; k < 3; k++) g.fillRect(n[0] + (k % 2), n[1] + 2 + k * 3 + (n[3] % 2), 1, 1);
+      g.globalAlpha = 0.18; g.fillRect(n[0] - 4, n[1] - 3, 10, 18); g.globalAlpha = 1;
+    });
+  }
+}
+// texte en police pixel 5×7, dessiné dans le petit canvas
+function gcTaTxt(g, s, x, y, col, sp) {
+  let cx = x;
+  s.toUpperCase().split('').forEach((ch) => {
+    const gl = GC_DJ_PXS[ch] || GC_DJ_PXS[' '];
+    g.fillStyle = GC_TA_PAL[col];
+    for(let r = 0; r < 7; r++) for(let c = 0; c < gl[r].length; c++) if(gl[r][c] === '#') g.fillRect(cx + c, y + r, 1, 1);
+    cx += gl[0].length + sp;
+  });
+  return cx - x - sp;
+}
+function gcTaTxtW(s, sp) { return s.split('').reduce((a, ch) => a + ((GC_DJ_PXS[ch.toUpperCase()] || GC_DJ_PXS[' '])[0].length + sp), 0) - sp; }
+// le titre OXIRI en grosses lettres pixel (chaque pixel du dessin = 2 pixels), contour sombre
+function gcTaLogo(g, cx, y, t, A) {
+  const word = 'OXIRI', K = 2, gap = 3;
+  const wid = word.split('').reduce((a, ch) => a + GC_TA_GLY[ch][0].length + gap, 0) - gap;
+  const x0 = Math.round(cx - wid * K / 2);
+  const each = (fn) => { let gx = x0; word.split('').forEach((ch) => { const gl = GC_TA_GLY[ch]; for(let r = 0; r < gl.length; r++) for(let c = 0; c < gl[r].length; c++) if(gl[r][c] === '#') fn(gx + c * K, y + r * K); gx += (gl[0].length + gap) * K; }); };
+  g.fillStyle = 'rgba(11,10,14,0.55)'; each((px, py) => g.fillRect(px + 2, py + 2, K, K));
+  g.fillStyle = GC_TA_PAL[1]; each((px, py) => g.fillRect(px - 1, py - 1, K + 2, K + 2));
+  g.fillStyle = GC_TA_PAL[15]; each((px, py) => g.fillRect(px, py, K, K));
+  // petits blocs de « pixels cassés » qui grésillent au bout du mot
+  const ex = x0 + wid * K + 3, st = Math.floor(t * 7);
+  for(let k = 0; k < 9; k++){
+    const on = gcTaHash(k, st) > 0.35;
+    if(!on) continue;
+    const bx = ex - 18 + Math.floor(gcTaHash(k + 9, 3) * 22), by = y - 6 + Math.floor(gcTaHash(k + 3, 7) * 6);
+    const hk = gcTaHash(k, st + 1);
+    g.fillStyle = hk > 0.85 ? '#ff2a4a' : hk > 0.72 ? '#6fe7ff' : GC_TA_PAL[hk > 0.4 ? 15 : 12]; g.fillRect(bx, by, 1 + Math.floor(gcTaHash(k, 11) * 3), 1 + (k % 2));
+  }
+  // trait fin sous le titre et sous-titre
+  const ly = y + 15 * K + 5;
+  const sw = gcTaTxtW("LE PRIX DE L'AUBE", 2);
+  g.fillStyle = GC_TA_PAL[1]; g.fillRect(cx - Math.round(wid * K * 0.55), ly + 1, Math.round(wid * K * 1.1), 1);
+  g.fillStyle = GC_TA_PAL[13]; g.fillRect(cx - Math.round(wid * K * 0.55), ly, Math.round(wid * K * 1.1), 1);
+  g.fillStyle = GC_TA_PAL[15]; g.fillRect(cx - Math.round(wid * K * 0.55) - 1, ly - 1, 3, 3); g.fillRect(cx + Math.round(wid * K * 0.55) - 2, ly - 1, 3, 3);
+  g.fillStyle = 'rgba(11,10,14,0.6)'; gcTaTxt(g, "LE PRIX DE L'AUBE", Math.round(cx - sw / 2) + 1, ly + 6, 1, 2);
+  gcTaTxt(g, "LE PRIX DE L'AUBE", Math.round(cx - sw / 2), ly + 5, 14, 2);
+  A.logoBox = [x0, y, wid * K, ly + 10 - y];
+}
+// démarre l'écran titre « aube » (l'intro ne se rejoue pas dans la même session)
+function gcTaStart(T) {
+  gcTaFontFix();
+  if(!T.ta) T.ta = { st: gcTaSeen ? GC_TA_END : 0, gl: 0, nextGl: 6 };
+  T.ov.classList.add('aube');
+  T.ov.classList.remove('demo');
+  gcTaSeen = true;
+}
+function gcTaStop(T) { if(T.ta){ T.ta = null; } if(T.ov) T.ov.classList.remove('aube', 'ta-ready'); }
+function gcTaSkip(T) { if(T.ta && T.ta.st < GC_TA_END) T.ta.st = GC_TA_END; }
+function gcTaDraw(T, x, W, H, dt) {
+  const A = T.ta;
+  if(!A.sky) gcTaBuild(A);
+  A.st += dt;
+  const t = T.t, st = A.st, LW = GC_TA_W, LH = GC_TA_H, HZ = GC_TA_HZ, SX = GC_TA_SX, SY = GC_TA_SY;
+  const lo = A.lo, g = lo.getContext('2d');
+  const P = (i, px, py, w, h) => { g.fillStyle = GC_TA_PAL[Math.max(0, Math.min(15, i))]; g.fillRect(Math.round(px), Math.round(py), w, h); };
+  T.ov.classList.toggle('ta-ready', st >= GC_TA_END);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#000'; g.fillRect(0, 0, LW, LH);
+  if(st < GC_TA_GL){
+    // 1) noir : le nom se décode lettre par lettre, en couleurs décalées
+    const word = 'OXIRI', fin = 'O X I R I', ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789/';
+    let s = '';
+    for(let i = 0; i < fin.length; i++){
+      const c = fin[i];
+      if(c === ' '){ s += ' '; continue; }
+      const k = Math.floor(i / 2), at = 0.35 + k * 0.2;
+      s += st > at ? c : (st < 0.12 ? ' ' : ch[Math.floor(gcTaHash(i, Math.floor(st * 24)) * ch.length)]);
+    }
+    const tw = gcTaTxtW(s, 1), tx = Math.round(LW / 2 - tw / 2), ty = 86;
+    const jx = gcTaHash(3, Math.floor(st * 18)) > 0.8 ? 1 : 0;
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.8; gcTaTxt(g, s, tx - 1 + jx, ty, 15, 1); g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    // décalage rouge / cyan
+    const tint = (col, dx) => { g.fillStyle = col; let cx = tx + dx + jx; s.split('').forEach((c2) => { const gl = GC_DJ_PXS[c2] || GC_DJ_PXS[' ']; for(let r = 0; r < 7; r++) for(let c = 0; c < gl[r].length; c++) if(gl[r][c] === '#') g.fillRect(cx + c, ty + r, 1, 1); cx += gl[0].length + 1; }); };
+    g.globalAlpha = 0.55; tint('#ff3a4a', -1); tint('#4ae0ff', 1); g.globalAlpha = 1;
+    gcTaTxt(g, s, tx + jx, ty, 15, 1);
+    if(word && st > 1.2 && gcTaHash(7, Math.floor(st * 30)) > 0.7) for(let k = 0; k < 3; k++) P(15, tx + Math.floor(gcTaHash(k, Math.floor(st * 30)) * tw), ty + Math.floor(gcTaHash(k + 5, 2) * 7), 3 + k * 2, 1);
+  } else {
+    // 2) la scène : ciel, rayons, ville, eau qui reflète, premier plan
+    g.drawImage(A.sky, 0, 0);
+    // voiles de nuages qui passent lentement devant le soleil
+    for(let k = 0; k < 4; k++){
+      const cxw = ((t * (1.5 + k * 0.7) + k * 97) % (LW + 120)) - 60, cy = 20 + k * 9;
+      g.globalAlpha = 0.3; g.fillStyle = GC_TA_PAL[1];
+      for(let j = 0; j < 5; j++) g.fillRect(Math.round(cxw + j * 6 - (j % 2) * 3), cy + (j % 3), 26 - j * 3, 2);
+    }
+    g.globalAlpha = 1;
+    // rayons du soleil qui respirent
+    g.globalCompositeOperation = 'lighter';
+    for(let i = 0; i < 7; i++){
+      const a0 = 0.55 + i * 0.27 + Math.sin(t * 0.13 + i) * 0.03, a1 = a0 + 0.07 + (i % 3) * 0.03, len = 150;
+      g.globalAlpha = 0.025 + 0.025 * Math.max(0, Math.sin(t * 0.6 + i * 1.9));
+      g.fillStyle = '#c8d0ff';
+      g.beginPath(); g.moveTo(SX, SY); g.lineTo(SX + Math.cos(a0) * len, SY + Math.sin(a0) * len); g.lineTo(SX + Math.cos(a1) * len, SY + Math.sin(a1) * len); g.closePath(); g.fill();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.drawImage(A.far, 0, 0);
+    // brume claire au ras de l'horizon
+    g.globalAlpha = 0.25; P(5, 0, HZ - 6, LW, 3); g.globalAlpha = 0.15; P(6, 0, HZ - 3, LW, 3); g.globalAlpha = 1;
+    gcTaNight(A, g, t, dt, 'far');
+    g.drawImage(A.mid, 0, 0);
+    gcTaNight(A, g, t, dt, 'mid');
+    // oiseaux qui traversent le ciel de temps en temps
+    if(!A.birds && Math.random() < dt * 0.08) A.birds = { x: -10, y: 30 + Math.random() * 30, n: 3 + Math.floor(Math.random() * 3) };
+    if(A.birds){
+      const B = A.birds; B.x += dt * 14;
+      for(let k = 0; k < B.n; k++){ const bx = B.x - k * 7, by = B.y + (k % 2) * 3 + Math.sin(t * 2 + k) * 1, up = Math.floor(t * 6 + k) % 2; P(3, bx - 1, by - up, 1, 1); P(3, bx, by, 1, 1); P(3, bx + 1, by - up, 1, 1); }
+      if(B.x > LW + 40) A.birds = null;
+    }
+    // l'eau : reflet de tout ce qui est au-dessus, qui ondule
+    const cg = A.comp.getContext('2d');
+    cg.clearRect(0, 0, LW, HZ); cg.drawImage(lo, 0, 0, LW, HZ, 0, 0, LW, HZ);
+    for(let y = HZ; y < LH; y++){
+      const d = y - HZ, sy = Math.max(0, HZ - 1 - Math.floor(d * 1.1));
+      const amp = 0.5 + d * 0.05;
+      const off = Math.round(Math.sin(d * 0.9 - t * 2.1) * amp + Math.sin(d * 0.31 + t * 1.2) * amp * 0.6);
+      g.drawImage(A.comp, 0, sy, LW, 1, off, y, LW, 1);
+      if(off > 0) g.drawImage(A.comp, LW - off, sy, off, 1, 0, y, off, 1);
+    }
+    g.globalAlpha = 1;
+    for(let y = HZ; y < LH; y++){ const d = y - HZ; g.fillStyle = 'rgba(5,4,9,' + (0.3 + d / (LH - HZ) * 0.4).toFixed(3) + ')'; g.fillRect(0, y, LW, 1); }
+    g.globalAlpha = 0.35; P(8, 0, HZ, LW, 1); g.globalAlpha = 1;
+    // traînée scintillante du soleil sur l'eau
+    const fr = Math.floor(t * 7);
+    for(let y = HZ + 2; y < LH - 4; y += 2){
+      const d = y - HZ, spread = 6 + d * 0.9;
+      for(let k = 0; k < 3; k++){
+        const h = gcTaHash(y * 3 + k, fr);
+        if(h < 0.78) continue;
+        const gx = SX + (gcTaHash(y + k * 13, fr + 7) - 0.5) * spread * 2, w = 2 + Math.floor(h * 5);
+        P(h > 0.93 ? 14 : h > 0.86 ? 12 : 10, gx, y, w, 1);
+      }
+    }
+    // lignes de clapot claires
+    for(let k = 0; k < 10; k++){ const yy = HZ + 6 + k * 6, xx = ((t * (4 + k) + k * 53) % (LW + 40)) - 20; g.globalAlpha = 0.25; P(8, xx, yy, 6 + (k % 3) * 4, 1); }
+    g.globalAlpha = 1;
+    g.drawImage(A.fore, 0, 0);
+    // poussière qui flotte dans la lumière et pétales qui tombent
+    A.dust.forEach((m) => {
+      m.x += (3 + Math.sin(t * 0.7 + m.p) * 2) * dt; m.y -= m.v * dt * 0.6;
+      if(m.y < -2 || m.x > LW + 2){ m.y = LH * Math.random(); m.x = -2; }
+      const near = Math.max(0, 1 - Math.hypot(m.x - SX, m.y - SY - 50) / 170);
+      g.globalAlpha = (0.25 + 0.5 * Math.abs(Math.sin(t * 1.3 + m.p))) * (0.5 + near * 0.5);
+      if(m.p > 5.7){ g.fillStyle = Math.sin(t * 9 + m.p * 5) > 0 ? '#ff6a3a' : '#c8203a'; g.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); } else P(9, m.x, m.y, m.s, m.s);
+    });
+    A.pet.forEach((m) => {
+      m.y += 9 * dt; m.x += (6 + Math.sin(t * 2 + m.p) * 8) * dt;
+      if(m.y > LH){ m.y = -4; m.x = Math.random() * LW; }
+      g.globalAlpha = 0.7; P(8, m.x, m.y, 2, 1); P(6, m.x + (Math.floor(t * 4 + m.p) % 2), m.y + 1, 1, 1);
+    });
+    g.globalAlpha = 1;
+    // titre et invite
+    if(st >= GC_TA_GL) gcTaLogo(g, LW / 2, T.menu ? 26 : 40, t, A);
+    if(st >= GC_TA_END && !T.menu){
+      const s = 'APPUIE SUR UNE TOUCHE', tw = gcTaTxtW(s, 1), ty = 126, tx = Math.round(LW / 2 - tw / 2);
+      const pu = 0.55 + 0.45 * Math.sin(t * 2.4);
+      const lw = Math.min(150, Math.floor((st - GC_TA_END) * 160));
+      g.globalAlpha = 0.85; P(13, LW / 2 - lw, ty + 3, lw - tw / 2 - 6 > 0 ? lw - tw / 2 - 6 : 0, 1); P(13, LW / 2 + tw / 2 + 6, ty + 3, Math.max(0, lw - tw / 2 - 6), 1);
+      if(lw > tw / 2 + 10){ P(15, LW / 2 - lw - 1, ty + 2, 3, 3); P(15, LW / 2 + lw - 2, ty + 2, 3, 3); }
+      g.globalAlpha = pu; g.fillStyle = 'rgba(11,10,14,0.7)'; gcTaTxt(g, s, tx + 1, ty + 1, 1, 1); gcTaTxt(g, s, tx, ty, 15, 1);
+      g.globalAlpha = 1;
+    }
+    // 3) éclair de glitch à l'arrivée, puis petits accrocs de temps en temps
+    if(st < GC_TA_LIT + 0.1 || A.gl > 0){
+      const strong = st < GC_TA_LIT;
+      const n = strong ? 9 : 3;
+      for(let k = 0; k < n; k++){
+        const sy = Math.floor(gcTaHash(k, Math.floor(t * 30)) * LH), sh = 1 + Math.floor(gcTaHash(k + 4, Math.floor(t * 30)) * (strong ? 10 : 4));
+        const ox = Math.round((gcTaHash(k + 8, Math.floor(t * 30)) - 0.5) * (strong ? 40 : 12));
+        g.drawImage(lo, 0, sy, LW, sh, ox, sy, LW, sh);
+      }
+      for(let k = 0; k < (strong ? 6 : 2); k++){ P(15, gcTaHash(k + 20, Math.floor(t * 24)) * LW, gcTaHash(k + 30, Math.floor(t * 24)) * LH, 4 + gcTaHash(k, 5) * 18, 1 + Math.floor(gcTaHash(k, 9) * 3)); }
+      A.gl = Math.max(0, A.gl - dt);
+    }
+    if(st > GC_TA_END){ A.nextGl -= dt; if(A.nextGl <= 0){ A.gl = 0.18; A.nextGl = 5 + Math.random() * 6; } }
+    // la scène s'éclaire après le glitch
+    if(st < GC_TA_END){ const k2 = Math.max(0, Math.min(1, (st - GC_TA_LIT) / (GC_TA_END - GC_TA_LIT))); g.fillStyle = 'rgba(0,0,0,' + (0.68 * (1 - k2)).toFixed(3) + ')'; g.fillRect(0, 0, LW, LH); }
+    const vg = g.createRadialGradient(LW / 2, LH * 0.45, LH * 0.35, LW / 2, LH * 0.5, LW * 0.62);
+    vg.addColorStop(0, 'rgba(5,4,9,0)'); vg.addColorStop(1, 'rgba(5,4,9,0.7)');
+    g.fillStyle = vg; g.fillRect(0, 0, LW, LH);
+    if(T.flash > 0){ g.globalAlpha = T.flash * 0.35; P(15, 0, 0, LW, LH); g.globalAlpha = 1; T.flash = Math.max(0, T.flash - dt * 2.5); }
+  }
+  // agrandissement en pixels nets
+  const k = Math.max(W / LW, H / LH);
+  const ox = Math.round((W - LW * k) / 2), oy = Math.round((H - LH * k) / 2);
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  x.drawImage(lo, ox, oy, LW * k, LH * k);
+  const css = k / Math.min(1.5, window.devicePixelRatio || 1);
+  T.ov.style.setProperty('--tak', css.toFixed(3));
+  T.ov.style.setProperty('--tam', Math.max(2, Math.round(css * 0.5)) + 'px');
+}
+// menu de l'écran titre « aube » : choix centrés en police pixel, trait qui traverse le choix survolé
+function gcTaMenuCss() {
+  return `
+.dj-ti.aube .dj-ti-logo, .dj-ti.aube .dj-ti-press, .dj-ti.aube .dj-ti-dim, .dj-ti.aube .dj-ti-lab{ display:none !important; }
+.dj-ti.aube .dj-ti-cv{ opacity:1 !important; }
+.dj-ti.aube.menu .dj-ti-menu{ left:50%; right:auto; bottom:auto; top:54%; transform:translateX(-50%); width:auto; min-width:0; padding:0; gap:calc(var(--tam, 2px) * 3); background:none !important; border:0 !important; box-shadow:none !important; align-items:center; }
+.dj-ti.aube .dj-ti-menu::before, .dj-ti.aube .dj-ti-menu::after{ display:none !important; }
+.dj-ti.aube .dj-ti-menu button{ justify-content:center; padding:calc(var(--tam, 2px) * 2) calc(var(--tam, 2px) * 34); background:none !important; box-shadow:none !important; border:0 !important; isolation:isolate; animation: taMi .5s both; animation-delay: calc(var(--i, 0) * 70ms); }
+.dj-ti.aube .dj-ti-menu button small, .dj-ti.aube .dj-ti-menu button b{ display:none; }
+.dj-ti.aube .dj-ti-menu button::before{ display:none !important; }
+.dj-ti.aube .dj-ti-menu button img.ta-mi{ display:block; height:calc(var(--tam, 2px) * 10); image-rendering:pixelated; }
+.dj-ti.aube .dj-ti-menu button::after{ content:''; position:absolute; left:0; right:0; top:50%; height:var(--tam, 2px); margin-top:0; background:#ddd2bf; z-index:-1; opacity:0; transform:scaleX(.3); transition: transform .25s steps(6), opacity .1s; }
+.dj-ti.aube .dj-ti-menu button:hover::after, .dj-ti.aube .dj-ti-menu button:focus-visible::after{ opacity:.85; transform:scaleX(1); }
+.dj-ti.aube .dj-ti-menu button:hover img.ta-mi, .dj-ti.aube .dj-ti-menu button:focus-visible img.ta-mi{ animation: taGl 1.4s steps(1) infinite; }
+.dj-ti.aube .dj-ti-menu button i.ta-d{ position:absolute; top:50%; width:calc(var(--tam, 2px) * 3); height:calc(var(--tam, 2px) * 3); margin-top:calc(var(--tam, 2px) * -1); background:#fbf6ea; opacity:0; transform:rotate(45deg); }
+.dj-ti.aube .dj-ti-menu button i.ta-d.l{ left:0; } .dj-ti.aube .dj-ti-menu button i.ta-d.r{ right:0; }
+.dj-ti.aube .dj-ti-menu button:hover i.ta-d, .dj-ti.aube .dj-ti-menu button:focus-visible i.ta-d{ opacity:1; }
+.dj-ti.aube .dj-ti-menu button.off img.ta-mi{ opacity:.4; }
+.dj-ti.aube .dj-ti-foot{ font-family:'Pixelify Sans', monospace; color:rgba(238,230,212,.55); }
+@keyframes taMi{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+@keyframes taGl{ 0%,86%{ transform:none; } 88%{ transform:translateX(calc(var(--tam, 2px) * 2)); } 90%{ transform:translateX(calc(var(--tam, 2px) * -1)); } 92%{ transform:none; } }
+`;
+}
+// remplace le texte des boutons du menu par du texte pixel
+function gcTaMenuPx(T) {
+  gcTaFontFix();
+  T.ui.querySelectorAll('.dj-ti-menu button').forEach((b) => {
+    if(b.querySelector('img.ta-mi')) return;
+    const lab = (b.querySelector('b') || b).textContent.replace(/[⚙]/g, '').trim();
+    const im = document.createElement('img'); im.className = 'ta-mi'; im.alt = ''; im.src = gcDjPxText(lab.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), ['#fbf6ea', '#fbf6ea', '#fbf6ea', '#eee6d4', '#eee6d4', '#ddd2bf', '#c8bcab'], 1);
+    b.appendChild(im);
+    const l = document.createElement('i'); l.className = 'ta-d l'; const r = document.createElement('i'); r.className = 'ta-d r';
+    b.appendChild(l); b.appendChild(r);
+  });
+}
+
+
 /* ===== Filtre de rendu du Donjon (WebGL) : lumières qui bavent, couleurs étalonnées par monde, léger décalage rouge / bleu
    sur les bords, grain, vignettage, voile rouge quand on est touché, coupures de courant et parasites.
    Il travaille sur l'image du jeu avant son agrandissement : les pixels restent nets. Désactivable dans la pause. ===== */
@@ -23586,7 +24332,7 @@ const GC_DJFX_FN = [
 // réglages par monde : force des lumières, seuil, saturation, contraste, décalage des couleurs, grain, vignettage, teinte des ombres et des lumières
 const GC_DJFX_W = {
   def: { bloom: 0.5, thr: 0.74, sat: 1.0, con: 1.05, ca: 0.6, grain: 0.03, vig: 0.32, lift: [0.01, 0.01, 0.02], gain: [1, 1, 1] },
-  camp: { bloom: 0.45, thr: 0.74, sat: 1.0, con: 1.04, ca: 0.4, grain: 0.025, vig: 0.3, lift: [0.01, 0.01, 0.02], gain: [1, 1, 1] },
+  camp: { pz: 18, bloom: 0.8, thr: 0.45, sat: 0.95, con: 1.08, ca: 0, grain: 0, vig: 0.4, lift: [0.02, 0.014, 0.03], gain: [1.08, 1.0, 0.96] },
   foret: { pz: 18, bloom: 0.85, thr: 0.42, sat: 0.95, con: 1.08, ca: 0, grain: 0, vig: 0.42, lift: [0.012, 0.03, 0.024], gain: [1.0, 1.06, 1.02] },
   donjon: { pz: 18, bloom: 0.8, thr: 0.42, sat: 0.9, con: 1.08, ca: 0, grain: 0, vig: 0.42, lift: [0.02, 0.026, 0.05], gain: [1.04, 1.06, 1.12] },
   fracture: { bloom: 0.8, thr: 0.5, sat: 1.05, con: 1.1, ca: 1.0, grain: 0.04, vig: 0.45, lift: [0.02, 0.0, 0.04], gain: [1, 0.97, 1.04] },
