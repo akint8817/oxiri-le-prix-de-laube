@@ -9137,6 +9137,24 @@ body.dj-on{ overflow:hidden; }
 /* v341 : le Château de l'Aube Noire dans la liste des mondes */
 .dj-w.w-chateau{ --wb: linear-gradient(120deg, rgba(160,20,50,0.6), rgba(40,10,20,0.9)); border-color: rgba(201,162,74,0.6) !important; box-shadow: 0 0 18px rgba(201,162,74,0.25); }
 .dj-w.w-chateau i{ color:#ffd27a; }
+/* HUD du Donjon : panneaux de terminal à coins coupés, vie qui clignote quand elle est basse, parasite quand on est touché */
+.dj-me{ border-radius:0; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); background: repeating-linear-gradient(0deg, rgba(159,234,255,0.035) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(12,16,28,0.9), rgba(5,7,12,0.94)); border:1px solid rgba(159,234,255,0.3); box-shadow: inset 0 1px 0 rgba(159,234,255,0.2); }
+.dj-me::before{ content:''; position:absolute; left:0; top:0; width:30px; height:2px; background:#ff3b5c; box-shadow: 0 0 8px #ff3b5c; }
+.dj-me::after{ content:''; position:absolute; right:14px; bottom:0; width:46px; height:2px; background:#59c9ff; box-shadow: 0 0 8px #59c9ff; }
+.dj-me .dj-pt{ border-radius:0; clip-path: polygon(0 0, 78% 0, 100% 22%, 100% 100%, 22% 100%, 0 78%); box-shadow:none; border:2px solid #ff3b5c; }
+.dj-me .dj-hp i, .dj-me .dj-ar i{ width:12px; height:9px; border-radius:0; transform: skewX(-20deg); background: rgba(255,255,255,0.08); }
+.dj-me .dj-hp i.on{ background: linear-gradient(#ff8a9c, #e0213f); box-shadow: 0 0 6px rgba(255,59,92,0.8); }
+.dj-me .dj-ar i.on{ background: linear-gradient(#a6e6ff, #2f9ee0); box-shadow: 0 0 6px rgba(89,201,255,0.8); }
+.dj-me.low{ border-color: rgba(255,59,92,0.75); }
+.dj-me.low .dj-hp i.on{ animation: djLowHp .6s ease-in-out infinite alternate; }
+@keyframes djLowHp{ to{ background:#fff; box-shadow: 0 0 14px #ff3b5c; } }
+.dj-me.hit{ animation: djHudHit .36s steps(3) 1; }
+@keyframes djHudHit{ 0%{ translate: 4px -1px; filter: saturate(2.4) hue-rotate(-25deg); } 33%{ translate: -3px 1px; filter: saturate(2) hue-rotate(25deg); } 66%{ translate: 2px 0; } 100%{ translate: 0 0; filter:none; } }
+.dj-hud .dj-mini{ border-radius:3px; }
+.dj-hud .dj-slot em{ background: rgba(5,7,12,0.82); padding:1px 6px; border-left:2px solid #59c9ff; text-shadow:none; }
+.dj-hud .dj-slot.w.on em{ border-left-color:#ffc85a; }
+.dj-hud .dj-pz, .dj-hud .dj-mu{ border-radius:0; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); background: linear-gradient(180deg, rgba(14,18,30,0.92), rgba(5,7,12,0.94)); border-color: rgba(159,234,255,0.4); }
+.dj-fxb.on span::before{ content:'● '; color:#59c9ff; }
 /* ---- Page « Essence » : cristal holographique néon (canvas 3D) -> charge, noir, explosion en éclats de verre -> fragments (éidolons) -> fiches ; habillage HUD ---- */
 .es-page{ font-family:'Barlow', 'Helvetica Neue', Arial, sans-serif; --es:#8a5cff; --es2:#7fa6ff; }
 .es-page h1, .es-page h2{ font-family:inherit; }
@@ -10420,6 +10438,6 @@ footer.page-foot{
     console.error('Firebase indisponible :', e);
   }
 </script>
-<script src="dist/main.js?v=385"></script>
+<script src="dist/main.js?v=386"></script>
 </body>
 </html>

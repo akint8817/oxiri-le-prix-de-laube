@@ -1,0 +1,12 @@
+Donjon — Le Pénitencier Noir (images)
+
+a1w.png, a1s.png, a1d.png (garde automate), m1w.png, m1d.png (mech de confinement),
+m2w.png, m2d.png (le Geôlier d'Acier), boom.png (explosions)
+  « LPC Skorpio's SciFi Sprite Pack » par Skorpio — CC-BY-SA 3.0 / GPL 3.0
+  https://opengameart.org/content/lpc-skorpios-scifi-sprite-pack
+  Images réduites et retouchées pour le jeu ; elles sont partagées sous la même licence CC-BY-SA 3.0.
+
+tiles.png (sols, murs, plafonds de la prison)
+  Dessinées pour le jeu, pixel par pixel.
+
+Les drones-araignées, les tourelles volantes, les grilles électrifiées, les gyrophares et les néons sont dessinés en code.
