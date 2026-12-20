@@ -1,0 +1,9 @@
+Les Ruines Ensablées (Donjon, monde des Dunes)
+
+Sprites des mechs et de l'androïde (m1w, m1d, m2w, m2d, a1w, a1s, a1d) :
+  d'après le « LPC Skorpio's SciFi Sprite Pack » de Skorpio (OpenGameArt.org),
+  licences CC-BY-SA 3.0 / GPL 3.0. Recolorés (métal délavé, rouille, sable) pour ce jeu
+  (les versions modifiées sont sous les mêmes licences).
+  https://opengameart.org/content/lpc-skorpios-scifi-sprite-pack
+
+Tuiles (tiles.png), scarabée mécanique et obélisque gardien : dessinés pour ce jeu.
