@@ -8395,6 +8395,7 @@ function gcDjSprOf(c: any): string {
   if(/edne|gehlal/i.test(c.name || '')) return 'edne';
   if(/adeline/i.test(c.name || '')) return 'adeline';
   if(/sirin/i.test(c.name || '')) return c.r === 'o' || /reine/i.test(c.name || '') ? 'sirinr' : 'sirin';
+  if(/aelys/i.test(c.name || '')) return 'aelys';
   return '';
 }
 // accès au donjon : ouvert à tous les joueurs connectés, en phase de test
@@ -9059,6 +9060,10 @@ const GC_DJ_SPRD: Record<string, any> = {
     h: ['........kkk.........', '.......kqtTk........', '......kqttTTk.......', '.....kqtttTTTk......', '....kqttttTTTTk..kk.', '..kkkoooooyoooookkFk', 'kTtqqttttttttttttTTk', 'khhhHhhhhhhhhhHhhhhk', 'khHhsOOOssssOOOshHhk', 'khHhOaaaOOOOaaaOhHhk', 'khHhOEElOssOlEEOhHhk', 'khHhzOOOssssOOOzhHhk', 'kHDhSssssmsssssShDHk'],
     b: ['kHhhkwwwSssSwwwkhhHk', 'khHwwwWwwkjjkwwWwwHk', 'kHwwWwwwkcjJjckwwWwk', '.kwWwwkccjjjcckwwWk.', '.kwWkkcCcjJjcCckkWk.', '.ksskcCccccccCckssk.', '..kkbbbBbyybBbbbkk..', '..knNccCccccCccNnk..', '.knnNcccCccCcccNnnk.', '.knNkWwwwwwwwwWkNnk.', '..kk.kook..kook.kk..', '.....krRk..kRrk.....'],
     l: {'st': ['.....krRk..kRrk.....', '.....krrk..krrk.....', '.....kwwk..kwwk.....', '....kwwwk..kwwwk....', '....kuuk....kuuk....'], 'w1': ['.....krRk..kRrk.....', '....krrk....krrk....', '....kwwk.....kwk....', '...kwwwk.....kkk....', '...kuuk.............'], 'w2': ['.....krRk..kRrk.....', '.....krk....krrk....', '.....kkk....kwwk....', '............kwwwk...', '.............kuuk...']} },
+  aelys: { p: {'k': '#0d0b14', 'h': '#ece6f4', 'H': '#c4b8dc', 'D': '#8f82b0', 'c': '#1e1a26', 'C': '#4a4258', 's': '#f8e4da', 'S': '#debeb4', 'E': '#3e3850', 'G': '#b4acd0', 'm': '#d47a84', 'w': '#f6f4fa', 'W': '#c8c4d8', 'y': '#7a68a8', 'b': '#1c1824', 'B': '#322c40', 'n': '#110d18', 'o': '#f27a2a', 'O': '#b84a16', 'L': '#4a4060'},
+    h: ['...kk.........kk....', '..kcck.kkkkk.kcck...', '..kcCckhhhhhkcCck...', '..kkcchhhhhhhcckk...', '.khhhhhhhhhhhhhhhk..', '.khhHhhhhhhhhhHhhhk.', 'khhHhhHhhhhhHhhhHhk.', 'khHhhhhHhhhHhhhhHhhk', 'khHhsshhssshhsshHHhk', 'khHksssssssssssskHhk', 'khHkssGEssssGEsskHDk', 'kHDkssEEssssEEsskDHk', 'kHDksSssssmsssSkkDHk'],
+    b: ['kHDkkSSssssssSSkkDHk', 'kHDkbkwwwWwwwwkbkDHk', '.kkbbkwwwyywwwkbbkk.', '.kobbbkwWwwWwkbbbbk.', 'koOobbBkwwwwkBbbbbk.', 'kOoobbBbkBBkbBbbbbk.', '.kbobbkbBbbBbkbbbk..', '.kbobkbBbBBbBbkbbk..', '.kwwkbbbBbbBbbbkwwk.', '.kssbbbbbBBbbbbbssk.', '..kkbbbbbbbbbbbbkk..', '...kbbbbbbbbbbbbBk..'],
+    l: {'st': ['..kbbbbbbBbbbbbbBbk.', '..kbBbkbbbbbbkbBbbk.', '..kk.kbkkbbkkbk.kk..', '.....knnk..knnk.....', '.....kkkk..kkkk.....'], 'w1': ['..kbbbbbbBbbbbbbBbk.', '..kbBbkbbbbbbkbBbbk.', '..kk.kbkkbbkkbk.kk..', '....knnk....kkkk....', '....kkk.............'], 'w2': ['..kbbbbbbBbbbbbbBbk.', '..kbBbkbbbbbbkbBbbk.', '..kk.kbkkbbkkbk.kk..', '.....kkkk...knnk....', '.............kkk....']} },
 };
 
 /* ----- Partie ----- */
@@ -9628,7 +9633,8 @@ function gcDjBulCol(p: any): string {
   if(p.spr === 'sirin') return ['#e6dcff', '#c4b8f4', '#ffffff'][Math.floor(Math.random() * 3)];
   if(p.spr === 'sirinr') return p.ent ? '#ff4fd8' : '#ffd25a';
   if(p.spr === 'edne') return p.ent ? ['#ff4fd8', '#7ff7ff', '#c9b6ff'][Math.floor(Math.random() * 3)] : ['#ffd36a', '#fff3c4', '#ffe08f'][Math.floor(Math.random() * 3)];
-  return p.ent ? 'hsl(' + Math.floor((gcDjG.t * 240) % 360) + ',100%,72%)' : p.wl[p.wi].col;
+  if(p.spr === 'aelys') return p.ent ? ['#ff4fd8', '#7ff7ff', '#ffffff'][Math.floor(Math.random() * 3)] : ['#f27a2a', '#ece6f4', '#c4b8dc'][Math.floor(Math.random() * 3)];
+  return p.ent ? 'hsl(' + Math.floor(((gcDjG ? gcDjG.t : performance.now() / 1000) * 240) % 360) + ',100%,72%)' : p.wl[p.wi].col;
 }
 
 function gcDjFire(p: any): void {
@@ -13800,7 +13806,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v383 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v384 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -21883,6 +21889,8 @@ function gcDjNvCrowd(g: any): void {
 function gcDjNvInit(g: any): void {
   gcDjNvImg();
   const T = DJ_T, p = g.P[g.me];
+  // dans son histoire, Aelys est une jeune fille ordinaire : pas d'effets Entropy (hologramme, dédoublement)
+  g.P.forEach((q: any) => { q.ent = false; });
   g.stN = {};
   g.nvCars = null; g.nvFly = []; g.nvDr = null; g.nvSt = []; g.nvSub = null; g.nvSubQ = []; g.nvSeen = {};
   g.nvSky = 0; g.nvSkyT = 0; g.nvSkyUp = 0; g.nvSkyUpT = 0; g.nvPinky = 0; g.nvPinkyT = 0; g.nvPinkyK = 0; g.nvPinkyOn = 0; g.nvTwo = 0; g.nvConst = 0; g.nvConstT = 0;
@@ -23244,7 +23252,7 @@ function gcDjSpr(key: string, ent: boolean): any {
   return S;
 }
 // couleurs du pan qui flotte (cape d'Alice, rubans d'Isolde, cape à damier de Juliette)
-const GC_DJ_FLAP: Record<string, string[]> = { adeline: ['#a8441e', '#d8662c'], sirin: ['#9888dc', '#c4b8f4'], sirinr: ['#c0bfd4', '#eeedf6'], edne: ['#bca57e', '#e6d4b4'], yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
+const GC_DJ_FLAP: Record<string, string[]> = { aelys: ['#b84a16', '#f27a2a'], adeline: ['#a8441e', '#d8662c'], sirin: ['#9888dc', '#c4b8f4'], sirinr: ['#c0bfd4', '#eeedf6'], edne: ['#bca57e', '#e6d4b4'], yuelin: ['#5a4c8c', '#9c92ce'], alice: ['#761428', '#b4243a'], isolde: ['#c9942e', '#ffcf6e'], juliette: ['#0c464e', '#2fb5b0'] };
 const GC_DJ_GLOW: Record<string, string[]> = { adeline: ['rgba(159,216,255,0.6)', 'rgba(232,132,62,0.6)'], sirin: ['rgba(201,182,255,0.6)', 'rgba(255,154,58,0.6)'], sirinr: ['rgba(255,210,90,0.5)', 'rgba(255,154,42,0.6)'], edne: ['rgba(255,211,106,0.4)', 'rgba(79,176,170,0.7)'], yuelin: ['rgba(30,20,48,0.85)', 'rgba(156,146,206,0.75)'], alice: ['rgba(255,255,255,0.75)', 'rgba(255,59,92,0.7)'], isolde: ['rgba(255,243,196,0.85)', 'rgba(255,207,110,0.7)'], juliette: ['rgba(159,245,239,0.8)', 'rgba(201,166,255,0.7)'] };
 
 function gcDjDrawSpr(x: any, g: any, p: any, fx: number, fy: number, face: number, alpha: number): void {
@@ -23433,10 +23441,11 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
   if(p.spr === 'sirinr' && !p.down) gcDjSiWings(x, g, p, fx, fy);
   if(p.spr === 'edne' && p.spT > 0 && p.spec === 'onde') gcDjEdWings(x, g, p, fx, fy, Math.min(1, (5.2 - p.spT) * 4 + 0.3));
   if(p.spr){
-    if(p.aimY < -0.35) gcDjDrawHand(x, g, p);
+    const nvH = !(g.stCh >= 10 && p.spr === 'aelys');
+    if(nvH && p.aimY < -0.35) gcDjDrawHand(x, g, p);
     gcDjDrawSpr(x, g, p, fx, fy, face, 1);
     if(p.spT > 0 && p.spec === 'meute'){ [-1, 1].forEach(s => { gcDjAdd(x, 'rgba(191,228,255,0.9)', fx + s * 25, fy - 28, 20); gcDjCrystal(x, fx + s * 25, fy - 28 + Math.sin(g.t * 8 + s) * 2, s > 0 ? 0 : Math.PI, 5, '#e6f4ff'); }); }
-    if(p.aimY >= -0.35) gcDjDrawHand(x, g, p);
+    if(nvH && p.aimY >= -0.35) gcDjDrawHand(x, g, p);
   } else {
     const walk = p.moving ? Math.sin(g.t * 16) : 0;
     const bob = p.moving ? Math.abs(walk) * 2 : Math.sin(g.t * 3) * 0.8;
