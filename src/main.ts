@@ -8448,6 +8448,7 @@ function gcDjStatsAuto(c: any): any {
   if(sp === 'isolde'){ hp = Math.max(hp, 8) + 1; ar += 1; chg -= 6; pw = Math.round((pw + 0.08) * 100) / 100; }
   if(sp === 'juliette'){ spd += 22; crit += 12; chg -= 8; hp = Math.max(hp, 6); }
   if(sp === 'edne'){ ar += 2; hp = Math.max(hp, 7); chg -= 6; }
+  if(sp === 'aelys') crit += 15;
   return { hp, ar, pw, spd, crit, chg };
 }
 // héros jouables dans le donjon (phase de test) : seulement ces personnages
@@ -9489,6 +9490,7 @@ function gcDjEvApply(ev: any[]): void {
   }
   if(k === 'tx') g.txt.push({ x: ev[1], y: ev[2], t: ev[3], col: ev[4], life: 0.8 });
   if(k === 'r') g.fx.push({ ring: true, x: ev[1], y: ev[2], r: ev[3], col: ev[4], life: ev[5], max: ev[5] });
+  if(k === 'lz'){ g.lzB = g.lzB || {}; const q = g.lzB[ev[1]]; g.lzB[ev[1]] = { t: g.t + 0.13, s: q && g.t <= q.t + 0.05 ? q.s : g.t, L: ev[2], a: ev[3], hit: ev[4] }; }
   if(k === 'sl') g.fx.push({ slash: true, x: ev[1], y: ev[2], a: ev[3], col: ev[4], rad: ev[5] || 62, life: 0.18, max: 0.18 });
   if(k === 'bo') g.fx.push({ bolt: true, x: ev[1], y: ev[2], x2: ev[3], y2: ev[4], col: ev[5], life: 0.25, max: 0.25 });
   if(k === 'tl' && !g.host) g.fx.push({ tele: true, x: ev[1], y: ev[2], k: ev[3], life: 0.7, max: 0.7, col: ev[3] === 'boss' ? '#ff3b5c' : '#ff7a9a' });
@@ -9930,17 +9932,20 @@ function gcDjHurt(e: any, d: number, kx: number, ky: number, p: any): void {
   const g = gcDjG;
   if(e.hp <= 0) return;
   if(e.k === 'nb' && e.inv){ e.fl = 0.05; return; }
-  const crit = Math.random() * 100 < (p ? p.st.crit : 8);
+  const cc = p ? p.st.crit : 8;
+  const crit = Math.random() * 100 < cc;
+  // Aelys : critiques 50 % plus puissants, et au-delà de 100 % de critique, 45 % du surplus s'ajoute aux dégâts critiques
+  const cm = crit && p && p.spec === 'tombeau' ? 3 + Math.max(0, cc - 100) * 0.45 / 100 : 2;
   // chevalier en garde : son bouclier encaisse la plupart des dégâts
   const grd = e.k === 'knight' && e.wu > 0;
-  let v = Math.max(1, Math.round(d * (crit ? 2 : 1) * (grd ? 0.3 : 1) * (e.slp > 0 ? 1.5 : 1)));
+  let v = Math.max(1, Math.round(d * (crit ? cm : 1) * (grd ? 0.3 : 1) * (e.slp > 0 ? 1.5 : 1)));
   if(e.k === 'boss'){ v = gcDjBossDmg(e, v); if(v <= 0){ e.fl = 0.05; return; } }
   e.hp -= v;
   if(e.k === 'boss') gcDjBossPhase(e);
   if(grd && Math.random() < 0.3) gcDjText(e.x, e.y - e.r - 20, 'BLOQUÉ', '#9aa0b8');
   e.fl = 0.1;
   if(e.k !== 'boss' && e.k !== 'nb'){ e.vx += kx; e.vy += ky; }
-  gcDjText(e.x, e.y - e.r - 6, String(v), crit ? '#ffe08f' : '#fff');
+  if(!(p && p._lz && !crit && Math.random() < 0.7)) gcDjText(e.x, e.y - e.r - 6, String(v), crit ? (p && p._lz ? '#ff3b6b' : '#ffe08f') : '#fff');
   if(p && p.spT <= 0) p.en = Math.min(p.st.chg, p.en + Math.min(14, v * 0.2));
   if(e.hp <= 0){
     if(e.k === 'nb') gcDjE(['nbd', DJ_R(e.x), DJ_R(e.y), e.fc || 1]);
@@ -13028,7 +13033,7 @@ function gcDjBcApply(p: any, code: string): void {
     if(k === 'ar'){ p.arMax += v; p.ar += v; }
     if(k === 'pw') p.st.pw = Math.round((p.st.pw + v) * 100) / 100;
     // plafonds : le héros progresse mais ne devient pas intouchable
-    if(k === 'crit') p.st.crit = Math.min(60, p.st.crit + v);
+    if(k === 'crit') p.st.crit = Math.min(p.spec === 'tombeau' ? 200 : 60, p.st.crit + v);
     if(k === 'spd') p.st.spd = Math.min(360, p.st.spd + v);
     if(k === 'chg') p.st.chg = Math.max(55, p.st.chg - v);
     if(k === 'rt') p.st.rt = Math.min(70, (p.st.rt || 0) + v);
@@ -13806,7 +13811,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v384 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v385 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -15616,7 +15621,7 @@ const GC_DJ_ARMS: Record<string, any> = {
   marteau: { cls: 'melee', t: 'hammer', n: ['Marteau', 'Masse de siège', 'Marteau tonnerre', 'Poing du Monde'], dmg: 30, rate: 0.86, col: '#ffe08f', rad: 84 }
 };
 const GC_DJ_ARMK = Object.keys(GC_DJ_ARMS);
-const GC_DJ_TDESC: Record<string, string> = { blaster: 'Tirs rapides en ligne droite.', shotgun: 'Gerbe de plombs à courte portée.', rail: 'Un tir puissant qui traverse tout.', orb: 'Un projectile qui explose en zone.', homing: 'Des tirs qui suivent les ennemis.', spread: 'Trois projectiles en éventail.', zap: 'Un éclair qui saute d’ennemi en ennemi.', frost: 'Des éclats de glace qui ralentissent.', slash: 'Coup en arc qui détruit les tirs ennemis.', axe: 'Large coup lent qui repousse fort.', spear: 'Estoc très long qui traverse.', dagger: 'Coups très rapides au corps à corps.', hammer: 'Frappe le sol devant toi : dégâts en zone.', burst: 'Rafales de trois tirs.', boomerang: 'Part et revient en traversant tout.' };
+const GC_DJ_TDESC: Record<string, string> = { laser: 'Un fin rayon continu tant qu’on tient le tir. Moins de dégâts, mais des critiques 50 % plus puissants.', blaster: 'Tirs rapides en ligne droite.', shotgun: 'Gerbe de plombs à courte portée.', rail: 'Un tir puissant qui traverse tout.', orb: 'Un projectile qui explose en zone.', homing: 'Des tirs qui suivent les ennemis.', spread: 'Trois projectiles en éventail.', zap: 'Un éclair qui saute d’ennemi en ennemi.', frost: 'Des éclats de glace qui ralentissent.', slash: 'Coup en arc qui détruit les tirs ennemis.', axe: 'Large coup lent qui repousse fort.', spear: 'Estoc très long qui traverse.', dagger: 'Coups très rapides au corps à corps.', hammer: 'Frappe le sol devant toi : dégâts en zone.', burst: 'Rafales de trois tirs.', boomerang: 'Part et revient en traversant tout.' };
 const GC_DJ_PERK: Record<string, string> = { feu: 'Légendaire : les tirs traversent les ennemis.', livre: 'Légendaire : les sorts suivent les ennemis.', melee: 'Légendaire : chaque coup lance une onde tranchante.' };
 // arme de base de chaque héros, tirée de son pouvoir
 const GC_DJ_BASE: Record<string, any> = {
@@ -15626,7 +15631,7 @@ const GC_DJ_BASE: Record<string, any> = {
   encre: { cls: 'livre', t: 'blaster', name: 'Plume d’encre', dmg: 7.5, rate: 0.15, col: '#3a2f6e' },
   onde: { cls: 'livre', t: 'homing', name: 'Croissants d’Onde', dmg: 7, rate: 0.2, col: '#ffd36a' },
   rideau: { cls: 'livre', t: 'homing', name: 'Étoiles de la scène', dmg: 7, rate: 0.2, col: '#e6dcff' },
-  tombeau: { k: 'epee', cls: 'melee', t: 'slash', name: 'Lame des Étoiles', dmg: 18, rate: 0.36, rad: 68, col: '#c9d4ff' },
+  tombeau: { k: 'etoiles', cls: 'livre', t: 'laser', name: 'Rayon du Néant', dmg: 2.7, rate: 0.08, col: '#d01e50' },
   hiver: { k: 'givre', cls: 'livre', t: 'frost', name: 'Baguette hivernale', dmg: 7.5, rate: 0.24, col: '#bfefff' },
   surcharge: { k: 'pistolet', cls: 'feu', t: 'blaster', name: 'Canon du poignet', dmg: 6, rate: 0.12, col: '#7ff7ff' },
   ames: { k: 'ombres', cls: 'livre', t: 'homing', name: 'Grimoire des âmes', dmg: 7, rate: 0.2, col: '#9ff5ef' },
@@ -15706,10 +15711,34 @@ function gcDjArcHit(p: any, a: number, R: number, ha: number, d: number, kb: num
   if(eat) g.eb = g.eb.filter((b: any) => !inArc(b.x, b.y, R + 8));
 }
 // coups et tirs des nouvelles armes (renvoie true si l'arme a été gérée ici)
+// rayon laser d'Aelys : touche le premier ennemi sur sa ligne (tous en légendaire), s'arrête sur les murs
+const GC_DJ_LZMAX = 330;
+function gcDjLzStart(p: any, a: number): number[] { return [p.x + Math.cos(a) * 16, p.y - 16 + Math.sin(a) * 12]; }
+function gcDjLaser(p: any, w: any, a: number, d: number): void {
+  const g = gcDjG;
+  const pi = g.P.indexOf(p);
+  const S = gcDjLzStart(p, a), ca = Math.cos(a), sa = Math.sin(a);
+  let L = 0;
+  while(L < GC_DJ_LZMAX && gcDjFree(S[0] + ca * L, S[1] + 14 + sa * L, 2)) L += 8;
+  const hits: any[] = [];
+  g.en.forEach((e: any) => {
+    if(e.hp <= 0) return;
+    const vx = e.x - S[0], vy = e.y - 10 - S[1], t = vx * ca + vy * sa, o = Math.abs(-vx * sa + vy * ca);
+    if(t > -6 && t < L + e.r && o < e.r + 6) hits.push({ e, t: Math.max(0, t - e.r * 0.6) });
+  });
+  hits.sort((u: any, v: any) => u.t - v.t);
+  const T = w.leg ? hits : hits.slice(0, 1);
+  if(T.length && !w.leg) L = Math.min(L, T[0].t + 4);
+  p._lz = 1;
+  T.forEach((h: any) => gcDjHurt(h.e, d, ca * 30, sa * 30, p));
+  p._lz = 0;
+  gcDjE(['lz', pi, DJ_R(L), DJ_R2(a), T.length ? 1 : 0]);
+}
 function gcDjArmFire(p: any, w: any, a: number, d: number, col: string): boolean {
   const g = gcDjG;
   const pi = g.P.indexOf(p);
   if(gcDjIsGun(w) && gcDjGunFire(p, w, a, d)) return true;
+  if(w.t === 'laser'){ gcDjLaser(p, w, a, d); return true; }
   const R = w.rad || 62;
   let melee = false;
   if(w.t === 'slash'){ melee = true; gcDjE(['sl', DJ_R(p.x), DJ_R(p.y), DJ_R2(a), col, R]); gcDjArcHit(p, a, R + 30, 1.1, d, 220, true); }
@@ -23497,6 +23526,76 @@ function gcDjDrawHero(x: any, g: any, p: any): void {
   if(p.shield > 0){ x.strokeStyle = 'rgba(159,234,255,' + (0.5 + Math.sin(g.t * 10) * 0.3) + ')'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y - 12, 26, 34, 0, 0, Math.PI * 2); x.stroke(); }
 }
 
+// rayon laser d'Aelys : aura de néant noire et violette, rayon cramoisi, cœur pâle ; il jaillit, ondule et s'éteint en douceur
+function gcDjLaserDraw(x: any, g: any): void {
+  const hs = (n: number) => { const h = Math.sin(n * 12.9898) * 43758.5453; return h - Math.floor(h); };
+  Object.keys(g.lzB).forEach((k: string) => {
+    const o = g.lzB[k], p = g.P[Number(k)];
+    if(!o || !p || p.down || p.gone || g.t > o.t + 0.16){ delete g.lzB[k]; return; }
+    const al = g.t <= o.t ? 1 : Math.max(0, 1 - (g.t - o.t) / 0.16);
+    const grow = Math.min(1, (g.t - o.s) / 0.09);
+    const a = o.a, S = gcDjLzStart(p, a), L = o.L * grow;
+    const ex = S[0] + Math.cos(a) * L, ey = S[1] + Math.sin(a) * L;
+    const T = g.t;
+    x.save();
+    x.translate(S[0], S[1]); x.rotate(a);
+    x.globalAlpha = al;
+    // aura sombre qui ondule (de la fumée noire et violette autour du rayon)
+    for(let d = 0; d < L; d += 4){
+      const wv = Math.sin(d * 0.11 - T * 26) * 0.5 + Math.sin(d * 0.27 + T * 17) * 0.5;
+      const w1 = (15 + wv * 4) * (0.55 + 0.45 * al), w2 = (10 + wv * 2.5) * (0.55 + 0.45 * al);
+      x.fillStyle = 'rgba(96,22,150,0.5)'; x.fillRect(d, -w1 / 2, 4, w1);
+      x.fillStyle = 'rgba(12,2,18,0.92)'; x.fillRect(d, -w2 / 2, 4, w2);
+    }
+    for(let d = 0; d < L; d += 4){
+      const wv = Math.sin(d * 0.19 - T * 40);
+      const w3 = (6.5 + wv * 1.6) * al, w4 = (3.4 + wv * 0.8) * al;
+      x.fillStyle = 'rgba(118,8,40,0.95)'; x.fillRect(d, -w3 / 2, 4, w3);
+      x.fillStyle = 'rgba(206,22,62,0.95)'; x.fillRect(d, -w4 / 2, 4, w4);
+    }
+    x.globalCompositeOperation = 'lighter';
+    x.fillStyle = 'rgba(255,90,120,0.9)'; x.fillRect(0, -0.8, L, 1.6);
+    // étincelles rouges qui filent de la main vers la cible
+    for(let i = 0; i < 9; i++){
+      const d = ((T * 620 + i * 37) % 340);
+      if(d > L) continue;
+      const off = (hs(i + 3) - 0.5) * 8;
+      x.fillStyle = i % 3 ? 'rgba(220,30,70,0.9)' : 'rgba(255,150,170,0.9)';
+      x.fillRect(d, off - 1, i % 2 ? 4 : 2, 2);
+    }
+    x.globalCompositeOperation = 'source-over';
+    // particules de néant qui s'échappent du rayon
+    for(let i = 0; i < 14; i++){
+      const life = (T * 1.7 + hs(i)) % 1, d = hs(i + 11) * L, side = hs(i + 23) < 0.5 ? -1 : 1;
+      const yy = side * (5 + life * 16), sz = Math.max(1, Math.round((1 - life) * 3));
+      x.fillStyle = i % 4 === 0 ? 'rgba(150,20,60,' + (0.8 * (1 - life)).toFixed(2) + ')' : 'rgba(18,4,26,' + (0.85 * (1 - life)).toFixed(2) + ')';
+      x.fillRect(d + life * 10, yy - sz / 2, sz, sz);
+    }
+    // source : un cœur noir cerclé de deux anneaux, violet et rouge, qui pulsent
+    const r0 = 5.5 + Math.sin(T * 28) * 1.3;
+    x.fillStyle = 'rgba(10,2,16,0.9)'; x.beginPath(); x.ellipse(1, 0, 3.2, 5.5, 0, 0, Math.PI * 2); x.fill();
+    x.lineWidth = 2;
+    x.strokeStyle = 'rgba(255,58,108,0.95)'; x.beginPath(); x.ellipse(2, 0, r0 * 0.5, r0 * 1.35, 0, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = 'rgba(140,40,210,0.85)'; x.beginPath(); x.ellipse(-3, 0, r0 * 0.42, r0 * 1.8, 0, 0, Math.PI * 2); x.stroke();
+    x.restore();
+    x.save();
+    x.globalAlpha = al;
+    gcDjAdd(x, 'rgba(150,14,50,0.5)', S[0], S[1], 14);
+    // impact : éclat cramoisi, épines noires et violettes, étincelles pâles
+    if(grow >= 1){
+      gcDjAdd(x, o.hit ? 'rgba(170,16,56,0.75)' : 'rgba(90,20,110,0.55)', ex, ey, o.hit ? 24 : 14);
+      const n = o.hit ? 11 : 6, sd = Math.floor(T * 28);
+      for(let i = 0; i < n; i++){
+        const r = hs(sd * 7 + i), b = a + Math.PI + (r - 0.5) * 2.8, len = 6 + hs(sd + i * 5) * (o.hit ? 22 : 12);
+        x.strokeStyle = i % 3 === 0 ? 'rgba(20,4,30,0.9)' : i % 3 === 1 ? 'rgba(150,40,210,0.9)' : 'rgba(255,170,200,0.95)';
+        x.lineWidth = i % 2 ? 2 : 1;
+        x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex + Math.cos(b) * len, ey + Math.sin(b) * len); x.stroke();
+      }
+      x.fillStyle = 'rgba(12,2,18,0.85)'; x.beginPath(); x.arc(ex, ey, o.hit ? 3.5 : 2.5, 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+  });
+}
 // main d'Alice : un cristal se forme au bout des doigts, tourné vers la visée
 function gcDjDrawHand(x: any, g: any, p: any): void {
   const hx = p.x + p.aimX * 16, hy = p.y - 16 + p.aimY * 12 + (gcDjIsSirin(p) && !p.down ? gcDjFloat(g, p) : 0);
@@ -23516,6 +23615,15 @@ function gcDjDrawHand(x: any, g: any, p: any): void {
     // une plume d'encre entre ses doigts
     x.globalAlpha = 0.7; gcDjAdd(x, 'rgba(60,40,110,0.6)', hx, hy, 14 * k); x.globalAlpha = 1;
     gcDjFeather(x, hx, hy + Math.sin(g.t * 5) * 1.5, Math.atan2(p.aimY, p.aimX), 1.0 * k, !!p.ent);
+    return;
+  }
+  if(p.spr === 'aelys'){
+    // une petite étoile cramoisie qui palpite au bout de ses doigts : la source du rayon
+    x.globalAlpha = 0.75 + Math.sin(g.t * 11) * 0.25;
+    gcDjAdd(x, 'rgba(200,24,70,0.8)', hx, hy, 16 * k);
+    gcDjAdd(x, 'rgba(120,30,180,0.5)', hx, hy, 9 * k);
+    x.globalAlpha = 1;
+    gcDjSpark(x, hx, hy, 4.5 * k, g.t * 3);
     return;
   }
   if(p.spr === 'edne'){ gcDjEdHand(x, g, p, hx, hy, k); return; }
@@ -23855,6 +23963,7 @@ function gcDjDraw(): void {
   if(g.camp) gcDjCampD(D, x, g);
   if(g.story) gcDjStD(D, x, g);
   D.sort((a, b) => a.y - b.y).forEach(d => d.f());
+  if(g.lzB) gcDjLaserDraw(x, g);
   gcDjLight(x, g, bw, bh, offX, offY);
   if(g.story) gcDjStTop(x, g);
   gcDjCrisp(g, x, (x: any) => g.bul.forEach((b: any) => {
