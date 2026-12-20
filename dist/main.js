@@ -8974,7 +8974,7 @@ function gcDjEvApply(ev) {
   if(k === 'mt') g.fx.push({ met: true, x: ev[1], y: ev[2], r: ev[3], life: ev[4], max: ev[4] });
   if(k === 'm') gcDjMsg(ev[1], ev[2]);
   if(k === 'sh') g.shake = Math.max(g.shake, ev[1]);
-  if(k === 'cut') gcDjCutIn(ev[1]);
+  if(k === 'cut'){ gcDjCutIn(ev[1]); gcSxCast(ev[1]); }
   if(k === 'tp'){ const p = g.P[ev[1]]; if(p && (ev[1] === g.me || g.host)){ p.x = ev[2]; p.y = ev[3]; } }
   if(k === 'gh') g.ghosts.push({ x: ev[1], y: ev[2], pi: ev[3], face: ev[4], life: 0.45, max: 0.45 });
   if(k === 'bi') gcDjIntroStart(ev[1], ev[2], ev[3], ev[4], ev[5]);
@@ -9409,6 +9409,7 @@ function gcDjHurt(e, d, kx, ky, p) {
   const g = gcDjG;
   if(e.hp <= 0) return;
   if(e.k === 'nb' && e.inv){ e.fl = 0.05; return; }
+  gcSxHit(e, p);
   const cc = p ? p.st.crit : 8;
   const crit = Math.random() * 100 < cc;
   // Aelys : critiques 50 % plus puissants, et au-delà de 100 % de critique, 45 % du surplus s'ajoute aux dégâts critiques
@@ -9479,6 +9480,7 @@ function gcDjStepFx(dt) {
   g.txt = g.txt.filter((t) => { t.life -= dt; t.y -= 40 * dt; return t.life > 0; });
   g.ghosts = g.ghosts.filter((q) => { q.life -= dt; return q.life > 0; });
   g.zones = g.zones.filter((z) => { z.life -= dt; return z.life > 0; });
+  gcSxStep(g, dt);
   g.pillars = g.pillars.filter((q) => { q.life -= dt; return q.life > 0; });
   g.shake = Math.max(0, g.shake - dt * 40);
   g.entFl = Math.max(0, (g.entFl || 0) - dt);
@@ -13305,7 +13307,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v390 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v391 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -14836,10 +14838,8 @@ function gcDjRpShot(x, g, b) {
   if(b.pk === 'ma'){
     // décharge électrique
     gcDjAdd(x, 'rgba(127,247,255,0.8)', b.x, b.y, r * 2.8);
-    x.strokeStyle = '#0d0b14'; x.lineWidth = 4; x.beginPath(); x.moveTo(b.x - Math.cos(a) * 14, b.y - Math.sin(a) * 14);
-    for(let i = 1; i <= 3; i++){ const k = -14 + i * 7, o = (Math.random() - 0.5) * 6; x.lineTo(b.x + Math.cos(a) * k - Math.sin(a) * o, b.y + Math.sin(a) * k + Math.cos(a) * o); } x.stroke();
-    x.strokeStyle = '#bffcff'; x.lineWidth = 2; x.stroke();
-    x.fillStyle = '#ffffff'; x.fillRect(b.x - 2, b.y - 2, 4, 4);
+    gcSxBolt(x, gcSxBoltPts(b.x - Math.cos(a) * 16, b.y - Math.sin(a) * 16, b.x + Math.cos(a) * 6, b.y + Math.sin(a) * 6, 3, 8), ['#0d2a3a', '#bffcff', '#ffffff']);
+    gcSxPx(x, b.x - 2, b.y - 2, 2, '#ffffff');
     return;
   }
   if(b.pk === 'ny'){
@@ -14902,15 +14902,18 @@ function gcDjRpZone(x, g, z, p, el, top) {
       x.fillStyle = i % 4 ? '#c9d4ff' : '#ffd36a'; x.globalAlpha = fade * (0.4 + 0.6 * Math.abs(Math.sin(g.t * 3 + i)));
       x.fillRect(Math.round(sx), Math.round(sy), i % 5 ? 2 : 3, i % 5 ? 2 : 3);
     }
-    x.globalAlpha = fade * 0.35; x.strokeStyle = '#c9d4ff'; x.lineWidth = 1;
-    for(let i = 0; i < 10; i++){ const a1 = gcDjH(i, 5) * Math.PI * 2, a2 = a1 + 1.4 + gcDjH(i, 9); x.beginPath(); x.moveTo(p.x + Math.cos(a1) * R, p.y + Math.sin(a1) * R * 0.66); x.lineTo(p.x + Math.cos(a2) * R * 0.7, p.y + Math.sin(a2) * R * 0.46); x.stroke(); }
-    x.globalAlpha = fade; x.strokeStyle = '#ffd36a'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y, R, R * 0.66, 0, 0, Math.PI * 2); x.stroke();
+    // constellations : fils d'étoiles en pointillés, anneau doré tracé au pixel
+    x.globalAlpha = fade * 0.6;
+    for(let i = 0; i < 10; i++){ const a1 = gcDjH(i, 5) * Math.PI * 2, a2 = a1 + 1.4 + gcDjH(i, 9); gcSxLn(x, p.x + Math.cos(a1) * R, p.y + Math.sin(a1) * R * 0.66, p.x + Math.cos(a2) * R * 0.7, p.y + Math.sin(a2) * R * 0.7 * 0.66, '#c9d4ff', 3, 1); }
+    x.globalAlpha = fade; gcSxRingE(x, p.x, p.y, R, R * 0.66, '#ffd36a', 0, 0); gcSxRingE(x, p.x, p.y, R - 6, (R - 6) * 0.66, '#8a6a2a', 4, Math.floor(g.t * 6)); gcSxRingE(x, p.x, p.y, R * 0.5, R * 0.33, '#c9d4ff', 6, -Math.floor(g.t * 8));
+    if(Math.random() < 0.25){ const a = Math.random() * Math.PI * 2, d = Math.random() * R * 0.8; gcSxPart(g, { x: p.x + Math.cos(a) * d - 60, y: p.y + Math.sin(a) * d * 0.66 - 120, vx: 260, vy: 160, life: 0.4, max: 0.4, c: ['#ffffff', '#ffd36a', '#c9d4ff', '#6a5cff'], sh: 'spark', s: 1, dr: 0, gr: 0 }); }
     x.globalAlpha = 1;
   }
   if(z.k === 'hiver' && !top){
     const R = 260 * k;
     x.globalAlpha = fade * 0.3; gcDjAdd(x, 'rgba(191,239,255,0.6)', p.x, p.y, R);
-    x.globalAlpha = fade * 0.8; x.strokeStyle = '#e8fbff'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(p.x, p.y, R, R * 0.62, 0, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    x.globalAlpha = fade * 0.9; gcSxRingE(x, p.x, p.y, R, R * 0.62, '#e8fbff', 4, Math.floor(g.t * 10)); gcSxRingE(x, p.x, p.y, R * 0.9, R * 0.56, '#7fc8e8', 0, 0);
+    for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2 + g.t * 0.4, sx = p.x + Math.cos(a) * R * 0.95, sy = p.y + Math.sin(a) * R * 0.59; for(let j = 0; j < 4; j++){ const b = j * Math.PI / 2; gcSxLn(x, sx, sy, sx + Math.cos(b) * 8, sy + Math.sin(b) * 6, j % 2 ? '#bfefff' : '#ffffff', 0, 1); } }
     x.globalAlpha = fade;
     for(let i = 0; i < 60; i++){
       const a = gcDjH(i, 4) * Math.PI * 2 + g.t * (1.5 + gcDjH(i, 8)), d = (0.2 + gcDjH(i, 6) * 0.8) * R;
@@ -14924,9 +14927,9 @@ function gcDjRpZone(x, g, z, p, el, top) {
     x.globalAlpha = fade;
     for(let i = 0; i < 3; i++){
       const a0 = g.t * 7 + i * 2.1;
-      x.strokeStyle = i % 2 ? '#7ff7ff' : '#ffffff'; x.lineWidth = 2; x.beginPath();
-      for(let j = 0; j <= 5; j++){ const a = a0 + j * 0.25, rr = 26 + (Math.random() - 0.5) * 8; const px = p.x + Math.cos(a) * rr, py = p.y - 22 + Math.sin(a) * rr * 0.9; if(j) x.lineTo(px, py); else x.moveTo(px, py); }
-      x.stroke();
+      const P = [];
+      for(let j = 0; j <= 5; j++){ const a = a0 + j * 0.25, rr = 26 + (Math.random() - 0.5) * 8; P.push([p.x + Math.cos(a) * rr, p.y - 22 + Math.sin(a) * rr * 0.9]); }
+      gcSxBolt(x, P, ['#0d2a3a', i % 2 ? '#7ff7ff' : '#bffcff', '#ffffff']);
     }
     gcDjAdd(x, 'rgba(127,247,255,0.35)', p.x, p.y - 22, 40);
     x.globalAlpha = 1;
@@ -14934,12 +14937,15 @@ function gcDjRpZone(x, g, z, p, el, top) {
   if(z.k === 'flame' && top){
     // flammes du Briquet dans la direction visée
     const a = Math.atan2(p.aimY, p.aimX);
-    for(let i = 0; i < 16; i++){
-      const q = ((g.t * 3 + i / 16) % 1), sp = (gcDjH(i, 2) - 0.5) * 0.9 * q;
+    x.globalAlpha = fade * 0.5; gcDjAdd(x, 'rgba(255,140,50,0.6)', p.x + Math.cos(a) * 90, p.y - 20 + Math.sin(a) * 90, 80); x.globalAlpha = fade;
+    for(let i = 0; i < 26; i++){
+      const q = ((g.t * 3 + i / 26) % 1), sp = (gcDjH(i, 2) - 0.5) * 0.9 * q;
       const d = 20 + q * 170;
-      const fx = p.x + Math.cos(a + sp) * d, fy = p.y - 20 + Math.sin(a + sp) * d;
-      x.globalAlpha = fade * (1 - q);
-      gcDjAdd(x, q < 0.4 ? 'rgba(255,240,180,0.9)' : 'rgba(255,120,40,0.8)', fx, fy, 10 + q * 22);
+      const fx = p.x + Math.cos(a + sp) * d, fy = p.y - 20 + Math.sin(a + sp) * d - q * q * 30;
+      const col = q < 0.15 ? '#ffffff' : q < 0.4 ? '#ffe08f' : q < 0.7 ? '#ff8a3a' : '#a02a10';
+      const sz = q < 0.5 ? 3 : q < 0.8 ? 2 : 1;
+      gcSxPx(x, fx - sz + 1, fy - sz + 1, sz, col);
+      if(q > 0.85 && i % 3 === 0){ x.globalAlpha = fade * 0.5; gcSxPx(x, fx, fy - 6, 1, '#4a3a3a'); x.globalAlpha = fade; }
     }
     x.globalAlpha = 1;
   }
@@ -14954,7 +14960,7 @@ function gcDjRpZone(x, g, z, p, el, top) {
         x.fillStyle = i % 3 ? '#c8f0ff' : '#ffffff';
         x.fillRect(Math.round(p.x + Math.cos(a) * (R + j)) - 1, Math.round(p.y + Math.sin(a) * (R + j) * 0.66) - 1, 3, 3);
       }
-      x.strokeStyle = 'rgba(200,240,255,0.5)'; x.lineWidth = 2; x.beginPath(); x.ellipse(p.x, p.y, R * 0.97, R * 0.64, 0, 0, Math.PI * 2); x.stroke();
+      x.globalAlpha = 0.7; gcSxRingE(x, p.x, p.y, R * 0.97, R * 0.64, '#c8f0ff', 3, Math.floor(g.t * 12)); gcSxRingE(x, p.x, p.y, R * 0.6, R * 0.4, '#7a8aa8', 5, -Math.floor(g.t * 9)); x.globalAlpha = 1;
     } else {
       // particules aspirées vers le haut (matière désintégrée)
       for(let i = 0; i < 22; i++){
@@ -14968,8 +14974,12 @@ function gcDjRpZone(x, g, z, p, el, top) {
   if(z.k === 'essence' && !top){
     const R = 200 + Math.sin(g.t * 6) * 10;
     x.globalAlpha = fade * 0.5; gcDjAdd(x, 'rgba(192,40,60,0.6)', p.x, p.y, R);
-    x.globalAlpha = fade * 0.7; x.fillStyle = '#2a0a14';
-    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2 + g.t * 0.6; const rr = 30 + Math.sin(g.t * 4 + i) * 8; gcDjEll(x, p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr * 0.6, 7, 4); }
+    x.globalAlpha = fade;
+    for(let i = 0; i < 8; i++){
+      const a = i / 8 * Math.PI * 2 + g.t * 0.6;
+      for(let j = 0; j < 14; j++){ const d = 18 + j * 7, b = a + Math.sin(g.t * 4 + i + j * 0.4) * 0.5 * (j / 14); gcSxPx(x, p.x + Math.cos(b) * d, p.y + Math.sin(b) * d * 0.6, j < 5 ? 2 : 1, j % 4 === 0 ? '#ff3b5c' : j < 8 ? '#5a0a1a' : '#2a0a14'); }
+    }
+    gcSxRingE(x, p.x, p.y, R * 0.8, R * 0.5, '#a0142c', 5, Math.floor(g.t * 7));
     x.globalAlpha = 1;
   }
 }
@@ -14991,10 +15001,9 @@ function gcDjAxDraw(x, g, q, k) {
     // chaîne qui sort d'un portail et retient l'ennemi
     x.globalAlpha = Math.min(1, q.life * 3);
     gcDjAdd(x, 'rgba(255,211,106,0.5)', q.x2, q.y2, 16);
-    x.strokeStyle = '#0d0b14'; x.lineWidth = 5; x.beginPath(); x.moveTo(q.x2, q.y2); x.lineTo(q.x, q.y); x.stroke();
-    const n = Math.max(3, Math.floor(Math.hypot(q.x - q.x2, q.y - q.y2) / 8));
-    for(let i = 0; i <= n; i++){ const t = i / n; x.fillStyle = i % 2 ? '#ffd36a' : '#c9a24a'; x.fillRect(q.x2 + (q.x - q.x2) * t - 2, q.y2 + (q.y - q.y2) * t - 2, 4, 4); }
-    x.strokeStyle = '#ffd36a'; x.lineWidth = 2; x.beginPath(); x.ellipse(q.x2, q.y2, 8, 4, 0, 0, Math.PI * 2); x.stroke();
+    const n = Math.max(3, Math.floor(Math.hypot(q.x - q.x2, q.y - q.y2) / 6));
+    for(let i = 0; i <= n; i++){ const t = i / n, cx = q.x2 + (q.x - q.x2) * t, cy = q.y2 + (q.y - q.y2) * t; x.fillStyle = '#0d0b14'; x.fillRect(gcSxSn(cx) - 4, gcSxSn(cy) - 4, 8, 8); gcSxPx(x, cx - 2, cy - 2, i % 2 ? 1 : 2, i % 2 ? '#8a6a2a' : '#ffd36a'); if(i % 2 === 0) gcSxPx(x, cx - 2, cy - 2, 1, '#fff3c4'); }
+    gcSxRingE(x, q.x2, q.y2, 10, 5, '#0d0b14', 0, 0); gcSxRingE(x, q.x2, q.y2, 8, 4, '#ffd36a', 0, 0); gcSxRingE(x, q.x2, q.y2, 4, 2, '#ffffff', 2, Math.floor(g.t * 10));
     x.globalAlpha = 1; return;
   }
   if(T === 'spike'){
@@ -15006,36 +15015,38 @@ function gcDjAxDraw(x, g, q, k) {
   }
   if(T === 'zap'){
     x.globalAlpha = Math.min(1, k * 2);
-    const n = 6;
-    const pts = [];
-    for(let i = 0; i <= n; i++){ const t = i / n, o = i && i < n ? (Math.random() - 0.5) * 18 : 0; pts.push([q.x + (q.x2 - q.x) * t + o, q.y + (q.y2 - q.y) * t + o * 0.6]); }
-    [[6, '#0d0b14'], [3, '#7ff7ff'], [1.5, '#ffffff']].forEach((s) => { x.strokeStyle = s[1]; x.lineWidth = s[0]; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); });
+    gcSxBolt(x, gcSxBoltPts(q.x, q.y, q.x2, q.y2, 6, 18), ['#0d2a3a', '#7ff7ff', '#ffffff']);
     gcDjAdd(x, 'rgba(127,247,255,0.7)', q.x2, q.y2, 22);
+    gcSxPx(x, q.x2 - 2, q.y2 - 2, 2, '#ffffff');
     x.globalAlpha = 1; return;
   }
   if(T === 'portal'){
     const f = 1 - k, s = Math.min(1, f * 4) * (k < 0.3 ? k / 0.3 : 1);
     gcDjAdd(x, 'rgba(184,120,255,0.6)', q.x, q.y, 60 * s);
-    x.strokeStyle = '#0d0b14'; x.lineWidth = 6; x.beginPath(); x.ellipse(q.x, q.y, 40 * s, 52 * s, 0, 0, Math.PI * 2); x.stroke();
-    x.strokeStyle = '#9ff5ef'; x.lineWidth = 3; x.beginPath(); x.ellipse(q.x, q.y, 40 * s, 52 * s, 0, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = 'rgba(20,10,40,0.7)'; gcDjEll(x, q.x, q.y, 36 * s, 48 * s);
-    for(let i = 0; i < 8; i++){ const a = g.t * 3 + i * 0.8; x.fillStyle = i % 2 ? '#b878ff' : '#9ff5ef'; x.fillRect(q.x + Math.cos(a) * 26 * s, q.y + Math.sin(a) * 34 * s, 3, 3); }
+    x.fillStyle = 'rgba(20,10,40,0.75)'; gcDjEll(x, q.x, q.y, 36 * s, 48 * s);
+    gcSxRingE(x, q.x, q.y + 2, 40 * s, 52 * s, '#0d0b14', 0, 0); gcSxRingE(x, q.x, q.y, 40 * s, 52 * s, '#9ff5ef', 0, 0); gcSxRingE(x, q.x, q.y, 33 * s, 44 * s, '#b878ff', 3, Math.floor(g.t * 12));
+    for(let i = 0; i < 8; i++){ const a = g.t * 3 + i * 0.8; gcSxPx(x, q.x + Math.cos(a) * 26 * s, q.y + Math.sin(a) * 34 * s, 1, i % 2 ? '#b878ff' : '#ffffff'); }
     return;
   }
   if(T === 'comet'){
     const f = 1 - k;
-    x.globalAlpha = 0.3 + f * 0.5; x.strokeStyle = '#9ff5ef'; x.lineWidth = 3; x.beginPath(); x.ellipse(q.x, q.y, 150, 96, 0, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = 'rgba(159,245,239,0.12)'; gcDjEll(x, q.x, q.y, 150 * f, 96 * f); x.globalAlpha = 1;
+    x.globalAlpha = 0.12; x.fillStyle = '#9ff5ef'; gcDjEll(x, q.x, q.y, 150 * f, 96 * f); x.globalAlpha = 0.4 + f * 0.5;
+    gcSxRingE(x, q.x, q.y, 150, 96, '#9ff5ef', 4, Math.floor(g.t * 16)); gcSxRingE(x, q.x, q.y, 150 * f, 96 * f, '#b878ff', 0, 0);
+    x.globalAlpha = 1;
     const cx = q.x + (1 - f) * 220, cy = q.y - 480 * (1 - f);
-    for(let i = 6; i >= 0; i--){ x.globalAlpha = 0.15 + (6 - i) * 0.12; gcDjAdd(x, i % 2 ? 'rgba(184,120,255,0.8)' : 'rgba(159,245,239,0.8)', cx + i * 18, cy - i * 38, 30 - i * 2); }
-    x.globalAlpha = 1; x.fillStyle = '#ffffff'; gcDjEll(x, cx, cy, 12, 12);
+    for(let i = 14; i >= 0; i--){ x.globalAlpha = 1 - i / 15; gcSxPx(x, cx + i * 9 - (i < 4 ? 4 : 2), cy - i * 19, i < 4 ? 4 : i < 9 ? 2 : 1, i < 2 ? '#ffffff' : i % 3 ? '#9ff5ef' : '#b878ff'); }
+    x.globalAlpha = 1;
+    gcDjAdd(x, 'rgba(159,245,239,0.9)', cx, cy, 30);
+    x.fillStyle = '#ffffff'; gcDjEll(x, cx, cy, 12, 12);
     x.fillStyle = '#0d0b14'; [[-4, -2], [3, -3], [0, 3]].forEach((o) => x.fillRect(cx + o[0], cy + o[1], 2, 2));
     return;
   }
   if(T === 'tendril'){
     x.globalAlpha = Math.min(1, k * 2.5);
     const mx = (q.x + q.x2) / 2 + Math.sin(g.t * 20) * 20, my = (q.y + q.y2) / 2 - 40;
-    [[7, '#0d0b14'], [4, '#5a0a1a'], [1.5, '#ff3b5c']].forEach((s) => { x.strokeStyle = s[1]; x.lineWidth = s[0]; x.beginPath(); x.moveTo(q.x, q.y); x.quadraticCurveTo(mx, my, q.x2, q.y2); x.stroke(); });
+    const P = [];
+    for(let i = 0; i <= 10; i++){ const t = i / 10, u = 1 - t; P.push([u * u * q.x + 2 * u * t * mx + t * t * q.x2, u * u * q.y + 2 * u * t * my + t * t * q.y2]); }
+    gcSxBolt(x, P, ['#0d0b14', '#5a0a1a', '#ff3b5c']);
     gcDjAdd(x, 'rgba(255,59,92,0.7)', q.x2, q.y2, 18);
     x.globalAlpha = 1; return;
   }
@@ -15057,10 +15068,7 @@ function gcDjAxDraw(x, g, q, k) {
 // ennemi retenu par les chaînes d'Aelys
 function gcDjChains(x, g, e) {
   const cy = e.y - e.r * 0.4;
-  x.strokeStyle = '#0d0b14'; x.lineWidth = 4;
-  [-0.3, 0.3].forEach(o => { x.beginPath(); x.ellipse(e.x, cy + o * e.r, e.r * 1.1, e.r * 0.35, o, 0, Math.PI * 2); x.stroke(); });
-  x.strokeStyle = '#ffd36a'; x.lineWidth = 2;
-  [-0.3, 0.3].forEach(o => { x.beginPath(); x.ellipse(e.x, cy + o * e.r, e.r * 1.1, e.r * 0.35, o, 0, Math.PI * 2); x.stroke(); });
+  [-0.3, 0.3].forEach(o => { gcSxRingE(x, e.x, cy + o * e.r + 2, e.r * 1.1, e.r * 0.35, '#0d0b14', 0, 0); gcSxRingE(x, e.x, cy + o * e.r, e.r * 1.1, e.r * 0.35, '#ffd36a', 2, o > 0 ? 1 : 0); gcSxRingE(x, e.x, cy + o * e.r, e.r * 1.1, e.r * 0.35, '#8a6a2a', 2, o > 0 ? 0 : 1); });
 }
 // prototypes d'armes de Rosalie qui tournent autour d'elle
 function gcDjRoOrbit(x, g, p) {
@@ -24449,6 +24457,481 @@ function gcZwDeathFx(g, k, d) {
 }
 
 
+/* ===== Sorts : base visuelle commune des attaques spéciales (pixel art) =====
+   Cercle magique au sol, concentration d'énergie, libération (onde de choc, éclair, éclats),
+   aura propre à chaque héros pendant le sort, étincelles d'impact. 1 pixel = 2 unités du monde. */
+// durée visible du cercle selon l'attaque
+const GC_SX_DUR = { meute: 2.4, rideau: 3.6, prisme: 3.4, etoiles: 2.6, jugement: 2.4, sanctuaire: 4.2, aube: 3.2, tour: 3.2, encre: 1.6, onde: 3.4, tombeau: 4.8, hiver: 4.4, surcharge: 3.8, ames: 3.6, arsenal: 4.2, essence: 3.9, proto: 2.6, perdition: 4.2, orage: 2.8 };
+// aura pendant le sort : forme des particules, mouvement, couleurs
+const GC_SX_FL = {
+  meute: { sh: 'shard', mv: 'rise', c: ['#ffffff', '#cfe6ff', '#7fb0e8', '#ff3b5c'] },
+  rideau: { sh: 'star', mv: 'fall', c: ['#fff3c4', '#ffcf6e', '#c9a6ff', '#7a1632'] },
+  prisme: { sh: 'sq', mv: 'orbit', c: ['#ffffff', '#9feaff', '#ff9ccf', '#ffe08f'] },
+  etoiles: { sh: 'star', mv: 'fall', c: ['#ffffff', '#ffe08f', '#7fd8ff', '#ffb347'] },
+  jugement: { sh: 'sq', mv: 'rise', c: ['#ffffff', '#fff3c4', '#ffb347', '#ffcf6e'] },
+  sanctuaire: { sh: 'leaf', mv: 'rise', c: ['#ffffff', '#c8ffd8', '#7dffb0', '#ffe08f'] },
+  aube: { sh: 'feather', mv: 'fall', c: ['#ffffff', '#fff3c4', '#ffcf6e', '#c08a3a'] },
+  tour: { sh: 'card', mv: 'orbit', c: ['#fbf8f2', '#9ff5ef', '#c9a6ff', '#e8324e'] },
+  encre: { sh: 'drop', mv: 'burst', c: ['#f0ecf8', '#c0283c', '#2a0e1c', '#0b0612'] },
+  onde: { sh: 'sq', mv: 'rise', c: ['#ffffff', '#ffe9a0', '#ffc94a', '#9ff5ef'] },
+  tombeau: { sh: 'star', mv: 'fall', c: ['#ffffff', '#c9d4ff', '#ffd36a', '#6a5cff'] },
+  hiver: { sh: 'snow', mv: 'orbit', c: ['#ffffff', '#e8fbff', '#bfefff', '#ff9a5a'] },
+  surcharge: { sh: 'spark', mv: 'burst', c: ['#ffffff', '#7ff7ff', '#2ad0ff', '#ff8a3a'] },
+  ames: { sh: 'wisp', mv: 'rise', c: ['#ffffff', '#9ff5ef', '#b878ff', '#3a2a6a'] },
+  arsenal: { sh: 'spark', mv: 'burst', c: ['#ffffff', '#ffe08f', '#ff9a5a', '#7a3a1a'] },
+  essence: { sh: 'wisp', mv: 'in', c: ['#ffd0d8', '#ff3b5c', '#a0142c', '#2a0a14'] },
+  proto: { sh: 'bub', mv: 'rise', c: ['#ffffff', '#e8f4ff', '#9dff6a', '#3a8a2a'] },
+  perdition: { sh: 'sq', mv: 'in', c: ['#ffffff', '#c8f0ff', '#7a8aa8', '#05040a'] },
+  orage: { sh: 'spark', mv: 'burst', c: ['#ffffff', '#9feaff', '#b878ff', '#3a2a8a'] }
+};
+// petites runes de 3×3 qui tournent dans le cercle
+const GC_SX_RUNE = [0x1d2, 0x0ba, 0x16d, 0x17a, 0x0d6, 0x1b5, 0x07c, 0x13b];
+const gcSxCvCache = {};
+
+function gcSxRgb(h) {
+  const s = h.charAt(0) === '#' ? h.slice(1) : h;
+  const n = parseInt(s.length === 3 ? s.replace(/./g, '$&$&') : s.slice(0, 6), 16) || 0;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function gcSxA(h, a) { const c = gcSxRgb(h); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')'; }
+function gcSxSn(v) { return Math.round(v / 2) * 2; }
+function gcSxPx(x, px, py, s, col) { x.fillStyle = col; x.fillRect(gcSxSn(px), gcSxSn(py), 2 * s, 2 * s); }
+function gcSxOn(g) { if(!g.sxC){ g.sxC = []; g.sxP = []; g.sxR = []; g.sxW = []; g.sxF = null; } }
+
+// cercle magique : anneaux, hexagramme et graduations dessinés au pixel près, mis en cache par couleur et taille
+function gcSxCircleCv(c1, c2, R) {
+  const key = c1 + c2 + R;
+  if(gcSxCvCache[key]) return gcSxCvCache[key];
+  const W = R * 2 + 6, H = Math.round(R * 2 * 0.62) + 6, cx = W / 2, cy = H / 2;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx2 = cv.getContext('2d');
+  const im = cx2.createImageData(W, H), D = im.data;
+  const A = gcSxRgb(c1), B = gcSxRgb(c2), Wh = [255, 255, 255], Sh = [4, 2, 10];
+  const set = (px, py, c, a) => {
+    px = Math.round(px); py = Math.round(py);
+    if(px < 0 || py < 0 || px >= W || py >= H) return;
+    const i = (py * W + px) * 4;
+    if(D[i + 3] > a * 255) return;
+    D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = Math.round(a * 255);
+  };
+  const ring = (r, c, dot, a) => {
+    const n = Math.max(24, Math.round(r * 7));
+    for(let i = 0; i < n; i++){
+      if(dot && (i % dot) >= Math.ceil(dot / 2)) continue;
+      const t = i / n * Math.PI * 2;
+      set(cx + Math.cos(t) * r, cy + Math.sin(t) * r * 0.62 + 1, Sh, 0.55);
+      set(cx + Math.cos(t) * r, cy + Math.sin(t) * r * 0.62, c, a);
+    }
+  };
+  const line = (r0, a0, r1, a1, c, a) => {
+    let x0 = Math.round(cx + Math.cos(a0) * r0), y0 = Math.round(cy + Math.sin(a0) * r0 * 0.62);
+    const x1 = Math.round(cx + Math.cos(a1) * r1), y1 = Math.round(cy + Math.sin(a1) * r1 * 0.62);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let er = dx + dy;
+    for(let k = 0; k < 600; k++){
+      set(x0, y0 + 1, Sh, 0.45); set(x0, y0, c, a);
+      if(x0 === x1 && y0 === y1) break;
+      const e2 = 2 * er;
+      if(e2 >= dy){ er += dy; x0 += sx; }
+      if(e2 <= dx){ er += dx; y0 += sy; }
+    }
+  };
+  const r2 = Math.round(R * 0.7);
+  ring(R, A, 0, 1); ring(R - 2, B, 4, 0.85); ring(R - 4, A, 0, 0.6);
+  ring(r2, A, 0, 1); ring(r2 - 2, Wh, 6, 0.55);
+  ring(Math.round(R * 0.24), B, 0, 0.9);
+  for(let k = 0; k < 2; k++){
+    for(let j = 0; j < 3; j++){
+      const a0 = -Math.PI / 2 + k * Math.PI / 3 + j * Math.PI * 2 / 3, a1 = a0 + Math.PI * 2 / 3;
+      line(r2 - 3, a0, r2 - 3, a1, B, 0.85);
+    }
+  }
+  for(let k = 0; k < 24; k++){ const a = k / 24 * Math.PI * 2; line(r2 + 2, a, k % 2 ? r2 + 5 : R - 6, a, k % 2 ? B : A, k % 2 ? 0.6 : 0.85); }
+  cx2.putImageData(im, 0, 0);
+  const o = { cv, W, H };
+  gcSxCvCache[key] = o;
+  return o;
+}
+
+// une attaque spéciale vient d'être lancée (appelé chez tous les joueurs)
+function gcSxCast(pi) {
+  const g = gcDjG;
+  const p = g && g.P[pi];
+  if(!p || g.demo) return;
+  gcSxOn(g);
+  const sp = GC_DJ_SPEC[p.spec] || { c1: '#ffffff', c2: '#9feaff' };
+  g.sxC = g.sxC.filter((c) => c.pi !== pi);
+  g.sxC.push({ pi, k: p.spec, c1: sp.c1, c2: sp.c2, t0: g.t, dur: GC_SX_DUR[p.spec] || 2.6, rel: false, em: 0, ray: 0, x: p.x, y: p.y });
+}
+// onde de choc : anneau de pixels au sol et distorsion dans le filtre de rendu
+function gcSxShock(g, x, y, R, c1, c2, amp) {
+  gcSxOn(g);
+  g.sxR.push({ x, y, t0: g.t, dur: 0.55, R, c1, c2 });
+  g.sxW.push({ x, y, t0: g.t, dur: 0.7, amp });
+  if(g.sxW.length > 4) g.sxW.shift();
+}
+function gcSxFlash(g, col, a, dur) { gcSxOn(g); g.sxF = { c: gcSxRgb(col), t0: g.t, dur, a }; }
+function gcSxPart(g, o) { gcSxOn(g); if(g.sxP.length < 700) g.sxP.push(o); }
+// gerbe d'éclats
+function gcSxBurst(g, x, y, n, c, sp, sh) {
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random() * 0.8);
+    gcSxPart(g, { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 40, life: 0.5 + Math.random() * 0.5, max: 1, c, sh, s: Math.random() < 0.3 ? 2 : 1, dr: 2.6, gr: 120 });
+  }
+}
+// étincelles quand une attaque spéciale touche un ennemi
+function gcSxHit(e, p) {
+  const g = gcDjG;
+  if(!g || !p || !(p.spT > 0) || (e.sxT || 0) > g.t) return;
+  e.sxT = g.t + 0.12;
+  const sp = GC_DJ_SPEC[p.spec];
+  if(!sp) return;
+  const c = ['#ffffff', sp.c2, sp.c1, sp.c1];
+  for(let i = 0; i < 5; i++){
+    const a = Math.random() * Math.PI * 2, v = 160 + Math.random() * 160;
+    gcSxPart(g, { x: e.x, y: e.y - 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.22 + Math.random() * 0.15, max: 0.37, c, sh: 'spark', s: 1, dr: 6, gr: 0 });
+  }
+  g.sxR.push({ x: e.x, y: e.y, t0: g.t, dur: 0.22, R: 34, c1: sp.c1, c2: sp.c2, sm: 1 });
+}
+
+function gcSxEmit(g, C, p, k) {
+  const F = GC_SX_FL[C.k] || { sh: 'sq', mv: 'rise', c: ['#ffffff', C.c2, C.c1, C.c1] };
+  const R = 130;
+  for(let i = 0; i < k; i++){
+    const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R;
+    const px = p.x + Math.cos(a) * d, py = p.y + Math.sin(a) * d * 0.62;
+    const o = { x: px, y: py, vx: 0, vy: 0, life: 1, max: 1, c: F.c, sh: F.sh, s: Math.random() < 0.25 ? 2 : 1, dr: 0.6, gr: 0, rot: Math.random() * 6 };
+    if(F.mv === 'rise'){ o.vy = -50 - Math.random() * 70; o.vx = (Math.random() - 0.5) * 30; o.life = o.max = 0.9 + Math.random() * 0.7; }
+    if(F.mv === 'fall'){ o.y = py - 160 - Math.random() * 80; o.vy = 90 + Math.random() * 60; o.vx = (Math.random() - 0.5) * 40; o.life = o.max = 1.2 + Math.random() * 0.6; o.gy = py; }
+    if(F.mv === 'orbit'){ o.orb = { cx: p.x, cy: p.y - 18, r: 40 + Math.random() * 90, a, w: (2 + Math.random() * 2) * (Math.random() < 0.5 ? -1 : 1), h: -Math.random() * 30 }; o.life = o.max = 1 + Math.random() * 0.8; }
+    if(F.mv === 'burst'){ o.x = p.x; o.y = p.y - 18; const v = 120 + Math.random() * 200; o.vx = Math.cos(a) * v; o.vy = Math.sin(a) * v * 0.7; o.life = o.max = 0.35 + Math.random() * 0.3; o.dr = 3; }
+    if(F.mv === 'in'){ o.x = p.x + Math.cos(a) * 170; o.y = p.y - 18 + Math.sin(a) * 110; o.tx = p.x; o.ty = p.y - 18; o.life = o.max = 0.6 + Math.random() * 0.3; }
+    gcSxPart(g, o);
+  }
+}
+
+function gcSxStep(g, dt) {
+  if(!g.sxC) return;
+  gcSxMetHits(g);
+  g.sxC = g.sxC.filter((C) => {
+    const p = g.P[C.pi];
+    const el = g.t - C.t0;
+    if(!p || p.gone || el > C.dur) return false;
+    C.x = p.x; C.y = p.y;
+    if(el < 0.45){
+      // concentration : l'énergie converge vers le héros
+      C.em += dt * 70;
+      while(C.em > 1){
+        C.em -= 1;
+        const a = Math.random() * Math.PI * 2, d = 130 + Math.random() * 90;
+        gcSxPart(g, { x: p.x + Math.cos(a) * d, y: p.y - 18 + Math.sin(a) * d * 0.62, tx: p.x, ty: p.y - 18, vx: 0, vy: 0, life: 0.42, max: 0.42, c: ['#ffffff', C.c2, C.c1, C.c1], sh: 'spark', s: 1, dr: 0, gr: 0, k2: 1 });
+      }
+    } else if(!C.rel){
+      // libération
+      C.rel = true;
+      gcSxShock(g, p.x, p.y, 280, C.c1, C.c2, 1);
+      gcSxFlash(g, C.c2, 0.22, 0.22);
+      gcSxBurst(g, p.x, p.y - 18, 34, ['#ffffff', C.c2, C.c1, C.c1], 380, 'shard');
+      C.col = 0.35;
+    } else {
+      C.em += dt * 26;
+      const k = Math.floor(C.em); C.em -= k;
+      if(k) gcSxEmit(g, C, p, k);
+      C.ray -= dt;
+      if(C.ray < 0){
+        C.ray = 0.08 + Math.random() * 0.1;
+        const a = Math.random() * Math.PI * 2;
+        gcSxPart(g, { x: p.x + Math.cos(a) * 120, y: p.y + Math.sin(a) * 74, vx: 0, vy: 0, life: 0.45, max: 0.45, c: ['#ffffff', C.c2, C.c1, C.c1], sh: 'ray', s: 1, dr: 0, gr: 0, h: 50 + Math.random() * 70 });
+      }
+    }
+    if(C.col > 0) C.col -= dt;
+    return true;
+  });
+  g.sxP = g.sxP.filter((o) => {
+    o.life -= dt;
+    if(o.life <= 0) return false;
+    if(o.orb){ o.orb.a += o.orb.w * dt; o.x = o.orb.cx + Math.cos(o.orb.a) * o.orb.r; o.y = o.orb.cy + o.orb.h + Math.sin(o.orb.a) * o.orb.r * 0.62; o.orb.h -= 14 * dt; return true; }
+    if(o.tx !== undefined){ const q = 1 - o.life / o.max, e = q * q; o.x += (o.tx - o.x) * Math.min(1, dt * (4 + e * 20)); o.y += (o.ty - o.y) * Math.min(1, dt * (4 + e * 20)); return true; }
+    o.vx *= Math.max(0, 1 - o.dr * dt); o.vy *= Math.max(0, 1 - o.dr * dt); o.vy += o.gr * dt;
+    o.x += o.vx * dt; o.y += o.vy * dt;
+    if(o.gy !== undefined && o.y > o.gy){ o.y = o.gy; o.vy = 0; o.vx = 0; o.gy = undefined; o.life = Math.min(o.life, 0.25); }
+    return true;
+  });
+  g.sxR = g.sxR.filter((r) => g.t - r.t0 < r.dur);
+  g.sxW = g.sxW.filter((w) => g.t - w.t0 < w.dur);
+  if(g.sxF && g.t - g.sxF.t0 > g.sxF.dur) g.sxF = null;
+}
+
+// couleur d'une particule selon son âge : blanc, puis couleur vive, puis couleur sombre
+function gcSxCol(o) {
+  const q = o.life / o.max, c = o.c;
+  return q > 0.82 ? c[0] : q > 0.5 ? c[1] : q > 0.22 ? c[2] : c[3];
+}
+function gcSxDrawP(x, g, o) {
+  const col = gcSxCol(o), s = o.s, X = o.x, Y = o.y;
+  const q = o.life / o.max;
+  if(o.sh === 'spark'){
+    gcSxPx(x, X, Y, s, col);
+    const v = Math.hypot(o.vx, o.vy);
+    if(o.tx !== undefined){ const dx = o.tx - X, dy = o.ty - Y, d = Math.hypot(dx, dy) || 1; x.globalAlpha = 0.5; gcSxPx(x, X - dx / d * 4, Y - dy / d * 4, 1, o.c[2]); x.globalAlpha = 1; }
+    else if(v > 20){ x.globalAlpha = 0.55; gcSxPx(x, X - o.vx / v * 4, Y - o.vy / v * 4, 1, o.c[2]); x.globalAlpha = 0.3; gcSxPx(x, X - o.vx / v * 8, Y - o.vy / v * 8, 1, o.c[3]); x.globalAlpha = 1; }
+    return;
+  }
+  if(o.sh === 'ray'){
+    // rai de lumière qui monte du cercle
+    const h = o.h * (1 - q * 0.4);
+    for(let k = 0; k < h; k += 4){ x.globalAlpha = (1 - k / h) * Math.min(1, q * 2.5) * 0.8; gcSxPx(x, X, Y - k, 1, k < 8 ? o.c[0] : o.c[1]); }
+    x.globalAlpha = 1;
+    return;
+  }
+  if(o.sh === 'shard'){
+    const r = Math.floor((o.rot || 0) + g.t * 8) % 2;
+    gcSxPx(x, X, Y, 1, col);
+    if(r){ gcSxPx(x, X - 2, Y, 1, o.c[2]); gcSxPx(x, X + 2, Y, 1, o.c[2]); gcSxPx(x, X, Y - 4, 1, col); }
+    else { gcSxPx(x, X, Y - 2, 1, o.c[2]); gcSxPx(x, X, Y + 2, 1, o.c[2]); gcSxPx(x, X + 4, Y, 1, col); }
+    if(s > 1) gcSxPx(x, X, Y - 2, 1, '#ffffff');
+    return;
+  }
+  if(o.sh === 'star'){
+    const tw = Math.sin(g.t * 14 + (o.rot || 0) * 3) > 0;
+    gcSxPx(x, X, Y, 1, '#ffffff');
+    gcSxPx(x, X - 2, Y, 1, col); gcSxPx(x, X + 2, Y, 1, col); gcSxPx(x, X, Y - 2, 1, col); gcSxPx(x, X, Y + 2, 1, col);
+    if(tw || s > 1){ x.globalAlpha = 0.6; gcSxPx(x, X - 4, Y, 1, o.c[2]); gcSxPx(x, X + 4, Y, 1, o.c[2]); gcSxPx(x, X, Y - 4, 1, o.c[2]); gcSxPx(x, X, Y + 4, 1, o.c[2]); x.globalAlpha = 1; }
+    return;
+  }
+  if(o.sh === 'snow'){
+    gcSxPx(x, X, Y, 1, '#ffffff');
+    gcSxPx(x, X - 2, Y - 2, 1, col); gcSxPx(x, X + 2, Y + 2, 1, col); gcSxPx(x, X + 2, Y - 2, 1, col); gcSxPx(x, X - 2, Y + 2, 1, col);
+    return;
+  }
+  if(o.sh === 'leaf'){
+    const f = Math.floor(g.t * 6 + (o.rot || 0)) % 2;
+    gcSxPx(x, X, Y, 1, col); gcSxPx(x, X + (f ? 2 : -2), Y - 2, 1, o.c[2]); gcSxPx(x, X + (f ? -2 : 2), Y + 2, 1, o.c[3]);
+    return;
+  }
+  if(o.sh === 'feather'){
+    const f = Math.sin(g.t * 5 + (o.rot || 0)) * 2;
+    for(let k = 0; k < 4; k++) gcSxPx(x, X + f * (k / 3), Y - k * 2, 1, k ? col : o.c[3]);
+    gcSxPx(x, X + f + 2, Y - 4, 1, o.c[0]);
+    return;
+  }
+  if(o.sh === 'card'){
+    const f = Math.floor(g.t * 8 + (o.rot || 0)) % 4;
+    const w = f === 1 || f === 3 ? 1 : 2;
+    x.fillStyle = '#0d0b14'; x.fillRect(gcSxSn(X) - 2, gcSxSn(Y) - 2, w * 2 + 4, 10);
+    x.fillStyle = f === 2 ? '#3a2a6a' : '#fbf8f2'; x.fillRect(gcSxSn(X), gcSxSn(Y), w * 2, 6);
+    if(w > 1 && f !== 2) gcSxPx(x, X + 1, Y + 2, 1, o.c[3]);
+    return;
+  }
+  if(o.sh === 'drop'){
+    gcSxPx(x, X, Y, 1, col); gcSxPx(x, X, Y + 2, s, o.c[3]);
+    return;
+  }
+  if(o.sh === 'wisp'){
+    for(let k = 0; k < 4; k++){ x.globalAlpha = 1 - k * 0.22; gcSxPx(x, X + Math.sin(g.t * 6 + k + (o.rot || 0)) * 2, Y + k * 2, 1, k ? o.c[2] : col); }
+    x.globalAlpha = 1;
+    return;
+  }
+  if(o.sh === 'bub'){
+    gcSxPx(x, X - 2, Y, 1, col); gcSxPx(x, X + 2, Y, 1, col); gcSxPx(x, X, Y - 2, 1, col); gcSxPx(x, X, Y + 2, 1, col); gcSxPx(x, X - 1, Y - 1, 1, '#ffffff');
+    return;
+  }
+  gcSxPx(x, X, Y, s, col);
+}
+
+// anneau qui s'étend, tracé en pixels et qui se tramise en s'effaçant
+function gcSxDrawRing(x, g, r) {
+  const q = (g.t - r.t0) / r.dur, e = 1 - Math.pow(1 - q, 3);
+  const R = 12 + (r.R - 12) * e;
+  const n = Math.max(16, Math.round(R * 0.9));
+  const fade = 1 - q;
+  for(let i = 0; i < n; i++){
+    if(fade < 0.5 && (i % 2)) continue;
+    if(fade < 0.25 && (i % 4) > 1) continue;
+    const a = i / n * Math.PI * 2;
+    const px = r.x + Math.cos(a) * R, py = r.y + Math.sin(a) * R * 0.62;
+    gcSxPx(x, px, py, 1, q < 0.25 ? '#ffffff' : r.c2);
+    if(!r.sm){ gcSxPx(x, r.x + Math.cos(a) * (R - 6), r.y + Math.sin(a) * (R - 6) * 0.62, 1, r.c1); }
+  }
+}
+
+// sous les héros : cercle magique et anneaux
+function gcSxDrawGround(x, g) {
+  if(!g.sxC) return;
+  g.sxC.forEach((C) => {
+    const el = g.t - C.t0;
+    const R = 64;
+    const o = gcSxCircleCv(C.c1, C.c2, R);
+    const kIn = Math.min(1, el / 0.45), out = Math.min(1, (C.dur - el) / 0.4);
+    const pulse = 0.82 + Math.sin(g.t * 5) * 0.12;
+    const al = out * pulse;
+    const dx = gcSxSn(C.x - o.W), dy = gcSxSn(C.y - o.H);
+    x.save();
+    x.globalAlpha = al * 0.5;
+    gcDjAdd(x, gcSxA(C.c2, 0.55), C.x, C.y, 150 * (0.5 + kIn * 0.5));
+    x.globalAlpha = al;
+    if(kIn < 1){
+      // le cercle se trace pendant la concentration
+      const a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * (1 - Math.pow(1 - kIn, 2));
+      x.beginPath(); x.moveTo(C.x, C.y); x.ellipse(C.x, C.y, R * 2 + 12, R * 2 * 0.62 + 12, 0, a0, a1); x.closePath(); x.clip();
+    }
+    x.drawImage(o.cv, dx, dy, o.W * 2, o.H * 2);
+    x.restore();
+    if(out <= 0) return;
+    // runes qui tournent entre les anneaux
+    x.globalAlpha = al;
+    const rr = R * 2 * 0.86;
+    for(let i = 0; i < 12; i++){
+      const a = i / 12 * Math.PI * 2 + el * 0.7;
+      if(a % (Math.PI * 2) > Math.PI * 2 * kIn) continue;
+      const m = GC_SX_RUNE[i % GC_SX_RUNE.length];
+      const bx = gcSxSn(C.x + Math.cos(a) * rr) - 2, by = gcSxSn(C.y + Math.sin(a) * rr * 0.62) - 2;
+      const lit = ((Math.floor(g.t * 8) + i) % 12) === 0;
+      x.fillStyle = lit ? '#ffffff' : C.c2;
+      for(let b = 0; b < 9; b++) if((m >> b) & 1) x.fillRect(bx + (b % 3) * 2, by + Math.floor(b / 3) * 2, 2, 2);
+    }
+    // comète qui fait le tour de l'anneau extérieur
+    for(let k = 0; k < 5; k++){
+      const a = -el * 3.2 - k * 0.07;
+      x.globalAlpha = al * (1 - k * 0.2);
+      gcSxPx(x, C.x + Math.cos(a) * R * 2, C.y + Math.sin(a) * R * 2 * 0.62, 1, k ? C.c2 : '#ffffff');
+    }
+    x.globalAlpha = 1;
+  });
+  g.sxR.forEach((r) => gcSxDrawRing(x, g, r));
+}
+
+// par-dessus : colonne de lumière à la libération, particules, éclair d'écran sans filtre
+function gcSxDrawTop(x, g) {
+  if(!g.sxC) return;
+  g.sxC.forEach((C) => {
+    if(!(C.col > 0)) return;
+    const q = C.col / 0.35;
+    const w = Math.max(1, Math.round(6 * q));
+    for(let k = -w; k <= w; k++){
+      x.globalAlpha = q * (1 - Math.abs(k) / (w + 1));
+      x.fillStyle = Math.abs(k) < w * 0.4 ? '#ffffff' : C.c2;
+      x.fillRect(gcSxSn(C.x) + k * 2, C.y - 420, 2, 420);
+    }
+    x.globalAlpha = q * 0.8; gcDjAdd(x, gcSxA(C.c2, 0.9), C.x, C.y - 20, 90);
+    x.globalAlpha = 1;
+  });
+  g.sxP.forEach((o) => gcSxDrawP(x, g, o));
+  if(g.sxF && !gcDjFxOn()){
+    const f = g.sxF, q = 1 - (g.t - f.t0) / f.dur;
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+    x.fillStyle = 'rgba(' + f.c[0] + ',' + f.c[1] + ',' + f.c[2] + ',' + (f.a * q).toFixed(3) + ')';
+    x.fillRect(0, 0, g.buf.width, g.buf.height);
+    x.restore();
+  }
+}
+
+// ondes de choc et éclair pour le filtre de rendu (coordonnées de texture)
+function gcSxFxU(g, w, h) {
+  const out = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  let fl = [0, 0, 0, 0];
+  if(g.sxW){
+    g.sxW.slice(-4).forEach((W, i) => {
+      const q = (g.t - W.t0) / W.dur;
+      const u = (g.offX + W.x * DJ_BS) / w, v = 1 - (g.offY + (W.y - 16) * DJ_BS) / h;
+      out[i] = [u, v, 0.02 + q * 0.42, W.amp * Math.pow(1 - q, 1.6)];
+    });
+  }
+  if(g.sxF){ const f = g.sxF, q = 1 - (g.t - f.t0) / f.dur; fl = [f.c[0] / 255, f.c[1] / 255, f.c[2] / 255, Math.max(0, f.a * q)]; }
+  return { w: out, fl };
+}
+
+/* ----- outils de dessin en pixels pour les sorts ----- */
+function gcSxRingE(x, cx, cy, rx, ry, col, dot, ph) {
+  const n = Math.max(12, Math.round((rx + ry) * 0.75));
+  for(let i = 0; i < n; i++){
+    if(dot && ((i + ph) % dot) >= Math.ceil(dot / 2)) continue;
+    const a = i / n * Math.PI * 2;
+    gcSxPx(x, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, 1, col);
+  }
+}
+function gcSxLn(x, x0, y0, x1, y1, col, dot, s) {
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 2));
+  for(let i = 0; i <= n; i++){
+    if(dot && (i % dot) >= Math.ceil(dot / 2)) continue;
+    const t = i / n;
+    gcSxPx(x, x0 + (x1 - x0) * t - (s - 1), y0 + (y1 - y0) * t - (s - 1), s, col);
+  }
+}
+// points d'un éclair entre deux positions
+function gcSxBoltPts(x0, y0, x1, y1, n, jag) {
+  const P = [], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  for(let i = 0; i <= n; i++){
+    const t = i / n, o = i && i < n ? (Math.random() - 0.5) * jag : 0;
+    P.push([x0 + dx * t + nx * o, y0 + dy * t + ny * o]);
+  }
+  return P;
+}
+// éclair en pixels : contour sombre, corps coloré, cœur blanc
+function gcSxBolt(x, P, C, w) {
+  const s = w || 1;
+  for(let i = 1; i < P.length; i++) gcSxLn(x, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], C[0], 0, s + 1);
+  for(let i = 1; i < P.length; i++) gcSxLn(x, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], C[1], 0, s);
+  for(let i = 1; i < P.length; i += 2) gcSxLn(x, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], C[2], 0, 1);
+}
+// rayon en pixels : dessiné à plat dans un petit canevas puis tourné sans lissage
+let gcSxBmCv = null;
+function gcSxBeam(x, x0, y0, a, L, W, C, t) {
+  if(L < 4 || W <= 0) return;
+  if(!gcSxBmCv) gcSxBmCv = document.createElement('canvas');
+  const Lp = Math.ceil(L / 2), H0 = W / 2, Hp = Math.ceil(H0 * 1.7) + 2, Ht = Hp * 2 + 1;
+  const cv = gcSxBmCv;
+  if(cv.width < Lp) cv.width = Lp;
+  if(cv.height < Ht) cv.height = Ht;
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, Lp, Ht);
+  const fz = Math.floor(t * 30);
+  for(let i = 0; i < Lp; i++){
+    const wob = 1 + Math.sin(i * 0.35 - t * 32) * 0.12 + Math.sin(i * 0.11 + t * 9) * 0.07;
+    const tip = Math.min(1, (i + 1) / 5) * Math.min(1, (Lp - i) / 10);
+    const hm = Math.max(1, Math.round(H0 * wob * tip)), he = Math.round(hm * 1.6), hc = Math.round(hm * 0.42);
+    const d = i % 2;
+    c.fillStyle = C[0]; c.fillRect(i, Hp - he + d, 1, he * 2 + 1 - d * 2);
+    c.fillStyle = C[1]; c.fillRect(i, Hp - hm, 1, hm * 2 + 1);
+    c.fillStyle = C[2]; c.fillRect(i, Hp - hc, 1, hc * 2 + 1);
+    if((i * 7 + fz) % 19 === 0){ c.fillStyle = '#ffffff'; c.fillRect(i, Hp - he - 1, 1, 1); c.fillRect(i - 3, Hp + he + 1, 1, 1); }
+  }
+  x.save();
+  x.translate(gcSxSn(x0), gcSxSn(y0));
+  x.rotate(a);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(cv, 0, 0, Lp, Ht, 0, -Ht, Lp * 2, Ht * 2);
+  x.restore();
+}
+// météore et étoiles : zone visée tramée, étoile qui tombe avec sa traînée
+function gcSxMet(x, g, p) {
+  const q = 1 - p.life / p.max;
+  x.globalAlpha = 0.1 + q * 0.16; x.fillStyle = '#ff8a4a'; gcDjEll(x, p.x, p.y, p.r, p.r * 0.7); x.globalAlpha = 1;
+  gcSxRingE(x, p.x, p.y, p.r, p.r * 0.7, '#ff8a4a', 4, Math.floor(g.t * 20));
+  gcSxRingE(x, p.x, p.y, Math.max(4, p.r * (1 - q)), Math.max(3, p.r * (1 - q) * 0.7), q > 0.7 ? '#ffffff' : '#ffe08f', 0, 0);
+  for(let k = 0; k < 4; k++){ const a = k * Math.PI / 2; gcSxLn(x, p.x + Math.cos(a) * p.r * 0.55, p.y + Math.sin(a) * p.r * 0.38, p.x + Math.cos(a) * p.r * 0.8, p.y + Math.sin(a) * p.r * 0.56, '#ffe08f', 0, 1); }
+  const hx = p.x + (1 - q) * 120, hy = p.y - 420 * (1 - q);
+  const C = ['#ffffff', '#ffe08f', '#ff8a4a', '#a02a10', '#5a1a0a'];
+  for(let k = 9; k >= 0; k--){
+    const tx = hx + k * 6, ty = hy - k * 21;
+    x.globalAlpha = 1 - k / 11;
+    gcSxPx(x, tx - (k < 3 ? 2 : 0), ty, k < 3 ? 2 : 1, C[Math.min(4, Math.floor(k / 2))]);
+  }
+  x.globalAlpha = 1;
+  gcDjAdd(x, 'rgba(255,224,143,0.9)', hx, hy, 24);
+  gcSxPx(x, hx, hy, 1, '#ffffff'); gcSxPx(x, hx - 2, hy, 1, '#ffe08f'); gcSxPx(x, hx + 2, hy, 1, '#ffe08f'); gcSxPx(x, hx, hy - 2, 1, '#ffe08f'); gcSxPx(x, hx, hy + 2, 1, '#ffe08f');
+}
+// impacts des météores et étoiles (vu chez tous les joueurs)
+function gcSxMetHits(g) {
+  g.fx.forEach((p) => {
+    if(!p.met || p.sxB || p.life > 0.05) return;
+    p.sxB = 1;
+    gcSxShock(g, p.x, p.y, p.r * 1.7, '#ff8a4a', '#ffe08f', 0.45);
+    gcSxBurst(g, p.x, p.y - 6, 12, ['#ffffff', '#ffe08f', '#ff8a4a', '#5a1a0a'], 240, 'shard');
+  });
+}
+
+
 /* ===== Le Refuge : le camp devient un hall abandonné du complexe, sûr et chaud au milieu des ruines ===== */
 function gcCpOn(g) { return !!(g && g.camp && !g.story); }
 // trous dans le toit (coordonnées monde) : la lune passe par là
@@ -25194,15 +25677,16 @@ const GC_DJFX_CP = 'precision mediump float;varying vec2 v;uniform sampler2D s;v
 const GC_DJFX_FN = [
   'precision mediump float;varying vec2 v;uniform sampler2D s;uniform sampler2D b1;uniform sampler2D b2;uniform vec2 res;',
   'uniform float t;uniform float bloom;uniform float sat;uniform float con;uniform float ca;uniform float grain;uniform float vig;uniform float pw;uniform float hurt;uniform float gl;',
-  'uniform vec3 lift;uniform vec3 gain;uniform float pz;',
+  'uniform vec3 lift;uniform vec3 gain;uniform float pz;uniform vec4 sw0;uniform vec4 sw1;uniform vec4 sw2;uniform vec4 sw3;uniform vec4 fl;',
+  'vec2 swv(vec4 w,vec2 u){if(w.w<=0.0)return vec2(0.0);vec2 d=(u-w.xy)*vec2(res.x/res.y,1.0);float L=length(d);float x=(L-w.z)/0.03;float f=exp(-x*x)*w.w;return (L>0.0001?d/L:vec2(0.0))*f*vec2(res.y/res.x,1.0);}',
   'float bd2(vec2 a){a=floor(a);return fract(dot(a,vec2(0.5,a.y*0.75)));}float bd4(vec2 a){return bd2(0.5*a)*0.25+bd2(a);}',
   'float hs(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}',
-  'void main(){vec2 uv=v;',
+  'void main(){vec2 uv=v;vec2 so=swv(sw0,uv)+swv(sw1,uv)+swv(sw2,uv)+swv(sw3,uv);float sa=length(so);uv-=floor(so*0.022*res+0.5)/res;',
   'if(gl>0.0){float row=floor(uv.y*res.y/3.0);float r=hs(vec2(row,floor(t*30.0)));if(r<gl*0.35)uv.x+=(r-0.17)*gl*0.08;}',
-  'vec2 d=uv-0.5;vec2 off=floor(d*ca*2.0+0.5)/res;',
+  'vec2 d=uv-0.5;vec2 off=floor(d*ca*2.0+so*5.0+0.5)/res;',
   'vec3 c=vec3(texture2D(s,uv+off).r,texture2D(s,uv).g,texture2D(s,uv-off).b);',
   'c+=(texture2D(b1,uv).rgb*0.7+texture2D(b2,uv).rgb*0.9)*bloom;',
-  'c*=pw;',
+  'c*=pw*(1.0+sa*0.35);c+=fl.rgb*fl.a;',
   'float L=dot(c,vec3(0.299,0.587,0.114));c=mix(vec3(L),c,sat);',
   'c=(c-0.5)*con+0.5;c=c*gain+lift*(1.0-c);',
   'float vg=smoothstep(0.9,0.28,length(d*vec2(1.0,0.86)));c*=mix(1.0-vig,1.0,vg);',
@@ -25325,6 +25809,9 @@ function gcDjFxRun(g) {
     gl.uniform1f(U.t, g.t); gl.uniform1f(U.bloom, P.bloom); gl.uniform1f(U.sat, P.sat); gl.uniform1f(U.con, P.con);
     gl.uniform1f(U.ca, P.ca); gl.uniform1f(U.grain, P.grain); gl.uniform1f(U.vig, P.vig); gl.uniform1f(U.pw, pw);
     gl.uniform1f(U.hurt, Math.min(0.6, g.fxHurt)); gl.uniform1f(U.gl, glv);
+    const SX = gcSxFxU(g, w, h);
+    ['sw0', 'sw1', 'sw2', 'sw3'].forEach((nm, i) => { if(U[nm]) gl.uniform4f(U[nm], SX.w[i][0], SX.w[i][1], SX.w[i][2], SX.w[i][3]); });
+    if(U.fl) gl.uniform4f(U.fl, SX.fl[0], SX.fl[1], SX.fl[2], SX.fl[3]);
     gl.uniform1f(U.pz, P.pz || 0); gl.uniform3f(U.lift, P.lift[0], P.lift[1], P.lift[2]); gl.uniform3f(U.gain, P.gain[0], P.gain[1], P.gain[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.activeTexture(gl.TEXTURE0);
@@ -25875,7 +26362,7 @@ function gcDjDrawZone(x, g, z, top) {
       const mx = p.x + Math.cos(a) * 74 * k, my = p.y - 14 + Math.sin(a) * 56 * k;
       x.globalAlpha = fade;
       gcDjAdd(x, 'rgba(255,243,196,0.7)', mx, my, 26);
-      gcDjMirror(x, mx, my, a, g.t);
+      gcDjCrisp(g, x, (lx) => gcDjMirror(lx, mx, my, a, g.t), 0.5, mx, my, 24);
     }
     x.globalAlpha = 1;
   }
@@ -25883,25 +26370,26 @@ function gcDjDrawZone(x, g, z, top) {
     // tourbillon de cartes autour de Juliette
     const fade = Math.min(1, z.life * 3), k = Math.min(1, el / 0.5);
     x.globalAlpha = fade * 0.7; gcDjAdd(x, 'rgba(201,166,255,0.5)', p.x, p.y - 20, 90 * k); x.globalAlpha = fade;
-    for(let i = 0; i < 24; i++){
-      const a = el * 6 + i * 0.52;
-      const r = (24 + i * 3.2) * k;
-      gcDjCard2(x, p.x + Math.cos(a) * r, p.y - 14 + Math.sin(a) * r * 0.7, a * 2 + i, 1.1, i);
-    }
+    gcDjCrisp(g, x, (lx) => {
+      for(let i = 0; i < 24; i++){
+        const a = el * 6 + i * 0.52;
+        const r = (24 + i * 3.2) * k;
+        gcDjCard2(lx, p.x + Math.cos(a) * r, p.y - 14 + Math.sin(a) * r * 0.7, a * 2 + i, 1.1, i);
+      }
+    }, 0.5, p.x, p.y - 14, 120);
     x.globalAlpha = 1;
   }
   if(z.k === 'san' && !top){
-    const R = 220 * Math.min(1, el * 3);
-    x.globalAlpha = Math.min(1, q * 4) * 0.9;
-    gcDjAdd(x, 'rgba(125,255,176,0.35)', z.x, z.y, R * 1.15);
-    x.fillStyle = 'rgba(125,255,176,0.08)'; gcDjEll(x, z.x, z.y, R, R * 0.62);
-    x.strokeStyle = 'rgba(255,224,143,0.7)'; x.lineWidth = 4; x.beginPath(); x.ellipse(z.x, z.y, R, R * 0.62, 0, 0, Math.PI * 2); x.stroke();
-    for(let i = 0; i < 12; i++){
-      const a = i / 12 * Math.PI * 2 + g.t * 0.6;
-      const px = z.x + Math.cos(a) * R * 0.86, py = z.y + Math.sin(a) * R * 0.86 * 0.62;
-      x.fillStyle = i % 2 ? '#ffe08f' : '#7dffb0'; x.fillRect(px - 4, py - 4, 8, 8);
+    const k = Math.min(1, el * 3), R = 220 * k, al = Math.min(1, q * 4);
+    x.globalAlpha = al * 0.7; gcDjAdd(x, 'rgba(125,255,176,0.3)', z.x, z.y, R * 1.1);
+    x.globalAlpha = al;
+    const o = gcSxCircleCv('#7dffb0', '#ffe08f', Math.max(8, Math.round(R / 2 / 8) * 8));
+    x.drawImage(o.cv, gcSxSn(z.x - o.W), gcSxSn(z.y - o.H), o.W * 2, o.H * 2);
+    for(let i = 0; i < 8; i++){
+      const a = i / 8 * Math.PI * 2 + g.t * 0.6, px = z.x + Math.cos(a) * R * 0.86, py = z.y + Math.sin(a) * R * 0.86 * 0.62, c = i % 2 ? '#ffe08f' : '#7dffb0';
+      gcSxPx(x, px, py, 1, '#ffffff'); gcSxPx(x, px - 2, py, 1, c); gcSxPx(x, px + 2, py, 1, c); gcSxPx(x, px, py - 2, 1, c); gcSxPx(x, px, py + 2, 1, c); gcSxPx(x, px, py - 4, 1, c);
     }
-    if(Math.random() < 0.5) g.fx.push({ x: z.x + (Math.random() - 0.5) * R * 1.6, y: z.y + (Math.random() - 0.5) * R, vx: 0, vy: -70, life: 0.9, max: 0.9, col: Math.random() < 0.5 ? '#7dffb0' : '#ffe08f', sz: 2 });
+    if(Math.random() < 0.6) gcSxPart(g, { x: z.x + (Math.random() - 0.5) * R * 1.6, y: z.y + (Math.random() - 0.5) * R, vx: 0, vy: -60 - Math.random() * 40, life: 1, max: 1, c: ['#ffffff', '#c8ffd8', '#7dffb0', '#ffe08f'], sh: 'leaf', s: 1, dr: 0.5, gr: 0, rot: Math.random() * 6 });
     x.globalAlpha = 1;
   }
   if(z.k === 'rideau' && !top){
@@ -25919,44 +26407,35 @@ function gcDjDrawZone(x, g, z, top) {
     x.globalAlpha = 1;
   }
   if(z.k === 'prisme' && top && p){
-    const live = el > 0.5;
-    const base = (el - 0.5) * 2.4;
-    x.globalCompositeOperation = 'lighter';
+    const live = el > 0.5, base = (el - 0.5) * 2.4;
     for(let i = 0; i < 8; i++){
-      const a = base + i * Math.PI / 4;
-      const col = 'hsl(' + Math.floor((i * 45 + g.t * 90) % 360) + ',100%,70%)';
-      x.globalAlpha = live ? Math.min(1, q * 4) * 0.9 : (el / 0.5) * 0.4;
-      for(let d = 26; d < 330; d += 13){ const s = 34 - d / 22; x.drawImage(gcDjGlow(col), p.x + Math.cos(a) * d - s / 2, p.y - 14 + Math.sin(a) * d - s / 2, s, s); }
+      const a = base + i * Math.PI / 4, h = Math.floor((i * 45 + g.t * 90) % 360);
+      x.globalAlpha = live ? Math.min(1, q * 4) : 0.35 + el;
+      gcSxBeam(x, p.x + Math.cos(a) * 20, p.y - 14 + Math.sin(a) * 20, a, live ? 310 : 310 * el / 0.5, live ? 7 : 2, ['hsl(' + h + ',85%,38%)', 'hsl(' + h + ',100%,66%)', '#ffffff'], g.t + i * 0.7);
     }
-    x.globalCompositeOperation = 'source-over';
     x.globalAlpha = 1;
-    gcDjAdd(x, 'rgba(255,255,255,0.8)', p.x, p.y - 14, 40);
+    gcDjAdd(x, 'rgba(255,255,255,0.7)', p.x, p.y - 14, 34);
+    const sp = Math.floor(g.t * 10) % 2;
+    [[0, -8, '#ffffff'], [-4, -4, '#9feaff'], [4, -4, '#ff9ccf'], [-2, 0, '#ffe08f'], [2, 0, '#c9a6ff'], [0, 4, '#ffffff']].forEach((d) => gcSxPx(x, p.x + d[0] + (sp ? 0 : 0), p.y - 44 + d[1], 1, d[2]));
   }
   if(z.k === 'beam' && top){
-    const L = 900;
-    x.save();
-    x.translate(z.x, z.y - 12);
-    x.rotate(z.a);
+    const L = 900, ox = z.x, oy = z.y - 12, ca = Math.cos(z.a), sa = Math.sin(z.a);
     if(el < 0.5){
-      // concentration de la lumière
-      x.globalAlpha = 0.3 + el;
-      x.fillStyle = '#fff3c4'; x.fillRect(0, -2, L, 4);
-      x.restore();
-      gcDjAdd(x, 'rgba(255,243,196,0.9)', z.x, z.y - 12, 20 + el * 80);
+      x.globalAlpha = 0.4 + el;
+      gcSxBeam(x, ox, oy, z.a, L, 1 + el * 4, ['#a0581a', '#fff3c4', '#ffffff'], g.t);
       x.globalAlpha = 1;
+      gcDjAdd(x, 'rgba(255,243,196,0.9)', ox, oy, 20 + el * 80);
       return;
     }
-    const w = 34 * Math.min(1, q * 5) * (1 + Math.sin(g.t * 40) * 0.08);
-    const gr = x.createLinearGradient(0, -w * 1.6, 0, w * 1.6);
-    gr.addColorStop(0, 'rgba(255,179,71,0)');
-    gr.addColorStop(0.3, 'rgba(255,179,71,0.7)');
-    gr.addColorStop(0.5, '#ffffff');
-    gr.addColorStop(0.7, 'rgba(255,179,71,0.7)');
-    gr.addColorStop(1, 'rgba(255,179,71,0)');
-    x.fillStyle = gr; x.fillRect(0, -w * 1.6, L, w * 3.2);
-    x.restore();
-    gcDjAdd(x, 'rgba(255,243,196,0.9)', z.x, z.y - 12, 70);
-    if(Math.random() < 0.8){ const d = Math.random() * L; g.fx.push({ x: z.x + Math.cos(z.a) * d, y: z.y - 12 + Math.sin(z.a) * d, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, life: 0.4, max: 0.4, col: '#fff3c4', sz: 3 }); }
+    const w = 28 * Math.min(1, q * 5);
+    gcSxBeam(x, ox, oy, z.a, L, w, ['#c06a1a', '#ffcf6e', '#ffffff'], g.t);
+    gcDjAdd(x, 'rgba(255,243,196,0.9)', ox, oy, 70);
+    for(let i = 0; i < 7; i++){
+      const d = (g.t * 1100 + i * 130) % L, cx = ox + ca * d, cy = oy + sa * d;
+      for(let o = -w * 1.5; o <= w * 1.5; o += 4){ x.globalAlpha = Math.abs(o) > w ? 0.9 : 0.35; gcSxPx(x, cx - sa * o, cy + ca * o, 1, Math.abs(o) > w ? '#fff3c4' : '#ffffff'); }
+    }
+    x.globalAlpha = 1;
+    if(Math.random() < 0.9){ const d = Math.random() * L; gcSxPart(g, { x: ox + ca * d, y: oy + sa * d, vx: (Math.random() - 0.5) * 180, vy: (Math.random() - 0.5) * 180 - 40, life: 0.45, max: 0.45, c: ['#ffffff', '#fff3c4', '#ffcf6e', '#c06a1a'], sh: 'spark', s: 1, dr: 3, gr: 0 }); }
   }
 }
 
@@ -26022,14 +26501,12 @@ function gcDjDraw() {
     gcDjAdd(x, 'rgba(255,110,30,0.6)', q.x, q.y, q.r * 1.2);
     x.globalAlpha = 1;
   });
+  gcSxDrawGround(x, g);
   g.zones.forEach((z) => gcDjDrawZone(x, g, z, false));
   g.P.forEach((p) => { if(p.spr === 'yuelin' && !p.gone) gcDjYyMark(x, g, p); });
   g.fx.forEach((p) => {
     if(p.tele){ const q = 1 - p.life / p.max; x.strokeStyle = p.col; x.globalAlpha = 0.4 + q * 0.6; x.lineWidth = 4; x.beginPath(); x.ellipse(p.x, p.y + 10, (p.k === 'boss' ? 60 : 24) * (1.6 - q * 0.6), (p.k === 'boss' ? 24 : 10) * (1.6 - q * 0.6), 0, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; }
-    if(p.met){ const q = 1 - p.life / p.max; x.fillStyle = 'rgba(255,138,74,' + (0.15 + q * 0.25) + ')'; gcDjEll(x, p.x, p.y, p.r, p.r * 0.7); x.strokeStyle = '#ff8a4a'; x.lineWidth = 3; x.beginPath(); x.ellipse(p.x, p.y, p.r * q, p.r * q * 0.7, 0, 0, Math.PI * 2); x.stroke();
-      // l'étoile qui tombe
-      const fy = p.y - 420 * (1 - q);
-      gcDjAdd(x, 'rgba(255,224,143,0.9)', p.x + (1 - q) * 120, fy, 26); x.fillStyle = '#fff'; x.fillRect(p.x + (1 - q) * 120 - 4, fy - 4, 8, 8); }
+    if(p.met){ gcSxMet(x, g, p); }
   });
   // traînée de dash
   g.P.forEach((p, i) => { if(p.dashT > 0 && !p.gone && Math.random() < 0.7) g.ghosts.push({ x: p.x, y: p.y, pi: i, face: p.aimX < 0 ? -1 : 1, life: 0.22, max: 0.22, k: 1 }); });
@@ -26060,7 +26537,7 @@ function gcDjDraw() {
     x.globalAlpha = 1;
   } }));
   g.en.forEach((e) => D.push({ y: e.y + e.r * 0.7, f: () => gcDjDrawEnemy(x, g, e) }));
-  g.pillars.forEach((q) => D.push({ y: q.y, f: () => gcDjDrawPillar(x, g, q) }));
+  g.pillars.forEach((q) => D.push({ y: q.y, f: () => gcDjCrisp(g, x, (lx) => gcDjDrawPillar(lx, g, q), 0.6, q.x, q.y - 90, 150) }));
   g.P.forEach((p) => { if(!p.gone) D.push({ y: p.y + 13, f: () => gcDjDrawHero(x, g, p) }); });
   if(g.camp) gcDjCampD(D, x, g);
   if(g.story) gcDjStD(D, x, g);
@@ -26086,6 +26563,7 @@ function gcDjDraw() {
   }), 0.6);
   g.eb.forEach((b) => { gcDjAdd(x, b.col, b.x, b.y, b.r * 2.4); x.fillStyle = '#0b0912'; gcDjEll(x, b.x, b.y, b.r + 1, b.r + 1); x.fillStyle = b.col; gcDjEll(x, b.x, b.y, b.r, b.r); x.fillStyle = '#fff'; gcDjEll(x, b.x - 1, b.y - 1, b.r * 0.45, b.r * 0.45); });
   g.zones.forEach((z) => gcDjDrawZone(x, g, z, true));
+  gcSxDrawTop(x, g);
   gcDjAmbDraw(x, g);
   g.fx.forEach((p) => {
     const q = p.life / p.max;
@@ -26116,12 +26594,10 @@ function gcDjDraw() {
     }
     if(p.ray){
       // rayon de lumière d'un miroir
-      x.globalAlpha = q;
-      const L = Math.hypot(p.x2 - p.x, p.y2 - p.y), n = Math.max(2, Math.floor(L / 12));
-      for(let i = 0; i <= n; i++){ const t = i / n; x.drawImage(gcDjGlow('rgba(255,207,110,0.9)'), p.x + (p.x2 - p.x) * t - 12, p.y + (p.y2 - p.y) * t - 12, 24, 24); }
-      x.fillStyle = '#ffffff';
-      for(let i = 0; i <= n; i += 2){ const t = i / n; x.fillRect(p.x + (p.x2 - p.x) * t - 2, p.y + (p.y2 - p.y) * t - 2, 4, 4); }
+      x.globalAlpha = Math.min(1, q * 1.5);
+      gcSxBeam(x, p.x, p.y, Math.atan2(p.y2 - p.y, p.x2 - p.x), Math.hypot(p.x2 - p.x, p.y2 - p.y), 5, ['#c08a3a', '#ffcf6e', '#ffffff'], g.t + p.x * 0.01);
       gcDjAdd(x, 'rgba(255,255,255,0.9)', p.x2, p.y2, 26);
+      gcSxPx(x, p.x2 - 2, p.y2 - 2, 2, '#ffffff');
       x.globalAlpha = 1; return;
     }
     if(p.sun){
@@ -26131,9 +26607,10 @@ function gcDjDraw() {
       gcDjAdd(x, 'rgba(255,243,196,0.95)', p.x, p.y - 20, 60 + e * 380);
       gcDjAdd(x, 'rgba(255,255,255,0.9)', p.x, p.y - 20, 40 + e * 120);
       for(let i = 0; i < 12; i++){
-        const a = i / 12 * Math.PI * 2 + e;
-        for(let d = 30; d < 60 + e * 320; d += 22) x.drawImage(gcDjGlow('rgba(255,207,110,0.8)'), p.x + Math.cos(a) * d - 9, p.y - 20 + Math.sin(a) * d * 0.7 - 9, 18, 18);
+        const a = i / 12 * Math.PI * 2 + e, b = Math.atan2(Math.sin(a) * 0.7, Math.cos(a));
+        gcSxBeam(x, p.x + Math.cos(a) * 30, p.y - 20 + Math.sin(a) * 21, b, 30 + e * 320, 6 * (1 - e * 0.5), ['#c08a3a', '#ffcf6e', '#ffffff'], g.t + i);
       }
+      gcSxRingE(x, p.x, p.y - 20, 40 + e * 300, (40 + e * 300) * 0.7, '#fff3c4', e > 0.5 ? 2 : 0, 0);
       x.globalAlpha = 1; return;
     }
     if(p.jk){
@@ -26153,8 +26630,8 @@ function gcDjDraw() {
       gcDjAdd(x, 'rgba(201,166,255,0.7)', p.x, yy - 50, 70);
       return;
     }
-    if(p.bolt){ x.strokeStyle = p.col; x.globalAlpha = q; x.lineWidth = 4; x.beginPath(); x.moveTo(p.x, p.y); for(let i = 1; i < 6; i++){ const t = i / 6; x.lineTo(p.x + (p.x2 - p.x) * t + (Math.random() - 0.5) * 18, p.y + (p.y2 - p.y) * t + (Math.random() - 0.5) * 18); } x.lineTo(p.x2, p.y2); x.stroke(); gcDjAdd(x, p.col, p.x2, p.y2, 30); x.globalAlpha = 1; return; }
-    if(p.ring){ x.strokeStyle = p.col; x.globalAlpha = q; x.lineWidth = 5; x.beginPath(); x.arc(p.x, p.y, p.r * (1.2 - q * 0.2), 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; return; }
+    if(p.bolt){ x.globalAlpha = Math.min(1, q * 1.6); gcSxBolt(x, gcSxBoltPts(p.x, p.y, p.x2, p.y2, Math.max(5, Math.round(Math.hypot(p.x2 - p.x, p.y2 - p.y) / 40)), 22), ['#0d1a2a', p.col, '#ffffff'], Math.hypot(p.x2 - p.x, p.y2 - p.y) > 250 ? 2 : 1); gcDjAdd(x, 'rgba(200,240,255,0.6)', p.x2, p.y2, 20); gcSxPx(x, p.x2 - 2, p.y2 - 2, 2, '#ffffff'); x.globalAlpha = 1; return; }
+    if(p.ring){ const R = p.r * (1.2 - q * 0.2); x.globalAlpha = Math.min(1, q * 1.4); gcSxRingE(x, p.x, p.y, R, R * 0.66, q > 0.75 ? '#ffffff' : p.col, q < 0.35 ? 2 : 0, 0); gcSxRingE(x, p.x, p.y, R - 6, (R - 6) * 0.66, p.col, q < 0.6 ? 4 : 2, 1); x.globalAlpha = 1; return; }
     if(p.tele || p.met) return;
     x.globalAlpha = q;
     x.fillStyle = p.col;
