@@ -10176,24 +10176,24 @@ const GC_DJ_W = [
     ec: { ch: ['#c89a3a', '#e8c060', '#7a5a1a', '#3a2a10'], cg: ['#b07a3a', '#d49a50', '#6a4520', '#f4ead2'], sh: ['#c8a878', '#e8d4a8', '#4ad0ff'], se: ['#c4a06a', '#d8b884', '#9c7a4a', '#4ad0ff'], bo: ['#a07840', '#c4a06a', '#6a4c24', '#4ad0ff'] },
     mix: [['ch', 4], ['cg', 3], ['sh', 3], ['se', 2]],
     mus: { bpm: 98, root: 52, sc: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'sawtooth', bass: 'triangle', perc: 2, cut: 1800 } },
-  { id: 'glace', n: 'Le Glacier Éternel', s: 'Le froid mord jusqu’aux os', hz: 'ice', hzN: 'Glace : on glisse', bn: 'Titan de Givre',
+  { id: 'glace', n: 'Le Labo Cryogénique', s: 'Le froid mord jusqu’aux os', hz: 'ice', hzN: 'Givre : on glisse', bn: 'Le Titan de Stase',
     f1: '#4f6f8c', f2: '#567896', gl: '#3e5a74', wt: '#8fb4d4', wt2: '#b8d8f0', wf: '#5f88ae', wl: '#4c7298', cap: '#f4fbff', bg: '#070d16', tc: 'rgba(160,220,255,0.45)', tf: '#bfefff', amb: 'snow', tint: 'rgba(160,210,255,0.05)',
     ec: { ch: ['#9fd8ff', '#e6f7ff', '#5a9ac8', '#ffffff'], cg: ['#e6eef6', '#ffffff', '#9aa8b8', '#7fd8ff'], sh: ['#4a78a8', '#355a86', '#bfefff'], se: ['#8ec8f0', '#e6f7ff', '#5a8cb8', '#bfefff'], bo: ['#5a86b0', '#dff0ff', '#3a5a80', '#9feaff'] },
     mix: [['ch', 3], ['cg', 4], ['sh', 3], ['se', 2]],
     mus: { bpm: 80, root: 57, sc: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], lead: 'triangle', bass: 'sine', perc: 0, cut: 3400 } },
-  { id: 'lave', n: 'Le Cœur de Lave', s: 'La roche fond sous tes pas', hz: 'lava', hzN: 'Lave : brûle', bn: 'Seigneur des Braises',
+  { id: 'lave', n: 'Le Réacteur', s: 'Le cœur du complexe brûle encore', hz: 'lava', hzN: 'Plasma : brûle', bn: 'Le Seigneur des Braises',
     f1: '#2a1c1c', f2: '#301f1e', gl: '#1c1212', wt: '#2e2020', wt2: '#3a2a2a', wf: '#2a1a1a', wl: '#1a0f0f', cap: '#5a3a32', bg: '#120606', tc: 'rgba(255,120,40,0.5)', tf: '#ff9a3a', amb: 'ember', tint: 'rgba(255,80,20,0.06)',
     ec: { ch: ['#e8502a', '#ffb347', '#8a2410', '#ffe08f'], cg: ['#2a1a1a', '#4a2a22', '#120808', '#ff7a2a'], sh: ['#4a1a14', '#2e100c', '#ffb347'], se: ['#2a1c1c', '#3a2828', '#140c0c', '#ff7a2a'], bo: ['#2a1414', '#4a2018', '#140808', '#ff7a2a'] },
     mix: [['ch', 4], ['cg', 3], ['sh', 3], ['se', 3]],
     mus: { bpm: 132, root: 48, sc: [0, 2, 3, 5, 7, 8, 11], prog: [0, 0, 5, 4], lead: 'square', bass: 'sawtooth', perc: 2, cut: 1600 } },
-  { id: 'fracture', n: 'La Fracture', s: 'Là où le monde se déchire', hz: 'void', hzN: 'Failles : blessent', bn: 'Gardien de la Fracture',
+  { id: 'fracture', n: 'La Brèche d’Entropie', s: 'Là où le monde se déchire', hz: 'void', hzN: 'Failles : blessent', bn: 'Le Gardien de la Brèche',
     f1: '#221a33', f2: '#271e3a', gl: '#170f24', wt: '#2a1f45', wt2: '#3a2a5a', wf: '#2a1f45', wl: '#1c1433', cap: '#6d5cc4', bg: '#06040c', tc: 'rgba(190,120,255,0.45)', tf: '#d6b8ff', amb: 'void', tint: 'rgba(140,80,255,0.05)',
     ec: { ch: ['#8a4dff', '#c9a6ff', '#4a2690', '#ffffff'], cg: ['#2c2238', '#4a3a66', '#140e20', '#ff3b5c'], sh: ['#2a1f45', '#1c1433', '#ff9ccf'], se: ['#3a2a5a', '#6d5cc4', '#1c1433', '#ff3b5c'], bo: ['#2c2238', '#3b2e4c', '#1d1626', '#e8324e'] },
     mix: [['ch', 3], ['cg', 3], ['sh', 3], ['se', 3]],
     mus: { bpm: 120, root: 53, sc: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 5, 6], lead: 'square', bass: 'sawtooth', perc: 2, cut: 2000 } },
 ];
 // le Château de l'Aube Noire : le monde final, après tous les autres (pièges de runes, chevaliers, mages, boss final)
-const GC_DJ_CASTLE = { id: 'chateau', n: 'Le Château de l’Aube Noire', s: 'Le trône attend son dernier défi', hz: 'rune', hzN: 'Runes : explosent par intermittence', bn: 'Le Souverain Déchu',
+const GC_DJ_CASTLE = { id: 'chateau', n: 'La Citadelle de l’Aube Noire', s: 'Le trône attend son dernier défi', hz: 'rune', hzN: 'Sceaux : explosent par intermittence', bn: 'Le Souverain Déchu',
   f1: '#2a2230', f2: '#2f2636', gl: '#1e1824', wt: '#3a3040', wt2: '#4a3e52', wf: '#3a2e44', wl: '#2a2032', cap: '#c9a24a', bg: '#08050c', tc: 'rgba(255,90,110,0.45)', tf: '#ff8aa0', amb: 'ash', tint: 'rgba(160,20,50,0.06)',
   ec: { ch: ['#8a1c33', '#c0283c', '#4a0f1c', '#ffd27a'], cg: ['#3a3040', '#5a4a62', '#1e1824', '#ff3b5c'], sh: ['#4a2a5a', '#2e1a3a', '#ff6a82'], se: ['#3a3040', '#c9a24a', '#1e1824', '#ff3b5c'],
     kn: ['#9aa0b8', '#d8dce8', '#4a4f6e', '#ff3b5c', '#c9a24a'], mg: ['#3a1450', '#6a2a8a', '#d6b8ff', '#ff4fd8'], bo: ['#1a1018', '#3a1a28', '#0b0612', '#ff2a4a'] },
@@ -10245,6 +10245,7 @@ function gcDjTiles(x, g, t0x, t1x, t0y, t1y) {
   if(gcPrOn(g)){ gcPrTiles(x, g, t0x, t1x, t0y, t1y); return; }
   if(gcBiOn(g)){ gcBiTiles(x, g, t0x, t1x, t0y, t1y); return; }
   if(gcDsOn(g)){ gcDsTiles(x, g, t0x, t1x, t0y, t1y); return; }
+  if(gcZwOn(g)){ gcZwTiles(x, g, t0x, t1x, t0y, t1y); return; }
   if(gcCpOn(g)){ gcCpTiles(x, g, t0x, t1x, t0y, t1y); return; }
   const m = g.map, W = m.W, T = DJ_T, B = g.bio;
   const TX = gcDjTex(B), TS = TX.width / GC_DJ_TEXN;
@@ -11125,7 +11126,7 @@ function gcDjPaintTop(x, B, ox, oy, v, rnd) {
 }
 
 /* ----- éclairage : la pièce est dans l'ombre, les héros, torches, tirs et portails l'éclairent ----- */
-const GC_DJ_DARK = { foret: [3, 9, 6, 0.52], donjon: [3, 3, 8, 0.66], sable: [18, 8, 4, 0.66], glace: [6, 12, 30, 0.3], lave: [26, 4, 2, 0.5], fracture: [10, 4, 28, 0.6], chateau: [18, 4, 12, 0.58] };
+const GC_DJ_DARK = { foret: [3, 9, 6, 0.52], donjon: [3, 3, 8, 0.66], sable: [18, 8, 4, 0.66], glace: [4, 9, 18, 0.62], lave: [16, 4, 2, 0.64], fracture: [7, 2, 16, 0.68], chateau: [10, 3, 8, 0.68] };
 let gcDjHoleC = null;
 function gcDjHole() {
   if(gcDjHoleC) return gcDjHoleC;
@@ -11180,6 +11181,7 @@ function gcDjAtmos(x, g, bw, bh) {
   if(gcPrOn(g)){ gcPrAtmos(x, g, bw, bh); return; }
   if(gcBiOn(g)){ gcBiAtmos(x, g, bw, bh); return; }
   if(gcDsOn(g)){ gcDsAtmos(x, g, bw, bh); return; }
+  if(gcZwOn(g)){ gcZwAtmos(x, g, bw, bh); return; }
   const id = g.bio.id, t = g.t;
   x.save();
   x.setTransform(1, 0, 0, 1, 0, 0);
@@ -11253,7 +11255,7 @@ function gcDjDrawEnemy(x, g, e) {
   x.save();
   x.translate(Math.round(e.x), Math.round(fy));
   const k = e.k;
-  const zf = k !== 'boss' ? (gcPrOn(g) ? gcPrZoo(k) : gcBiOn(g) ? gcBiZoo(k) : gcDsOn(g) ? gcDsZoo(k) : gcDjZoo(id, k)) : null;
+  const zf = k !== 'boss' ? (gcPrOn(g) ? gcPrZoo(k) : gcBiOn(g) ? gcBiZoo(k) : gcDsOn(g) ? gcDsZoo(k) : gcZwOn(g) ? gcZwZoo(k) : gcDjZoo(id, k)) : null;
   if(zf) zf(x, g, e, m, look, lx, ly, R);
   else if(k === 'chaser') gcDjArtChaser(x, g, e, E.ch, id, m, look, lx, ly, R);
   else if(k === 'charger') gcDjArtCharger(x, g, e, E.cg, id, m, look, R);
@@ -11271,6 +11273,7 @@ function gcDjDrawEnemy(x, g, e) {
     else if(id === 'donjon') gcDjBossGolem(x, g, e, m, look, lx, ly, R);
     else if(id === 'sable' && gcDsOn(g)) gcPrBoss(x, g, e, m, look, lx, ly, R);
     else if(id === 'sable') gcDjBossColossus(x, g, e, m, look, lx, ly, R);
+    else if(gcZwOn(g)) gcPrBoss(x, g, e, m, look, lx, ly, R);
     else if(id === 'glace') gcDjBossTitan(x, g, e, m, look, lx, ly, R);
     else if(id === 'lave') gcDjBossEmber(x, g, e, m, look, lx, ly, R);
     else if(id === 'fracture') gcDjBossVoid(x, g, e, m, lx, ly, R);
@@ -13302,7 +13305,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v389 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v390 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -23029,7 +23032,7 @@ function gcPrSpider(x, g, e, m, look, lx, ly, R) {
 // mech de confinement : marche lourde, tremble et fume avant de foncer
 function gcPrMech(x, g, e, m, look, lx, ly, R) {
   e.hpTop = 84;
-  if(gcBiOn(g) || gcDsOn(g)) gcBiGlow(g, e, 110, 0.5);
+  if(gcBiOn(g) || gcDsOn(g) || gcZwOn(g)) gcBiGlow(g, e, 110, 0.5);
   const ad = gcPrStep(e);
   const ch = e.ch > 0, wu = e.wu > 0;
   let row = gcPrRow(lx, ly);
@@ -23052,7 +23055,7 @@ function gcPrMech(x, g, e, m, look, lx, ly, R) {
 // garde automate : avance en mitraillant, pose de tir quand il fait feu
 function gcPrGuard(x, g, e, m, look, lx, ly, R) {
   e.hpTop = 72;
-  if(gcBiOn(g) || gcDsOn(g)) gcBiGlow(g, e, 100, 0.5);
+  if(gcBiOn(g) || gcDsOn(g) || gcZwOn(g)) gcBiGlow(g, e, 100, 0.5);
   const ad = gcPrStep(e);
   if(e._pt !== undefined && e.t > e._pt + 0.3) e._sf = g.t;
   e._pt = e.t;
@@ -23117,7 +23120,7 @@ function gcPrTurret(x, g, e, m, look, lx, ly, R) {
 }
 // le Geôlier d'Acier : le grand mech du pénitencier
 function gcPrBoss(x, g, e, m, look, lx, ly, R) {
-  if(gcBiOn(g) || gcDsOn(g)) gcBiGlow(g, e, 200, 0.6);
+  if(gcBiOn(g) || gcDsOn(g) || gcZwOn(g)) gcBiGlow(g, e, 200, 0.6);
   const ad = gcPrStep(e);
   const row = gcPrRow(lx, ly);
   const moving = (e._mv || 0) > 0;
@@ -23127,7 +23130,8 @@ function gcPrBoss(x, g, e, m, look, lx, ly, R) {
   const hurt = e.hp / e.max, bi = gcBiOn(g), ds = gcDsOn(g);
   if(ds && Math.random() < 0.18) g.fx.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y - 40 - Math.random() * 80, vx: (Math.random() - 0.5) * 10, vy: 40, life: 1, max: 1, col: Math.random() < 0.5 ? '#a06e38' : '#c08c48', sz: 2 });
   if(bi && Math.random() < 0.12) g.fx.push({ x: e.x + (Math.random() - 0.5) * 70, y: e.y - 60 - Math.random() * 60, vx: (Math.random() - 0.5) * 16, vy: -14, life: 2, max: 2, col: Math.random() < 0.5 ? 'rgba(140,255,230,0.5)' : 'rgba(220,190,255,0.5)', sz: 2 });
-  gcDjAdd(x, bi ? 'rgba(60,255,150,0.6)' : ds ? 'rgba(70,200,255,0.65)' : 'rgba(255,40,60,0.6)', row === 1 ? -14 : row === 3 ? 14 : 0, -118, 26);
+  gcDjAdd(x, gcZnC(g, 'rgba(255,40,60,0.6)', 'rgba(60,255,150,0.6)', 'rgba(70,200,255,0.65)'), row === 1 ? -14 : row === 3 ? 14 : 0, -118, 26);
+  if(gcZwOn(g) && Math.random() < 0.16){ const zi = g.bio.id; g.fx.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y - 40 - Math.random() * 80, vx: (Math.random() - 0.5) * 12, vy: zi === 'glace' || zi === 'chateau' ? 30 : -40, life: 1.2, max: 1.2, col: zi === 'glace' ? 'rgba(220,240,255,0.6)' : zi === 'lave' ? '#ff9a3a' : zi === 'fracture' ? '#c08aff' : '#c9a24a', sz: 2 }); }
   if(hurt < 0.6 && Math.random() < 0.35) g.fx.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y - 90 - Math.random() * 30, vx: (Math.random() - 0.5) * 20, vy: -50 - Math.random() * 30, life: 1, max: 1, col: bi ? 'rgba(90,120,80,0.45)' : 'rgba(60,60,70,0.5)', sz: 4 });
   if(hurt < 0.35 && Math.random() < 0.2){ for(let k = 0; k < 4; k++) g.fx.push({ x: e.x + (Math.random() - 0.5) * 50, y: e.y - 80, vx: (Math.random() - 0.5) * 200, vy: -100 - Math.random() * 100, life: 0.3, max: 0.3, col: '#fff4c0', sz: 1 }); }
 }
@@ -23146,7 +23150,8 @@ function gcPrDeathApply(ev) {
   const k = ev[1];
   const bi = gcBiOn(g);
   const ds = gcDsOn(g);
-  const d = { k, x: ev[2], y: ev[3], row: ev[4], t0: g.t, boom: k === 'charger' || (k === 'sentinel' && !bi && !ds) || k === 'boss' };
+  const zw = gcZwOn(g);
+  const d = { k, x: ev[2], y: ev[3], row: ev[4], t0: g.t, boom: k === 'charger' || (k === 'sentinel' && !bi && !ds && !zw) || k === 'boss' };
   g.prd.push(d);
   if(g.prd.length > 24) g.prd.shift();
   if(bi && (k === 'chaser' || k === 'sentinel')){
@@ -23156,6 +23161,7 @@ function gcPrDeathApply(ev) {
     for(let i = 0; i < 6; i++) g.fx.push({ x: d.x + (Math.random() - 0.5) * 30, y: d.y - 24, vx: (Math.random() - 0.5) * 20, vy: -12, life: 2.2, max: 2.2, col: k === 'chaser' ? 'rgba(140,255,230,0.25)' : 'rgba(210,170,255,0.25)', sz: 5 });
   }
   else if(ds && (k === 'chaser' || k === 'sentinel')) gcDsDeathFx(g, k, d);
+  else if(zw && (k === 'chaser' || k === 'sentinel' || k === 'mage' || k === 'knight')) gcZwDeathFx(g, k, d);
   else if(k === 'chaser' || k === 'sentinel'){ for(let i = 0; i < 14; i++) g.fx.push({ x: d.x, y: d.y - 16, vx: (Math.random() - 0.5) * 260, vy: -60 - Math.random() * 160, life: 0.5, max: 0.5, col: Math.random() < 0.5 ? '#fff4c0' : '#ff5a6a', sz: 1 }); }
   if(k === 'boss') for(let i = 1; i < 6; i++) g.prd.push({ k: 'bm', x: d.x + (Math.random() - 0.5) * 120, y: d.y - Math.random() * 60, t0: g.t + i * 0.22, boom: true });
 }
@@ -23163,7 +23169,7 @@ function gcPrD(D, x, g) {
   if(!g.prd) return;
   g.prd = g.prd.filter((d) => g.t - d.t0 < (d.k === 'boss' ? 14 : 8));
   g.prd.forEach((d) => {
-    if(d.k === 'chaser' || d.k === 'sentinel' || d.k === 'bm') return;
+    if(d.k === 'chaser' || d.k === 'sentinel' || d.k === 'bm' || d.k === 'mage') return;
     D.push({ y: d.y - 2, f: () => {
       const a = g.t - d.t0;
       if(a < 0) return;
@@ -23172,6 +23178,7 @@ function gcPrD(D, x, g) {
       if(d.k === 'charger') gcPrSpr(x, gcZnK(g, 'm1d'), 40, Math.min(4, Math.floor(a / 0.1)), 0, 40, 0);
       else if(d.k === 'shooter') gcPrSpr(x, gcZnK(g, 'a1d'), 40, Math.min(5, Math.floor(a / 0.09)), 0, 39, 0);
       else if(d.k === 'boss') gcPrSpr(x, gcZnK(g, 'm2d'), 72, Math.min(5, Math.floor(a / 0.16)), 0, 69, 0);
+      else if(d.k === 'knight') gcPrSpr(x, 'chateau/k1d', 40, Math.min(5, Math.floor(a / 0.09)), 0, 39, 0);
       x.restore(); x.globalAlpha = 1;
       if(a > 0.5 && Math.random() < 0.12) g.fx.push({ x: d.x + (Math.random() - 0.5) * 20, y: d.y - 20, vx: (Math.random() - 0.5) * 10, vy: -30, life: 1.4, max: 1.4, col: 'rgba(70,70,80,0.35)', sz: 3 });
       if(a < 3 && Math.random() < 0.05) g.fx.push({ x: d.x, y: d.y - 24, vx: (Math.random() - 0.5) * 120, vy: -80, life: 0.3, max: 0.3, col: '#fff4c0', sz: 1 });
@@ -23236,8 +23243,8 @@ function gcPrGlowDraw(x, col, cx, cy, r) {
    sève toxique, rampeurs sporifères, lanternes à spores, mechs forestiers et jardiniers automates envahis de mousse. ===== */
 function gcBiOn(g) { return !!(g && g.bio && g.bio.id === 'foret' && !g.story && !g.camp); }
 // zone futuriste en cours (le Pénitencier ou le Biodôme) : même moteur, images différentes
-function gcZnOn(g) { return gcPrOn(g) || gcBiOn(g) || gcDsOn(g); }
-function gcZnK(g, k) { return gcBiOn(g) ? 'bio/' + k : gcDsOn(g) ? 'des/' + k : k; }
+function gcZnOn(g) { return gcPrOn(g) || gcBiOn(g) || gcDsOn(g) || gcZwOn(g); }
+function gcZnK(g, k) { return gcBiOn(g) ? 'bio/' + k : gcDsOn(g) ? 'des/' + k : gcZwOn(g) ? g.bio.id + '/' + k : k; }
 
 /* ----- décor ----- */
 function gcBiTiles(x, g, t0x, t1x, t0y, t1y) {
@@ -23476,8 +23483,8 @@ function gcBiRim(k) {
     const top = on(i, j + 1), side = on(i - 1, j) || on(i + 1, j), bot = on(i, j - 1);
     if(!top && !side && !bot) continue;
     const o = (j * w + i) * 4;
-    const ds = k.indexOf('des/') === 0;
-    out.data[o] = ds ? 255 : 150; out.data[o + 1] = ds ? 196 : 255; out.data[o + 2] = ds ? 130 : 200; out.data[o + 3] = top ? 210 : side ? 150 : 90;
+    const rc = k.indexOf('des/') === 0 ? [255, 196, 130] : k.indexOf('glace/') === 0 ? [190, 232, 255] : k.indexOf('lave/') === 0 ? [255, 150, 80] : k.indexOf('fracture/') === 0 ? [214, 160, 255] : k.indexOf('chateau/') === 0 ? [255, 150, 170] : [150, 255, 200];
+    out.data[o] = rc[0]; out.data[o + 1] = rc[1]; out.data[o + 2] = rc[2]; out.data[o + 3] = top ? 210 : side ? 150 : 90;
   }
   x.clearRect(0, 0, w, h); x.putImageData(out, 0, 0);
   gcBiRimC[k] = c;
@@ -23580,7 +23587,7 @@ function gcBiPod(x, g, e, m, look, lx, ly, R) {
    sables mouvants qui aspirent, scarabées mécaniques, obélisques gardiens, mechs et androïdes ensablés, le Colosse Enseveli. ===== */
 function gcDsOn(g) { return !!(g && g.bio && g.bio.id === 'sable' && !g.story && !g.camp); }
 // couleur selon la zone : prison, biodôme, désert
-function gcZnC(g, pr, bi, ds) { return gcBiOn(g) ? bi : gcDsOn(g) ? ds : pr; }
+function gcZnC(g, pr, bi, ds) { return gcBiOn(g) ? bi : gcDsOn(g) ? ds : gcZwOn(g) ? gcZwTint(g, ds) : pr; }
 
 /* ----- décor ----- */
 function gcDsTiles(x, g, t0x, t1x, t0y, t1y) {
@@ -23887,6 +23894,558 @@ function gcDsDeathFx(g, k, d) {
   const cs = k === 'chaser' ? ['#c8904a', '#80582c', '#7ae4ff'] : ['#3a2b1f', '#7ae4ff', '#e0faff'];
   for(let i = 0; i < 20; i++) g.fx.push({ x: d.x + (Math.random() - 0.5) * 10, y: d.y - (k === 'chaser' ? 16 : 44), vx: (Math.random() - 0.5) * 180, vy: -40 - Math.random() * 120, life: 0.6 + Math.random() * 0.6, max: 1.2, col: cs[i % 3], sz: i % 3 ? 1 : 2 });
   for(let i = 0; i < 8; i++) g.fx.push({ x: d.x + (Math.random() - 0.5) * 30, y: d.y - 10, vx: (Math.random() - 0.5) * 40, vy: -16, life: 1.6, max: 1.6, col: 'rgba(160,110,56,0.35)', sz: 5 });
+}
+
+
+/* ===== Les quatre dernières zones du complexe : même moteur, ambiances différentes.
+   Le Labo Cryogénique (Glacier) : capsules de stase, givre, blizzard par les fenêtres brisées.
+   Le Réacteur (Lave) : grilles brûlantes, bobines qui rougeoient, cœur du réacteur derrière les hublots, alertes de surchauffe.
+   La Brèche (Fracture) : sol qui se défait dans le vide, cristaux, fenêtres ouvertes sur un tourbillon, ruptures de la réalité.
+   La Citadelle (Château) : dalles gothiques, tapis rouges, vitraux, cierges, chevaliers automates, orages et éclairs. ===== */
+function gcZwOn(g) { return !!(g && g.bio && !g.story && !g.camp && (g.bio.id === 'glace' || g.bio.id === 'lave' || g.bio.id === 'fracture' || g.bio.id === 'chateau')); }
+const GC_ZW = {
+  glace: { rgb: '140,215,255', hot: '#effbff', acc: '#9ee0ff', mid: '#3a9ed4', dk: '#14547a', sh: '0,4,12', lip: ['#7ea6c8', '#c8e4f6'], edge: ['#151d2a', '#4d6680'], top: '#0f151f', pt: ['#c8e4f6', '#eef8ff'], beam: '170,215,255' },
+  lave: { rgb: '255,120,40', hot: '#ffe08f', acc: '#ff9a3a', mid: '#e0501a', dk: '#8a2008', sh: '8,2,0', lip: ['#3c2a22', '#5a4434'], edge: ['#160d0b', '#4a3126'], top: '#0f0908', pt: ['#ff9a3a', '#ffe08f'], beam: '255,140,60' },
+  fracture: { rgb: '190,110,255', hot: '#fff0ff', acc: '#e0a6ff', mid: '#a04dff', dk: '#5a1a8a', sh: '4,0,10', lip: ['#2c2347', '#544884'], edge: ['#110d1b', '#3c315f'], top: '#0b0812', pt: ['#c08aff', '#ff3b9c'], beam: '190,120,255' },
+  chateau: { rgb: '255,70,100', hot: '#ffe0e6', acc: '#ff6a82', mid: '#d0203c', dk: '#7a0c20', sh: '6,0,4', lip: ['#36283c', '#655070'], edge: ['#17101a', '#4a3852'], top: '#100b12', pt: ['#8a7a8e', '#c9a24a'], beam: '255,120,140' }
+};
+function gcZwC(g) { return GC_ZW[g.bio.id] || GC_ZW.glace; }
+// remplace la couleur d'une lueur par celle de la zone, en gardant sa transparence
+function gcZwTint(g, s) {
+  const C = gcZwC(g);
+  if(s.charAt(0) === '#') return C.hot;
+  const a = s.slice(s.lastIndexOf(',') + 1, s.length - 1);
+  return 'rgba(' + C.rgb + ',' + a + ')';
+}
+// événement de zone : 0 (calme) à 1 — blizzard, surchauffe, rupture, orage
+function gcZwEv(g) {
+  const t = g.t, id = g.bio.id;
+  const D = { glace: [10, 30, 16], lave: [7, 26, 14], fracture: [5, 22, 12], chateau: [8, 24, 12] };
+  const d = D[id] || D.glace;
+  if(g.zwStT === undefined) g.zwStT = t + 14 + Math.random() * 10;
+  if(t > g.zwStT && !g.zwSt){ g.zwSt = t + d[0]; g.zwStT = g.zwSt + d[1] + Math.random() * d[2]; }
+  if(g.zwSt && t > g.zwSt) g.zwSt = 0;
+  if(!g.zwSt) return 0;
+  return Math.max(0, Math.min(1, (g.zwSt - t) / 1.5, (t - (g.zwSt - d[0])) / 1.5));
+}
+
+/* ----- décor ----- */
+function gcZwTiles(x, g, t0x, t1x, t0y, t1y) {
+  const m = g.map, W = m.W, T = DJ_T, t = g.t, id = g.bio.id, C = gcZwC(g);
+  const TX = gcPrImg(id + '/tiles');
+  g.lights = []; g.zwL = [];
+  t0y = Math.max(0, t0y - 2);
+  const fl = (i) => i >= 0 && i < m.tiles.length && !!m.tiles[i];
+  const tile = (c, r, px, py) => { if(TX) x.drawImage(TX, c * 20, r * 20, 20, 20, px, py, T, T); else { x.fillStyle = r === 3 ? C.top : C.edge[0]; x.fillRect(px, py, T, T); } };
+  const ev = gcZwEv(g);
+  const A = (a) => 'rgba(' + C.rgb + ',' + Math.max(0, a).toFixed(3) + ')';
+  const pl = g.P[g.me] || g.P[0];
+  // 1) sol
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(!m.tiles[i]) continue;
+    const px = tx * T, py = ty * T, h = gcDjH(tx, ty), h2 = gcDjH(tx + 3, ty + 7);
+    let v = h < 0.66 ? 0 : h < 0.74 ? 1 : h < 0.8 ? 2 : h < 0.88 ? 3 : 0;
+    if(id === 'chateau' && Math.abs(((tx * 7 + ty * 3) % 23) - 11) < 1 && h < 0.7) v = 2;
+    if(h2 < 0.035) v = 4 + (tx + ty) % 2;
+    else if(h > 0.955) v = 6 + Math.floor(gcDjH(tx + 5, ty + 3) * 6);
+    tile(v, 0, px, py);
+    if(v === 4 || v === 5){
+      const pu = 0.5 + Math.sin(t * 1.8 + tx * 1.3 + ty) * 0.5;
+      gcDjAdd(x, id === 'chateau' ? 'rgba(230,180,80,' + (0.05 + pu * 0.08).toFixed(3) + ')' : A(0.1 + pu * 0.18), px + 20, py + 20, 32);
+      g.lights.push([px + 20, py + 20, 90, id === 'chateau' ? 0.12 + pu * 0.1 : 0.2 + pu * 0.26]);
+      if(id === 'chateau'){ if(Math.sin(t * 1.3 + tx * 2) > 0.7){ x.fillStyle = '#f0d890'; x.fillRect(px + 18, py + 18, 4, 4); } }
+      else if(id === 'glace'){
+        // un point de lumière tourne sur l'anneau
+        const a = t * (id === 'glace' ? 1.6 : -1.1) + tx;
+        x.fillStyle = C.hot; x.fillRect(px + 18 + Math.round(Math.cos(a) * 6) * 2, py + 18 + Math.round(Math.sin(a) * 6) * 2, 4, 4);
+      } else if(id === 'fracture'){
+        const q = (t * 0.6 + tx * 0.37) % 1;
+        x.fillStyle = C.hot; x.fillRect(px + 6 + Math.round(q * 13) * 2, py + 18, 2, 2);
+      } else {
+        x.globalAlpha = 0.25 + pu * 0.35; x.fillStyle = C.acc; x.fillRect(px + 8, py + 10 + Math.round(pu * 8) * 2, 24, 2); x.globalAlpha = 1;
+      }
+    }
+    if(id === 'glace'){
+      if(v === 7) { const s = (t * 20 + tx * 9) % 40; x.fillStyle = 'rgba(230,250,255,0.4)'; x.fillRect(px + 6 + Math.round(s / 2) * 2 - 8, py + 18, 6, 2); }
+      if(v === 10 && Math.random() < 0.07) g.fx.push({ x: px + 14 + Math.random() * 12, y: py + 20, vx: (Math.random() - 0.5) * 10, vy: -16, life: 1.4, max: 1.4, col: 'rgba(200,235,255,0.22)', sz: 4 });
+      if(v === 11 && Math.sin(t * 7 + tx) > 0.3) gcDjAdd(x, A(0.2), px + 20, py + 18, 16);
+      if(Math.random() < 0.003){ g.fx.push({ x: px + Math.random() * T, y: py + Math.random() * T, vx: 0, vy: 0, life: 0.4, max: 0.4, col: '#ffffff', sz: 1 }); }
+    } else if(id === 'lave'){
+      if(v === 1 || v === 3){ const pu = 0.5 + Math.sin(t * 2.4 + tx * 2 + ty) * 0.5; gcDjAdd(x, 'rgba(255,90,20,' + (0.04 + pu * 0.06).toFixed(3) + ')', px + 20, py + 20, 22); }
+      if(v === 2){ gcDjAdd(x, 'rgba(255,70,10,0.12)', px + 20, py + 20, 24); }
+      if(v === 9 && Math.random() < 0.05) g.fx.push({ x: px + 20 + (Math.random() - 0.5) * 10, y: py + 20, vx: (Math.random() - 0.5) * 6, vy: -22, life: 1.6, max: 1.6, col: 'rgba(60,50,48,0.35)', sz: 4 });
+      if(v === 11 && Math.sin(t * 2 + tx) > -0.3) gcDjAdd(x, 'rgba(255,90,30,0.35)', px + 27, py + 19, 10);
+      if(Math.random() < 0.004) g.fx.push({ x: px + Math.random() * T, y: py + Math.random() * T, vx: (Math.random() - 0.5) * 10, vy: -30 - Math.random() * 30, life: 0.9, max: 0.9, col: Math.random() < 0.5 ? '#ff9a3a' : '#ffd27a', sz: 1 });
+    } else if(id === 'fracture'){
+      if(v === 2 || v === 11){ if(Math.sin(t * 3 + tx * 5 + ty) > 0.85){ x.fillStyle = '#ffffff'; x.fillRect(px + 4 + Math.floor(h * 30), py + 6 + Math.floor(h2 * 28), 2, 2); } }
+      if(v === 6){ const pu = 0.5 + Math.sin(t * 2 + tx) * 0.5; gcDjAdd(x, A(0.15 + pu * 0.15), px + 20, py + 20, 22); }
+      if(v === 7){ const pu = 0.5 + Math.sin(t * 1.5 + tx * 3) * 0.5; gcDjAdd(x, A(0.18 + pu * 0.18), px + 20, py + 20, 24); g.lights.push([px + 20, py + 20, 70, 0.25 + pu * 0.2]); }
+      if(v === 9 && Math.random() < 0.08){ x.fillStyle = Math.random() < 0.5 ? '#ff3b9c' : C.mid; x.fillRect(px + Math.floor(Math.random() * 18) * 2, py + Math.floor(Math.random() * 18) * 2, 6, 2); }
+      if(v === 10){
+        // un œil dans le sol suit le joueur du regard
+        const dx = pl ? pl.x - (px + 20) : 0, dy = pl ? pl.y - (py + 20) : 0, d = Math.max(1, Math.hypot(dx, dy));
+        const bl = (t + tx) % 5 < 0.15;
+        x.fillStyle = bl ? '#5a1a8a' : '#000'; x.fillRect(px + 18 + Math.round(dx / d * 2) * 2, py + 18 + Math.round(dy / d) * 2, 4, 4);
+        gcDjAdd(x, A(0.25), px + 20, py + 20, 22);
+      }
+      if(Math.random() < 0.004) g.fx.push({ x: px + Math.random() * T, y: py + Math.random() * T, vx: (Math.random() - 0.5) * 6, vy: -14, life: 1.4, max: 1.4, col: Math.random() < 0.5 ? '#c08aff' : '#ff3b9c', sz: 1 });
+    } else {
+      if(v === 7){ for(let k = 0; k < 3; k++){ const fx0 = px + [12, 20, 28][k] + 2, fy0 = py + [16, 12, 20][k]; const f = Math.sin(t * 11 + k * 2 + tx) > 0; x.fillStyle = f ? '#ffd27a' : '#ff9a3a'; x.fillRect(fx0, fy0 - 4, 2, f ? 4 : 2); } gcDjAdd(x, 'rgba(255,190,90,0.3)', px + 20, py + 14, 22); g.lights.push([px + 20, py + 14, 80, 0.4 + Math.sin(t * 9 + tx) * 0.06]); }
+      if(v === 10) gcDjAdd(x, 'rgba(255,40,60,' + (0.1 + Math.sin(t * 2 + tx) * 0.05).toFixed(3) + ')', px + 20, py + 20, 24);
+      if(v === 11 && Math.sin(t * 1.3 + tx) > 0.2) gcDjAdd(x, 'rgba(255,40,60,0.3)', px + 18, py + 18, 8);
+      if(Math.random() < 0.002) g.fx.push({ x: px + Math.random() * T, y: py, vx: 4, vy: 14, life: 2, max: 2, col: 'rgba(160,150,170,0.5)', sz: 1 });
+    }
+  }
+  // 2) pièges
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(m.tiles[i] === 2) gcZwHz(x, g, tx * T, ty * T, i);
+  }
+  // 3) ombres et bord au pied des murs
+  const S = (a) => 'rgba(' + C.sh + ',' + a + ')';
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(!m.tiles[i]) continue;
+    const px = tx * T, py = ty * T;
+    if(ty > 0 && !fl(i - W)){
+      x.fillStyle = S(0.6); x.fillRect(px, py, T, 6);
+      x.fillStyle = S(0.32); x.fillRect(px, py + 6, T, 8);
+      x.fillStyle = S(0.15); x.fillRect(px, py + 14, T, 8);
+      if(id === 'glace') for(let k = 0; k < 10; k++){ const hh = 1 + Math.floor(gcDjH(tx * 10 + k, ty) * 2.5); x.fillStyle = k % 3 ? C.lip[0] : C.lip[1]; x.fillRect(px + k * 4, py + 6, 4, hh * 2); }
+      if(id === 'lave' && gcDjH(tx, ty + 1) < 0.3){ x.fillStyle = 'rgba(255,90,20,0.5)'; x.fillRect(px, py + 6, T, 2); }
+      if(id === 'fracture' && Math.sin(t * 4 + tx * 3) > 0.7){ x.fillStyle = C.mid; x.fillRect(px + Math.floor(gcDjH(tx, ty) * 30), py + 6, 6, 2); }
+    }
+    if(tx > 0 && !fl(i - 1)){ x.fillStyle = S(0.42); x.fillRect(px, py, 4, T); x.fillStyle = S(0.16); x.fillRect(px + 4, py, 6, T); }
+    if(tx < W - 1 && !fl(i + 1)){ x.fillStyle = S(0.3); x.fillRect(px + T - 4, py, 4, T); }
+  }
+  // 4) murs
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(m.tiles[i]) continue;
+    const px = tx * T, py = ty * T;
+    const below = ty + 1 < m.H && fl(i + W);
+    const below2 = !below && ty + 2 < m.H && fl(i + W * 2);
+    let near = below || below2;
+    if(!near) for(let dy = -2; dy <= 2 && !near; dy++) for(let dx = -2; dx <= 2 && !near; dx++){ if(fl(i + dy * W + dx)) near = true; }
+    if(!near) continue;
+    if(below){
+      const v = Math.floor(gcDjH(tx + 7, ty + 19) * 4);
+      tile(v, 1, px, py);
+      gcZwWallLo(x, g, v, px, py, tx, ty);
+    } else if(below2){
+      const v = Math.floor(gcDjH(tx + 11, ty + 5) * 4);
+      tile(v, 2, px, py);
+      gcZwWallHi(x, g, v, px, py, tx, ty, ev);
+    } else {
+      const v = Math.floor(gcDjH(tx + 3, ty + 29) * 4);
+      tile(v, 3, px, py);
+      if(ty > 0 && fl(i - W)){ x.fillStyle = C.edge[1]; x.fillRect(px, py, T, 2); x.fillStyle = C.edge[0]; x.fillRect(px, py + 2, T, 4); x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(px, py + 6, T, 2); }
+      if(fl(i + 1)){ x.fillStyle = C.edge[0]; x.fillRect(px + T - 4, py, 2, T); x.fillStyle = C.edge[1]; x.fillRect(px + T - 2, py, 2, T); }
+      if(fl(i - 1)){ x.fillStyle = C.edge[1]; x.fillRect(px, py, 2, T); x.fillStyle = C.edge[0]; x.fillRect(px + 2, py, 2, T); }
+      if(id === 'glace' && ty + 1 < m.H && !fl(i + W) && gcDjH(tx + 2, ty + 9) < 0.5){ x.fillStyle = C.lip[1]; x.fillRect(px + 4, py + T - 4, 14, 4); x.fillStyle = '#eef8ff'; x.fillRect(px + 6, py + T - 4, 8, 2); }
+    }
+  }
+  // portes verrouillées : champ d'énergie aux couleurs de la zone
+  if(g.lock){
+    g.lock.doors.forEach((i) => {
+      const px = (i % W) * T, py = Math.floor(i / W) * T;
+      x.fillStyle = C.edge[0]; x.fillRect(px, py, T, 6); x.fillRect(px, py + T - 6, T, 6);
+      x.fillStyle = C.mid; x.fillRect(px + 2, py + 2, T - 4, 2); x.fillRect(px + 2, py + T - 4, T - 4, 2);
+      x.globalAlpha = 0.28 + Math.sin(t * 6) * 0.06; x.fillStyle = C.acc; x.fillRect(px + 2, py + 6, T - 4, T - 12); x.globalAlpha = 1;
+      for(let k = 0; k < 4; k++){ const yy = (t * 34 + k * 9) % (T - 14); x.fillStyle = C.hot; x.fillRect(px + 4 + k * 9, py + 6 + Math.round(yy / 2) * 2, 2, 4); }
+      x.fillStyle = 'rgba(255,255,255,0.5)'; x.fillRect(px + 2, py + 6 + Math.round(((t * 50) % (T - 12)) / 2) * 2, T - 4, 2);
+      gcDjAdd(x, A(0.45), px + T / 2, py + T / 2, 36);
+      g.lights.push([px + T / 2, py + T / 2, 70, 0.6]);
+    });
+  }
+  (g.prd || []).forEach((d) => { const a = g.t - d.t0; if(d.boom && a < 0.5) g.lights.push([d.x, d.y - 30, 200, 1 - a * 2]); });
+}
+// bas des murs : capsules, bobines, failles, appliques…
+function gcZwWallLo(x, g, v, px, py, tx, ty) {
+  const t = g.t, id = g.bio.id, C = gcZwC(g);
+  const A = (a) => 'rgba(' + C.rgb + ',' + Math.max(0, a).toFixed(3) + ')';
+  if(id === 'glace'){
+    if(v === 0){ const pu = 0.7 + Math.sin(t * 1.3 + tx) * 0.3; gcDjAdd(x, A(0.22 * pu), px + 20, py + 16, 24); g.lights.push([px + 20, py + 34, 90, 0.4 * pu]); if(Math.random() < 0.03) g.fx.push({ x: px + 14 + Math.random() * 12, y: py + 30, vx: (Math.random() - 0.5) * 6, vy: 8, life: 1.2, max: 1.2, col: 'rgba(200,235,255,0.25)', sz: 3 }); }
+    if(v === 1 && Math.random() < 0.01) g.fx.push({ x: px + 4 + Math.floor(Math.random() * 6) * 6, y: py + 14, vx: 0, vy: 60, life: 0.5, max: 0.5, col: '#c8e4f6', sz: 1 });
+    if(v === 2 && Math.sin(t * 8 + tx * 3) > -0.4){ x.fillStyle = C.mid; x.fillRect(px + 12 + Math.floor((t * 3 + tx) % 4) * 4, py + 8, 4, 2); gcDjAdd(x, A(0.15), px + 20, py + 12, 16); }
+    if(v === 3 && Math.random() < 0.03) g.fx.push({ x: px + 26, y: py + 6, vx: 6, vy: -10, life: 1, max: 1, col: 'rgba(220,240,255,0.25)', sz: 3 });
+  } else if(id === 'lave'){
+    if(v === 0){ const pu = 0.6 + Math.sin(t * 3 + tx) * 0.4; gcDjAdd(x, 'rgba(255,100,30,' + (0.28 * pu).toFixed(3) + ')', px + 20, py + 18, 26); g.lights.push([px + 20, py + 36, 100, 0.5 * pu]); }
+    if(v === 2){ if(Math.sin(t * 10 + tx) > -0.5){ x.fillStyle = '#ff5a2a'; x.fillRect(px + 12, py + 8, 4 + Math.floor((t * 2 + tx) % 3) * 4, 2); } gcDjAdd(x, 'rgba(255,90,30,0.15)', px + 20, py + 12, 16); }
+    if(v === 3 && Math.random() < 0.04) g.fx.push({ x: px + 28, y: py + 8, vx: (Math.random() - 0.5) * 8, vy: -20, life: 1.2, max: 1.2, col: 'rgba(200,200,210,0.2)', sz: 3 });
+  } else if(id === 'fracture'){
+    if(v === 0){ const pu = 0.5 + Math.sin(t * 5 + tx * 2) * 0.5; gcDjAdd(x, A(0.15 + pu * 0.2), px + 20, py + 16, 24); g.lights.push([px + 20, py + 30, 80, 0.3 + pu * 0.2]); }
+    if(v === 1){ const pu = 0.5 + Math.sin(t * 1.6 + tx * 3) * 0.5; gcDjAdd(x, A(0.2 + pu * 0.2), px + 20, py + 20, 22); g.lights.push([px + 20, py + 34, 80, 0.3 + pu * 0.25]); }
+    if(v === 2 && Math.sin(t * 9 + tx * 3) > -0.4){ x.fillStyle = C.mid; x.fillRect(px + 12, py + 8 + Math.floor((t * 4 + tx) % 3) * 2, 8, 2); }
+  } else {
+    if(v === 0){ const f = 0.8 + Math.sin(t * 13 + tx) * 0.1 + Math.sin(t * 7.3 + tx * 2) * 0.1; x.fillStyle = Math.sin(t * 11 + tx) > 0 ? '#ffd27a' : '#ff9a3a'; x.fillRect(px + 18, py + 2, 4, 6); gcDjAdd(x, 'rgba(255,170,80,' + (0.35 * f).toFixed(3) + ')', px + 20, py + 6, 30); g.lights.push([px + 20, py + 20, 130, 0.6 * f]); if(Math.random() < 0.03) g.fx.push({ x: px + 20, y: py + 2, vx: (Math.random() - 0.5) * 6, vy: -20, life: 0.6, max: 0.6, col: '#ffb347', sz: 1 }); }
+    if(v === 2){ const pu = 0.5 + Math.sin(t * 2 + tx) * 0.5; gcDjAdd(x, 'rgba(255,40,60,' + (0.1 + pu * 0.15).toFixed(3) + ')', px + 20, py + 16, 14); }
+    if(v === 3 && Math.sin(t * 0.8 + tx * 2) > 0.5) gcDjAdd(x, 'rgba(255,60,80,0.5)', px + 20, py + 10, 6);
+  }
+}
+// haut des murs : fenêtres (blizzard, cœur du réacteur, tourbillon, vitraux), écrans, emblèmes
+function gcZwWallHi(x, g, v, px, py, tx, ty, ev) {
+  const t = g.t, id = g.bio.id, C = gcZwC(g);
+  const A = (a) => 'rgba(' + C.rgb + ',' + Math.max(0, a).toFixed(3) + ')';
+  if(v === 0 || v === 1){
+    g.zwL.push({ x: px + 20, y: py + 26, ph: tx * 0.7, brk: v === 1 });
+    if(id === 'glace'){
+      // flocons qui passent derrière la vitre
+      for(let k = 0; k < 4; k++){ const q = (t * (0.4 + ev * 1.5) + k * 0.27 + tx * 0.13) % 1; x.fillStyle = '#eef8ff'; x.fillRect(px + 8 + Math.round(((k * 9 + q * 30 * (1 + ev)) % 24) / 2) * 2, py + 10 + Math.round(q * 20 / 2) * 2, 2, 2); }
+    } else if(id === 'lave'){
+      const pu = 0.6 + Math.sin(t * 2.2 + tx) * 0.4;
+      gcDjAdd(x, 'rgba(255,150,50,' + (0.35 * pu).toFixed(3) + ')', px + 20, py + 22, 22);
+      g.lights.push([px + 20, py + 60, 130, 0.45 * pu]);
+    } else if(id === 'fracture'){
+      // le tourbillon tourne derrière la vitre
+      for(let k = 0; k < 6; k++){ const a = t * 1.4 + k * 1.05, r = 3 + ((k * 2 + t * 4) % 9); x.fillStyle = k % 2 ? C.acc : C.mid; x.fillRect(px + 18 + Math.round(Math.cos(a) * r / 2) * 2, py + 20 + Math.round(Math.sin(a) * r / 2) * 2, 2, 2); }
+      gcDjAdd(x, A(0.25), px + 20, py + 22, 22);
+      g.lights.push([px + 20, py + 60, 110, 0.35]);
+    } else {
+      gcDjAdd(x, 'rgba(255,80,110,0.12)', px + 20, py + 22, 20);
+    }
+  }
+  if(v === 2){
+    if(id === 'chateau'){ const fw = Math.round(Math.sin(t * 1.5 + tx) * 1); x.fillStyle = '#5a0e1c'; x.fillRect(px + 12 + fw * 2, py + 34, 16, 2); }
+    else { const k0 = Math.floor(t * 2 + tx * 3) % 5; x.fillStyle = C.acc; x.fillRect(px + 10, py + 12 + k0 * 4, 12 + ((tx + k0) % 3) * 4, 2); gcDjAdd(x, A(0.16), px + 20, py + 20, 22); g.lights.push([px + 20, py + 50, 100, 0.3]); }
+  }
+  if(v === 3){
+    if(id === 'glace' && Math.random() < 0.02) g.fx.push({ x: px + 10 + Math.random() * 20, y: py + 32, vx: 0, vy: 50, life: 0.5, max: 0.5, col: '#c8e4f6', sz: 1 });
+    if(id === 'lave'){ const on = Math.sin(t * 4 + tx) > 0; gcDjAdd(x, on ? 'rgba(255,200,40,0.3)' : 'rgba(255,200,40,0.08)', px + 20, py + 18, 18); }
+    if(id === 'fracture'){ gcDjAdd(x, A(0.2), px + 20, py + 26, 16); }
+    if(id === 'chateau'){ const pu = 0.5 + Math.sin(t * 1.2 + tx) * 0.5; gcDjAdd(x, 'rgba(255,60,90,' + (0.15 + pu * 0.2).toFixed(3) + ')', px + 20, py + 20, 20); g.lights.push([px + 20, py + 50, 90, 0.25 + pu * 0.2]); }
+  }
+}
+// pièges : givre glissant, plasma, failles du vide, sceaux qui explosent
+function gcZwHz(x, g, px, py, i) {
+  const t = g.t, T = DJ_T, id = g.bio.id, h = gcDjH(i, 3), cx = px + 20, cy = py + 20;
+  const fill = (ins, c) => { gcDjHzPath(x, g, px, py, i, ins); x.fillStyle = c; x.fill(); };
+  if(id === 'glace'){
+    fill(1, '#2c4e6e'); fill(3, '#5a8ab0'); fill(7, '#8cbcdc'); fill(12, '#b4dcf2');
+    x.save(); gcDjHzPath(x, g, px, py, i, 3); x.clip();
+    const s = (t * 30 + h * 200) % 90 - 25;
+    x.fillStyle = 'rgba(255,255,255,0.6)'; x.beginPath(); x.moveTo(px + s, py + T); x.lineTo(px + s + 6, py + T); x.lineTo(px + s + 22, py); x.lineTo(px + s + 16, py); x.fill();
+    for(let k = 0; k < 3; k++){ x.fillStyle = '#eef8ff'; x.fillRect(px + 6 + Math.floor(gcDjH(i, k) * 14) * 2, py + 6 + Math.floor(gcDjH(k, i) * 14) * 2, 2, 2); }
+    x.restore();
+    if(Math.random() < 0.02) g.fx.push({ x: px + Math.random() * T, y: py + Math.random() * T, vx: (Math.random() - 0.5) * 8, vy: -6, life: 1.2, max: 1.2, col: 'rgba(210,240,255,0.25)', sz: 3 });
+  } else if(id === 'lave'){
+    const f = Math.sin(t * 2.5 + h * 10);
+    fill(1, '#140403'); fill(3, '#4a0e06'); fill(6, '#8a2408'); fill(10, '#b8400e');
+    x.save(); gcDjHzPath(x, g, px, py, i, 6); x.clip();
+    for(let k = 0; k < 3; k++){
+      const yy = ((t * 10 + k * 13 + h * 40) % 44) - 2;
+      x.fillStyle = k % 2 ? '#ff9a3a' : '#e0601a'; x.fillRect(px + 4 + Math.round(Math.sin(t + k * 2 + h * 6) * 6) * 2 + k * 8, py + Math.round(yy / 2) * 2, 8, 2);
+    }
+    const bt = (t * 0.9 + h * 3) % 1;
+    if(bt < 0.4){ x.strokeStyle = '#ffb347'; x.lineWidth = 2; x.beginPath(); x.arc(px + 12 + h * 16, py + 20 + h * 8, Math.max(1, 2 + bt * 8), 0, Math.PI * 2); x.stroke(); }
+    x.restore();
+    x.globalAlpha = 0.22 + f * 0.06; gcDjAdd(x, 'rgba(255,90,20,0.5)', cx, cy, 30); x.globalAlpha = 1;
+    if((i + Math.floor(i / g.map.W)) % 2 === 0) g.lights.push([cx, cy, 70, 0.22]);
+    if(Math.random() < 0.025) g.fx.push({ x: px + Math.random() * T, y: py + Math.random() * T, vx: (Math.random() - 0.5) * 10, vy: -50, life: 0.8, max: 0.8, col: '#ffb347', sz: 2 });
+  } else if(id === 'fracture'){
+    fill(0, '#3a1a6a'); fill(2, '#14082a'); fill(5, '#000000');
+    x.save(); gcDjHzPath(x, g, px, py, i, 5); x.clip();
+    for(let k = 0; k < 7; k++){
+      const a = t * 0.8 + k * 0.9 + i, r = 4 + ((k * 5 + t * 5) % 16);
+      x.fillStyle = k % 3 ? '#c08aff' : '#ffffff'; x.fillRect(Math.round((cx + Math.cos(a) * r) / 2) * 2, Math.round((cy + Math.sin(a) * r * 0.8) / 2) * 2, 2, 2);
+    }
+    x.restore();
+    if(Math.sin(t * 7 + i) > 0.6){ x.globalAlpha = 0.5; fill(0, '#a04dff'); fill(2, '#14082a'); fill(5, '#000000'); x.globalAlpha = 1; }
+    gcDjAdd(x, 'rgba(160,80,255,0.3)', cx, cy, 30);
+    g.lights.push([cx, cy, 70, 0.3]);
+    if(Math.random() < 0.015) g.fx.push({ x: cx + (Math.random() - 0.5) * 30, y: cy + (Math.random() - 0.5) * 30, vx: 0, vy: -20, life: 1, max: 1, col: Math.random() < 0.5 ? '#c08aff' : '#ff3b9c', sz: 1 });
+  } else {
+    const tt = t % 3, on = gcDjRuneOn(t), warn = tt > 1.5 && !on;
+    fill(1, '#0e0810'); fill(3, '#1a1020');
+    const col = on ? '#ffffff' : warn ? '#ff3b5c' : '#7a5a1c';
+    x.strokeStyle = col; x.lineWidth = 2;
+    x.beginPath(); x.arc(cx, cy, 14, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.arc(cx, cy, 8, t * 2, t * 2 + Math.PI * 1.4); x.stroke();
+    for(let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2 - t * 0.6; x.fillStyle = col; x.fillRect(Math.round((cx + Math.cos(a) * 14) / 2) * 2 - 2, Math.round((cy + Math.sin(a) * 14) / 2) * 2 - 2, 4, 4); }
+    if(on){ gcDjAdd(x, 'rgba(255,80,100,0.8)', cx, cy, 44); g.lights.push([cx, cy, 120, 0.9]); }
+    else if(warn){ x.globalAlpha = 0.5 + Math.sin(t * 30) * 0.3; gcDjAdd(x, 'rgba(255,40,70,0.5)', cx, cy, 30); x.globalAlpha = 1; g.lights.push([cx, cy, 60, 0.4]); }
+    else gcDjAdd(x, 'rgba(201,162,74,0.15)', cx, cy, 24);
+  }
+}
+// lumières par-dessus l'ombre : rayons des fenêtres, particules dans l'air, brume, événements de zone
+function gcZwAtmos(x, g, bw, bh) {
+  const t = g.t, id = g.bio.id, C = gcZwC(g), ev = gcZwEv(g);
+  x.save();
+  x.setTransform(DJ_BS, 0, 0, DJ_BS, g.offX || 0, g.offY || 0);
+  x.globalCompositeOperation = 'lighter';
+  (g.zwL || []).forEach((l) => {
+    if(id === 'chateau'){
+      // vitraux : bandes rouges, or et bleues qui tombent au sol
+      const cols = ['255,60,90', '230,180,80', '90,90,255'];
+      for(let k = 0; k < 3; k++){
+        const a = (0.06 + Math.sin(t * 0.3 + l.ph + k) * 0.015) * (1 + ev * 0.6 * (Math.sin(t * 23) > 0.6 ? 3 : 0));
+        x.fillStyle = 'rgba(' + cols[k] + ',' + a.toFixed(3) + ')';
+        x.beginPath(); x.moveTo(l.x - 10 + k * 7, l.y); x.lineTo(l.x - 3 + k * 7, l.y); x.lineTo(l.x + 30 + k * 18, l.y + 240); x.lineTo(l.x + 12 + k * 18, l.y + 240); x.closePath(); x.fill();
+      }
+      return;
+    }
+    const a = id === 'lave' ? 0.07 + Math.sin(t * 2.2 + l.ph) * 0.03 : id === 'fracture' ? 0.06 + Math.sin(t * 1.4 + l.ph) * 0.03 : (0.07 + Math.sin(t * 0.5 + l.ph) * 0.02) * (1 + ev * 0.5);
+    const gr = x.createLinearGradient(l.x, l.y, l.x + 60, l.y + 250);
+    gr.addColorStop(0, 'rgba(' + C.beam + ',' + (a * 1.7).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + C.beam + ',0)');
+    x.fillStyle = gr;
+    x.beginPath(); x.moveTo(l.x - 14, l.y); x.lineTo(l.x + 14, l.y); x.lineTo(l.x + 110, l.y + 270); x.lineTo(l.x + 30, l.y + 270); x.closePath(); x.fill();
+    for(let k = 0; k < 5; k++){ const q = ((t * 0.12 + k / 5 + l.ph) % 1); x.fillStyle = 'rgba(' + C.beam + ',' + (0.5 * Math.sin(q * Math.PI)).toFixed(3) + ')'; x.fillRect(Math.round((l.x + q * 70 + Math.sin(t + k) * 6) / 2) * 2, Math.round((l.y + 20 + q * 220) / 2) * 2, 2, 2); }
+  });
+  x.globalCompositeOperation = 'source-over';
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  // particules qui flottent dans l'air
+  if(!g.zwP) g.zwP = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), v: 0.4 + Math.random() * 0.6, p: Math.random() * 6 }));
+  const n = Math.round((id === 'glace' ? 40 : 30) + ev * 50);
+  g.zwP.forEach((s, k) => {
+    if(k >= n) return;
+    if(id === 'glace'){ s.y += s.v * (0.0016 + ev * 0.004); s.x += (0.0006 + ev * 0.008) * s.v + Math.sin(t + s.p) * 0.0004; }
+    else if(id === 'lave'){ s.y -= s.v * 0.0018; s.x += Math.sin(t * 2 + s.p) * 0.0006; }
+    else if(id === 'fracture'){ s.y -= s.v * 0.0008; s.x += Math.sin(t * 0.7 + s.p) * 0.0005; }
+    else { s.y += s.v * 0.0009; s.x += 0.0003 + Math.sin(t + s.p) * 0.0003; }
+    if(s.y > 1.05) s.y = -0.05; if(s.y < -0.05) s.y = 1.05; if(s.x > 1.05) s.x = -0.05; if(s.x < -0.05) s.x = 1.05;
+    const sx = ((s.x * bw - g.cam.x * DJ_BS * 0.15) % bw + bw) % bw, sy = ((s.y * bh - g.cam.y * DJ_BS * 0.15) % bh + bh) % bh;
+    const tw = 0.5 + Math.sin(t * 3 + s.p * 3) * 0.5;
+    if(id === 'glace'){ x.fillStyle = 'rgba(235,248,255,' + (0.35 + tw * 0.3).toFixed(3) + ')'; x.fillRect(Math.round(sx), Math.round(sy), k % 4 ? 2 : 4 + Math.round(ev * 8), 2); }
+    else if(id === 'lave'){ x.fillStyle = k % 3 ? 'rgba(255,150,60,' + (0.4 + tw * 0.4).toFixed(3) + ')' : 'rgba(110,100,100,0.3)'; x.fillRect(Math.round(sx), Math.round(sy), 2, 2); }
+    else if(id === 'fracture'){ x.fillStyle = k % 4 ? 'rgba(200,140,255,' + (0.25 + tw * 0.4).toFixed(3) + ')' : 'rgba(255,60,160,0.5)'; x.fillRect(Math.round(sx), Math.round(sy), 2, k % 7 ? 2 : 4); }
+    else { x.fillStyle = 'rgba(170,160,180,' + (0.2 + tw * 0.2).toFixed(3) + ')'; x.fillRect(Math.round(sx), Math.round(sy), 2, 2); }
+  });
+  // brume au ras du sol
+  const fogC = { glace: '120,170,210', lave: '90,30,10', fracture: '70,20,120', chateau: '60,50,70' };
+  for(let i = 0; i < 4; i++){
+    const yy = bh * (0.2 + i * 0.22) + Math.sin(t * 0.2 + i * 2) * 12;
+    const ox = ((t * (8 + i * 4 + ev * 40) - g.cam.x * DJ_BS * 0.3) % bw + bw) % bw;
+    const gr = x.createLinearGradient(0, yy - 40, 0, yy + 40);
+    gr.addColorStop(0, 'rgba(' + fogC[id] + ',0)'); gr.addColorStop(0.5, 'rgba(' + fogC[id] + ',' + (0.06 + ev * 0.08).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + fogC[id] + ',0)');
+    x.fillStyle = gr; x.fillRect(ox - bw, yy - 40, bw * 2, 80);
+  }
+  if(id === 'lave') for(let i = 0; i < 6; i++){ const yy = (bh * (0.12 + i * 0.16) + Math.sin(t * 0.9 + i) * 8) | 0; x.fillStyle = 'rgba(255,120,60,0.03)'; x.fillRect(0, yy, bw, 2 + (i % 2)); }
+  // événements
+  if(ev > 0){
+    if(id === 'glace'){
+      // blizzard : rafales blanches, voile de neige, givre sur les bords
+      x.fillStyle = 'rgba(235,248,255,' + (0.28 * ev).toFixed(3) + ')';
+      for(let k = 0; k < 120; k++){ const rx = ((k * 73.13 + t * (500 + (k % 5) * 90)) % (bw + 60)) - 30, ry = (k * 41.7 + t * 60 + Math.sin(t + k) * 6) % bh; x.fillRect(Math.round(rx), Math.round(ry), 8 + (k % 4) * 3, 2); }
+      x.fillStyle = 'rgba(170,200,225,' + (0.07 * ev).toFixed(3) + ')'; x.fillRect(0, 0, bw, bh);
+      const vg = x.createRadialGradient(bw / 2, bh / 2, bh * 0.25, bw / 2, bh / 2, bw * 0.62);
+      vg.addColorStop(0, 'rgba(220,240,255,0)'); vg.addColorStop(1, 'rgba(200,230,250,' + (0.22 * ev).toFixed(3) + ')');
+      x.fillStyle = vg; x.fillRect(0, 0, bw, bh);
+    } else if(id === 'lave'){
+      // surchauffe : l'alarme rouge clignote, l'air brûle
+      const al = Math.max(0, Math.sin(t * 6));
+      x.fillStyle = 'rgba(255,40,10,' + (0.06 * ev * al).toFixed(3) + ')'; x.fillRect(0, 0, bw, bh);
+      const vg = x.createRadialGradient(bw / 2, bh / 2, bh * 0.2, bw / 2, bh / 2, bw * 0.62);
+      vg.addColorStop(0, 'rgba(255,80,0,0)'); vg.addColorStop(1, 'rgba(255,50,0,' + (0.2 * ev * (0.6 + al * 0.4)).toFixed(3) + ')');
+      x.fillStyle = vg; x.fillRect(0, 0, bw, bh);
+      for(let i = 0; i < 10; i++){ const yy = ((t * 80 + i * bh / 10) % bh) | 0; x.fillStyle = 'rgba(255,150,80,' + (0.022 * ev).toFixed(3) + ')'; x.fillRect(0, yy, bw, 3); }
+    } else if(id === 'fracture'){
+      // rupture : la réalité se découpe en bandes qui glissent
+      const cv = x.canvas;
+      for(let k = 0; k < 6; k++){
+        if(Math.random() > 0.55 * ev) continue;
+        const sy = Math.floor(Math.random() * bh), sh = 4 + Math.floor(Math.random() * 24), dx = Math.round((Math.random() - 0.5) * 40 * ev);
+        try { x.drawImage(cv, 0, sy, bw, sh, dx, sy, bw, sh); } catch(e){}
+      }
+      x.fillStyle = 'rgba(140,40,255,' + (0.1 * ev).toFixed(3) + ')'; x.fillRect(0, 0, bw, bh);
+      if(Math.random() < 0.3 * ev){ x.fillStyle = 'rgba(255,60,160,0.25)'; x.fillRect(0, Math.random() * bh, bw, 2); }
+    } else {
+      // orage : éclairs qui illuminent les vitraux
+      if(!g.zwFl || t > g.zwFl + 0.5){ if(Math.random() < 0.02) g.zwFl = t; }
+      const a = g.zwFl ? Math.max(0, 1 - (t - g.zwFl) / 0.35) : 0;
+      const dbl = g.zwFl && t - g.zwFl > 0.12 && t - g.zwFl < 0.2 ? 0.6 : 1;
+      if(a > 0){ x.fillStyle = 'rgba(220,210,255,' + (0.35 * a * dbl * ev).toFixed(3) + ')'; x.fillRect(0, 0, bw, bh); }
+      x.fillStyle = 'rgba(20,10,30,' + (0.12 * ev).toFixed(3) + ')'; x.fillRect(0, 0, bw, bh);
+      x.fillStyle = 'rgba(150,150,190,' + (0.2 * ev).toFixed(3) + ')';
+      for(let k = 0; k < 70; k++){ const rx = (k * 97.1 + t * 120) % bw, ry = ((k * 53.3 + t * 700) % (bh + 40)) - 20; x.fillRect(Math.round(rx), Math.round(ry), 1, 8); }
+    }
+  }
+  x.restore();
+}
+
+/* ----- monstres ----- */
+let gcZwZooC = null;
+function gcZwZoo(k) {
+  if(!gcZwZooC) gcZwZooC = { chaser: gcZwCrawl, charger: gcPrMech, shooter: gcPrGuard, sentinel: gcZwFloat, knight: gcZwKnight, mage: gcZwMage };
+  return gcZwZooC[k] || null;
+}
+// palettes des petits monstres : contour, sombre, moyen, clair, reflet
+const GC_ZW_MP = {
+  glace: ['#06090e', '#1e2e40', '#3e5a78', '#6a92b4', '#c8e4f6'],
+  lave: ['#0a0504', '#2a1610', '#4a2a1c', '#6e3e24', '#ff9a3a'],
+  fracture: ['#05030a', '#1c1430', '#34265a', '#5a4490', '#e0a6ff'],
+  chateau: ['#08050a', '#2a1e30', '#4a3a52', '#6e5a76', '#c9a24a']
+};
+// rampeur : drone-insecte de la zone (givré, brûlant, instable, doré)
+function gcZwCrawl(x, g, e, m, look, lx, ly, R) {
+  e.hpTop = 30;
+  gcBiGlow(g, e, 80, 0.4);
+  const id = g.bio.id, C = gcZwC(g), P = GC_ZW_MP[id];
+  const ad = gcPrStep(e);
+  const c = (s) => m ? gcDjCol(m, s) : s;
+  const s = look < 0 ? -1 : 1;
+  const mv = (e._mv || 0) > 0;
+  const bob = mv ? (Math.floor(ad / 4) % 2) : 0;
+  const gl = id === 'fracture' && Math.sin(g.t * 13 + e.x) > 0.85 ? (Math.random() < 0.5 ? -2 : 2) : 0;
+  if(id === 'fracture' && !m){ x.globalAlpha = 0.25; x.save(); x.scale(s, 1); gcPrP(x, '#ff3b9c', -10, -10 - bob, 16, 7); x.restore(); x.globalAlpha = 1; }
+  x.save(); x.scale(s, 1); x.translate(gl * 2, 0);
+  for(let k = 0; k < 3; k++){
+    const ph = Math.sin(ad * 0.6 + k * 2.1) * (mv ? 1 : 0);
+    const fx = -4 + k * 4;
+    gcPrP(x, c(P[0]), fx + Math.round(ph), -3, 1, 3); gcPrP(x, c(P[2]), fx + Math.round(ph) - 1, -1, 1, 1);
+    gcPrP(x, c(P[0]), fx - Math.round(ph), -3, 1, 3); gcPrP(x, c(P[2]), fx - Math.round(ph) + 1, -1, 1, 1);
+  }
+  const y0 = -9 - bob;
+  gcPrP(x, c(P[0]), -8, y0, 16, 8);
+  gcPrP(x, c(P[0]), -6, y0 - 2, 12, 2);
+  gcPrP(x, c(P[1]), -7, y0, 14, 6);
+  gcPrP(x, c(P[2]), -5, y0 - 1, 10, 3);
+  gcPrP(x, c(P[3]), -4, y0 - 1, 4, 1);
+  gcPrP(x, c(P[0]), 0, y0 - 1, 1, 7);
+  gcPrP(x, c(P[0]), 7, y0 + 1, 4, 5);
+  gcPrP(x, c(P[1]), 8, y0 + 2, 2, 3);
+  if(id === 'glace'){ gcPrP(x, c('#9cc4e0'), -5, y0 - 4, 1, 3); gcPrP(x, c('#eef8ff'), -5, y0 - 4, 1, 1); gcPrP(x, c('#9cc4e0'), -1, y0 - 5, 1, 4); gcPrP(x, c('#eef8ff'), -1, y0 - 5, 1, 1); gcPrP(x, c('#9cc4e0'), 3, y0 - 4, 1, 3); }
+  if(id === 'chateau'){ gcPrP(x, c('#c9a24a'), -7, y0 + 5, 14, 1); gcPrP(x, c('#f0d890'), -3, y0 - 2, 2, 1); }
+  if(!m){
+    const pu = Math.sin(g.t * 5 + e.x) > 0;
+    if(id === 'lave'){ gcPrP(x, pu ? '#ffd27a' : '#ff7a2a', -5, y0 + 1, 1, 3); gcPrP(x, '#ff7a2a', -2, y0 + 2, 3, 1); gcPrP(x, pu ? '#ff7a2a' : '#ffd27a', 3, y0 + 1, 1, 3); }
+    else { gcPrP(x, pu ? C.hot : C.acc, -5, y0 + 2, 3, 1); gcPrP(x, pu ? C.acc : C.hot, 2, y0 + 2, 3, 1); }
+    gcPrP(x, C.hot, 9, y0 + 2, 1, 1);
+  } else gcPrP(x, c('#fff'), 9, y0 + 2, 1, 1);
+  x.restore();
+  if(!m){
+    x.globalAlpha = 0.5; gcDjAdd(x, 'rgba(' + C.rgb + ',0.7)', s * 18, (y0 + 2) * 2, 10); x.globalAlpha = 1;
+    if(mv && Math.random() < 0.3){
+      const pc = id === 'glace' ? 'rgba(220,240,255,0.5)' : id === 'lave' ? (Math.random() < 0.5 ? '#ff9a3a' : '#ffd27a') : id === 'fracture' ? '#c08aff' : 'rgba(150,140,160,0.5)';
+      g.fx.push({ x: e.x - s * 14 + (Math.random() - 0.5) * 8, y: e.y - 2, vx: -s * 20 + (Math.random() - 0.5) * 10, vy: id === 'lave' ? -30 : -10, life: 0.5, max: 0.5, col: pc, sz: id === 'glace' ? 2 : 1 });
+    }
+  }
+}
+// sentinelle flottante : cristal de givre, pylône de magma, éclat du vide avec un œil, reliquaire doré
+function gcZwFloat(x, g, e, m, look, lx, ly, R) {
+  e.hpTop = 76;
+  gcBiGlow(g, e, 110, 0.55);
+  const id = g.bio.id, C = gcZwC(g), P = GC_ZW_MP[id];
+  const c = (s) => m ? gcDjCol(m, s) : s;
+  const ch = Math.max(0, Math.min(1, 1 - (e.t || 0) / 0.9));
+  const fly = Math.round(Math.sin(g.t * 1.8 + e.x) * 1.5);
+  const y0 = -24 + fly;
+  if(!m){ x.globalAlpha = 0.35; x.fillStyle = '#000'; gcDjEll(x, 0, 0, 12, 4); x.globalAlpha = 1; }
+  const frag = (front) => {
+    for(let k = 0; k < 4; k++){
+      const a = g.t * (1.2 + ch * 3) + k * Math.PI / 2;
+      if((Math.sin(a) > 0) !== front) continue;
+      const fx = Math.round(Math.cos(a) * 10), fy = Math.round(Math.sin(a) * 3);
+      gcPrP(x, c(P[0]), fx - 1, y0 + 4 + fy - 1, 3, 3); gcPrP(x, c(P[2]), fx - 1, y0 + 4 + fy - 1, 2, 2);
+      if(!m && ch > 0.3) gcPrP(x, C.hot, fx, y0 + 4 + fy, 1, 1);
+    }
+  };
+  frag(false);
+  if(id === 'glace'){
+    // cristal de givre
+    gcPrP(x, c(P[0]), -4, y0 - 10, 8, 18); gcPrP(x, c(P[0]), -2, y0 - 14, 4, 4); gcPrP(x, c(P[0]), -1, y0 - 16, 2, 2);
+    gcPrP(x, c('#3e6a90'), -3, y0 - 10, 6, 17); gcPrP(x, c('#7eb2d8'), -3, y0 - 13, 3, 20); gcPrP(x, c('#c8e4f6'), -2, y0 - 14, 1, 10); gcPrP(x, c('#ffffff'), -1, y0 - 16, 1, 2);
+    gcPrP(x, c('#3e6a90'), -7, y0 - 4, 3, 8); gcPrP(x, c('#7eb2d8'), -7, y0 - 5, 1, 7); gcPrP(x, c('#3e6a90'), 4, y0 - 2, 3, 7); gcPrP(x, c('#7eb2d8'), 4, y0 - 3, 1, 6);
+  } else if(id === 'lave'){
+    // pylône de magma : roche noire, fissures qui rougeoient
+    gcPrP(x, c(P[0]), -4, y0 - 12, 8, 22); gcPrP(x, c(P[0]), -3, y0 - 14, 6, 2);
+    gcPrP(x, c(P[1]), -3, y0 - 12, 6, 20); gcPrP(x, c(P[2]), -3, y0 - 12, 2, 20);
+    if(!m){ const pu = 0.5 + Math.sin(g.t * 4 + e.x) * 0.5 + ch * 0.5; const lc = pu > 0.8 ? '#ffe08f' : pu > 0.4 ? '#ff9a3a' : '#c8400e'; gcPrP(x, lc, -1, y0 - 10, 1, 4); gcPrP(x, lc, 0, y0 - 6, 1, 5); gcPrP(x, lc, -2, y0 - 1, 1, 4); gcPrP(x, lc, 1, y0 + 3, 1, 4); }
+  } else {
+    gcPrP(x, c(P[0]), -4, y0 - 12, 8, 22); gcPrP(x, c(P[0]), -3, y0 - 14, 6, 2); gcPrP(x, c(P[0]), -2, y0 - 16, 4, 2);
+    gcPrP(x, c(P[1]), -3, y0 - 12, 6, 20); gcPrP(x, c(P[2]), -3, y0 - 12, 2, 20); gcPrP(x, c(P[3]), -2, y0 - 14, 2, 2);
+    if(id === 'chateau'){ gcPrP(x, c('#c9a24a'), -4, y0 - 13, 8, 1); gcPrP(x, c('#c9a24a'), -4, y0 + 8, 8, 1); gcPrP(x, c('#f0d890'), -1, y0 - 17, 2, 1); }
+    const lit = Math.floor(ch * 5 + (Math.sin(g.t * 2 + e.x) > 0.6 ? 1 : 0));
+    for(let k = 0; k < 5; k++){ const on = k < lit; gcPrP(x, m ? c('#fff') : on ? (ch > 0.8 ? C.hot : C.acc) : C.dk, -1 + (k % 2), y0 + 5 - k * 4, 2, 1); }
+  }
+  // œil
+  if(id === 'fracture'){
+    gcPrP(x, m ? c('#fff') : '#fff0ff', -2, y0 - 10, 4, 3);
+    const dd = Math.max(1, Math.hypot(lx, ly));
+    gcPrP(x, m ? c('#000') : '#000', -1 + Math.round(lx / dd), y0 - 9, 2, 1);
+  } else gcPrP(x, m ? c('#fff') : ch > 0.5 ? C.hot : C.mid, -1, y0 - 9, 2, 2);
+  frag(true);
+  if(!m){
+    x.globalAlpha = 0.4 + ch * 0.5; gcDjAdd(x, 'rgba(' + C.rgb + ',0.9)', 0, (y0 - 8) * 2, 14 + ch * 22); x.globalAlpha = 1;
+    if(ch > 0.35){
+      x.strokeStyle = 'rgba(' + C.rgb + ',' + (ch * 0.55).toFixed(2) + ')'; x.lineWidth = 2; x.setLineDash([4, 6]);
+      x.beginPath(); x.ellipse(0, 0, 50 + (1 - ch) * 40, 20 + (1 - ch) * 16, 0, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    }
+    if(Math.random() < 0.06){
+      const pc = id === 'glace' ? 'rgba(220,240,255,0.5)' : id === 'lave' ? '#ff9a3a' : id === 'fracture' ? '#c08aff' : '#c9a24a';
+      g.fx.push({ x: e.x + (Math.random() - 0.5) * 16, y: e.y + y0 * 2 + 30, vx: (Math.random() - 0.5) * 8, vy: id === 'lave' || id === 'fracture' ? -24 : 20, life: 1.2, max: 1.2, col: pc, sz: 1 });
+    }
+  }
+}
+// chevalier automate de la Citadelle : armure dorée, visière rouge, bouclier de lumière dure quand il se protège
+function gcZwKnight(x, g, e, m, look, lx, ly, R) {
+  e.hpTop = 76;
+  gcBiGlow(g, e, 100, 0.5);
+  const ad = gcPrStep(e);
+  const row = gcPrRow(lx, ly);
+  const moving = (e._mv || 0) > 0;
+  const fr = moving ? 1 + Math.floor(ad / 9) % 8 : 0;
+  gcPrSpr(x, 'chateau/k1w', 40, fr, row, 39, m);
+  if(m) return;
+  if(row !== 0){ x.globalAlpha = 0.55 + Math.sin(g.t * 5 + e.x) * 0.2; gcDjAdd(x, 'rgba(255,40,60,0.8)', row === 1 ? -6 : row === 3 ? 6 : 0, -58, 12); x.globalAlpha = 1; }
+  if(e.wu > 0){
+    // bouclier hexagonal de lumière dure, tourné vers sa cible
+    const dd = Math.max(1, Math.hypot(lx, ly)), sx = lx / dd * 26, sy = ly / dd * 16 - 34;
+    x.globalAlpha = 0.35 + Math.sin(g.t * 20) * 0.08;
+    x.fillStyle = '#ff6a82';
+    x.beginPath(); for(let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2; x.lineTo(sx + Math.cos(a) * 18, sy + Math.sin(a) * 22); } x.closePath(); x.fill();
+    x.globalAlpha = 0.9; x.strokeStyle = '#ffe0e6'; x.lineWidth = 2; x.stroke(); x.globalAlpha = 1;
+    gcDjAdd(x, 'rgba(255,80,110,0.5)', sx, sy, 30);
+  }
+}
+// spectre holographique : une silhouette encapuchonnée qui flotte, parcourue de lignes, ses mains s'allument quand il lance un sort
+function gcZwMage(x, g, e, m, look, lx, ly, R) {
+  e.hpTop = 84;
+  gcBiGlow(g, e, 110, 0.55);
+  const c = (s) => m ? gcDjCol(m, s) : s;
+  const s = look < 0 ? -1 : 1;
+  const fly = Math.round(Math.sin(g.t * 2 + e.x) * 1.5);
+  const y0 = -26 + fly;
+  const fl = !m && Math.sin(g.t * 17 + e.x) > 0.9;
+  const cast = Math.max(0, Math.min(1, 1 - (e.t || 0) / 0.8));
+  if(!m){ x.globalAlpha = 0.3; x.fillStyle = '#000'; gcDjEll(x, 0, 0, 10, 3); x.globalAlpha = 1; }
+  x.save(); x.scale(s, 1);
+  if(fl) x.translate(4, 0);
+  x.globalAlpha = m ? 1 : 0.88;
+  // robe qui s'effiloche vers le bas
+  gcPrP(x, c('#0c0610'), -6, y0 + 2, 12, 16);
+  for(let k = 0; k < 6; k++){ const hh = 2 + Math.round(Math.sin(g.t * 4 + k * 1.3) * 1.5 + 1.5); gcPrP(x, c('#0c0610'), -6 + k * 2, y0 + 18, 2, hh); gcPrP(x, c('#3a1450'), -6 + k * 2, y0 + 17, 2, hh); }
+  gcPrP(x, c('#3a1450'), -5, y0 + 2, 10, 15);
+  gcPrP(x, c('#6a2a8a'), -5, y0 + 2, 3, 15);
+  gcPrP(x, c('#c9a24a'), -5, y0 + 9, 10, 1);
+  // capuche
+  gcPrP(x, c('#0c0610'), -5, y0 - 6, 10, 9); gcPrP(x, c('#0c0610'), -3, y0 - 8, 6, 2);
+  gcPrP(x, c('#3a1450'), -4, y0 - 6, 8, 8); gcPrP(x, c('#6a2a8a'), -4, y0 - 6, 2, 8);
+  gcPrP(x, c('#000000'), -2, y0 - 3, 5, 4);
+  gcPrP(x, m ? c('#fff') : '#ff6a82', 0, y0 - 2, 1, 1); gcPrP(x, m ? c('#fff') : '#ff6a82', 2, y0 - 2, 1, 1);
+  // mains
+  const hc = m ? c('#fff') : cast > 0.4 ? '#ffe0e6' : '#ff6a82';
+  gcPrP(x, hc, -7, y0 + 8 - Math.round(cast * 3), 2, 2); gcPrP(x, hc, 6, y0 + 8 - Math.round(cast * 3), 2, 2);
+  x.globalAlpha = 1;
+  if(!m){
+    // lignes de balayage de l'hologramme
+    for(let k = 0; k < 4; k++){ const yy = y0 - 8 + ((g.t * 14 + k * 7) % 28); gcPrP(x, 'rgba(255,160,190,0.22)', -6, Math.round(yy), 12, 1); }
+  }
+  x.restore();
+  if(!m){
+    gcDjAdd(x, 'rgba(255,70,120,' + (0.25 + cast * 0.4).toFixed(3) + ')', 0, (y0 + 4) * 2, 20 + cast * 20);
+    if(cast > 0.3){ gcDjAdd(x, 'rgba(255,140,170,0.7)', -14 * s, (y0 + 7) * 2, 10 + cast * 8); gcDjAdd(x, 'rgba(255,140,170,0.7)', 14 * s, (y0 + 7) * 2, 10 + cast * 8); }
+    if(Math.random() < 0.08) g.fx.push({ x: e.x + (Math.random() - 0.5) * 18, y: e.y + y0 * 2 + 40, vx: (Math.random() - 0.5) * 6, vy: -18, life: 1, max: 1, col: Math.random() < 0.5 ? '#ff6a82' : '#c9a24a', sz: 1 });
+  }
+}
+// morts : éclats et particules aux couleurs de la zone
+function gcZwDeathFx(g, k, d) {
+  const id = g.bio.id, C = gcZwC(g), P = GC_ZW_MP[id];
+  const cs = [P[3], C.acc, C.hot];
+  const hy = k === 'chaser' ? 16 : 44;
+  for(let i = 0; i < 22; i++) g.fx.push({ x: d.x + (Math.random() - 0.5) * 10, y: d.y - hy, vx: (Math.random() - 0.5) * 180, vy: -40 - Math.random() * 120, life: 0.6 + Math.random() * 0.6, max: 1.2, col: cs[i % 3], sz: i % 3 ? 1 : 2 });
+  const sm = id === 'glace' ? 'rgba(210,240,255,0.3)' : id === 'lave' ? 'rgba(80,60,55,0.4)' : id === 'fracture' ? 'rgba(170,90,255,0.3)' : 'rgba(120,100,120,0.35)';
+  for(let i = 0; i < 8; i++) g.fx.push({ x: d.x + (Math.random() - 0.5) * 30, y: d.y - 10, vx: (Math.random() - 0.5) * 40, vy: -16, life: 1.6, max: 1.6, col: sm, sz: 5 });
 }
 
 
@@ -24659,9 +25218,10 @@ const GC_DJFX_W = {
   foret: { pz: 18, bloom: 0.85, thr: 0.42, sat: 0.95, con: 1.08, ca: 0, grain: 0, vig: 0.42, lift: [0.012, 0.03, 0.024], gain: [1.0, 1.06, 1.02] },
   sable: { pz: 18, bloom: 0.8, thr: 0.45, sat: 0.84, con: 1.1, ca: 0, grain: 0, vig: 0.48, lift: [0.024, 0.014, 0.012], gain: [1.04, 0.98, 0.92] },
   donjon: { pz: 18, bloom: 0.8, thr: 0.42, sat: 0.9, con: 1.08, ca: 0, grain: 0, vig: 0.42, lift: [0.02, 0.026, 0.05], gain: [1.04, 1.06, 1.12] },
-  fracture: { bloom: 0.8, thr: 0.5, sat: 1.05, con: 1.1, ca: 1.0, grain: 0.04, vig: 0.45, lift: [0.02, 0.0, 0.04], gain: [1, 0.97, 1.04] },
-  lave: { bloom: 0.9, thr: 0.5, sat: 1.05, con: 1.1, ca: 0.7, grain: 0.035, vig: 0.42, lift: [0.03, 0.0, 0.0], gain: [1.04, 0.98, 0.94] },
-  chateau: { bloom: 0.8, thr: 0.5, sat: 0.9, con: 1.12, ca: 0.8, grain: 0.04, vig: 0.5, lift: [0.025, 0.0, 0.015], gain: [1.02, 0.97, 0.98] }
+  glace: { pz: 18, bloom: 0.8, thr: 0.45, sat: 0.86, con: 1.1, ca: 0, grain: 0, vig: 0.46, lift: [0.012, 0.022, 0.04], gain: [0.96, 1.02, 1.1] },
+  fracture: { pz: 18, bloom: 0.9, thr: 0.42, sat: 1.0, con: 1.1, ca: 0, grain: 0, vig: 0.5, lift: [0.024, 0.008, 0.044], gain: [1.02, 0.95, 1.08] },
+  lave: { pz: 18, bloom: 0.9, thr: 0.44, sat: 0.95, con: 1.12, ca: 0, grain: 0, vig: 0.48, lift: [0.034, 0.008, 0.004], gain: [1.08, 0.98, 0.9] },
+  chateau: { pz: 18, bloom: 0.85, thr: 0.44, sat: 0.88, con: 1.12, ca: 0, grain: 0, vig: 0.52, lift: [0.026, 0.008, 0.02], gain: [1.04, 0.96, 0.98] }
 };
 let gcDjFx = null;
 function gcDjFxOn() { try { return localStorage.getItem('djFx') !== '0'; } catch(e){ return true; } }
