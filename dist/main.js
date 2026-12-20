@@ -10101,7 +10101,7 @@ function gcDjEll(x, cx, cy, rx, ry) {
 function gcDjAdd(x, col, cx, cy, r) {
   if(gcDjOut && x === gcDjOut.t){ const ga = gcDjOut.a; gcDjOutRedirect(x, (m) => { m.globalAlpha *= ga; m.globalCompositeOperation = 'lighter'; m.drawImage(gcDjGlow(col), cx - r, cy - r, r * 2, r * 2); }); return; }
   x.globalCompositeOperation = 'lighter';
-  if(gcPrOn(gcDjG)) gcPrGlowDraw(x, col, cx, cy, r); else x.drawImage(gcDjGlow(col), cx - r, cy - r, r * 2, r * 2);
+  if(gcZnOn(gcDjG)) gcPrGlowDraw(x, col, cx, cy, r); else x.drawImage(gcDjGlow(col), cx - r, cy - r, r * 2, r * 2);
   x.globalCompositeOperation = 'source-over';
 }
 
@@ -10161,8 +10161,8 @@ function gcDjDrawItemOld(x, g, it) {
 
 /* ----- Mondes du donjon : décor, pièges, monstres et musique propres à chaque monde ; chaque monde est plus dur que le précédent ----- */
 const GC_DJ_W = [
-  { id: 'foret', n: 'La Forêt Sylvestre', s: 'Les bois anciens s’éveillent', hz: 'mud', hzN: 'Ronces : ralentissent', bn: 'Ancien Sylvestre',
-    f1: '#33452a', f2: '#384b2e', gl: '#26351f', wt: '#1f3519', wt2: '#2b4a23', wf: '#4a3524', wl: '#35251a', cap: '#4f7a3a', bg: '#0b1208', tc: 'rgba(255,220,120,0.45)', tf: '#ffe08f', amb: 'leaf', tint: '',
+  { id: 'foret', n: 'Le Biodôme', s: 'La serre a tout repris', hz: 'mud', hzN: 'Sève toxique : ralentit', bn: 'Le Gardien Envahi',
+    f1: '#33452a', f2: '#384b2e', gl: '#26351f', wt: '#1f3519', wt2: '#2b4a23', wf: '#4a3524', wl: '#35251a', cap: '#4f7a3a', bg: '#030705', tc: 'rgba(255,220,120,0.45)', tf: '#ffe08f', amb: 'dust', tint: '',
     ec: { ch: ['#6aa84f', '#9ad46f', '#3d6b2c', '#e8f5a0'], cg: ['#7a5236', '#9c6c48', '#4e321f', '#f4ead2'], sh: ['#2f6b3a', '#245030', '#d4ff9a'], se: ['#6b4f32', '#4f7a3a', '#4a3522', '#b8ff6a'], bo: ['#4a3a26', '#4f7a3a', '#2e2216', '#9ad46f'] },
     mix: [['ch', 4], ['cg', 3], ['sh', 2], ['se', 1]],
     mus: { bpm: 104, root: 55, sc: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], lead: 'sine', bass: 'triangle', perc: 1, cut: 2600 } },
@@ -10243,6 +10243,7 @@ function gcDjSpikesUp(t) { return (t % 2.4) > 1.4; }
 function gcDjTiles(x, g, t0x, t1x, t0y, t1y) {
   if(g.story && gcDjStTiles(x, g, t0x, t1x, t0y, t1y)) return;
   if(gcPrOn(g)){ gcPrTiles(x, g, t0x, t1x, t0y, t1y); return; }
+  if(gcBiOn(g)){ gcBiTiles(x, g, t0x, t1x, t0y, t1y); return; }
   const m = g.map, W = m.W, T = DJ_T, B = g.bio;
   const TX = gcDjTex(B), TS = TX.width / GC_DJ_TEXN;
   g.lights = [];
@@ -11122,7 +11123,7 @@ function gcDjPaintTop(x, B, ox, oy, v, rnd) {
 }
 
 /* ----- éclairage : la pièce est dans l'ombre, les héros, torches, tirs et portails l'éclairent ----- */
-const GC_DJ_DARK = { foret: [6, 16, 10, 0.34], donjon: [3, 3, 8, 0.66], sable: [44, 22, 6, 0.14], glace: [6, 12, 30, 0.3], lave: [26, 4, 2, 0.5], fracture: [10, 4, 28, 0.6], chateau: [18, 4, 12, 0.58] };
+const GC_DJ_DARK = { foret: [3, 9, 6, 0.52], donjon: [3, 3, 8, 0.66], sable: [44, 22, 6, 0.14], glace: [6, 12, 30, 0.3], lave: [26, 4, 2, 0.5], fracture: [10, 4, 28, 0.6], chateau: [18, 4, 12, 0.58] };
 let gcDjHoleC = null;
 function gcDjHole() {
   if(gcDjHoleC) return gcDjHoleC;
@@ -11151,7 +11152,7 @@ function gcDjLight(x, g, bw, bh, offX, offY) {
   L.setTransform(DJ_BS * s, 0, 0, DJ_BS * s, offX * s, offY * s);
   const H = gcDjHole();
   const lit = (wx, wy, r, a) => { L.globalAlpha = a; L.drawImage(H, wx - r, wy - r, r * 2, r * 2); };
-  g.P.forEach((p) => { if(!p.gone) lit(p.x, p.y - 20, g.camp ? 120 : g.story ? gcDjStLr(g) : p.down ? 160 : gcPrOn(g) ? 230 : 290, g.camp ? 0.5 : 1); });
+  g.P.forEach((p) => { if(!p.gone) lit(p.x, p.y - 20, g.camp ? 120 : g.story ? gcDjStLr(g) : p.down ? 160 : gcZnOn(g) ? 230 : 290, g.camp ? 0.5 : 1); });
   if(g.camp) gcDjCampLit(L, g, lit);
   (g.lights || []).forEach((l) => lit(l[0], l[1], l[2], l[3]));
   if(g.portal) lit(g.portal.x, g.portal.y, g.camp ? 170 : 230, g.camp ? 0.75 : 1);
@@ -11175,6 +11176,7 @@ function gcDjAtmos(x, g, bw, bh) {
   if(g.camp){ gcDjCampAtmos(x, g, bw, bh); return; }
   if(g.story){ gcDjStAtmos(x, g, bw, bh); return; }
   if(gcPrOn(g)){ gcPrAtmos(x, g, bw, bh); return; }
+  if(gcBiOn(g)){ gcBiAtmos(x, g, bw, bh); return; }
   const id = g.bio.id, t = g.t;
   x.save();
   x.setTransform(1, 0, 0, 1, 0, 0);
@@ -11248,7 +11250,7 @@ function gcDjDrawEnemy(x, g, e) {
   x.save();
   x.translate(Math.round(e.x), Math.round(fy));
   const k = e.k;
-  const zf = k !== 'boss' ? (gcPrOn(g) ? gcPrZoo(k) : gcDjZoo(id, k)) : null;
+  const zf = k !== 'boss' ? (gcPrOn(g) ? gcPrZoo(k) : gcBiOn(g) ? gcBiZoo(k) : gcDjZoo(id, k)) : null;
   if(zf) zf(x, g, e, m, look, lx, ly, R);
   else if(k === 'chaser') gcDjArtChaser(x, g, e, E.ch, id, m, look, lx, ly, R);
   else if(k === 'charger') gcDjArtCharger(x, g, e, E.cg, id, m, look, R);
@@ -11260,7 +11262,8 @@ function gcDjDrawEnemy(x, g, e) {
   else if(k === 'boss' && g.story){ x.translate(0, -bob); gcDjStBossArt(x, g, e, m, look, R); }
   else if(k === 'boss'){
     x.translate(0, -bob);
-    if(id === 'foret') gcDjBossTree(x, g, e, m, look, lx, ly, R);
+    if(id === 'foret' && gcBiOn(g)) gcPrBoss(x, g, e, m, look, lx, ly, R);
+    else if(id === 'foret') gcDjBossTree(x, g, e, m, look, lx, ly, R);
     else if(id === 'donjon' && gcPrOn(g)) gcPrBoss(x, g, e, m, look, lx, ly, R);
     else if(id === 'donjon') gcDjBossGolem(x, g, e, m, look, lx, ly, R);
     else if(id === 'sable') gcDjBossColossus(x, g, e, m, look, lx, ly, R);
@@ -11634,7 +11637,7 @@ function gcDjBossKing(x, g, e, m, look, R) {
 
 /* ----- bestiaire : des créatures propres à chaque monde (mêmes comportements, monstres différents) ----- */
 const GC_DJ_MN = {
-  foret: { chaser: 'Champignon sauteur', charger: 'Sanglier moussu', shooter: 'Fleur carnivore', sentinel: 'Souche ancienne' },
+  foret: { chaser: 'Rampeur sporifère', charger: 'Mech forestier', shooter: 'Jardinier automate', sentinel: 'Lanterne à spores' },
   donjon: { chaser: 'Drone-araignée', charger: 'Mech de confinement', shooter: 'Garde automate', sentinel: 'Tourelle volante' },
   sable: { chaser: 'Scorpion', charger: 'Scarabée cornu', shooter: 'Momie', sentinel: 'Cactus épineux' },
   glace: { chaser: 'Petit yéti', charger: 'Mammouth', shooter: 'Spectre de givre', sentinel: 'Cristal gardien' },
@@ -13292,7 +13295,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v386 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v387 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -22722,7 +22725,7 @@ const GC_PR_V = 1;
 const gcPrImgC = {};
 function gcPrImg(k) {
   let im = gcPrImgC[k];
-  if(!im){ im = new Image(); im.src = 'assets/dj/prison/' + k + '.png?v=' + GC_PR_V; gcPrImgC[k] = im; }
+  if(!im){ im = new Image(); im.src = (k.indexOf('/') >= 0 ? 'assets/dj/' : 'assets/dj/prison/') + k + '.png?v=' + GC_PR_V; gcPrImgC[k] = im; }
   return im.complete && im.naturalWidth ? im : null;
 }
 function gcPrOn(g) { return !!(g && g.bio && g.bio.id === 'donjon' && !g.story && !g.camp); }
@@ -22746,6 +22749,8 @@ function gcPrTint(k, m) {
 function gcPrSpr(x, k, fw, col, row, ay, m) {
   const im = m ? gcPrTint(k, m) : gcPrImg(k);
   if(!im) return;
+  // dans le Biodôme : liseré de lumière autour du monstre, pour qu'il se détache du sol sombre
+  if(k.indexOf('bio/') === 0){ const rm = gcBiRim(k); if(rm) x.drawImage(rm, col * fw, row * fw, fw, fw, -fw, -ay * 2, fw * 2, fw * 2); }
   x.drawImage(im, col * fw, row * fw, fw, fw, -fw, -ay * 2, fw * 2, fw * 2);
 }
 // rangée de la planche selon la direction : 0 dos, 1 gauche, 2 face, 3 droite
@@ -23010,6 +23015,7 @@ function gcPrSpider(x, g, e, m, look, lx, ly, R) {
 // mech de confinement : marche lourde, tremble et fume avant de foncer
 function gcPrMech(x, g, e, m, look, lx, ly, R) {
   e.hpTop = 84;
+  if(gcBiOn(g)) gcBiGlow(g, e, 110, 0.5);
   const ad = gcPrStep(e);
   const ch = e.ch > 0, wu = e.wu > 0;
   let row = gcPrRow(lx, ly);
@@ -23018,11 +23024,11 @@ function gcPrMech(x, g, e, m, look, lx, ly, R) {
   const fr = moving ? Math.floor(ad / (ch ? 7 : 11)) % 8 : 0;
   x.save();
   if(wu) x.translate(Math.round((Math.random() - 0.5) * 4), 0);
-  gcPrSpr(x, 'm1w', 40, fr, row, 40, m);
+  gcPrSpr(x, gcZnK(g, 'm1w'), 40, fr, row, 40, m);
   x.restore();
   if(m) return;
   if(wu){
-    x.globalAlpha = 0.6 + Math.sin(g.t * 40) * 0.3; gcDjAdd(x, 'rgba(255,40,40,0.9)', 0, -62, 26); x.globalAlpha = 1;
+    x.globalAlpha = 0.6 + Math.sin(g.t * 40) * 0.3; gcDjAdd(x, gcBiOn(g) ? 'rgba(60,255,150,0.9)' : 'rgba(255,40,40,0.9)', 0, -62, 26); x.globalAlpha = 1;
     if(Math.random() < 0.4) g.fx.push({ x: e.x + (Math.random() - 0.5) * 30, y: e.y - 40, vx: (Math.random() - 0.5) * 20, vy: -60, life: 0.7, max: 0.7, col: 'rgba(150,150,160,0.35)', sz: 3 });
   }
   if(ch && Math.random() < 0.6) g.fx.push({ x: e.x - (e.dx || 0) * 20, y: e.y + 10, vx: -(e.dx || 0) * 80 + (Math.random() - 0.5) * 40, vy: -(e.dy || 0) * 80 - 20, life: 0.4, max: 0.4, col: Math.random() < 0.4 ? '#ffb347' : 'rgba(120,120,130,0.4)', sz: 2 });
@@ -23032,6 +23038,7 @@ function gcPrMech(x, g, e, m, look, lx, ly, R) {
 // garde automate : avance en mitraillant, pose de tir quand il fait feu
 function gcPrGuard(x, g, e, m, look, lx, ly, R) {
   e.hpTop = 72;
+  if(gcBiOn(g)) gcBiGlow(g, e, 100, 0.5);
   const ad = gcPrStep(e);
   if(e._pt !== undefined && e.t > e._pt + 0.3) e._sf = g.t;
   e._pt = e.t;
@@ -23039,18 +23046,18 @@ function gcPrGuard(x, g, e, m, look, lx, ly, R) {
   const sh = e._sf !== undefined && g.t - e._sf < 0.4;
   if(sh){
     const fr = Math.min(8, Math.floor((g.t - e._sf) / 0.4 * 9));
-    gcPrSpr(x, 'a1s', 40, fr, row, 39, m);
+    gcPrSpr(x, gcZnK(g, 'a1s'), 40, fr, row, 39, m);
     if(!m && fr < 4){
       const mx = row === 1 ? -24 : row === 3 ? 24 : row === 2 ? 8 : -8, my = row === 0 ? -50 : -40;
-      gcDjAdd(x, 'rgba(255,170,60,0.9)', mx, my, 18);
-      x.fillStyle = '#fff0c0'; x.fillRect(mx - 2, my - 2, 4, 4);
+      gcDjAdd(x, gcBiOn(g) ? 'rgba(120,255,170,0.9)' : 'rgba(255,170,60,0.9)', mx, my, 18);
+      x.fillStyle = gcBiOn(g) ? '#e0fff0' : '#fff0c0'; x.fillRect(mx - 2, my - 2, 4, 4);
     }
   } else {
     const moving = (e._mv || 0) > 0;
     const fr = moving ? 1 + Math.floor(ad / 9) % 8 : 0;
-    gcPrSpr(x, 'a1w', 40, fr, row, 39, m);
+    gcPrSpr(x, gcZnK(g, 'a1w'), 40, fr, row, 39, m);
   }
-  if(!m && row !== 0){ x.globalAlpha = 0.5 + Math.sin(g.t * 5 + e.x) * 0.2; gcDjAdd(x, 'rgba(255,30,40,0.8)', row === 1 ? -6 : row === 3 ? 6 : 0, -58, 12); x.globalAlpha = 1; }
+  if(!m && row !== 0){ x.globalAlpha = 0.5 + Math.sin(g.t * 5 + e.x) * 0.2; gcDjAdd(x, gcBiOn(g) ? 'rgba(60,255,150,0.8)' : 'rgba(255,30,40,0.8)', row === 1 ? -6 : row === 3 ? 6 : 0, -58, 12); x.globalAlpha = 1; }
 }
 // tourelle volante : flotte sur ses réacteurs, son anneau d'émetteurs s'allume avant la salve
 function gcPrTurret(x, g, e, m, look, lx, ly, R) {
@@ -23096,22 +23103,24 @@ function gcPrTurret(x, g, e, m, look, lx, ly, R) {
 }
 // le Geôlier d'Acier : le grand mech du pénitencier
 function gcPrBoss(x, g, e, m, look, lx, ly, R) {
+  if(gcBiOn(g)) gcBiGlow(g, e, 200, 0.6);
   const ad = gcPrStep(e);
   const row = gcPrRow(lx, ly);
   const moving = (e._mv || 0) > 0;
   const fr = moving ? Math.floor(ad / 12) % 8 : 0;
-  gcPrSpr(x, 'm2w', 72, fr, row, 69, m);
+  gcPrSpr(x, gcZnK(g, 'm2w'), 72, fr, row, 69, m);
   if(m) return;
-  const hurt = e.hp / e.max;
-  gcDjAdd(x, 'rgba(255,40,60,0.6)', row === 1 ? -14 : row === 3 ? 14 : 0, -118, 26);
-  if(hurt < 0.6 && Math.random() < 0.35) g.fx.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y - 90 - Math.random() * 30, vx: (Math.random() - 0.5) * 20, vy: -50 - Math.random() * 30, life: 1, max: 1, col: 'rgba(60,60,70,0.5)', sz: 4 });
+  const hurt = e.hp / e.max, bi = gcBiOn(g);
+  if(bi && Math.random() < 0.12) g.fx.push({ x: e.x + (Math.random() - 0.5) * 70, y: e.y - 60 - Math.random() * 60, vx: (Math.random() - 0.5) * 16, vy: -14, life: 2, max: 2, col: Math.random() < 0.5 ? 'rgba(140,255,230,0.5)' : 'rgba(220,190,255,0.5)', sz: 2 });
+  gcDjAdd(x, bi ? 'rgba(60,255,150,0.6)' : 'rgba(255,40,60,0.6)', row === 1 ? -14 : row === 3 ? 14 : 0, -118, 26);
+  if(hurt < 0.6 && Math.random() < 0.35) g.fx.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y - 90 - Math.random() * 30, vx: (Math.random() - 0.5) * 20, vy: -50 - Math.random() * 30, life: 1, max: 1, col: bi ? 'rgba(90,120,80,0.45)' : 'rgba(60,60,70,0.5)', sz: 4 });
   if(hurt < 0.35 && Math.random() < 0.2){ for(let k = 0; k < 4; k++) g.fx.push({ x: e.x + (Math.random() - 0.5) * 50, y: e.y - 80, vx: (Math.random() - 0.5) * 200, vy: -100 - Math.random() * 100, life: 0.3, max: 0.3, col: '#fff4c0', sz: 1 }); }
 }
 
 /* ----- morts animées : épaves qui fument, explosions ----- */
 function gcPrDeath(e) {
   const g = gcDjG;
-  if(!gcPrOn(g)) return;
+  if(!gcZnOn(g)) return;
   const tp = gcDjNearP(e.x, e.y) || g.P[g.me];
   const row = tp ? gcPrRow(tp.x - e.x, tp.y - e.y) : 2;
   gcDjE(['prd', e.k, DJ_R(e.x), DJ_R(e.y + e.r * 0.7), row]);
@@ -23120,10 +23129,17 @@ function gcPrDeathApply(ev) {
   const g = gcDjG;
   if(!g.prd) g.prd = [];
   const k = ev[1];
-  const d = { k, x: ev[2], y: ev[3], row: ev[4], t0: g.t, boom: k === 'charger' || k === 'sentinel' || k === 'boss' };
+  const bi = gcBiOn(g);
+  const d = { k, x: ev[2], y: ev[3], row: ev[4], t0: g.t, boom: k === 'charger' || (k === 'sentinel' && !bi) || k === 'boss' };
   g.prd.push(d);
   if(g.prd.length > 24) g.prd.shift();
-  if(k === 'chaser' || k === 'sentinel'){ for(let i = 0; i < 14; i++) g.fx.push({ x: d.x, y: d.y - 16, vx: (Math.random() - 0.5) * 260, vy: -60 - Math.random() * 160, life: 0.5, max: 0.5, col: Math.random() < 0.5 ? '#fff4c0' : '#ff5a6a', sz: 1 }); }
+  if(bi && (k === 'chaser' || k === 'sentinel')){
+    // nuage de spores
+    const cs = k === 'chaser' ? ['#8ffff0', '#2fd4c8', '#b85a34'] : ['#e0c8ff', '#a07ad0', '#ffffff'];
+    for(let i = 0; i < 22; i++) g.fx.push({ x: d.x + (Math.random() - 0.5) * 10, y: d.y - (k === 'chaser' ? 18 : 44), vx: (Math.random() - 0.5) * 140, vy: -30 - Math.random() * 90, life: 0.9 + Math.random() * 0.8, max: 1.7, col: cs[i % 3], sz: i % 4 ? 1 : 2 });
+    for(let i = 0; i < 6; i++) g.fx.push({ x: d.x + (Math.random() - 0.5) * 30, y: d.y - 24, vx: (Math.random() - 0.5) * 20, vy: -12, life: 2.2, max: 2.2, col: k === 'chaser' ? 'rgba(140,255,230,0.25)' : 'rgba(210,170,255,0.25)', sz: 5 });
+  }
+  else if(k === 'chaser' || k === 'sentinel'){ for(let i = 0; i < 14; i++) g.fx.push({ x: d.x, y: d.y - 16, vx: (Math.random() - 0.5) * 260, vy: -60 - Math.random() * 160, life: 0.5, max: 0.5, col: Math.random() < 0.5 ? '#fff4c0' : '#ff5a6a', sz: 1 }); }
   if(k === 'boss') for(let i = 1; i < 6; i++) g.prd.push({ k: 'bm', x: d.x + (Math.random() - 0.5) * 120, y: d.y - Math.random() * 60, t0: g.t + i * 0.22, boom: true });
 }
 function gcPrD(D, x, g) {
@@ -23136,9 +23152,9 @@ function gcPrD(D, x, g) {
       if(a < 0) return;
       x.save(); x.translate(Math.round(d.x), Math.round(d.y));
       x.globalAlpha = Math.max(0, Math.min(1, (8 - a) / 2));
-      if(d.k === 'charger') gcPrSpr(x, 'm1d', 40, Math.min(4, Math.floor(a / 0.1)), 0, 40, 0);
-      else if(d.k === 'shooter') gcPrSpr(x, 'a1d', 40, Math.min(5, Math.floor(a / 0.09)), 0, 39, 0);
-      else if(d.k === 'boss') gcPrSpr(x, 'm2d', 72, Math.min(5, Math.floor(a / 0.16)), 0, 69, 0);
+      if(d.k === 'charger') gcPrSpr(x, gcZnK(g, 'm1d'), 40, Math.min(4, Math.floor(a / 0.1)), 0, 40, 0);
+      else if(d.k === 'shooter') gcPrSpr(x, gcZnK(g, 'a1d'), 40, Math.min(5, Math.floor(a / 0.09)), 0, 39, 0);
+      else if(d.k === 'boss') gcPrSpr(x, gcZnK(g, 'm2d'), 72, Math.min(5, Math.floor(a / 0.16)), 0, 69, 0);
       x.restore(); x.globalAlpha = 1;
       if(a > 0.5 && Math.random() < 0.12) g.fx.push({ x: d.x + (Math.random() - 0.5) * 20, y: d.y - 20, vx: (Math.random() - 0.5) * 10, vy: -30, life: 1.4, max: 1.4, col: 'rgba(70,70,80,0.35)', sz: 3 });
       if(a < 3 && Math.random() < 0.05) g.fx.push({ x: d.x, y: d.y - 24, vx: (Math.random() - 0.5) * 120, vy: -80, life: 0.3, max: 0.3, col: '#fff4c0', sz: 1 });
@@ -23197,6 +23213,349 @@ function gcPrGlowDraw(x, col, cx, cy, r) {
 }
 
 
+/* ===== Le Biodôme : la Forêt refaite en serre futuriste abandonnée, que la végétation a reprise.
+   Plaques de métal moussues, grilles d'irrigation où l'eau miroite, champignons qui luisent, bacs à plantes, tubes hydroponiques,
+   vitres fêlées par où tombent des rayons de lumière, lampes UV violettes qui grésillent, arrosage qui se déclenche,
+   sève toxique, rampeurs sporifères, lanternes à spores, mechs forestiers et jardiniers automates envahis de mousse. ===== */
+function gcBiOn(g) { return !!(g && g.bio && g.bio.id === 'foret' && !g.story && !g.camp); }
+// zone futuriste en cours (le Pénitencier ou le Biodôme) : même moteur, images différentes
+function gcZnOn(g) { return gcPrOn(g) || gcBiOn(g); }
+function gcZnK(g, k) { return gcBiOn(g) ? 'bio/' + k : k; }
+
+/* ----- décor ----- */
+function gcBiTiles(x, g, t0x, t1x, t0y, t1y) {
+  const m = g.map, W = m.W, T = DJ_T, t = g.t;
+  const TX = gcPrImg('bio/tiles');
+  g.lights = []; g.biL = [];
+  t0y = Math.max(0, t0y - 2);
+  const fl = (i) => i >= 0 && i < m.tiles.length && !!m.tiles[i];
+  const tile = (c, r, px, py) => { if(TX) x.drawImage(TX, c * 20, r * 20, 20, 20, px, py, T, T); else { x.fillStyle = r === 0 ? '#161d19' : r === 3 ? '#090d0a' : '#1a221d'; x.fillRect(px, py, T, T); } };
+  const wet = g.biRain && t < g.biRain ? 1 : 0;
+  // 1) sol
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(!m.tiles[i]) continue;
+    const px = tx * T, py = ty * T, h = gcDjH(tx, ty), h2 = gcDjH(tx + 3, ty + 7);
+    let v = h < 0.46 ? 0 : h < 0.6 ? 2 : h < 0.8 ? 3 : h < 0.86 ? 1 : 0;
+    if(h2 < 0.06) v = 4 + (tx + ty) % 2;
+    else if(h > 0.95) v = 6 + Math.floor(gcDjH(tx + 5, ty + 3) * 6);
+    tile(v, 0, px, py);
+    if(v === 4 || v === 5){
+      // eau d'irrigation sous la grille : reflets qui ondulent
+      for(let k = 0; k < 3; k++){
+        const yy = py + 8 + ((t * 9 + k * 9 + tx * 5) % 24);
+        const a = 0.25 + Math.sin(t * 2 + k + tx) * 0.12;
+        x.globalAlpha = a; x.fillStyle = '#5ad8c8';
+        x.fillRect(px + 8 + Math.round(Math.sin(t * 1.7 + k * 2 + ty) * 4) * 2, Math.round(yy / 2) * 2, 10, 2);
+      }
+      x.globalAlpha = 1;
+      gcDjAdd(x, 'rgba(60,200,190,0.16)', px + 20, py + 20, 28);
+    }
+    if(v === 7 && Math.sin(t * 0.9 + tx * 1.3) > 0.7){ x.fillStyle = 'rgba(190,255,240,0.5)'; x.fillRect(px + 12 + Math.round(Math.sin(t) * 3) * 2, py + 18, 4, 2); }
+    if(v === 10){
+      // champignons qui luisent et lâchent des spores
+      const pu = 0.5 + Math.sin(t * 1.6 + tx * 0.9 + ty) * 0.35;
+      gcDjAdd(x, 'rgba(60,230,210,' + (0.22 + pu * 0.22).toFixed(3) + ')', px + 22, py + 22, 34);
+      g.lights.push([px + 22, py + 22, 110, 0.35 + pu * 0.3]);
+      if(Math.random() < 0.05) g.fx.push({ x: px + 10 + Math.random() * 22, y: py + 20, vx: (Math.random() - 0.5) * 10, vy: -12 - Math.random() * 14, life: 2.4, max: 2.4, col: Math.random() < 0.6 ? '#8ffff0' : '#d8fff8', sz: 1 });
+    }
+    if(wet && Math.random() < 0.006) g.fx.push({ x: px + Math.random() * T, y: py + Math.random() * T, vx: 0, vy: 0, life: 0.35, max: 0.35, col: 'rgba(200,240,255,0.5)', sz: 2 });
+  }
+  // 2) pièges : sève toxique et lianes épineuses
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(m.tiles[i] === 2) gcBiHz(x, g, tx * T, ty * T, i);
+  }
+  // 3) mousse et ombres au pied des murs
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(!m.tiles[i]) continue;
+    const px = tx * T, py = ty * T;
+    if(ty > 0 && !fl(i - W)){
+      x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(px, py, T, 6);
+      x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(px, py + 6, T, 8);
+      x.fillStyle = 'rgba(0,0,0,0.14)'; x.fillRect(px, py + 14, T, 8);
+      for(let k = 0; k < 10; k++){ const hh = 1 + Math.floor(gcDjH(tx * 10 + k, ty) * 3); x.fillStyle = k % 3 ? '#2f5a2a' : '#3f7a34'; x.fillRect(px + k * 4, py, 4, hh * 2); }
+    }
+    if(tx > 0 && !fl(i - 1)){ x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(px, py, 4, T); x.fillStyle = 'rgba(0,0,0,0.16)'; x.fillRect(px + 4, py, 6, T); }
+    if(tx < W - 1 && !fl(i + 1)){ x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(px + T - 4, py, 4, T); }
+  }
+  // 4) murs : bac à plantes en bas, vitres de la serre en haut, dessus envahi de feuilles
+  for(let ty = t0y; ty <= t1y; ty++) for(let tx = t0x; tx <= t1x; tx++){
+    const i = ty * W + tx;
+    if(m.tiles[i]) continue;
+    const px = tx * T, py = ty * T;
+    const below = ty + 1 < m.H && fl(i + W);
+    const below2 = !below && ty + 2 < m.H && fl(i + W * 2);
+    let near = below || below2;
+    if(!near) for(let dy = -2; dy <= 2 && !near; dy++) for(let dx = -2; dx <= 2 && !near; dx++){ if(fl(i + dy * W + dx)) near = true; }
+    if(!near) continue;
+    if(below){
+      const v = Math.floor(gcDjH(tx + 7, ty + 19) * 4);
+      tile(v, 1, px, py);
+      if(v === 1){
+        // tube hydroponique : bulles qui montent
+        for(let k = 0; k < 3; k++){
+          const yy = py + 20 - ((t * 14 + k * 7 + tx * 3) % 18);
+          x.fillStyle = '#b8ffd8'; x.fillRect(px + 16 + (k % 2) * 4, Math.round(yy / 2) * 2, 2, 2);
+        }
+        gcDjAdd(x, 'rgba(80,240,150,0.28)', px + 20, py + 12, 22);
+        g.lights.push([px + 20, py + 30, 80, 0.4]);
+      }
+      if(v === 2){
+        // terminal : lignes vertes qui défilent
+        for(let k = 0; k < 3; k++){ x.fillStyle = k === Math.floor(t * 2.5 + tx) % 3 ? '#7dffb6' : '#1d6a44'; x.fillRect(px + 12, py + 8 + k * 3, 6 + ((k * 7 + tx + Math.floor(t)) % 3) * 4, 2); }
+        gcDjAdd(x, 'rgba(90,255,160,0.22)', px + 20, py + 12, 20);
+      }
+      // gouttes qui tombent des bacs pendant l'arrosage
+      if((wet ? 0.08 : 0.006) > Math.random()) g.fx.push({ x: px + 4 + Math.random() * 32, y: py + 36, vx: 0, vy: 60, life: 0.35, max: 0.35, col: 'rgba(170,230,255,0.6)', sz: 1 });
+    } else if(below2){
+      const v = Math.floor(gcDjH(tx + 11, ty + 5) * 4);
+      tile(v, 2, px, py);
+      // reflet qui glisse sur les vitres
+      const sw = ((t * 0.35 + tx * 0.13) % 3);
+      if(sw < 1 && v !== 2){ x.globalAlpha = 0.22 * Math.sin(sw * Math.PI); x.fillStyle = '#bff8ee'; for(let k = 0; k < 6; k++) x.fillRect(px + 6 + Math.round(sw * 22) + k * 2, py + 30 - k * 4, 2, 4); x.globalAlpha = 1; }
+      if(v === 1) g.biL.push({ k: 'ray', x: px + 20, y: py + 20, ph: tx * 0.7 });
+      if(v === 3 && Math.sin(t * 0.4 + tx * 2.1) > 0.6){ x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(px + 8 + Math.round(Math.sin(t * 0.8) * 2) * 2, py + 10, 20, 20); }
+      // lampes de culture : UV violettes, certaines grésillent
+      const lk = gcDjH(tx + 91, ty + 37);
+      if(tx % 3 === 1 && lk < 0.42){
+        const brk = gcDjH(tx + 5, ty + 55) < 0.3;
+        const f = brk ? (Math.sin(t * 27 + tx) > 0.25 && Math.sin(t * 6.1 + tx * 2) > -0.5 ? 1 : 0.06) : 0.9 + Math.sin(t * 40 + tx) * 0.05;
+        const amber = lk < 0.08;
+        x.fillStyle = '#0a0d0c'; x.fillRect(px + 6, py + 2, 28, 8);
+        x.fillStyle = f > 0.5 ? (amber ? '#ffd08a' : '#e8c4ff') : '#2a2036'; x.fillRect(px + 8, py + 6, 24, 2);
+        if(f > 0.5){ x.fillStyle = amber ? '#ff9a3a' : '#a050ff'; x.fillRect(px + 8, py + 8, 24, 2); }
+        g.biL.push({ k: amber ? 'a' : 'uv', x: px + 20, y: py + 8, f });
+        g.lights.push([px + 20, py + 60, 180, 0.8 * f]);
+      }
+    } else {
+      const v = Math.floor(gcDjH(tx + 3, ty + 29) * 4);
+      tile(v, 3, px, py);
+      if(ty > 0 && fl(i - W)){ x.fillStyle = '#3a463d'; x.fillRect(px, py, T, 2); x.fillStyle = '#1a221d'; x.fillRect(px, py + 2, T, 4); x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(px, py + 6, T, 2); }
+      if(fl(i + 1)){ x.fillStyle = '#29332c'; x.fillRect(px + T - 4, py, 2, T); x.fillStyle = '#3a463d'; x.fillRect(px + T - 2, py, 2, T); }
+      if(fl(i - 1)){ x.fillStyle = '#3a463d'; x.fillRect(px, py, 2, T); x.fillStyle = '#29332c'; x.fillRect(px + 2, py, 2, T); }
+      // feuilles qui retombent par-dessus le bord
+      if(ty + 1 < m.H && !fl(i + W) && gcDjH(tx + 2, ty + 9) < 0.35){ x.fillStyle = '#2f5a2a'; x.fillRect(px + 8, py + T - 4, 4, 6); x.fillStyle = '#3f7a34'; x.fillRect(px + 22, py + T - 2, 4, 4); }
+      if(Math.random() < 0.0015) g.fx.push({ x: px + 20, y: py + T, vx: (Math.random() - 0.5) * 20, vy: 18, life: 2.2, max: 2.2, col: Math.random() < 0.5 ? '#5a9a3c' : '#a07a34', sz: 2 });
+    }
+  }
+  // portes verrouillées : barrière de lianes électrifiées
+  if(g.lock){
+    g.lock.doors.forEach((i) => {
+      const px = (i % W) * T, py = Math.floor(i / W) * T;
+      x.fillStyle = '#0a0d0b'; x.fillRect(px, py, T, 6); x.fillRect(px, py + T - 6, T, 6);
+      x.fillStyle = '#2fd47e'; x.fillRect(px + 2, py + 2, T - 4, 2); x.fillRect(px + 2, py + T - 4, T - 4, 2);
+      for(let k = 0; k < 4; k++){
+        const f2 = 0.6 + Math.sin(t * 38 + k * 2) * 0.4;
+        x.globalAlpha = f2; x.fillStyle = '#7dffb6'; x.fillRect(px + 5 + k * 9 + Math.round(Math.sin(t * 3 + k) * 1) * 2, py + 6, 2, T - 12);
+        x.globalAlpha = 1; x.fillStyle = '#e0fff0'; x.fillRect(px + 5 + k * 9, py + 6 + ((t * 110 + k * 9) % (T - 14)), 2, 2);
+      }
+      gcDjAdd(x, 'rgba(60,240,140,0.45)', px + T / 2, py + T / 2, 36);
+      g.lights.push([px + T / 2, py + T / 2, 70, 0.6]);
+    });
+  }
+  (g.prd || []).forEach((d) => { const a = g.t - d.t0; if(d.boom && a < 0.5) g.lights.push([d.x, d.y - 30, 200, 1 - a * 2]); });
+}
+// sève toxique (les ronces de la Forêt) : flaque qui bouillonne, lianes épineuses par-dessus
+function gcBiHz(x, g, px, py, i) {
+  const t = g.t, T = DJ_T;
+  const fill = (ins, c) => { gcDjHzPath(x, g, px, py, i, ins); x.fillStyle = c; x.fill(); };
+  fill(2, '#060a04'); fill(4, '#141f08'); fill(9, '#22340c');
+  // reflet huileux qui glisse sur la sève
+  { const sx = px + 6 + Math.round(((t * 6 + i * 7) % 26) / 2) * 2; x.fillStyle = 'rgba(150,210,60,0.35)'; x.fillRect(sx, py + 16, 6, 2); x.fillRect(sx + 2, py + 18, 4, 2); }
+  // bulles qui gonflent et éclatent
+  for(let k = 0; k < 3; k++){
+    const ph = (t * 0.7 + gcDjH(i, k) * 3) % 1;
+    const bx = px + 8 + Math.floor(gcDjH(i, k + 4) * 12) * 2, by = py + 8 + Math.floor(gcDjH(k + 4, i) * 12) * 2;
+    if(ph < 0.85){ const r = 1 + Math.floor(ph * 2.5); x.fillStyle = '#5a8a1c'; x.fillRect(bx - r, by - r, r * 2, r * 2); x.fillStyle = '#b8e860'; x.fillRect(bx - r, by - r, 2, 2); }
+    else { x.fillStyle = 'rgba(190,240,110,0.55)'; x.fillRect(bx - 4, by, 2, 2); x.fillRect(bx + 2, by - 2, 2, 2); x.fillRect(bx, by + 3, 2, 2); }
+  }
+  // lianes épineuses
+  for(let k = 0; k < 1 + (i % 2); k++){
+    const y0 = py + 12 + k * 16;
+    for(let s = 0; s < 18; s++){
+      const xx = px + 2 + s * 2, yy = y0 + Math.round(Math.sin(s * 0.6 + gcDjH(i, k) * 6) * 3) * 2;
+      x.fillStyle = '#0c1206'; x.fillRect(xx, yy, 2, 2);
+      if(s % 5 === 2){ x.fillStyle = '#6a7a40'; x.fillRect(xx, yy - 2, 2, 2); }
+    }
+  }
+  gcDjAdd(x, 'rgba(140,220,40,' + (0.07 + Math.sin(t * 2 + i) * 0.03).toFixed(3) + ')', px + T / 2, py + T / 2, 26);
+  if(Math.random() < 0.012) g.fx.push({ x: px + 10 + Math.random() * 20, y: py + 20, vx: (Math.random() - 0.5) * 6, vy: -16, life: 1.4, max: 1.4, col: 'rgba(180,255,80,0.3)', sz: 3 });
+}
+// lumières par-dessus l'ombre : rayons par les vitres cassées, halos violets des lampes UV, spores, brume, arrosage
+function gcBiAtmos(x, g, bw, bh) {
+  const t = g.t;
+  // l'arrosage se déclenche de temps en temps
+  if(g.biRainT === undefined) g.biRainT = t + 14 + Math.random() * 10;
+  if(t > g.biRainT){ g.biRain = t + 5 + Math.random() * 3; g.biRainT = t + 26 + Math.random() * 20; }
+  const rain = g.biRain && t < g.biRain ? Math.min(1, (g.biRain - t) / 1.2, (t - (g.biRain - 8)) / 1.2) : 0;
+  x.save();
+  x.setTransform(DJ_BS, 0, 0, DJ_BS, g.offX || 0, g.offY || 0);
+  x.globalCompositeOperation = 'lighter';
+  (g.biL || []).forEach((l) => {
+    if(l.k === 'ray'){
+      // rayon de jour qui tombe en biais par la vitre fêlée, avec des poussières dedans
+      const a = 0.07 + Math.sin(t * 0.5 + l.ph) * 0.03;
+      const gr = x.createLinearGradient(l.x, l.y, l.x + 120, l.y + 260);
+      gr.addColorStop(0, 'rgba(220,255,200,' + (a * 1.6).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(220,255,200,0)');
+      x.fillStyle = gr;
+      x.beginPath(); x.moveTo(l.x - 10, l.y); x.lineTo(l.x + 12, l.y); x.lineTo(l.x + 150, l.y + 270); x.lineTo(l.x + 70, l.y + 270); x.closePath(); x.fill();
+      for(let k = 0; k < 6; k++){ const q = ((t * 0.08 + k / 6 + l.ph) % 1); x.fillStyle = 'rgba(240,255,220,' + (0.5 * Math.sin(q * Math.PI)).toFixed(3) + ')'; x.fillRect(Math.round((l.x + 20 + q * 90 + Math.sin(t + k) * 8) / 2) * 2, Math.round((l.y + 20 + q * 200) / 2) * 2, 2, 2); }
+    } else if(l.f > 0.3){
+      const col = l.k === 'a' ? '255,170,80' : '170,90,255';
+      const gr = x.createRadialGradient(l.x, l.y + 60, 0, l.x, l.y + 60, 160);
+      gr.addColorStop(0, 'rgba(' + col + ',' + (0.14 * l.f).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)');
+      x.fillStyle = gr; x.fillRect(l.x - 160, l.y - 100, 320, 320);
+      gcDjAdd(x, 'rgba(' + (l.k === 'a' ? '255,210,150' : '220,180,255') + ',' + (0.45 * l.f).toFixed(3) + ')', l.x, l.y, 24);
+    }
+  });
+  x.globalCompositeOperation = 'source-over';
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  // spores qui flottent dans tout l'écran
+  if(!g.biSp) g.biSp = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: 0.004 + Math.random() * 0.01, p: Math.random() * 6, c: Math.random() < 0.7 ? '190,255,230' : '220,190,255' }));
+  g.biSp.forEach((s) => {
+    s.y -= s.v * 0.016; if(s.y < -0.02){ s.y = 1.02; s.x = Math.random(); }
+    const sx = ((s.x * bw - g.cam.x * DJ_BS * 0.15 + Math.sin(t * 0.6 + s.p) * 10) % bw + bw) % bw;
+    x.fillStyle = 'rgba(' + s.c + ',' + (0.25 + 0.35 * Math.abs(Math.sin(t * 1.3 + s.p))).toFixed(3) + ')';
+    x.fillRect(Math.round(sx), Math.round(s.y * bh), 1, 1);
+  });
+  // brume verte au ras du sol
+  for(let i = 0; i < 4; i++){
+    const yy = bh * (0.2 + i * 0.22) + Math.sin(t * 0.2 + i * 2) * 12;
+    const ox = ((t * (5 + i * 2) - g.cam.x * DJ_BS * 0.3) % bw + bw) % bw;
+    const gr = x.createLinearGradient(0, yy - 40, 0, yy + 40);
+    gr.addColorStop(0, 'rgba(70,110,80,0)'); gr.addColorStop(0.5, 'rgba(70,110,80,' + (0.07 + rain * 0.06).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(70,110,80,0)');
+    x.fillStyle = gr; x.fillRect(ox - bw, yy - 40, bw * 2, 80);
+  }
+  // arrosage : fine pluie en biais sur tout l'écran
+  if(rain > 0){
+    x.fillStyle = 'rgba(190,230,255,' + (0.28 * rain).toFixed(3) + ')';
+    for(let k = 0; k < 120; k++){
+      const rx = ((k * 73.13 + t * 40) % bw), ry = ((k * 41.7 + t * 260) % (bh + 20)) - 10;
+      x.fillRect(Math.round(rx - ry * 0.12), Math.round(ry), 1, 5);
+    }
+    x.fillStyle = 'rgba(120,170,200,' + (0.06 * rain).toFixed(3) + ')'; x.fillRect(0, 0, bw, bh);
+  }
+  x.restore();
+}
+
+/* ----- monstres ----- */
+// liseré d'un pixel autour des sprites (calculé une fois par planche)
+const gcBiRimC = {};
+function gcBiRim(k) {
+  if(gcBiRimC[k] !== undefined) return gcBiRimC[k];
+  const im = gcPrImg(k);
+  if(!im) return null;
+  const w = im.naturalWidth, h = im.naturalHeight;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0);
+  const a = x.getImageData(0, 0, w, h).data;
+  const out = x.createImageData(w, h);
+  const on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && a[(j * w + i) * 4 + 3] > 0;
+  for(let j = 0; j < h; j++) for(let i = 0; i < w; i++){
+    if(on(i, j)) continue;
+    const top = on(i, j + 1), side = on(i - 1, j) || on(i + 1, j), bot = on(i, j - 1);
+    if(!top && !side && !bot) continue;
+    const o = (j * w + i) * 4;
+    out.data[o] = 150; out.data[o + 1] = 255; out.data[o + 2] = 200; out.data[o + 3] = top ? 210 : side ? 150 : 90;
+  }
+  x.clearRect(0, 0, w, h); x.putImageData(out, 0, 0);
+  gcBiRimC[k] = c;
+  return c;
+}
+// petite lueur autour de chaque monstre du Biodôme
+function gcBiGlow(g, e, r, a) { if(g.lights) g.lights.push([e.x, e.y - 20, r, a]); }
+let gcBiZooC = null;
+function gcBiZoo(k) {
+  if(!gcBiZooC) gcBiZooC = { chaser: gcBiCrawler, charger: gcPrMech, shooter: gcPrGuard, sentinel: gcBiPod };
+  return gcBiZooC[k] || null;
+}
+// rampeur sporifère : chapeau de champignon taché de points lumineux sur de petites racines, il bondit
+function gcBiCrawler(x, g, e, m, look, lx, ly, R) {
+  e.hpTop = 32;
+  gcBiGlow(g, e, 80, 0.45);
+  const ad = gcPrStep(e);
+  const c = (s) => m ? gcDjCol(m, s) : s;
+  const s = look < 0 ? -1 : 1;
+  const hop = Math.max(0, Math.round(Math.sin(ad * 0.3) * 3));
+  const sq = hop === 0 ? 1 : 0;
+  x.save(); x.scale(s, 1);
+  // petites racines qui trottinent
+  for(let k = 0; k < 4; k++){
+    const ph = Math.sin(ad * 0.5 + k * 1.7);
+    const fx = -5 + k * 3 + Math.round(ph * 1.5);
+    gcPrP(x, c('#3a2a1a'), fx, -3 - hop, 1, 2); gcPrP(x, c('#5a4228'), fx + (ph > 0 ? 1 : 0), -1 - hop + (hop ? 0 : 1), 1, 1);
+  }
+  // pied pâle
+  gcPrP(x, c('#0a0806'), -4, -8 - hop, 8, 6);
+  gcPrP(x, c('#c8b89a'), -3, -7 - hop, 6, 4);
+  gcPrP(x, c('#9a8a6e'), -3, -4 - hop, 6, 1);
+  gcPrP(x, c('#1a1208'), 1, -6 - hop, 1, 1); gcPrP(x, c('#1a1208'), 3, -6 - hop, 1, 1);
+  // chapeau
+  const cy = -14 - hop + sq;
+  if(!m){ gcPrP(x, 'rgba(150,255,200,0.55)', -9, cy, 18, 6 - sq); gcPrP(x, 'rgba(150,255,200,0.75)', -7, cy - 3, 14, 3); }
+  gcPrP(x, c('#0a0806'), -8, cy, 16, 6 - sq);
+  gcPrP(x, c('#0a0806'), -6, cy - 2, 12, 2);
+  gcPrP(x, c('#6a2418'), -7, cy + 1, 14, 4 - sq);
+  gcPrP(x, c('#8a3420'), -5, cy - 1, 10, 3);
+  gcPrP(x, c('#b85a34'), -4, cy - 1, 5, 1);
+  gcPrP(x, c('#3a1208'), -7, cy + 4 - sq, 14, 1);
+  if(!m){
+    const pu = Math.sin(g.t * 4 + e.x) > 0;
+    [[-5, cy + 1], [-1, cy], [3, cy + 2], [5, cy], [0, cy + 3 - sq]].forEach((q, k) => gcPrP(x, (k + (pu ? 1 : 0)) % 2 ? '#8ffff0' : '#2fd4c8', q[0], q[1], 1, 1));
+  } else { gcPrP(x, c('#fff'), -3, cy, 1, 1); gcPrP(x, c('#fff'), 3, cy + 2, 1, 1); }
+  x.restore();
+  if(!m){
+    x.globalAlpha = 0.55; gcDjAdd(x, 'rgba(60,230,210,0.7)', 0, (cy + 2) * 2, 16); x.globalAlpha = 1;
+    if(hop === 0 && (e._mv || 0) > 0 && Math.random() < 0.15) g.fx.push({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 14, vx: (Math.random() - 0.5) * 16, vy: -14, life: 1.2, max: 1.2, col: 'rgba(140,255,230,0.35)', sz: 2 });
+  }
+}
+// lanterne à spores : bulbe pâle qui flotte, tentacules qui pendent ; il gonfle et s'illumine avant de cracher
+function gcBiPod(x, g, e, m, look, lx, ly, R) {
+  e.hpTop = 68;
+  gcBiGlow(g, e, 100, 0.55);
+  const c = (s) => m ? gcDjCol(m, s) : s;
+  const ch = Math.max(0, Math.min(1, 1 - (e.t || 0) / 0.9));
+  const fly = Math.round(Math.sin(g.t * 2.2 + e.x) * 1.5);
+  const y0 = -22 + fly;
+  // tentacules qui ondulent
+  for(let k = 0; k < 5; k++){
+    const bx = -4 + k * 2;
+    for(let s = 0; s < 6 + (k % 2) * 2; s++){
+      const sx = bx + Math.round(Math.sin(g.t * 3 + k + s * 0.6) * (s / 4));
+      gcPrP(x, c(s % 3 === 2 ? '#6a4a8a' : '#3a2a50'), sx, y0 + 6 + s, 1, 1);
+    }
+  }
+  if(!m){ x.globalAlpha = 0.35; x.fillStyle = '#000'; gcDjEll(x, 0, 0, 12, 4); x.globalAlpha = 1; }
+  // bulbe
+  const sw = Math.round(ch * 2);
+  if(!m){ gcPrP(x, 'rgba(220,190,255,0.5)', -7 - sw, y0 - 8 - sw, 14 + sw * 2, 14 + sw); gcPrP(x, 'rgba(220,190,255,0.7)', -5 - sw, y0 - 11 - sw, 10 + sw * 2, 3); }
+  gcPrP(x, c('#0a0610'), -6 - sw, y0 - 8 - sw, 12 + sw * 2, 14 + sw);
+  gcPrP(x, c('#0a0610'), -4 - sw, y0 - 10 - sw, 8 + sw * 2, 2);
+  gcPrP(x, c('#5a3a7a'), -5 - sw, y0 - 7 - sw, 10 + sw * 2, 12 + sw);
+  gcPrP(x, c('#8a6ab0'), -4 - sw, y0 - 8 - sw, 7 + sw, 3);
+  gcPrP(x, c('#3a2456'), -5 - sw, y0 + 3, 10 + sw * 2, 2);
+  // veines
+  gcPrP(x, c('#a07ad0'), -3 - sw, y0 - 5, 1, 6); gcPrP(x, c('#a07ad0'), 2 + sw, y0 - 6, 1, 5);
+  // cœur lumineux
+  const pu = 0.5 + Math.sin(g.t * 3 + e.x) * 0.3 + ch * 0.5;
+  gcPrP(x, m ? c('#fff') : pu > 0.8 ? '#f0e0ff' : '#c79bff', -2, y0 - 3, 4, 4);
+  gcPrP(x, m ? c('#fff') : '#ffffff', -1, y0 - 2, 2, 2);
+  // collerette de feuilles en haut
+  gcPrP(x, c('#2f5a2a'), -6, y0 - 11 - sw, 4, 2); gcPrP(x, c('#3f7a34'), 2, y0 - 11 - sw, 4, 2); gcPrP(x, c('#5a9a3c'), -1, y0 - 12 - sw, 2, 2);
+  if(!m){
+    x.globalAlpha = 0.4 + ch * 0.5; gcDjAdd(x, 'rgba(200,150,255,0.9)', 0, (y0 - 1) * 2, 18 + ch * 20); x.globalAlpha = 1;
+    if(ch > 0.35){
+      x.strokeStyle = 'rgba(200,150,255,' + (ch * 0.55).toFixed(2) + ')'; x.lineWidth = 2; x.setLineDash([4, 6]);
+      x.beginPath(); x.ellipse(0, 0, 50 + (1 - ch) * 40, 20 + (1 - ch) * 16, 0, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    }
+    if(Math.random() < 0.08) g.fx.push({ x: e.x + (Math.random() - 0.5) * 20, y: e.y + y0 * 2, vx: (Math.random() - 0.5) * 14, vy: -10 - Math.random() * 10, life: 1.6, max: 1.6, col: 'rgba(220,190,255,0.45)', sz: 2 });
+  }
+}
+
+
 /* ===== Filtre de rendu du Donjon (WebGL) : lumières qui bavent, couleurs étalonnées par monde, léger décalage rouge / bleu
    sur les bords, grain, vignettage, voile rouge quand on est touché, coupures de courant et parasites.
    Il travaille sur l'image du jeu avant son agrandissement : les pixels restent nets. Désactivable dans la pause. ===== */
@@ -23208,7 +23567,7 @@ const GC_DJFX_FN = [
   'precision mediump float;varying vec2 v;uniform sampler2D s;uniform sampler2D b1;uniform sampler2D b2;uniform vec2 res;',
   'uniform float t;uniform float bloom;uniform float sat;uniform float con;uniform float ca;uniform float grain;uniform float vig;uniform float pw;uniform float hurt;uniform float gl;',
   'uniform vec3 lift;uniform vec3 gain;uniform float pz;',
-  'float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(0.5,a.y*0.75)));}float b4(vec2 a){return b2(0.5*a)*0.25+b2(a);}',
+  'float bd2(vec2 a){a=floor(a);return fract(dot(a,vec2(0.5,a.y*0.75)));}float bd4(vec2 a){return bd2(0.5*a)*0.25+bd2(a);}',
   'float hs(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}',
   'void main(){vec2 uv=v;',
   'if(gl>0.0){float row=floor(uv.y*res.y/3.0);float r=hs(vec2(row,floor(t*30.0)));if(r<gl*0.35)uv.x+=(r-0.17)*gl*0.08;}',
@@ -23221,13 +23580,14 @@ const GC_DJFX_FN = [
   'float vg=smoothstep(0.9,0.28,length(d*vec2(1.0,0.86)));c*=mix(1.0-vig,1.0,vg);',
   'c=mix(c,c*vec3(1.0,0.25,0.3)+vec3(0.18,0.0,0.03),hurt*(1.0-vg*0.7));',
   'c+=(hs(floor(uv*res)+floor(t*24.0)*vec2(17.0,31.0))-0.5)*grain;',
-  'if(pz>0.0){c=floor(clamp(c,0.0,1.0)*pz+b4(uv*res)*0.94+0.03)/pz;}',
+  'if(pz>0.0){c=floor(clamp(c,0.0,1.0)*pz+bd4(uv*res)*0.94+0.03)/pz;}',
   'gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);}'
 ].join('');
 // réglages par monde : force des lumières, seuil, saturation, contraste, décalage des couleurs, grain, vignettage, teinte des ombres et des lumières
 const GC_DJFX_W = {
   def: { bloom: 0.5, thr: 0.74, sat: 1.0, con: 1.05, ca: 0.6, grain: 0.03, vig: 0.32, lift: [0.01, 0.01, 0.02], gain: [1, 1, 1] },
   camp: { bloom: 0.45, thr: 0.74, sat: 1.0, con: 1.04, ca: 0.4, grain: 0.025, vig: 0.3, lift: [0.01, 0.01, 0.02], gain: [1, 1, 1] },
+  foret: { pz: 18, bloom: 0.85, thr: 0.42, sat: 0.95, con: 1.08, ca: 0, grain: 0, vig: 0.42, lift: [0.012, 0.03, 0.024], gain: [1.0, 1.06, 1.02] },
   donjon: { pz: 18, bloom: 0.8, thr: 0.42, sat: 0.9, con: 1.08, ca: 0, grain: 0, vig: 0.42, lift: [0.02, 0.026, 0.05], gain: [1.04, 1.06, 1.12] },
   fracture: { bloom: 0.8, thr: 0.5, sat: 1.05, con: 1.1, ca: 1.0, grain: 0.04, vig: 0.45, lift: [0.02, 0.0, 0.04], gain: [1, 0.97, 1.04] },
   lave: { bloom: 0.9, thr: 0.5, sat: 1.05, con: 1.1, ca: 0.7, grain: 0.035, vig: 0.42, lift: [0.03, 0.0, 0.0], gain: [1.04, 0.98, 0.94] },
@@ -24074,11 +24434,11 @@ function gcDjDraw() {
   g.P.forEach((p) => { if(!p.gone) D.push({ y: p.y + 13, f: () => gcDjDrawHero(x, g, p) }); });
   if(g.camp) gcDjCampD(D, x, g);
   if(g.story) gcDjStD(D, x, g);
-  if(gcPrOn(g)) gcPrD(D, x, g);
+  if(gcZnOn(g)) gcPrD(D, x, g);
   D.sort((a, b) => a.y - b.y).forEach(d => d.f());
   if(g.lzB) gcDjLaserDraw(x, g);
   gcDjLight(x, g, bw, bh, offX, offY);
-  if(gcPrOn(g)) gcPrTop(x, g);
+  if(gcZnOn(g)) gcPrTop(x, g);
   if(g.story) gcDjStTop(x, g);
   gcDjCrisp(g, x, (x) => g.bul.forEach((b) => {
     const ow = g.P[b.o];
