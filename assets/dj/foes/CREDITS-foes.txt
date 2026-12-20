@@ -1,0 +1,17 @@
+Sprites des robots et boss du Donjon (OXIRI) — sources OpenGameArt.org
+Tous les fichiers ont été recadrés, réduits et recolorés pour le jeu (couleur d'accent de chaque monde).
+
+- Mechs lourds (mech_*.png) : « Space Ship & Mech Construction Kit 2 » par Skorpio
+  https://opengameart.org/content/space-ship-mech-construction-kit-2 — CC-BY-SA 3.0 / GPL 3.0
+- Char de boss « Matriarche Blindée » (mama.png) : « BIG MAMA - BOSS TANK » par chabull
+  https://opengameart.org/content/big-mama-boss-tank — CC-BY 3.0
+- Araignée mécanique (spider_*.png) : « Mechanical Spider » par Umplix
+  https://opengameart.org/content/mechanical-spider — CC0
+- Petites araignées-robots (ling.png) : « Spiderbot (+ Missing legs) » par patvanmackelberg
+  https://opengameart.org/content/spiderbot-missing-legs — CC0
+- Robot sentinelle (bot_*.png) : « Space Bot (rework) » par AntumDeluge (d'après le travail original crédité dans le pack)
+  https://opengameart.org/content/space-bot-rework — CC-BY 3.0
+- Drones (drone_*.png) : « Drone 48x48px » par NettySvit
+  https://opengameart.org/content/drone-48x48px — CC0
+
+Les fichiers modifiés issus d'œuvres CC-BY-SA restent sous CC-BY-SA 3.0.

@@ -8965,6 +8965,7 @@ function gcDjEvApply(ev) {
     }
   }
   if(k === 'tx') g.txt.push({ x: ev[1], y: ev[2], t: ev[3], col: ev[4], life: 0.8 });
+  if(gcFoEv(ev)) return;
   if(k === 'r') g.fx.push({ ring: true, x: ev[1], y: ev[2], r: ev[3], col: ev[4], life: ev[5], max: ev[5] });
   if(k === 'prd') gcPrDeathApply(ev);
   if(k === 'lz'){ g.lzB = g.lzB || {}; const q = g.lzB[ev[1]]; g.lzB[ev[1]] = { t: g.t + 0.13, s: q && g.t <= q.t + 0.05 ? q.s : g.t, L: ev[2], a: ev[3], hit: ev[4] }; }
@@ -9266,6 +9267,7 @@ function gcDjLogic(dt) {
   g.lg = g.lg.filter((L) => {
     if(L.k === 'aube' || L.k === 'tour' || L.k === 'onde' || GC_DJ_RPL[L.k]) return true;
     const p = L.p;
+    if(L.k === 'emk' || L.k === 'elz') return gcFoLg(L, dt);
     if(L.k === 'tele'){ L.t -= dt; if(L.t <= 0){ gcDjAddEnemy(L.x, L.y, L.ek, L.f); return false; } return true; }
     if(L.k === 'met'){
       L.t -= dt;
@@ -9371,7 +9373,7 @@ function gcDjSpawnRoom(room) {
     const fin = g.bio.id === 'chateau';
     gcDjTele(cx, cy - 60, 'boss', f * (fin ? 1.7 : 1) * (1 + (np - 1) * 0.45));
     // petite cinématique d'apparition (tous les joueurs), puis le combat commence
-    gcDjE(['bi', DJ_R(cx), DJ_R(cy - 60), g.bio.bn, g.story ? gcDjStCh().boss.sub : (fin ? 'Boss final · ' : 'Boss · ') + 'passif ' + gcDjBossPas().n, DJ_INTRO_D]);
+    gcDjE(['bi', DJ_R(cx), DJ_R(cy - 60), gcFo2Bn(g), g.story ? gcDjStCh().boss.sub : (fin ? 'Boss final · ' : 'Boss · ') + 'passif ' + gcDjBossPas().n, DJ_INTRO_D]);
     gcDjMusicPlay(g.bio, true);
     if(g.net) g.evq.push(['mu', 1]);
     return;
@@ -9396,7 +9398,7 @@ function gcDjTele(x, y, k, f) {
 function gcDjAddEnemy(x, y, k, f) {
   if(k === 'nb'){ gcDjNbAdd(x, y, f); return; }
   const D = { chaser: [30, 16, 135], charger: [40, 17, 95], shooter: [26, 15, 95], sentinel: [55, 19, 40], knight: [80, 19, 72], mage: [36, 15, 85], boss: [900, 46, 70] };
-  const d = D[k];
+  const d = D[k] || GC_FO_D[k] || D.chaser;
   const g = gcDjG;
   // plus on avance dans les mondes, plus il y a de monstres d'élite (plus gros, plus résistants)
   const lk = gcDjLvK(g.floor);
@@ -9426,7 +9428,7 @@ function gcDjHurt(e, d, kx, ky, p) {
   if(!(p && p._lz && !crit && Math.random() < 0.7)) gcDjText(e.x, e.y - e.r - 6, String(v), crit ? (p && p._lz ? '#ff3b6b' : '#ffe08f') : '#fff');
   if(p && p.spT <= 0) p.en = Math.min(p.st.chg, p.en + Math.min(14, v * 0.2));
   if(e.hp <= 0){
-    gcPrDeath(e);
+    if(GC_FO_D[e.k]) gcFoDeath(e); else gcPrDeath(e);
     if(e.k === 'nb') gcDjE(['nbd', DJ_R(e.x), DJ_R(e.y), e.fc || 1]);
     g.kills++;
     if(p){ p.kills++; if(p.spT <= 0) p.en = Math.min(p.st.chg, p.en + 3); }
@@ -9476,7 +9478,7 @@ function gcDjLoop(now) {
 function gcDjStepFx(dt) {
   const g = gcDjG;
   if(g.story) gcDjStFrame(dt);
-  g.fx = g.fx.filter((p) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.cres && !p.ray && !p.sun && !p.jk && !p.ks && !p.inkx && !p.brush && !p.ax){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
+  g.fx = g.fx.filter((p) => { p.life -= dt; if(!p.slash && !p.bolt && !p.ring && !p.tele && !p.met && !p.emk && !p.elz && !p.cres && !p.ray && !p.sun && !p.jk && !p.ks && !p.inkx && !p.brush && !p.ax){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; } return p.life > 0; });
   g.txt = g.txt.filter((t) => { t.life -= dt; t.y -= 40 * dt; return t.life > 0; });
   g.ghosts = g.ghosts.filter((q) => { q.life -= dt; return q.life > 0; });
   g.zones = g.zones.filter((z) => { z.life -= dt; return z.life > 0; });
@@ -9611,7 +9613,7 @@ function gcDjStep(dt) {
         g.portal = { x: cx, y: cy + 40, t: g.t + 1.6 };
         gcDjNbRift(r, cx, cy);
         g.items.push({ k: 'chest', x: cx, y: cy - 70 });
-        gcDjE(['m', g.bio.bn.toUpperCase() + ' VAINCU', g.floor < gcDjLast() ? 'Un portail s’ouvre vers ' + gcDjBio(g.floor + 1).n : 'Le trône est libéré · le dernier portail s’ouvre']);
+        gcDjE(['m', gcFo2Bn(g).toUpperCase() + ' VAINCU', g.floor < gcDjLast() ? 'Un portail s’ouvre vers ' + gcDjBio(g.floor + 1).n : 'Le trône est libéré · le dernier portail s’ouvre']);
         gcDjMusicPlay(g.bio, false);
         if(g.net) g.evq.push(['mu', 0]);
       } else if(r.k === 'exit'){
@@ -9786,27 +9788,31 @@ function gcDjEnemy(e, dt) {
       e.t = 2.8 / Math.sqrt(e.f) + 0.6;
     }
   }
+  if(GC_FO_D[e.k]){ const q = gcFoAI(e, dt, tg, dx, dy, L, a); mx = q[0]; my = q[1]; spx = q[2]; }
   if(e.k === 'nb'){ const q = gcDjNbAI(e, dt, tg, dx, dy, L); mx = q[0]; my = q[1]; spx = q[2] || 0.0001; }
   if(e.k === 'boss' && g.bio.id === 'chateau'){ gcDjKing(e, dt, a, dx, dy, L); const sk = e.dash > 0 ? 540 : e.sp * (e.ph === 2 ? 1.3 : 1); mx = e.dash > 0 ? e.dx : dx / L * 0.45; my = e.dash > 0 ? e.dy : dy / L * 0.45; e.sp2 = sk; }
   else if(e.k === 'boss'){
     const hp = e.hp / e.max;
     e.ph = hp > 0.66 ? 0 : hp > 0.33 ? 1 : 2;
     e.spin = (e.spin || 0) + dt * (1.4 + e.ph * 0.6);
-    if(e.dash > 0){ e.dash -= dt; mx = e.dx; my = e.dy; e.sp2 = 520; }
+    const bq = gcFo2BossTick(e, dt, tg, dx, dy, L);
+    if(bq){ mx = bq[0]; my = bq[1]; e.sp2 = bq[2]; }
+    else if(e.dash > 0){ e.dash -= dt; mx = e.dx; my = e.dy; e.sp2 = 520; }
     else { mx = dx / L * 0.5; my = dy / L * 0.5; e.sp2 = e.sp; }
     if(e.t <= 0){
-      const pat = Math.floor(Math.random() * 4);
+      const pat = Math.floor(Math.random() * (gcFoBossOk() ? 6 : 4));
+      if(pat >= 4) gcFoBossSig(e, a, pat - 4);
       if(pat === 0){ for(let k = 0; k < 3; k++) window.setTimeout(() => { if(e.hp > 0 && gcDjG === g) for(let i = 0; i < 14; i++) gcDjEShoot(e, i / 14 * Math.PI * 2 + e.spin + k * 0.12, 210, 9); }, k * 220); e.t = 1.9; }
       if(pat === 1){ for(let i = -3; i <= 3; i++) gcDjEShoot(e, a + i * 0.13, 300, 8); e.t = 1.3; }
       if(pat === 2){ e.dash = 0.5; e.dx = dx / L; e.dy = dy / L; gcDjE(['r', Math.round(e.x), Math.round(e.y), 70, '#ff2a4a', 0.3]); e.t = 1.6; }
-      if(pat === 3) gcDjBossBio(e, a);
+      if(pat === 3){ if(gcFo2BossV(g)) gcFo2BossAtk(e, a); else gcDjBossBio(e, a); }
     }
     if(e.ph >= 1 && Math.random() < dt * 2.2) gcDjEShoot(e, e.spin * 2, 180, 7);
   }
   const sp = (spx || (e.k === 'boss' ? e.sp2 : e.sp)) * (e.slow > 0 ? 0.45 : 1);
   gcDjSlide(e, (mx * sp + e.vx) * dt, (my * sp + e.vy) * dt, e.r * 0.8);
   g.en.forEach((o) => { if(o === e) return; const ox = e.x - o.x, oy = e.y - o.y, d = Math.hypot(ox, oy); if(d > 0 && d < e.r + o.r){ const pp = (e.r + o.r - d) / d * 0.5; gcDjSlide(e, ox * pp, oy * pp, e.r * 0.8); } });
-  if(e.k !== 'nb') gcDjAlive().forEach((p) => { if(Math.hypot(p.x - e.x, p.y - e.y) < e.r + 12) gcDjHit(p, e.k === 'boss' ? 2 : 1); });
+  if(e.k !== 'nb' && !(e.k === 'boss' && e.wu > 0 && gcFo2BossV(g))) gcDjAlive().forEach((p) => { if(Math.hypot(p.x - e.x, p.y - e.y) < e.r + 12) gcDjHit(p, e.k === 'boss' ? 2 : 1); });
 }
 
 /* ----- Réseau pendant la partie ----- */
@@ -10166,32 +10172,32 @@ const GC_DJ_W = [
   { id: 'foret', n: 'Le Biodôme', s: 'La serre a tout repris', hz: 'mud', hzN: 'Sève toxique : ralentit', bn: 'Le Gardien Envahi',
     f1: '#33452a', f2: '#384b2e', gl: '#26351f', wt: '#1f3519', wt2: '#2b4a23', wf: '#4a3524', wl: '#35251a', cap: '#4f7a3a', bg: '#030705', tc: 'rgba(255,220,120,0.45)', tf: '#ffe08f', amb: 'dust', tint: '',
     ec: { ch: ['#6aa84f', '#9ad46f', '#3d6b2c', '#e8f5a0'], cg: ['#7a5236', '#9c6c48', '#4e321f', '#f4ead2'], sh: ['#2f6b3a', '#245030', '#d4ff9a'], se: ['#6b4f32', '#4f7a3a', '#4a3522', '#b8ff6a'], bo: ['#4a3a26', '#4f7a3a', '#2e2216', '#9ad46f'] },
-    mix: [['ch', 4], ['cg', 3], ['sh', 2], ['se', 1]],
+    mix: [['ch', 4], ['cg', 3], ['sh', 2], ['se', 1], ['sp', 2], ['mo', 2], ['su', 1], ['ar', 2], ['tu', 2]],
     mus: { bpm: 104, root: 55, sc: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], lead: 'sine', bass: 'triangle', perc: 1, cut: 2600 } },
   { id: 'donjon', n: 'Le Pénitencier Noir', s: 'Les cellules ne se sont jamais rouvertes', hz: 'spikes', hzN: 'Grilles électrifiées : s’allument par intermittence', bn: 'Le Geôlier d’Acier',
     f1: '#2c2f40', f2: '#303346', gl: '#22242f', wt: '#30344a', wt2: '#3b4058', wf: '#4a4f6e', wl: '#353a54', cap: '#4c5272', bg: '#040509', tc: 'rgba(255,170,70,0.5)', tf: '#ffb347', amb: 'dust', tint: '',
     ec: { ch: ['#ff2a3c', '#ff6a82', '#8e1c33', '#8e1c33'], cg: ['#6a6a7a', '#8a8a9c', '#44444f', '#ff5a3c'], sh: ['#5b3a9e', '#432a78', '#ffb347'], se: ['#7a6048', '#93775a', '#5c4634', '#ff2a3c'], bo: ['#2c2238', '#3b2e4c', '#1d1626', '#ff3b4f'] },
-    mix: [['ch', 4], ['cg', 2], ['sh', 3], ['se', 2]],
+    mix: [['ch', 4], ['cg', 2], ['sh', 3], ['se', 2], ['sn', 2], ['bm', 2], ['su', 1], ['ar', 2], ['ho', 2], ['tu', 1]],
     mus: { bpm: 92, root: 50, sc: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 4], lead: 'triangle', bass: 'triangle', perc: 1, cut: 2200 } },
   { id: 'sable', n: 'Les Ruines Ensablées', s: 'Le désert garde ses tombeaux', hz: 'quick', hzN: 'Sables mouvants : aspirent et ralentissent fort', bn: 'Le Colosse Enseveli',
     f1: '#9a7a4a', f2: '#a28252', gl: '#86663c', wt: '#b08c58', wt2: '#c4a06a', wf: '#9c7a4a', wl: '#86663c', cap: '#d8b884', bg: '#1a1208', tc: 'rgba(255,190,90,0.45)', tf: '#ffd27a', amb: 'sand', tint: 'rgba(255,190,90,0.05)',
     ec: { ch: ['#c89a3a', '#e8c060', '#7a5a1a', '#3a2a10'], cg: ['#b07a3a', '#d49a50', '#6a4520', '#f4ead2'], sh: ['#c8a878', '#e8d4a8', '#4ad0ff'], se: ['#c4a06a', '#d8b884', '#9c7a4a', '#4ad0ff'], bo: ['#a07840', '#c4a06a', '#6a4c24', '#4ad0ff'] },
-    mix: [['ch', 4], ['cg', 3], ['sh', 3], ['se', 2]],
+    mix: [['ch', 4], ['cg', 3], ['sh', 3], ['se', 2], ['mo', 2], ['sp', 2], ['bl', 1], ['fo', 3], ['ra', 1]],
     mus: { bpm: 98, root: 52, sc: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'sawtooth', bass: 'triangle', perc: 2, cut: 1800 } },
   { id: 'glace', n: 'Le Labo Cryogénique', s: 'Le froid mord jusqu’aux os', hz: 'ice', hzN: 'Givre : on glisse', bn: 'Le Titan de Stase',
     f1: '#4f6f8c', f2: '#567896', gl: '#3e5a74', wt: '#8fb4d4', wt2: '#b8d8f0', wf: '#5f88ae', wl: '#4c7298', cap: '#f4fbff', bg: '#070d16', tc: 'rgba(160,220,255,0.45)', tf: '#bfefff', amb: 'snow', tint: 'rgba(160,210,255,0.05)',
     ec: { ch: ['#9fd8ff', '#e6f7ff', '#5a9ac8', '#ffffff'], cg: ['#e6eef6', '#ffffff', '#9aa8b8', '#7fd8ff'], sh: ['#4a78a8', '#355a86', '#bfefff'], se: ['#8ec8f0', '#e6f7ff', '#5a8cb8', '#bfefff'], bo: ['#5a86b0', '#dff0ff', '#3a5a80', '#9feaff'] },
-    mix: [['ch', 3], ['cg', 4], ['sh', 3], ['se', 2]],
+    mix: [['ch', 3], ['cg', 4], ['sh', 3], ['se', 2], ['sn', 2], ['sp', 2], ['bm', 1], ['oe', 2], ['go', 1], ['ar', 1]],
     mus: { bpm: 80, root: 57, sc: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], lead: 'triangle', bass: 'sine', perc: 0, cut: 3400 } },
   { id: 'lave', n: 'Le Réacteur', s: 'Le cœur du complexe brûle encore', hz: 'lava', hzN: 'Plasma : brûle', bn: 'Le Seigneur des Braises',
     f1: '#2a1c1c', f2: '#301f1e', gl: '#1c1212', wt: '#2e2020', wt2: '#3a2a2a', wf: '#2a1a1a', wl: '#1a0f0f', cap: '#5a3a32', bg: '#120606', tc: 'rgba(255,120,40,0.5)', tf: '#ff9a3a', amb: 'ember', tint: 'rgba(255,80,20,0.06)',
     ec: { ch: ['#e8502a', '#ffb347', '#8a2410', '#ffe08f'], cg: ['#2a1a1a', '#4a2a22', '#120808', '#ff7a2a'], sh: ['#4a1a14', '#2e100c', '#ffb347'], se: ['#2a1c1c', '#3a2828', '#140c0c', '#ff7a2a'], bo: ['#2a1414', '#4a2018', '#140808', '#ff7a2a'] },
-    mix: [['ch', 4], ['cg', 3], ['sh', 3], ['se', 3]],
+    mix: [['ch', 4], ['cg', 3], ['sh', 3], ['se', 3], ['bm', 3], ['mo', 2], ['go', 2], ['ra', 2], ['tu', 1]],
     mus: { bpm: 132, root: 48, sc: [0, 2, 3, 5, 7, 8, 11], prog: [0, 0, 5, 4], lead: 'square', bass: 'sawtooth', perc: 2, cut: 1600 } },
   { id: 'fracture', n: 'La Brèche d’Entropie', s: 'Là où le monde se déchire', hz: 'void', hzN: 'Failles : blessent', bn: 'Le Gardien de la Brèche',
     f1: '#221a33', f2: '#271e3a', gl: '#170f24', wt: '#2a1f45', wt2: '#3a2a5a', wf: '#2a1f45', wl: '#1c1433', cap: '#6d5cc4', bg: '#06040c', tc: 'rgba(190,120,255,0.45)', tf: '#d6b8ff', amb: 'void', tint: 'rgba(140,80,255,0.05)',
     ec: { ch: ['#8a4dff', '#c9a6ff', '#4a2690', '#ffffff'], cg: ['#2c2238', '#4a3a66', '#140e20', '#ff3b5c'], sh: ['#2a1f45', '#1c1433', '#ff9ccf'], se: ['#3a2a5a', '#6d5cc4', '#1c1433', '#ff3b5c'], bo: ['#2c2238', '#3b2e4c', '#1d1626', '#e8324e'] },
-    mix: [['ch', 3], ['cg', 3], ['sh', 3], ['se', 3]],
+    mix: [['ch', 3], ['cg', 3], ['sh', 3], ['se', 3], ['bl', 3], ['su', 2], ['sp', 1], ['ho', 3], ['oe', 2]],
     mus: { bpm: 120, root: 53, sc: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 5, 6], lead: 'square', bass: 'sawtooth', perc: 2, cut: 2000 } },
 ];
 // le Château de l'Aube Noire : le monde final, après tous les autres (pièges de runes, chevaliers, mages, boss final)
@@ -10199,9 +10205,9 @@ const GC_DJ_CASTLE = { id: 'chateau', n: 'La Citadelle de l’Aube Noire', s: 'L
   f1: '#2a2230', f2: '#2f2636', gl: '#1e1824', wt: '#3a3040', wt2: '#4a3e52', wf: '#3a2e44', wl: '#2a2032', cap: '#c9a24a', bg: '#08050c', tc: 'rgba(255,90,110,0.45)', tf: '#ff8aa0', amb: 'ash', tint: 'rgba(160,20,50,0.06)',
   ec: { ch: ['#8a1c33', '#c0283c', '#4a0f1c', '#ffd27a'], cg: ['#3a3040', '#5a4a62', '#1e1824', '#ff3b5c'], sh: ['#4a2a5a', '#2e1a3a', '#ff6a82'], se: ['#3a3040', '#c9a24a', '#1e1824', '#ff3b5c'],
     kn: ['#9aa0b8', '#d8dce8', '#4a4f6e', '#ff3b5c', '#c9a24a'], mg: ['#3a1450', '#6a2a8a', '#d6b8ff', '#ff4fd8'], bo: ['#1a1018', '#3a1a28', '#0b0612', '#ff2a4a'] },
-  mix: [['ch', 2], ['cg', 2], ['sh', 2], ['se', 1], ['kn', 3], ['mg', 2]],
+  mix: [['ch', 2], ['cg', 2], ['sh', 2], ['se', 1], ['kn', 3], ['mg', 2], ['sn', 2], ['su', 1], ['bl', 1], ['ra', 1], ['go', 1], ['ho', 1]],
   mus: { bpm: 116, root: 45, sc: [0, 2, 3, 5, 7, 8, 11], prog: [0, 5, 3, 4], lead: 'square', bass: 'sawtooth', perc: 2, cut: 2400 } };
-const GC_DJ_KN = { ch: 'chaser', cg: 'charger', sh: 'shooter', se: 'sentinel', kn: 'knight', mg: 'mage' };
+const GC_DJ_KN = { ch: 'chaser', cg: 'charger', sh: 'shooter', se: 'sentinel', kn: 'knight', mg: 'mage', bm: 'bomber', sn: 'sniper', sp: 'splitter', mo: 'mortar', su: 'summoner', bl: 'blinker', ar: 'spider', fo: 'drill', oe: 'eye', ho: 'holo', go: 'golem', ra: 'ram', tu: 'turret' };
 // 3 niveaux par monde (le boss au 3e), puis les 3 niveaux du Château (le boss final au dernier)
 const GC_DJ_LPW = 3;
 function gcDjAllW() { return GC_DJ_W.concat([GC_DJ_CASTLE]); }
@@ -10229,6 +10235,7 @@ function gcDjECol(b, k) {
   if(k === 'sentinel') return E.se[3];
   if(k === 'knight') return E.kn ? E.kn[3] : E.se[3];
   if(k === 'mage') return E.mg ? E.mg[3] : E.sh[2];
+  if(GC_FO_D[k]) return gcFoPalB(b)[4];
   return E.bo[3];
 }
 // case de piège sous une position (null s'il n'y en a pas)
@@ -11160,6 +11167,7 @@ function gcDjLight(x, g, bw, bh, offX, offY) {
   g.P.forEach((p) => { if(!p.gone) lit(p.x, p.y - 20, g.camp ? 120 : g.story ? gcDjStLr(g) : p.down ? 160 : gcZnOn(g) ? 230 : 290, g.camp ? 0.5 : 1); });
   if(g.camp) gcDjCampLit(L, g, lit);
   (g.lights || []).forEach((l) => lit(l[0], l[1], l[2], l[3]));
+  if(!g.camp && !g.story) g.en.forEach((e) => { if(e.hp > 0) lit(e.x, e.y - e.r * 0.6, e.k === 'boss' ? 260 : Math.max(96, e.r * 5.5), e.k === 'boss' ? 0.7 : 0.7); });
   if(g.portal) lit(g.portal.x, g.portal.y, g.camp ? 170 : 230, g.camp ? 0.75 : 1);
   g.bul.forEach((b) => lit(b.x, b.y, 70, 0.45));
   g.eb.forEach((b) => lit(b.x, b.y, 50, 0.4));
@@ -11251,14 +11259,18 @@ function gcDjDrawEnemy(x, g, e) {
   const bob = Math.sin(g.t * 6 + e.x * 0.1) * (e.k === 'boss' ? 3 : 1.5);
   const R = e.r;
   // ombre douce au sol
-  x.fillStyle = 'rgba(0,0,0,0.22)'; gcDjEll(x, e.x, fy, R * 1.25, R * 0.45);
-  x.fillStyle = 'rgba(0,0,0,0.3)'; gcDjEll(x, e.x, fy, R * 0.9, R * 0.3);
-  if(e.el){ x.globalAlpha = 0.55 + Math.sin(g.t * 6) * 0.2; gcDjAdd(x, 'rgba(255,215,90,0.7)', e.x, fy - e.r, e.r * 2.4); x.globalAlpha = 1; }
+  if(!gcFoBody){
+    x.fillStyle = 'rgba(0,0,0,0.22)'; gcDjEll(x, e.x, fy, R * 1.25, R * 0.45);
+    x.fillStyle = 'rgba(0,0,0,0.3)'; gcDjEll(x, e.x, fy, R * 0.9, R * 0.3);
+  }
+  if(e.el && gcFoBody !== 2){ x.globalAlpha = 0.55 + Math.sin(g.t * 6) * 0.2; gcDjAdd(x, 'rgba(255,215,90,0.7)', e.x, fy - e.r, e.r * 2.4); x.globalAlpha = 1; }
+  const k = e.k;
+  const zf = k !== 'boss' && !GC_FO_D[k] ? (gcPrOn(g) ? gcPrZoo(k) : gcBiOn(g) ? gcBiZoo(k) : gcDsOn(g) ? gcDsZoo(k) : gcZwOn(g) ? gcZwZoo(k) : gcDjZoo(id, k)) : null;
+  if(gcFoBody !== 2){
   x.save();
   x.translate(Math.round(e.x), Math.round(fy));
-  const k = e.k;
-  const zf = k !== 'boss' ? (gcPrOn(g) ? gcPrZoo(k) : gcBiOn(g) ? gcBiZoo(k) : gcDsOn(g) ? gcDsZoo(k) : gcZwOn(g) ? gcZwZoo(k) : gcDjZoo(id, k)) : null;
-  if(zf) zf(x, g, e, m, look, lx, ly, R);
+  if(GC_FO_D[k]) gcFoArt(x, g, e, m, look, lx, ly, R);
+  else if(zf) zf(x, g, e, m, look, lx, ly, R);
   else if(k === 'chaser') gcDjArtChaser(x, g, e, E.ch, id, m, look, lx, ly, R);
   else if(k === 'charger') gcDjArtCharger(x, g, e, E.cg, id, m, look, R);
   else if(k === 'shooter'){ x.translate(0, -bob); gcDjArtShooter(x, g, e, E.sh, id, m, look, lx, ly); }
@@ -11267,6 +11279,7 @@ function gcDjDrawEnemy(x, g, e) {
   else if(k === 'mage'){ x.translate(0, -bob); gcDjArtMage(x, g, e, E.mg || ['#3a1450', '#6a2a8a', '#d6b8ff', '#ff4fd8'], m, look, lx, ly); }
   else if(k === 'nb') gcDjNbDraw(x, g, e);
   else if(k === 'boss' && g.story){ x.translate(0, -bob); gcDjStBossArt(x, g, e, m, look, R); }
+  else if(k === 'boss' && gcFo2BossV(g)){ x.translate(0, -bob); gcFo2BossArt(x, g, e, m, look, lx, ly, R); }
   else if(k === 'boss'){
     x.translate(0, -bob);
     if(id === 'foret' && gcBiOn(g)) gcPrBoss(x, g, e, m, look, lx, ly, R);
@@ -11282,10 +11295,12 @@ function gcDjDrawEnemy(x, g, e) {
     else gcDjBossKing(x, g, e, m, look, R);
   }
   x.restore();
+  }
+  if(gcFoBody === 1) return;
   if(e.slp > 0) gcDjZzz(x, g, e);
   if(e.bnd > 0) gcDjChains(x, g, e);
   if(k !== 'boss' && k !== 'nb' && e.hp < e.max){
-    const tv = GC_DJ_HPTOP[k] || 56;
+    const tv = GC_DJ_HPTOP[k] || GC_FO_HP[k] || 56;
     const top = zf && e.hpTop ? e.hpTop : tv < 10 ? R * tv : tv;
     x.fillStyle = '#0b0912'; x.fillRect(e.x - 16, fy - top - 9, 32, 6);
     x.fillStyle = '#3a1020'; x.fillRect(e.x - 15, fy - top - 8, 30, 4);
@@ -12781,7 +12796,7 @@ function gcDjBossPhase(e) {
   for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const x = e.x + Math.cos(a) * 150, y = e.y + Math.sin(a) * 120; if(gcDjFree(x, y, 18)) gcDjTele(x, y, kk, e.f * 0.55); }
   gcDjE(['r', Math.round(e.x), Math.round(e.y), 140, '#9feaff', 0.6]);
   gcDjE(['sh', 10]);
-  gcDjE(['m', 'BOUCLIER DE PHASE', g.bio.bn + ' appelle des renforts']);
+  gcDjE(['m', 'BOUCLIER DE PHASE', gcFo2Bn(g) + ' appelle des renforts']);
 }
 // à chaque image (hôte) : timers, rage, passif du monde
 function gcDjBossTick(e, dt) {
@@ -13307,7 +13322,7 @@ function gcDjTiTitleHtml() {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v391 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v392 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -24932,6 +24947,957 @@ function gcSxMetHits(g) {
 }
 
 
+/* ===== Ennemis variés (kamikaze, tireur d'élite, scindeur, mortier, invocateur, lame fantôme),
+   attaques de boss propres à chaque monde, et contour lumineux qui détache les monstres du décor ===== */
+const GC_FO_PAL = {
+  donjon: ['#0a0c12', '#3a4256', '#66748e', '#a8b6cc', '#ff3b4a'],
+  foret: ['#0a120c', '#24402a', '#3f6b3a', '#7fae5a', '#d6ff5a'],
+  sable: ['#140c06', '#5a3a22', '#8f6438', '#d9a468', '#5ae8ff'],
+  glace: ['#060c14', '#2a4a6a', '#4f86b0', '#bfe8ff', '#7ff0ff'],
+  lave: ['#120604', '#3a1a12', '#6a2c1a', '#b0583a', '#ffae3a'],
+  fracture: ['#08061a', '#2a1a4a', '#4a2f80', '#9a7ad8', '#ff4fd8'],
+  chateau: ['#0c0808', '#3a2a1a', '#6a4f2a', '#c9a24a', '#ff3b5c'],
+};
+const GC_FO_RIM = { donjon: '#ff6a78', foret: '#c8ff5a', sable: '#ffc070', glace: '#9fe6ff', lave: '#ffb066', fracture: '#e8a6ff', chateau: '#ffd36a' };
+const GC_FO_D = { bomber: [22, 14, 165], sniper: [30, 15, 70], splitter: [60, 20, 80], mini: [10, 10, 170], mortar: [45, 18, 45], summoner: [70, 20, 35], blinker: [34, 15, 110] };
+const GC_FO_HP = { bomber: 52, sniper: 54, splitter: 2.3, mini: 2.6, mortar: 46, summoner: 76, blinker: 58 };
+const GC_FO_RED = '#ff4a3a';
+let gcFoBody = 0;
+function gcFoPalB(b) { return GC_FO_PAL[b && b.id] || GC_FO_PAL.donjon; }
+function gcFoPal(g) { return gcFoPalB(g.bio); }
+function gcFoRim(g, e) { return e.el ? '#ffe07a' : GC_FO_RIM[g.bio && g.bio.id] || '#ff6a78'; }
+
+/* ----- comportements (hôte) ----- */
+function gcFoAI(e, dt, tg, dx, dy, L, a) {
+  const q2 = gcFo2AI(e, dt, tg, dx, dy, L, a);
+  if(q2) return q2;
+  const g = gcDjG, k = e.k, ux = dx / L, uy = dy / L, sf = Math.sqrt(e.f), pal = gcFoPal(g);
+  if(k === 'mini') return [ux, uy, 0];
+  if(k === 'bomber'){
+    // fonce en zigzag, s'arrête près du héros, clignote puis explose
+    if(e.wu > 0){ e.wu -= dt; if(e.wu <= 0) gcFoBoom(e); return [0, 0, 0.0001]; }
+    if(L < 76){ e.wu = 0.75; gcDjE(['r', DJ_R(e.x), DJ_R(e.y), 86, GC_FO_RED, 0.75]); return [0, 0, 0.0001]; }
+    const w = Math.sin(g.t * 5 + e.id) * 0.45;
+    return [ux - uy * w, uy + ux * w, 0];
+  }
+  if(k === 'sniper'){
+    // reste loin, vise une seconde avec un laser, puis tire une balle très rapide
+    if(e.wu > 0){ e.wu -= dt; if(e.wu <= 0){ gcDjEShoot(e, a, 660, 6, { col: pal[4] }); gcDjE(['r', DJ_R(e.x), DJ_R(e.y - 26), 22, pal[4], 0.2]); e.t = 2.4 / sf + 0.7; } return [0, 0, 0.0001]; }
+    if(e.t <= 0 && L < 640){ e.wu = 1.05; return [0, 0, 0.0001]; }
+    const s = L > 440 ? 1 : L < 320 ? -1 : 0;
+    return [ux * s - uy * 0.35, uy * s + ux * 0.35, 0];
+  }
+  if(k === 'splitter') return [ux * 0.9, uy * 0.9, 0];
+  if(k === 'mortar'){
+    // tire des obus en cloche : une cible s'affiche là où l'obus va tomber
+    if(e.ch > 0) e.ch -= dt;
+    if(e.t <= 0 && L < 580){
+      const tx = tg.x + (Math.random() - 0.5) * 50, ty = tg.y + (Math.random() - 0.5) * 36;
+      gcFoMk(tx, ty, 60, 1.2, e.x, e.y - 36, 1);
+      e.ch = 0.3; e.t = 2.9 / sf + 0.6;
+    }
+    const s = L > 380 ? 0.5 : L < 240 ? -0.6 : 0;
+    return [ux * s, uy * s, 0];
+  }
+  if(k === 'summoner'){
+    // garde ses distances et appelle des petits monstres
+    if(e.ch > 0) e.ch -= dt;
+    if(e.t <= 0){
+      const nm = g.en.filter((o) => o.k === 'mini').length;
+      if(nm < 7){ for(let i = 0; i < 2; i++){ const b = Math.random() * Math.PI * 2; const x = e.x + Math.cos(b) * 70, y = e.y + Math.sin(b) * 52; if(gcDjFree(x, y, 12) && !gcDjHzAt(x, y)) gcDjTele(x, y, 'mini', e.f * 0.6); } }
+      e.ch = 0.6; e.t = 4.8 / sf + 1;
+    }
+    const s = L > 380 ? 0.6 : L < 260 ? -0.7 : 0;
+    return [ux * s - uy * 0.2, uy * s + ux * 0.2, 0];
+  }
+  if(k === 'blinker'){
+    // se brouille, réapparaît derrière le héros, marque une pause puis fend l'air
+    if(e.ch > 0){ e.ch -= dt; return [e.dx, e.dy, 620]; }
+    if(e.pz > 0){ e.pz -= dt; if(e.pz <= 0){ const ddx = tg.x - e.x, ddy = tg.y - e.y, LL = Math.hypot(ddx, ddy) || 1; e.dx = ddx / LL; e.dy = ddy / LL; e.ch = 0.26; } return [0, 0, 0.0001]; }
+    if(e.wu > 0){
+      e.wu -= dt;
+      if(e.wu <= 0){
+        let bx = e.x, by = e.y;
+        for(let i = 0; i < 12; i++){ const aa = a + (Math.random() - 0.5) * 1.8; const px = tg.x + Math.cos(aa) * 100, py = tg.y + Math.sin(aa) * 78; if(gcDjFree(px, py, e.r) && !gcDjHzAt(px, py)){ bx = px; by = py; break; } }
+        gcDjBurst(e.x, e.y - 20, pal[4], 160, 0.35, 3, 14); e.x = bx; e.y = by; gcDjBurst(e.x, e.y - 20, pal[4], 160, 0.35, 3, 14);
+        e.pz = 0.32; e.t = 2.6 / sf + 0.5;
+      }
+      return [0, 0, 0.0001];
+    }
+    if(e.t <= 0 && L < 470){ e.wu = 0.42; return [0, 0, 0.0001]; }
+    return [ux * 0.7, uy * 0.7, 0];
+  }
+  return [ux, uy, 0];
+}
+function gcFoBoom(e) {
+  gcDjAlive().forEach((p) => { if(Math.hypot(p.x - e.x, (p.y - e.y) / 0.72) < 88) gcDjHit(p, 1); });
+  gcDjBurst(e.x, e.y, '#ffae5a', 320, 0.5, 4, 34);
+  gcDjE(['r', DJ_R(e.x), DJ_R(e.y), 92, '#fff3c4', 0.3]);
+  gcDjE(['sh', 7]);
+  gcDjHurt(e, e.hp + 1, 0, 0, null);
+}
+// mort d'un nouveau monstre : éclats, et le scindeur libère ses petits
+function gcFoDeath(e) {
+  const g = gcDjG, pal = gcFoPal(g);
+  gcDjBurst(e.x, e.y - e.r, pal[3], 220, 0.5, 3, 18);
+  gcDjBurst(e.x, e.y - e.r, pal[4], 160, 0.4, 2, 10);
+  if(e.k === 'splitter'){
+    for(let i = 0; i < 3; i++){
+      const b = i / 3 * Math.PI * 2 + Math.random();
+      const x = e.x + Math.cos(b) * 22, y = e.y + Math.sin(b) * 16;
+      if(!gcDjFree(x, y, 10)) continue;
+      gcDjAddEnemy(x, y, 'mini', e.f * 0.7);
+      const n = g.en[g.en.length - 1]; if(n){ n.vx = Math.cos(b) * 280; n.vy = Math.sin(b) * 210; n.t = 0.4; }
+    }
+    gcDjE(['r', DJ_R(e.x), DJ_R(e.y), 50, pal[4], 0.3]);
+  }
+}
+// zone visée : tombe après t secondes sur un rayon r (obus, météores, pièges)
+function gcFoMk(x, y, r, t, sx, sy, d) {
+  const g = gcDjG;
+  g.lg.push({ k: 'emk', x, y, r, t, d });
+  gcDjE(['emk', DJ_R(x), DJ_R(y), r, DJ_R2(t), DJ_R(sx), DJ_R(sy)]);
+}
+// rayon laser d'un boss qui tourne : n branches, trait d'avertissement pendant warm secondes puis brûlure pendant dur
+function gcFoLaser(e, a0, va, warm, dur, n) {
+  const g = gcDjG;
+  g.lg.push({ k: 'elz', e, a0, va, warm, dur, n, t: 0 });
+  gcDjE(['elz', e.id, DJ_R2(a0), DJ_R2(va), DJ_R2(warm), DJ_R2(dur), n, gcFoPal(g)[4]]);
+}
+// logique des zones et lasers (hôte) ; renvoie false quand c'est fini
+function gcFoLg(L, dt) {
+  if(L.k === 'emk'){
+    L.t -= dt;
+    if(L.t > 0) return true;
+    gcDjAlive().forEach((p) => { if(Math.hypot(p.x - L.x, (p.y - L.y) / 0.7) < L.r + 8) gcDjHit(p, L.d); });
+    gcDjBurst(L.x, L.y, '#ffb36a', 260, 0.45, 3, 20);
+    gcDjE(['r', DJ_R(L.x), DJ_R(L.y), L.r, '#ffd0a0', 0.3]);
+    gcDjE(['sh', 4]);
+    return false;
+  }
+  if(L.k === 'elz'){
+    const e = L.e;
+    L.t += dt;
+    if(e.hp <= 0) return false;
+    if(L.t > L.warm){
+      const ang = L.a0 + L.va * L.t, oy = e.y - e.r * 0.6;
+      for(let i = 0; i < L.n; i++){
+        const an = ang + i * Math.PI * 2 / L.n, cx = Math.cos(an), cy = Math.sin(an);
+        gcDjAlive().forEach((p) => {
+          const rx = p.x - e.x, ry = p.y - 14 - oy;
+          const al = rx * cx + ry * cy, pe = Math.abs(rx * cy - ry * cx);
+          if(al > 0 && al < 780 && pe < 17) gcDjHit(p, 1);
+        });
+      }
+    }
+    return L.t < L.warm + L.dur;
+  }
+  return false;
+}
+// événements reçus par tous les joueurs (dessin des zones et des lasers)
+function gcFoEv(ev) {
+  const g = gcDjG, k = ev[0];
+  if(k === 'emk'){ g.fx.push({ emk: 1, x: ev[1], y: ev[2], r: ev[3], life: ev[4], max: ev[4], sx: ev[5], sy: ev[6], vx: 0, vy: 0 }); return true; }
+  if(k === 'elz'){ const T = ev[4] + ev[5]; g.fx.push({ elz: 1, eid: ev[1], a0: ev[2], va: ev[3], warm: ev[4], dur: ev[5], n: ev[6], col: ev[7], t0: g.t, life: T, max: T, x: 0, y: 0, vx: 0, vy: 0 }); return true; }
+  return false;
+}
+
+/* ----- attaques propres au boss de chaque monde ----- */
+function gcFoBossOk() { const g = gcDjG; return !!g && !g.story && !!GC_FO_PAL[g.bio.id] && g.bio.id !== 'chateau'; }
+function gcFoBossSig(e, a, v) {
+  const g = gcDjG, id = g.bio.id, P = gcDjAlive(), pal = gcFoPal(g);
+  const later = (ms, fn) => window.setTimeout(() => { if(e.hp > 0 && gcDjG === g) fn(); }, ms);
+  const rnd = (p, R) => { const b = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R; return [p.x + Math.cos(b) * d, p.y + Math.sin(b) * d * 0.72]; };
+  if(id === 'donjon'){
+    if(v === 0){ gcFoLaser(e, a + 1.1, Math.random() < 0.5 ? -0.85 : 0.85, 0.95, 2.3, 2); e.t = 3.5; gcDjE(['m', 'BALAYAGE LASER', 'Le Geôlier verrouille la salle']); }
+    else { P.forEach((p) => { for(let i = 0; i < 7; i++){ const b = i / 7 * Math.PI * 2; gcFoMk(p.x + Math.cos(b) * 112, p.y + Math.sin(b) * 80, 44, 1.25, e.x, e.y - 50, 1); } }); e.t = 2.3; }
+  } else if(id === 'foret'){
+    if(v === 0){ P.forEach((p) => { for(let i = 0; i < 6; i++){ const q = rnd(p, 170); gcFoMk(q[0], q[1], 48, 0.9 + i * 0.16, e.x, e.y - 50, 1); } }); for(let i = 0; i < 2; i++){ const x = e.x + (Math.random() - 0.5) * 220, y = e.y + 90 + Math.random() * 60; if(gcDjFree(x, y, 12)) gcDjTele(x, y, 'mini', e.f * 0.4); } e.t = 2.6; }
+    else { P.forEach((p) => { const b = Math.atan2(p.y - e.y, p.x - e.x); for(let j = 1; j <= 7; j++) gcFoMk(e.x + Math.cos(b) * j * 78, e.y + Math.sin(b) * j * 62, 42, 0.55 + j * 0.12, -1e5, -1e5, 1); }); e.t = 2.2; }
+  } else if(id === 'sable'){
+    if(v === 0){ P.forEach((p) => { gcFoMk(p.x, p.y, 92, 1.5, -1e5, -1e5, 2); for(let i = 0; i < 2; i++){ const q = rnd(p, 200); gcFoMk(q[0], q[1], 70, 1.7 + i * 0.2, -1e5, -1e5, 1); } }); e.t = 2.6; gcDjE(['m', 'LE SOL S’EFFONDRE', 'Sors des cercles']); }
+    else { const b0 = Math.random() * 6.28; for(let k = 0; k < 16; k++) later(k * 140, () => { for(let r = 0; r < 4; r++) gcDjEShoot(e, b0 + r * Math.PI / 2 + k * 0.2, 220, 8, { col: pal[4] }); }); e.t = 3; }
+  } else if(id === 'glace'){
+    if(v === 0){ gcFoLaser(e, a + 0.4, Math.random() < 0.5 ? -0.5 : 0.5, 1.05, 2.5, 4); e.t = 3.8; gcDjE(['m', 'CROIX DE GIVRE', 'Reste entre les rayons']); }
+    else { P.forEach((p) => { for(let i = 0; i < 9; i++){ const q = rnd(p, 210); gcFoMk(q[0], q[1], 40, 0.7 + i * 0.13, q[0] + 30, q[1] - 380, 1); } }); e.t = 2.4; }
+  } else if(id === 'lave'){
+    if(v === 0){ P.forEach((p) => { for(let i = 0; i < 10; i++){ const q = rnd(p, 250); gcFoMk(q[0], q[1], 56, 0.8 + i * 0.15, q[0] + 70, q[1] - 420, 1); } }); e.t = 2.8; gcDjE(['m', 'PLUIE DE PLASMA', 'Le Réacteur crache le feu']); }
+    else { for(let w = 0; w < 3; w++) later(w * 420, () => { const gap = Math.floor(Math.random() * 22); for(let i = 0; i < 22; i++){ if(((i - gap + 22) % 22) < 3) continue; gcDjEShoot(e, i / 22 * Math.PI * 2, 190 + w * 20, 9, { col: '#ffb066' }); } }); e.t = 2.6; }
+  } else if(id === 'fracture'){
+    if(v === 0){
+      const p = P[Math.floor(Math.random() * P.length)];
+      if(p){ for(let i = 0; i < 12; i++){ const b = Math.random() * Math.PI * 2; const x = p.x + Math.cos(b) * 230, y = p.y + Math.sin(b) * 170; if(gcDjFree(x, y, e.r) && !gcDjHzAt(x, y)){ gcDjBurst(e.x, e.y, pal[4], 260, 0.5, 4, 30); e.x = x; e.y = y; gcDjBurst(e.x, e.y, pal[4], 260, 0.5, 4, 30); break; } } }
+      for(let i = 0; i < 2; i++){ const x = e.x + (i ? 90 : -90), y = e.y + 40; if(gcDjFree(x, y, 15)) gcDjTele(x, y, 'blinker', e.f * 0.45); }
+      gcDjE(['m', 'DÉCHIRURE', 'Le vide te rattrape']); e.t = 2.4;
+    } else { const b0 = Math.random() * 6.28; for(let k = 0; k < 18; k++) later(k * 120, () => { for(let r = 0; r < 2; r++){ gcDjEShoot(e, b0 + r * Math.PI + k * 0.24, 200, 8, { col: pal[4] }); gcDjEShoot(e, -b0 + r * Math.PI - k * 0.24, 200, 8, { col: '#9feaff' }); } }); e.t = 3.1; }
+  }
+}
+
+/* ----- dessin ----- */
+function gcFoR(x, px, py, w, h, c) {
+  x.fillStyle = c;
+  const X = Math.round(px / 2) * 2, Y = Math.round(py / 2) * 2;
+  x.fillRect(X, Y, Math.max(2, Math.round((px + w) / 2) * 2 - X), Math.max(2, Math.round((py + h) / 2) * 2 - Y));
+}
+function gcFoDisc(x, cx, cy, rx, ry, c) {
+  x.fillStyle = c;
+  for(let y = -ry; y <= ry + 0.01; y += 2){
+    const w = rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.01)));
+    if(w < 0.8) continue;
+    const X = Math.round((cx - w) / 2) * 2;
+    x.fillRect(X, Math.round((cy + y) / 2) * 2, Math.max(2, Math.round((cx + w) / 2) * 2 - X), 2);
+  }
+}
+function gcFoArt(x, g, e, m, look, lx, ly, R) {
+  const P0 = gcFoPal(g), C = (c) => m ? gcDjCol(m, c) : c;
+  const P = [C(P0[0]), C(P0[1]), C(P0[2]), C(P0[3]), m ? gcDjCol(m, P0[4]) : P0[4]];
+  const k = e.k, t = g.t + e.id * 0.37;
+  if(gcFo2Art(x, g, e, P, P0, m, look, lx, ly, R, t)) return;
+  if(k === 'bomber'){
+    const h = 18 + Math.sin(t * 7) * 2, fuse = e.wu > 0;
+    const on = fuse ? Math.floor(g.t * 16) % 2 === 0 : Math.sin(t * 5) > 0;
+    gcDjAdd(x, gcSxA(fuse ? GC_FO_RED : P0[4], fuse ? 0.8 : 0.45), 0, -h, fuse ? 30 : 18);
+    const B = fuse && on ? ['#ffffff', '#ffffff', '#ffffff', '#ffffff'] : P;
+    gcFoR(x, -R - 4, -h - 2, 4, 4, B[2]); gcFoR(x, R, -h - 2, 4, 4, B[2]);
+    gcFoR(x, -2, -h - R - 4, 4, 4, B[2]); gcFoR(x, -2, -h + R - 2, 4, 4, B[1]);
+    gcFoDisc(x, 0, -h, R, R * 0.9, B[1]);
+    gcFoDisc(x, -2, -h - 3, R * 0.75, R * 0.62, B[2]);
+    gcFoR(x, -R * 0.5, -h - R * 0.6, 4, 2, B[3]);
+    const rw = Math.abs(Math.sin(g.t * 30)) * 10 + 2;
+    gcFoR(x, -rw, -h - R - 6, rw * 2, 2, B[3]);
+    gcFoDisc(x, 0, -h + 1, 4, 4, on ? '#ffffff' : P[4]);
+    return;
+  }
+  if(k === 'sniper'){
+    const fire = e.wu > 0;
+    gcSxLn(x, 0, -14, -12, 0, P[1], 0, 1); gcSxLn(x, 0, -14, 12, 0, P[1], 0, 1); gcSxLn(x, 0, -14, 2, 2, P[0], 0, 1);
+    gcFoR(x, -6, -32, 12, 18, P[2]); gcFoR(x, -6, -32, 4, 18, P[1]); gcFoR(x, -6, -32, 12, 2, P[3]);
+    gcFoR(x, -4, -24, 8, 2, P[0]);
+    gcFoDisc(x, 0, -37, 6, 5, P[1]); gcFoR(x, -4, -41, 8, 2, P[2]);
+    const ex = look * 2;
+    gcFoR(x, ex - 1, -38, 2, 2, fire && Math.floor(g.t * 12) % 2 ? '#ffffff' : P[4]);
+    if(!m) gcDjAdd(x, gcSxA(P0[4], fire ? 0.8 : 0.5), ex, -37, fire ? 18 : 10);
+    gcSxLn(x, 0, -27, lx * 26, -27 + ly * 18, P[0], 0, 2);
+    gcSxLn(x, 0, -27, lx * 26, -27 + ly * 18, P[3], 0, 1);
+    return;
+  }
+  if(k === 'splitter' || k === 'mini'){
+    const big = k === 'splitter';
+    const hop = big ? 0 : Math.abs(Math.sin(t * 12)) * 5;
+    const s = 1 + Math.sin(t * 5) * (big ? 0.07 : 0.1);
+    const rx = R * 1.05 * s, ry = R * 0.82 / s, cy = -ry - 2 - hop;
+    gcFoDisc(x, 0, cy, rx, ry, P[1]);
+    gcFoDisc(x, -1, cy - 2, rx * 0.82, ry * 0.75, P[2]);
+    gcFoDisc(x, -rx * 0.35, cy - ry * 0.45, rx * 0.3, ry * 0.25, P[3]);
+    if(big){
+      [[-8, 2], [7, 4], [0, -6]].forEach((q, i) => { gcFoDisc(x, q[0], cy + q[1], 4, 3, P[0]); gcFoR(x, q[0] - 1, cy + q[1] - 1, 2, 2, Math.sin(t * 4 + i) > 0.3 ? P[4] : P[1]); });
+      const pu = 0.5 + Math.sin(t * 6) * 0.5;
+      if(pu > 0.4){ gcSxLn(x, 0, cy, -10, cy - 6, P[4], 0, 1); gcSxLn(x, 0, cy, 9, cy + 8, P[4], 0, 1); gcSxLn(x, 0, cy, 4, cy - 12, P[4], 0, 1); }
+      gcFoR(x, look * 6 - 4, cy - 8, 2, 2, P[4]); gcFoR(x, look * 6 + 2, cy - 8, 2, 2, P[4]);
+    } else {
+      gcFoR(x, look * 3 - 1, cy - 2, 2, 2, P[4]);
+      gcFoR(x, -6, -2, 4, 2, P[0]); gcFoR(x, 2, -2, 4, 2, P[0]);
+    }
+    return;
+  }
+  if(k === 'mortar'){
+    const rc = e.ch > 0 ? 4 : 0;
+    gcFoR(x, -18, -8, 36, 8, P[0]);
+    for(let i = 0; i < 5; i++) gcFoR(x, -16 + ((i * 8 + Math.floor(g.t * 20)) % 34), -6, 2, 4, P[1]);
+    gcFoR(x, -13, -20, 26, 12, P[1]); gcFoR(x, -13, -20, 26, 2, P[3]); gcFoR(x, 5, -18, 8, 10, P[2]);
+    gcFoR(x, -10, -14, 2, 2, Math.sin(t * 3) > 0 ? P[4] : P[0]);
+    gcFoDisc(x, 0, -24, 9, 7, P[2]); gcFoDisc(x, -1, -26, 6, 4, P[3]);
+    const bx = lx * 10, by = -40 + rc;
+    gcSxLn(x, 0, -26, bx, by, P[0], 0, 3);
+    gcSxLn(x, 0, -26, bx, by, P[1], 0, 2);
+    gcFoR(x, bx - 3, by - 2, 6, 4, P[0]);
+    if(rc && !m){ gcDjAdd(x, 'rgba(255,200,120,0.7)', bx, by - 4, 16); }
+    return;
+  }
+  if(k === 'summoner'){
+    const ch = Math.max(0, Math.min(1, 1 - e.t)), cast = e.ch > 0;
+    gcFoR(x, -12, -10, 24, 10, P[1]); gcFoR(x, -12, -10, 24, 2, P[2]);
+    gcFoR(x, -8, -42, 16, 32, P[2]); gcFoR(x, -8, -42, 4, 32, P[1]); gcFoR(x, 4, -42, 4, 32, P[3]);
+    gcFoR(x, -5, -54, 10, 12, P[3]); gcFoR(x, -5, -54, 3, 12, P[2]);
+    gcSxLn(x, 0, -54, 0, -64, P[1], 0, 1);
+    gcFoR(x, -1, -66, 2, 2, Math.sin(g.t * 6) > 0 ? P[4] : '#ffffff');
+    const cr = 4 + ch * 3 + (cast ? 2 : 0);
+    gcFoDisc(x, 0, -28, cr, cr, P[0]); gcFoDisc(x, 0, -28, cr - 2, cr - 2, cast ? '#ffffff' : P[4]);
+    if(!m) gcDjAdd(x, gcSxA(P0[4], 0.4 + ch * 0.5), 0, -28, 16 + ch * 18 + (cast ? 14 : 0));
+    for(let i = 0; i < 3; i++){
+      const b = g.t * 2.2 + i * 2.09, ox = Math.cos(b) * 22, oy = -30 + Math.sin(b) * 8;
+      gcFoR(x, ox - 2, oy - 2, 4, 4, P[3]); gcFoR(x, ox - 1, oy - 1, 2, 2, P[4]);
+    }
+    return;
+  }
+  if(k === 'blinker'){
+    const tel = e.wu > 0, dash = e.ch > 0;
+    if(tel && Math.floor(g.t * 18) % 3 === 0) return;
+    const draw = (ox, al) => {
+      x.globalAlpha = al;
+      for(let y = -40; y <= 0; y += 2){
+        const w = 3 + (y + 40) * 0.32 + (y > -8 ? Math.sin(t * 8 + y) * 2 : 0);
+        gcFoR(x, ox - w, y, w * 2, 2, y < -32 ? P[2] : P[1]);
+        gcFoR(x, ox + w - 3, y, 3, 2, P[0]);
+      }
+      gcFoDisc(x, ox + look, -33, 4, 4, P[0]);
+      gcFoR(x, ox + look * 2 - 3, -34, 2, 2, P[4]); gcFoR(x, ox + look * 2 + 1, -34, 2, 2, P[4]);
+      gcSxLn(x, ox + look * 8, -20, ox + look * 26, -4, P[3], 0, 1);
+      gcSxLn(x, ox + look * 8, -21, ox + look * 26, -5, '#ffffff', 0, 1);
+      x.globalAlpha = 1;
+    };
+    if(dash){ draw(-(e.dx || 0) * 26, 0.25); draw(-(e.dx || 0) * 13, 0.45); }
+    draw(0, 1);
+    if(!m) gcDjAdd(x, gcSxA(P0[4], tel ? 0.8 : 0.35), look * 2, -34, tel ? 26 : 12);
+    return;
+  }
+}
+// par-dessus le monstre : visée du tireur, zone d'explosion du kamikaze
+function gcFoOver(x, g, e, lx, ly) {
+  gcFo2Over(x, g, e, lx, ly);
+  const fy = e.y + e.r * 0.7, pal = gcFoPal(g);
+  if(e.k === 'sniper' && e.wu > 0){
+    const x0 = e.x + lx * 26, y0 = fy - 27 + ly * 18;
+    x.globalAlpha = 0.5 + Math.abs(Math.sin(g.t * 14)) * 0.5;
+    gcSxLn(x, x0, y0, x0 + lx * 640, y0 + ly * 640, pal[4], Math.floor(g.t * 10) % 2 ? 3 : 0, 1);
+    x.globalAlpha = 1;
+  }
+  if(e.k === 'bomber' && e.wu > 0){ x.globalAlpha = 0.6 + Math.abs(Math.sin(g.t * 16)) * 0.4; gcSxRingE(x, e.x, e.y, 86, 62, GC_FO_RED, 2, g.t * 8); x.globalAlpha = 1; }
+}
+// zone visée au sol : cercle pointillé, cible qui se remplit, obus qui tombe en cloche
+function gcFoMkDraw(x, g, p) {
+  const q = 1 - p.life / p.max, R = p.r;
+  const bl = p.life < 0.35 ? Math.floor(g.t * 20) % 2 : 1;
+  x.globalAlpha = 0.25 + q * 0.3;
+  gcFoDisc(x, p.x, p.y, R * q, R * 0.7 * q, 'rgba(255,74,58,0.55)');
+  x.globalAlpha = 0.6 + q * 0.4;
+  if(bl) gcSxRingE(x, p.x, p.y, R, R * 0.7, GC_FO_RED, q < 0.6 ? 3 : 0, g.t * 3);
+  gcSxRingE(x, p.x, p.y, R * q, R * 0.7 * q, '#ffd0a0', 0, 0);
+  gcSxPx(x, p.x - 1, p.y - 1, 1, '#ffffff');
+  gcSxPx(x, p.x - R * 0.5, p.y - 1, 1, GC_FO_RED); gcSxPx(x, p.x + R * 0.5 - 2, p.y - 1, 1, GC_FO_RED);
+  x.globalAlpha = 1;
+  if(p.sx > -9e4 && p.sy > -9e4){
+    const sx = p.sx + (p.x - p.sx) * q, sy = p.sy + (p.y - p.sy) * q - Math.sin(Math.PI * q) * 170;
+    for(let i = 1; i < 5; i++){ const qq = Math.max(0, q - i * 0.03); const tx = p.sx + (p.x - p.sx) * qq, ty = p.sy + (p.y - p.sy) * qq - Math.sin(Math.PI * qq) * 170; x.globalAlpha = 0.6 - i * 0.12; gcSxPx(x, tx - 1, ty - 1, 1, '#ffb36a'); }
+    x.globalAlpha = 1;
+    gcSxPx(x, sx - 3, sy - 3, 3, '#1a0c08'); gcSxPx(x, sx - 1, sy - 1, 1, '#ffd0a0');
+    gcDjAdd(x, 'rgba(255,160,90,0.6)', sx, sy, 14);
+  }
+}
+// rayon laser du boss (avertissement puis brûlure)
+function gcFoLzDraw(x, g, p) {
+  const b = g.en.find((e) => e.id === p.eid);
+  if(!b) return;
+  const t = g.t - p.t0, ang = p.a0 + p.va * t, ox = b.x, oy = b.y - b.r * 0.6;
+  for(let i = 0; i < p.n; i++){
+    const an = ang + i * Math.PI * 2 / p.n;
+    if(t < p.warm){
+      x.globalAlpha = 0.45 + Math.abs(Math.sin(g.t * 16)) * 0.5;
+      gcSxLn(x, ox, oy, ox + Math.cos(an) * 780, oy + Math.sin(an) * 780, p.col, 3, 1);
+      x.globalAlpha = 1;
+    } else {
+      const fade = Math.min(1, (p.warm + p.dur - t) * 4);
+      x.globalAlpha = fade;
+      gcSxBeam(x, ox, oy, an, 780, 10, ['#1a0610', p.col, '#ffffff'], g.t + i);
+      x.globalAlpha = 1;
+    }
+  }
+  if(t >= p.warm) gcDjAdd(x, gcSxA(p.col, 0.8), ox, oy, 46);
+}
+// contour lumineux : le monstre est dessiné sur un calque, puis posé avec un liseré sombre et un liseré coloré
+function gcFoOutl(g, main, draw, cx, cy, R, rim) {
+  const Lr = gcDjLayer(g, 'e'), Tr = gcDjLayer(g, 'f');
+  const W = Lr.c.width, H = Lr.c.height, ox = g.offX || 0, oy = g.offY || 0;
+  const rx = Math.max(0, Math.floor((cx - R) * DJ_BS + ox) - 3), ry = Math.max(0, Math.floor((cy - R) * DJ_BS + oy) - 3);
+  const rw = Math.min(W, Math.ceil((cx + R) * DJ_BS + ox) + 3) - rx, rh = Math.min(H, Math.ceil((cy + R) * DJ_BS + oy) + 3) - ry;
+  if(rw <= 0 || rh <= 0) return;
+  const lx = Lr.x;
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over';
+  lx.clearRect(rx, ry, rw, rh);
+  lx.setTransform(DJ_BS, 0, 0, DJ_BS, ox, oy);
+  lx.imageSmoothingEnabled = false;
+  const prev = gcDjOut;
+  gcDjOut = { t: lx, m: main, a: 1 };
+  try { draw(lx); } catch(err){ console.error('Donjon : contour des monstres', err); }
+  gcDjOut = prev;
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over';
+  const tx = Tr.x;
+  const sil = (col) => {
+    tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over';
+    tx.clearRect(rx, ry, rw, rh);
+    tx.drawImage(Lr.c, rx, ry, rw, rh, rx, ry, rw, rh);
+    tx.globalCompositeOperation = 'source-in';
+    tx.fillStyle = col; tx.fillRect(rx, ry, rw, rh);
+    tx.globalCompositeOperation = 'source-over';
+  };
+  main.save();
+  main.setTransform(1, 0, 0, 1, 0, 0);
+  main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; main.imageSmoothingEnabled = false;
+  const Pd = (c, dx, dy) => main.drawImage(c, rx, ry, rw, rh, rx + dx, ry + dy, rw, rh);
+  sil(rim);
+  main.globalAlpha = 1;
+  Pd(Tr.c, -2, 0); Pd(Tr.c, 2, 0); Pd(Tr.c, 0, -2); Pd(Tr.c, 0, 2); Pd(Tr.c, -1, -1); Pd(Tr.c, 1, -1); Pd(Tr.c, -1, 1); Pd(Tr.c, 1, 1);
+  main.globalAlpha = 1;
+  sil('rgba(8,6,14,0.96)');
+  Pd(Tr.c, -1, 0); Pd(Tr.c, 1, 0); Pd(Tr.c, 0, -1); Pd(Tr.c, 0, 1);
+  Pd(Lr.c, 0, 0); Pd(Lr.c, 0, 0);
+  // le corps est un peu éclairci pour ne pas se fondre dans la pénombre
+  main.globalCompositeOperation = 'lighter'; main.globalAlpha = 0.2;
+  Pd(Lr.c, 0, 0);
+  main.restore();
+}
+function gcFoDraw(x, g, e) {
+  if(!g.buf){ gcDjDrawEnemy(x, g, e); return; }
+  const fy = e.y + e.r * 0.7;
+  x.fillStyle = 'rgba(0,0,0,0.22)'; gcDjEll(x, e.x, fy, e.r * 1.25, e.r * 0.45);
+  x.fillStyle = 'rgba(0,0,0,0.3)'; gcDjEll(x, e.x, fy, e.r * 0.9, e.r * 0.3);
+  const R = e.k === 'boss' ? e.r * 3.4 : Math.max(e.r * 3.4, 84);
+  gcFoBody = 1;
+  gcFoOutl(g, x, (lx) => gcDjDrawEnemy(lx, g, e), e.x, e.y - e.r * 0.8, R, gcFoRim(g, e));
+  gcFoBody = 2;
+  gcDjDrawEnemy(x, g, e);
+  gcFoBody = 0;
+  if(GC_FO_D[e.k]){
+    const tp = gcDjNearP(e.x, e.y) || g.P[g.me];
+    const dl = Math.hypot(tp.x - e.x, tp.y - e.y) || 1;
+    gcFoOver(x, g, e, (tp.x - e.x) / dl, (tp.y - e.y) / dl);
+  }
+}
+
+
+/* ===== Robots futuristes : araignée-robot, foreuse, drone-œil, hologramme, golem mécanique, mech bélier, tourelle,
+   et boss mécaniques : l'araignée-tank, le ver foreur et le noyau-drone ===== */
+Object.assign(GC_FO_D, { spider: [26, 14, 130], drill: [60, 18, 70], eye: [30, 14, 80], holo: [34, 15, 90], golem: [140, 24, 42], ram: [95, 22, 60], turret: [55, 18, 0] });
+Object.assign(GC_FO_HP, { spider: 34, drill: 58, eye: 66, holo: 70, golem: 104, ram: 62, turret: 62 });
+const GC_FO2_BV = { foret: 1, donjon: 1, sable: 2, lave: 2, glace: 3, fracture: 3 };
+const GC_FO2_BN = { foret: 'La Tisseuse Mécanique', donjon: 'L’Arachne de Confinement', sable: 'Le Ver Foreur', lave: 'Le Foreur de Magma', glace: 'Le Noyau Cryogénique', fracture: 'Le Noyau Dissonant' };
+let gcFo2Force = -1;
+// boss mécanique de ce monde pour cette partie (0 = boss habituel) : même calcul chez l'hôte et les invités
+// 4 = mech lourd (sprite Skorpio), 5 = char Matriarche (sprite chabull)
+const GC_FO2_SV = { foret: 4, donjon: 5, sable: 5, lave: 4, glace: 4, fracture: 4 };
+const GC_FO2_SN = { 4: 'Le Mech de Siège', 5: 'La Matriarche Blindée' };
+function gcFo2BossV(g) {
+  if(!g || g.story || g.camp || !g.bio || !GC_FO2_BV[g.bio.id]) return 0;
+  const L = [0, GC_FO2_BV[g.bio.id], GC_FO2_SV[g.bio.id]];
+  if(gcFo2Force >= 0) return L[gcFo2Force % 3];
+  const h = (Math.floor(Math.abs(g.seed || 0)) % 9973) * 31 + (g.floor || 0) * 17;
+  return L[h % 3];
+}
+function gcFo2Bn(g) { const v = gcFo2BossV(g); return v >= 4 ? GC_FO2_SN[v] : v ? GC_FO2_BN[g.bio.id] : g.bio.bn; }
+
+/* ----- comportements (hôte) ----- */
+function gcFo2AI(e, dt, tg, dx, dy, L, a) {
+  const g = gcDjG, k = e.k, ux = dx / L, uy = dy / L, sf = Math.sqrt(e.f), pal = gcFoPal(g);
+  const st = [0, 0, 0.0001];
+  if(k === 'ling'){ const w = Math.sin(g.t * 9 + (e.id || 0)) * 0.6; return [ux - uy * w, uy + ux * w, 0]; }
+  if(k === 'spider'){
+    // court en zigzag, se ramasse puis bondit
+    if(e.ch > 0){ e.ch -= dt; return [e.dx, e.dy, 560]; }
+    if(e.wu > 0){ e.wu -= dt; if(e.wu <= 0){ e.ch = 0.3; e.t = 1.5 / sf + 0.5; } return st; }
+    if(e.t <= 0 && L < 240){ e.wu = 0.38; e.dx = ux; e.dy = uy; return st; }
+    const w = Math.sin(g.t * 3 + e.id) * 0.5;
+    return [ux - uy * w, uy + ux * w, 0];
+  }
+  if(k === 'drill'){
+    // s'enfouit, file sous le sol jusqu'au héros et ressort en perçant
+    if(e.wu > 0){
+      e.wu -= dt;
+      if(L < 34 || e.wu <= 0){ e.wu = 0; e.ch = 0.55; e.t = 2.6 / sf + 0.8; gcFoMk(e.x, e.y, 58, 0.5, -1e5, -1e5, 1); gcDjE(['sh', 4]); }
+      return [ux, uy, 210];
+    }
+    if(e.ch > 0){ e.ch -= dt; return st; }
+    if(e.t <= 0){ e.wu = 2.6; gcDjBurst(e.x, e.y, pal[2], 140, 0.4, 3, 14); return st; }
+    return [ux * 0.8, uy * 0.8, 0];
+  }
+  if(k === 'eye'){
+    // garde ses distances, verrouille sa cible puis tire une rafale de trois
+    if(e.bs > 0){ e.pz = (e.pz || 0) - dt; if(e.pz <= 0){ gcDjEShoot(e, a + (Math.random() - 0.5) * 0.12, 330, 6, { col: pal[4] }); e.bs--; e.pz = 0.13; } return st; }
+    if(e.wu > 0){ e.wu -= dt; if(e.wu <= 0){ e.bs = 3; e.pz = 0; e.t = 2.3 / sf + 0.6; } return st; }
+    if(e.t <= 0 && L < 560){ e.wu = 0.55; return st; }
+    const s = L > 380 ? 1 : L < 250 ? -1 : 0, w = Math.sin(g.t * 1.3 + e.id) > 0 ? 0.55 : -0.55;
+    return [ux * s - uy * w, uy * s + ux * w, 0];
+  }
+  if(k === 'holo'){
+    // se brouille, glisse sur le côté du héros puis tire un éventail
+    if(e.wu > 0){
+      e.wu -= dt;
+      if(e.wu <= 0){ for(let i = -2; i <= 2; i++) gcDjEShoot(e, a + i * 0.2, 200, 7, { col: pal[4] }); e.t = 2.8 / sf + 0.6; gcDjE(['r', DJ_R(e.x), DJ_R(e.y - 20), 30, pal[4], 0.25]); }
+      const sd = e.id % 2 ? 1 : -1;
+      return [ux * 0.6 - uy * sd, uy * 0.6 + ux * sd, 220];
+    }
+    if(e.t <= 0 && L < 520){ e.wu = 0.9; return st; }
+    const w = Math.sin(g.t * 2 + e.id * 1.7) * 0.8;
+    return [ux * 0.8 - uy * w, uy * 0.8 + ux * w, 0];
+  }
+  if(k === 'golem'){
+    // lent ; de près il lève les poings et frappe le sol (zone + onde de tirs)
+    if(e.ch > 0){ e.ch -= dt; return st; }
+    if(e.wu > 0){
+      e.wu -= dt;
+      if(e.wu <= 0){
+        gcDjAlive().forEach((p) => { if(Math.hypot(p.x - e.x, (p.y - e.y) / 0.72) < 120) gcDjHit(p, 1); });
+        for(let i = 0; i < 10; i++) gcDjEShoot(e, i / 10 * Math.PI * 2 + g.t, 170, 7, { col: pal[4] });
+        gcDjBurst(e.x, e.y, pal[3], 300, 0.5, 4, 30); gcDjE(['r', DJ_R(e.x), DJ_R(e.y), 124, pal[4], 0.35]); gcDjE(['sh', 8]);
+        e.ch = 0.45; e.t = 2.8 / sf + 0.8;
+      }
+      return st;
+    }
+    if(e.t <= 0 && L < 140){ e.wu = 0.8; gcDjE(['r', DJ_R(e.x), DJ_R(e.y), 120, GC_FO_RED, 0.8]); return st; }
+    return [ux, uy, 0];
+  }
+  if(k === 'ram'){
+    // gratte le sol, fonce en ligne droite et s'étourdit contre les murs
+    if(e.ch > 0){
+      e.ch -= dt;
+      if(!gcDjFree(e.x + e.dx * 30, e.y + e.dy * 30, e.r * 0.8)){ e.ch = 0; e.pz = 0.8; gcDjE(['sh', 6]); gcDjBurst(e.x + e.dx * 24, e.y + e.dy * 24, pal[3], 220, 0.4, 3, 18); return st; }
+      if(e.ch <= 0) e.pz = 0.5;
+      return [e.dx, e.dy, 600];
+    }
+    if(e.pz > 0){ e.pz -= dt; return st; }
+    if(e.wu > 0){ e.wu -= dt; if(e.wu <= 0){ e.ch = 0.75; e.t = 3 / sf + 0.7; } return st; }
+    if(e.t <= 0 && L > 140 && L < 560){ e.wu = 0.65; e.dx = ux; e.dy = uy; return st; }
+    return [ux * 0.7, uy * 0.7, 0];
+  }
+  if(k === 'turret'){
+    // immobile : anneau de tirs, puis rafale visée, en alternance
+    if(e.ch > 0) e.ch -= dt;
+    if(e.bs > 0){ e.pz = (e.pz || 0) - dt; if(e.pz <= 0){ gcDjEShoot(e, a, 300, 7, { col: pal[4] }); e.bs--; e.pz = 0.16; e.ch = 0.12; } return st; }
+    if(e.t <= 0){
+      e.sw = (e.sw || 0) + 1;
+      if(e.sw % 2){ for(let i = 0; i < 10; i++) gcDjEShoot(e, i / 10 * Math.PI * 2 + e.sw * 0.3, 160, 7, { col: pal[4] }); }
+      else { e.bs = 3; e.pz = 0; }
+      e.t = 2.4 / sf + 0.5; e.ch = 0.25;
+    }
+    return st;
+  }
+  return null;
+}
+
+/* ----- boss mécaniques (hôte) ----- */
+// renvoie [mx, my, vitesse] quand le boss mécanique contrôle lui-même son déplacement (saut, galerie sous le sol)
+function gcFo2BossTick(e, dt, tg, dx, dy, L) {
+  { const v4 = gcFo2BossV(gcDjG); if(v4 >= 4) return gcFo3BossTick(e, dt); }
+  const g = gcDjG, v = gcFo2BossV(g);
+  if(!v || !tg) return null;
+  if(v === 1 && e.wu > 0){
+    // saut de l'araignée-tank vers la zone visée
+    e.wu -= dt; e.t = Math.max(e.t, 0.4);
+    const ddx = e.lx - e.x, ddy = e.ly - e.y, d = Math.hypot(ddx, ddy);
+    if(e.wu <= 0 || d < 8){
+      e.wu = 0;
+      gcDjAlive().forEach((p) => { if(Math.hypot(p.x - e.x, (p.y - e.y) / 0.72) < 110) gcDjHit(p, 2); });
+      for(let i = 0; i < 16; i++) gcDjEShoot(e, i / 16 * Math.PI * 2, 190, 8, { col: gcFoPal(g)[4] });
+      gcDjBurst(e.x, e.y, gcFoPal(g)[3], 360, 0.6, 4, 40); gcDjE(['r', DJ_R(e.x), DJ_R(e.y), 130, '#ffffff', 0.35]); gcDjE(['sh', 12]);
+      return [0, 0, 0.0001];
+    }
+    return [ddx / d, ddy / d, Math.min(900, d / Math.max(0.05, e.wu))];
+  }
+  if(v === 2 && e.wu > 0){
+    // le ver foreur file sous le sol
+    e.wu -= dt; e.t = Math.max(e.t, 0.5);
+    if(e.wu <= 0 || L < 40){
+      e.wu = 0;
+      gcFoMk(e.x, e.y, 110, 0.6, -1e5, -1e5, 2);
+      const g0 = g;
+      window.setTimeout(() => { if(e.hp > 0 && gcDjG === g0){ for(let i = 0; i < 18; i++) gcDjEShoot(e, i / 18 * Math.PI * 2, 200, 8, { col: gcFoPal(g0)[4] }); gcDjE(['sh', 10]); gcDjBurst(e.x, e.y, gcFoPal(g0)[2], 320, 0.6, 4, 36); } }, 600);
+      e.t = 1.6;
+      return [0, 0, 0.0001];
+    }
+    return [dx / L, dy / L, 300];
+  }
+  return null;
+}
+function gcFo2BossAtk(e, a) {
+  { const v4 = gcFo2BossV(gcDjG); if(v4 >= 4){ gcFo3BossAtk(e, a, v4); return; } }
+  const g = gcDjG, v = gcFo2BossV(g), P = gcDjAlive(), pal = gcFoPal(g);
+  const rnd = (p, R) => { const b = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R; return [p.x + Math.cos(b) * d, p.y + Math.sin(b) * d * 0.72]; };
+  const r2 = Math.random() < 0.5;
+  if(v === 1){
+    if(r2){
+      const n = g.en.filter((o) => o.k === 'ling').length;
+      for(let i = 0; i < 4 && n + i < 8; i++){ const b = Math.random() * Math.PI * 2; const x = e.x + Math.cos(b) * 90, y = e.y + Math.sin(b) * 66; if(gcDjFree(x, y, 14) && !gcDjHzAt(x, y)) gcDjTele(x, y, 'ling', e.f * 0.5); }
+      gcDjE(['m', 'NID MÉCANIQUE', 'Des araignées-robots sortent de son ventre']); e.t = 2.2;
+    } else {
+      const p = P[Math.floor(Math.random() * P.length)];
+      if(p){ e.lx = p.x; e.ly = p.y; e.wu = 1.0; gcFoMk(p.x, p.y, 110, 1.0, -1e5, -1e5, 0); gcDjE(['m', 'SAUT ÉCRASANT', 'Sors de la zone rouge']); }
+      e.t = 2.4;
+    }
+  } else if(v === 2){
+    if(r2){ e.wu = 2.2; gcDjBurst(e.x, e.y, pal[2], 300, 0.6, 4, 36); gcDjE(['sh', 6]); gcDjE(['m', 'IL CREUSE', 'Il remonte sous tes pieds']); e.t = 2.8; }
+    else { P.forEach((p) => { for(let i = 0; i < 7; i++){ const q = rnd(p, 220); gcFoMk(q[0], q[1], 54, 0.8 + i * 0.14, q[0] + 40, q[1] - 400, 1); } }); gcDjE(['m', 'ÉBOULEMENT', 'Le plafond s’effondre']); e.t = 2.6; }
+  } else if(v === 3){
+    if(r2){ gcFoLaser(e, a + 0.5, Math.random() < 0.5 ? -0.6 : 0.6, 0.85, 2.8, 3); gcDjE(['m', 'ROTATION DU NOYAU', 'Trois rayons balaient la salle']); e.t = 3.8; }
+    else { for(let i = 0; i < 6; i++) gcDjEShoot(e, a + (i - 2.5) * 0.45, 160, 10, { hm: 1, life: 3.4, col: pal[4] }); gcDjE(['m', 'ESSAIM DE SONDES', 'Les sondes te traquent']); e.t = 2.2; }
+  }
+}
+
+/* ----- dessin des robots ----- */
+function gcFo2Leg(x, ax, ay, kx, ky, fx, fy, P, w) {
+  gcSxLn(x, ax, ay, kx, ky, P[0], 0, w + 1); gcSxLn(x, kx, ky, fx, fy, P[0], 0, w + 1);
+  gcSxLn(x, ax, ay, kx, ky, P[2], 0, w); gcSxLn(x, kx, ky, fx, fy, P[1], 0, w);
+  gcFoR(x, kx - 2, ky - 2, 4, 4, P[3]);
+}
+function gcFo2Art(x, g, e, P, P0, m, look, lx, ly, R, t) {
+  if(gcFo3Art(x, g, e, m, look, lx, ly, R, t)) return true;
+  const k = e.k, acc = P[4];
+  if(k === 'spider'){
+    const leap = e.ch > 0, crouch = e.wu > 0;
+    const h = leap ? 14 : crouch ? -3 : Math.abs(Math.sin(t * 14)) * 1.5;
+    const by = -12 - h;
+    for(let s = -1; s <= 1; s += 2) for(let i = 0; i < 4; i++){
+      const gt = leap ? 0 : Math.sin(t * 16 + i * 1.6 + (s > 0 ? 1.4 : 0)) * 3;
+      const sp = i - 1.5;
+      gcFo2Leg(x, s * 5, by + 1 + sp * 2, s * (14 + i * 1.5), by - 8 + Math.abs(sp) * 2, s * (19 + i * 2.5) + gt, (leap ? by + 10 : -1) + sp * 3, P, 1);
+    }
+    gcFoDisc(x, -look * 9, by - 1, 9, 7, P[1]); gcFoDisc(x, -look * 10, by - 3, 6, 4, P[2]);
+    gcFoR(x, -look * 9 - 4, by - 2, 8, 2, crouch && Math.floor(g.t * 14) % 2 ? '#ffffff' : acc);
+    gcFoDisc(x, 0, by, 10, 7, P[0]); gcFoDisc(x, 0, by - 1, 9, 6, P[2]); gcFoDisc(x, -2, by - 4, 5, 3, P[3]);
+    gcFoDisc(x, look * 8, by + 1, 6, 5, P[1]);
+    const ec = crouch && Math.floor(g.t * 14) % 2 ? '#ffffff' : acc;
+    gcFoR(x, look * 9 - 2, by - 1, 2, 2, ec); gcFoR(x, look * 9 + 2 * look, by + 1, 2, 2, ec); gcFoR(x, look * 6, by + 1, 2, 2, ec);
+    if(!m) gcDjAdd(x, gcSxA(P0[4], crouch ? 0.8 : 0.4), look * 9, by, crouch ? 18 : 10);
+    return true;
+  }
+  if(k === 'drill'){
+    if(e.wu > 0){
+      // sous le sol : bosse de terre qui avance, débris qui sautent, pointe du foret qui affleure
+      gcFoDisc(x, 0, -3, 20, 8, P[0]); gcFoDisc(x, 0, -5, 17, 6, P[1]); gcFoDisc(x, -3, -7, 10, 3, P[2]);
+      for(let i = 0; i < 5; i++){ const q = (g.t * 2.2 + i * 0.21 + e.id * 0.13) % 1; const bx = Math.sin(i * 2.3 + e.id) * 16; gcFoR(x, bx, -6 - Math.sin(q * Math.PI) * 18, 2, 2, i % 2 ? P[2] : P[3]); }
+      const sp = Math.floor(g.t * 20) % 2;
+      gcFoR(x, -2, -14, 4, 4, sp ? P[3] : P[2]); gcFoR(x, -1, -18, 2, 4, P[3]);
+      return true;
+    }
+    const up = e.ch > 0 ? Math.abs(Math.sin(g.t * 20)) * 3 : 0;
+    gcFoDisc(x, 0, -2, 20, 7, P[0]); gcFoDisc(x, 0, -2, 15, 4, '#05030a');
+    const seg = [[0, -10, 12], [look * 2, -22, 11], [look * 4, -33, 10]];
+    seg.forEach((s, i) => { gcFoDisc(x, s[0], s[1] - up, s[2], s[2] * 0.8, P[0]); gcFoDisc(x, s[0], s[1] - 1 - up, s[2] - 1, s[2] * 0.7, P[1 + (i % 2)]); gcFoR(x, s[0] - s[2] + 2, s[1] - 2 - up, (s[2] - 2) * 2, 2, P[3]); gcFoR(x, s[0] + look * (s[2] - 4), s[1] - up, 2, 2, acc); });
+    // tête-foret : cône à bandes qui tournent
+    const hx = look * 6, hy = -42 - up, ph = Math.floor(g.t * 18) % 2;
+    for(let j = 0; j < 7; j++){ const w = 11 - j * 1.5; gcFoR(x, hx - w, hy - j * 3, w * 2, 3, (j + ph) % 2 ? P[3] : P[2]); }
+    gcFoR(x, hx - 1, hy - 24, 2, 4, '#ffffff');
+    gcFoR(x, hx + look * 8, hy + 2, 2, 2, acc); gcFoR(x, hx - look * 2, hy + 2, 2, 2, acc);
+    if(!m) gcDjAdd(x, gcSxA(P0[4], 0.4), hx, hy, 14);
+    return true;
+  }
+  if(k === 'eye'){
+    const aim = e.wu > 0, h = 30 + Math.sin(t * 3) * 3;
+    if(!m) gcDjAdd(x, gcSxA(P0[4], 0.5), 0, -h + 16, 12);
+    gcFoR(x, -3, -h + 10, 6, 4, P[1]); gcFoR(x, -1, -h + 14, 2, 2 + Math.floor(g.t * 30) % 3, acc);
+    gcFoR(x, -18, -h - 3, 6, 6, P[1]); gcFoR(x, 12, -h - 3, 6, 6, P[1]); gcFoR(x, -18, -h - 3, 6, 2, P[3]); gcFoR(x, 12, -h - 3, 6, 2, P[3]);
+    gcFoDisc(x, 0, -h, 13, 12, P[0]); gcFoDisc(x, 0, -h, 12, 11, P[1]); gcFoDisc(x, -1, -h - 2, 10, 8, P[2]); gcFoDisc(x, -4, -h - 6, 4, 3, P[3]);
+    gcSxLn(x, 0, -h - 11, 4, -h - 19, P[1], 0, 1); gcFoR(x, 3, -h - 21, 2, 2, Math.floor(g.t * 3 + e.id) % 2 ? acc : P[3]);
+    const ix = lx * 4, iy = ly * 3;
+    gcFoDisc(x, ix, -h + iy, 7, 6, P[0]);
+    gcFoDisc(x, ix, -h + iy, 4, 4, aim && Math.floor(g.t * 16) % 2 ? '#ffffff' : acc);
+    gcFoR(x, ix - 2, -h + iy - 2, 2, 2, '#ffffff');
+    if(!m) gcDjAdd(x, gcSxA(P0[4], aim ? 0.9 : 0.45), ix, -h + iy, aim ? 22 : 10);
+    return true;
+  }
+  if(k === 'holo'){
+    const fade = e.wu > 0;
+    // projecteur au sol et cône de lumière
+    gcFoDisc(x, 0, -2, 10, 4, P[0]); gcFoDisc(x, 0, -3, 7, 2, P[1]); gcFoR(x, -1, -4, 2, 2, acc);
+    x.globalAlpha = fade ? 0.12 : 0.18; gcFoR(x, -8, -46, 16, 42, acc); x.globalAlpha = 1;
+    const gl = Math.floor(g.t * 8 + e.id) % 9 === 0, off = gl ? (Math.floor(g.t * 40) % 2 ? 4 : -4) : 0;
+    x.globalAlpha = fade ? 0.3 + Math.abs(Math.sin(g.t * 30)) * 0.2 : 0.85;
+    const col = m ? P[3] : acc, hi = m ? P[3] : '#ffffff', h = -4 - Math.sin(t * 2.4) * 2;
+    for(let yy = -50; yy < -6; yy += 2){
+      if(((yy + Math.floor(g.t * 30)) % 8 + 8) % 8 === 0) continue;
+      const o = yy > -36 && yy < -28 ? off : 0;
+      let w = 0;
+      if(yy < -42) w = 5; else if(yy < -40) w = 3; else if(yy < -24) w = 7 + (yy > -38 && yy < -32 ? 4 : 0); else w = yy < -14 ? 6 : 5;
+      if(yy >= -24){ gcFoR(x, -w + o, yy + h, w - 1, 2, col); gcFoR(x, 1 + o, yy + h, w - 1, 2, col); }
+      else gcFoR(x, -w + o, yy + h, w * 2, 2, col);
+    }
+    gcFoR(x, look * 2 - 3, -46 + h, 2, 2, hi); gcFoR(x, look * 2 + 1, -46 + h, 2, 2, hi);
+    x.globalAlpha = 1;
+    if(!m) gcDjAdd(x, gcSxA(P0[4], fade ? 0.25 : 0.4), 0, -30, 20);
+    return true;
+  }
+  if(k === 'golem'){
+    const wind = e.wu > 0, slam = e.ch > 0, st = Math.sin(t * 5) * 2;
+    gcFoR(x, -15, -22 - st, 9, 22 + st, P[0]); gcFoR(x, -14, -22 - st, 7, 20 + st, P[1]);
+    gcFoR(x, 6, -22 + st, 9, 22 - st, P[0]); gcFoR(x, 7, -22 + st, 7, 20 - st, P[1]);
+    gcFoR(x, -17, -2, 11, 4, P[0]); gcFoR(x, 6, -2, 11, 4, P[0]);
+    gcFoR(x, -20, -58, 40, 38, P[0]); gcFoR(x, -18, -56, 36, 34, P[2]); gcFoR(x, -18, -56, 36, 4, P[3]); gcFoR(x, -18, -30, 36, 4, P[1]);
+    gcFoR(x, -14, -50, 4, 14, P[1]); gcFoR(x, 10, -50, 4, 14, P[1]);
+    const pu = 0.5 + Math.sin(g.t * (wind ? 18 : 4)) * 0.5;
+    gcFoDisc(x, 0, -42, 7, 7, P[0]); gcFoDisc(x, 0, -42, 5, 5, pu > 0.5 || wind ? acc : P[1]); gcFoR(x, -1, -44, 2, 2, '#ffffff');
+    if(!m) gcDjAdd(x, gcSxA(P0[4], wind ? 0.9 : 0.5), 0, -42, wind ? 30 : 16);
+    gcFoR(x, -7, -68, 14, 10, P[0]); gcFoR(x, -6, -67, 12, 8, P[1]); gcFoR(x, -5, -64, 10, 2, wind && Math.floor(g.t * 14) % 2 ? '#ffffff' : acc);
+    const fy = wind ? -76 : slam ? -6 : -18, fxx = wind ? 18 : slam ? 24 : 26;
+    for(let s = -1; s <= 1; s += 2){
+      gcFoDisc(x, s * 22, -54, 8, 7, P[0]); gcFoDisc(x, s * 22, -55, 7, 6, P[1]); gcFoR(x, s * 22 - 4, -60, 8, 2, P[3]);
+      gcSxLn(x, s * 24, -50, s * fxx, fy + 6, P[0], 0, 5); gcSxLn(x, s * 24, -50, s * fxx, fy + 6, P[2], 0, 3);
+      gcFoDisc(x, s * fxx, fy, 8, 7, P[0]); gcFoDisc(x, s * fxx, fy - 1, 7, 6, P[2]); gcFoR(x, s * fxx - 4, fy - 5, 8, 2, P[3]);
+      if(wind && !m) gcDjAdd(x, gcSxA(P0[4], 0.6), s * fxx, fy, 14);
+    }
+    return true;
+  }
+  if(k === 'ram'){
+    const wind = e.wu > 0, run = e.ch > 0, stun = e.pz > 0;
+    const tr = wind ? (Math.floor(g.t * 30) % 2 ? 1 : -1) : 0;
+    x.translate(tr, 0);
+    gcFoR(x, -24, -10, 48, 10, P[0]);
+    for(let i = 0; i < 7; i++) gcFoR(x, -22 + ((i * 7 + Math.floor(g.t * (run ? 80 : 20)) * look) % 44 + 44) % 44, -8, 2, 6, P[1]);
+    gcFoR(x, -20, -28, 40, 18, P[0]); gcFoR(x, -19, -27, 38, 16, P[1]); gcFoR(x, -19, -27, 38, 3, P[3]); gcFoR(x, -look * 18 - 4, -24, 8, 10, P[2]);
+    // bélier à l'avant
+    for(let j = 0; j < 4; j++) gcFoR(x, look > 0 ? 18 + j * 3 : -21 - j * 3, -26 + j * 2, 3, 20 - j * 4, j % 2 ? P[2] : P[3]);
+    gcFoR(x, look > 0 ? 18 : -21, -18, 6, 2, acc);
+    gcSxLn(x, look * 12, -27, look * 26, -38, P[0], 0, 3); gcSxLn(x, look * 12, -27, look * 26, -38, P[3], 0, 1);
+    gcSxLn(x, look * 4, -27, look * 14, -40, P[0], 0, 3); gcSxLn(x, look * 4, -27, look * 14, -40, P[3], 0, 1);
+    const ec = (wind && Math.floor(g.t * 14) % 2) || run ? '#ffffff' : acc;
+    gcFoR(x, look * 10 - 2, -22, 4, 2, ec);
+    if(!m) gcDjAdd(x, gcSxA(P0[4], wind || run ? 0.85 : 0.4), look * 10, -22, wind || run ? 20 : 10);
+    if(run) for(let i = 0; i < 4; i++) gcFoR(x, -look * (30 + i * 8), -24 + i * 5, -look * 10, 2, gcSxA(P0[3], 0.6));
+    if(!run && Math.floor(g.t * 3 + e.id) % 3 === 0) gcFoR(x, -look * 24, -32 - (g.t * 20) % 10, 4, 4, gcSxA('#a0a0b0', 0.5));
+    if(stun) for(let i = 0; i < 3; i++){ const b = g.t * 6 + i * 2.1; gcFoR(x, Math.cos(b) * 12, -46 + Math.sin(b) * 4, 2, 2, '#ffe07a'); }
+    x.translate(-tr, 0);
+    return true;
+  }
+  if(k === 'turret'){
+    gcSxLn(x, 0, -10, -16, 0, P[0], 0, 3); gcSxLn(x, 0, -10, 16, 0, P[0], 0, 3); gcSxLn(x, 0, -10, 0, 2, P[0], 0, 3);
+    gcSxLn(x, 0, -10, -16, 0, P[2], 0, 1); gcSxLn(x, 0, -10, 16, 0, P[2], 0, 1);
+    gcFoDisc(x, 0, -10, 11, 5, P[0]); gcFoDisc(x, 0, -11, 9, 4, P[1]);
+    gcFoR(x, -5, -24, 10, 14, P[0]); gcFoR(x, -4, -24, 8, 13, P[2]); gcFoR(x, -4, -24, 2, 13, P[3]);
+    const hy = -28;
+    const px = -ly, py = lx;
+    for(let s = -1; s <= 1; s += 2){
+      const ox = px * 3 * s, oy = py * 2 * s;
+      gcSxLn(x, ox, hy + oy, ox + lx * 18, hy + oy + ly * 13, P[0], 0, 3);
+      gcSxLn(x, ox, hy + oy, ox + lx * 18, hy + oy + ly * 13, P[3], 0, 1);
+    }
+    gcFoDisc(x, 0, hy, 9, 7, P[0]); gcFoDisc(x, 0, hy - 1, 8, 6, P[1]); gcFoDisc(x, -2, hy - 3, 4, 2, P[2]);
+    gcFoR(x, lx * 4 - 1, hy + ly * 3 - 1, 2, 2, e.ch > 0 ? '#ffffff' : acc);
+    if(e.ch > 0 && !m){ gcDjAdd(x, gcSxA(P0[4], 0.9), lx * 22, hy + ly * 16, 16); gcFoR(x, lx * 22 - 2, hy + ly * 16 - 2, 4, 4, '#ffffff'); }
+    else if(!m) gcDjAdd(x, gcSxA(P0[4], 0.35), lx * 4, hy, 10);
+    return true;
+  }
+  return false;
+}
+// avertissements par-dessus : visée du drone-œil, trajectoire du bélier, zone du golem
+function gcFo2Over(x, g, e, lx, ly) {
+  const pal = gcFoPal(g), bl = Math.floor(g.t * 12) % 2;
+  if(e.k === 'eye' && e.wu > 0){
+    const h = 30, x0 = e.x + lx * 6, y0 = e.y + e.r * 0.7 - h + ly * 4;
+    x.globalAlpha = 0.45 + Math.abs(Math.sin(g.t * 16)) * 0.5;
+    gcSxLn(x, x0, y0, x0 + lx * 420, y0 + ly * 420, pal[4], bl ? 3 : 0, 1);
+    x.globalAlpha = 1;
+  }
+  if(e.k === 'ram' && e.wu > 0){
+    const ddx = e.dx || lx, ddy = e.dy || ly, fy = e.y + e.r * 0.5;
+    x.globalAlpha = 0.55 + Math.abs(Math.sin(g.t * 14)) * 0.4;
+    for(let s = -1; s <= 1; s += 2) gcSxLn(x, e.x - ddy * 18 * s, fy + ddx * 13 * s, e.x - ddy * 18 * s + ddx * 430, fy + ddx * 13 * s + ddy * 430, GC_FO_RED, 3, 1);
+    x.globalAlpha = 1;
+  }
+  if(e.k === 'golem' && e.wu > 0){ x.globalAlpha = 0.55 + Math.abs(Math.sin(g.t * 14)) * 0.4; gcSxRingE(x, e.x, e.y, 120, 86, GC_FO_RED, 2, g.t * 8); x.globalAlpha = 1; }
+}
+
+/* ----- dessin des boss mécaniques ----- */
+function gcFo2BossArt(x, g, e, m, look, lx, ly, R) {
+  { const v4 = gcFo2BossV(g); if(v4 >= 4){ gcFo3BossArt(x, g, e, m, v4); return; } }
+  const v = gcFo2BossV(g), P0 = gcFoPal(g), C = (c) => m ? gcDjCol(m, c) : c;
+  const P = [C(P0[0]), C(P0[1]), C(P0[2]), C(P0[3]), m ? gcDjCol(m, P0[4]) : P0[4]], acc = P[4];
+  const t = g.t, rage = e.ph >= 2;
+  if(v === 1){
+    // l'araignée-tank : huit pattes blindées, carapace à plaques, tourelle sur le dos, grappe d'yeux
+    const air = e.wu > 0, h = air ? 46 + Math.sin(t * 10) * 4 : Math.abs(Math.sin(t * 6)) * 2, by = -46 - h;
+    for(let s = -1; s <= 1; s += 2) for(let i = 0; i < 4; i++){
+      const sp = i - 1.5, gt = air ? 0 : Math.sin(t * 7 + i * 1.6 + (s > 0 ? 1.4 : 0)) * 6;
+      const kx = s * (40 + (1.5 - Math.abs(sp)) * 6), ky = by - 24 + sp * 8, fx = s * (64 - Math.abs(sp) * 8) + gt, fy = air ? by + 26 + sp * 10 : sp * 20 - 2;
+      gcSxLn(x, s * 16, by + sp * 7, kx, ky, P[0], 0, 6); gcSxLn(x, kx, ky, fx, fy, P[0], 0, 5);
+      gcSxLn(x, s * 16, by + sp * 7, kx, ky, P[2], 0, 4); gcSxLn(x, kx, ky, fx, fy, P[1], 0, 3);
+      gcSxLn(x, kx, ky, fx, fy, P[3], 0, 1);
+      gcFoDisc(x, kx, ky, 5, 5, P[0]); gcFoDisc(x, kx, ky - 1, 4, 3, P[3]); gcFoR(x, fx - 3, fy - 2, 6, 4, P[3]);
+    }
+    gcFoDisc(x, -look * 30, by - 4, 26, 18, P[0]); gcFoDisc(x, -look * 30, by - 6, 24, 15, P[1]); gcFoDisc(x, -look * 33, by - 10, 14, 7, P[2]);
+    const pu = 0.5 + Math.sin(t * (rage ? 12 : 5)) * 0.5;
+    gcFoDisc(x, -look * 30, by - 2, 8, 6, pu > 0.4 ? acc : P[1]);
+    if(!m) gcDjAdd(x, gcSxA(P0[4], 0.6 + pu * 0.3), -look * 30, by - 2, 30);
+    gcFoDisc(x, 0, by, 36, 22, P[0]); gcFoDisc(x, 0, by - 2, 34, 19, P[2]); gcFoDisc(x, -4, by - 8, 22, 10, P[3]);
+    for(let i = -2; i <= 2; i++) gcFoR(x, i * 12 - 1, by - 18, 2, 18, P[1]);
+    gcFoR(x, -30, by + 4, 60, 3, P[1]);
+    gcFoDisc(x, look * 30, by + 4, 14, 11, P[0]); gcFoDisc(x, look * 30, by + 3, 12, 9, P[1]);
+    [[22, 0], [30, -3], [38, 0], [26, 6], [34, 6], [30, 10]].forEach((q) => gcFoR(x, look * q[0] - 2, by + q[1] - 2, 4, 4, rage && Math.floor(t * 10) % 2 ? '#ffffff' : acc));
+    if(!m) gcDjAdd(x, gcSxA(P0[4], 0.7), look * 30, by + 4, 24);
+    // tourelle dorsale qui vise
+    gcFoDisc(x, 0, by - 22, 12, 8, P[0]); gcFoDisc(x, 0, by - 23, 10, 6, P[1]);
+    gcSxLn(x, 0, by - 24, lx * 34, by - 24 + ly * 22, P[0], 0, 6); gcSxLn(x, 0, by - 24, lx * 34, by - 24 + ly * 22, P[3], 0, 2);
+    gcFoR(x, lx * 34 - 2, by - 26 + ly * 22, 4, 4, acc);
+    return;
+  }
+  if(v === 2){
+    // le ver foreur : sous le sol une grosse bosse qui avance ; dehors un corps à anneaux et une tête-foret géante
+    if(e.wu > 0){
+      gcFoDisc(x, 0, -6, 52, 18, P[0]); gcFoDisc(x, 0, -9, 46, 14, P[1]); gcFoDisc(x, -8, -14, 28, 7, P[2]);
+      for(let i = 0; i < 10; i++){ const q = (t * 2 + i * 0.13) % 1, bx = Math.sin(i * 2.7) * 44; gcFoR(x, bx, -12 - Math.sin(q * Math.PI) * 40, 4, 4, i % 2 ? P[2] : P[3]); }
+      for(let i = 0; i < 4; i++){ const b = i * 1.6 + 0.4; gcSxLn(x, Math.cos(b) * 30, -6 + Math.sin(b) * 8, Math.cos(b) * 58, -6 + Math.sin(b) * 16, P[0], 0, 2); }
+      const sp = Math.floor(t * 20) % 2;
+      gcFoR(x, -4, -30, 8, 8, sp ? P[3] : P[2]); gcFoR(x, -2, -38, 4, 8, P[3]);
+      return;
+    }
+    gcFoDisc(x, 0, -6, 50, 16, P[0]); gcFoDisc(x, 0, -6, 40, 10, '#05030a');
+    const sw = Math.sin(t * 2) * 6;
+    const segs = 6;
+    for(let i = 0; i < segs; i++){
+      const q = i / (segs - 1), sx = look * q * 22 + Math.sin(t * 2 + i) * 3 * q + sw * q, sy = -16 - q * 96, r = 26 - q * 6;
+      gcFoDisc(x, sx, sy, r, r * 0.8, P[0]); gcFoDisc(x, sx, sy - 1, r - 2, r * 0.7, P[1 + (i % 2)]);
+      gcFoR(x, sx - r + 4, sy - 3, (r - 4) * 2, 3, P[3]);
+      gcFoR(x, sx + look * (r - 8), sy, 4, 4, Math.sin(t * 4 + i) > 0 ? acc : P[1]);
+    }
+    const hx = look * 22 + sw, hy = -120;
+    gcFoDisc(x, hx, hy + 6, 24, 12, P[0]); gcFoDisc(x, hx, hy + 5, 22, 10, P[1]);
+    // mandibules
+    for(let s = -1; s <= 1; s += 2){ gcSxLn(x, hx + s * 18, hy + 6, hx + s * 30, hy - 8, P[0], 0, 6); gcSxLn(x, hx + s * 18, hy + 6, hx + s * 30, hy - 8, P[3], 0, 3); }
+    const ph = Math.floor(t * (rage ? 30 : 18)) % 2;
+    for(let j = 0; j < 12; j++){ const w = 20 - j * 1.6; gcFoR(x, hx - w, hy - j * 4, w * 2, 4, (j + ph) % 2 ? P[3] : P[2]); }
+    gcFoR(x, hx - 2, hy - 54, 4, 8, '#ffffff');
+    [[-10, 8], [10, 8], [0, 12]].forEach((q) => gcFoR(x, hx + q[0] - 2, hy + q[1] - 2, 4, 4, acc));
+    if(!m) gcDjAdd(x, gcSxA(P0[4], 0.7), hx, hy + 8, 30);
+    return;
+  }
+  if(v === 3){
+    // le noyau-drone : sphère qui flotte, anneau segmenté qui tourne, quatre satellites reliés par des arcs
+    const h = 84 + Math.sin(t * 2) * 6, sp = (e.spin || t) * 1.2;
+    if(!m) gcDjAdd(x, gcSxA(P0[4], 0.5), 0, -8, 36);
+    const sats = [];
+    for(let i = 0; i < 4; i++){ const b = sp + i * Math.PI / 2; sats.push([Math.cos(b) * 74, -h + Math.sin(b) * 26, Math.sin(b)]); }
+    const drawSat = (s) => {
+      gcFoDisc(x, s[0], s[1], 12, 10, P[0]); gcFoDisc(x, s[0], s[1] - 1, 11, 8, P[1]); gcFoR(x, s[0] - 7, s[1] - 7, 14, 2, P[3]); gcFoR(x, s[0] - 14, s[1] - 1, 6, 2, P[2]); gcFoR(x, s[0] + 8, s[1] - 1, 6, 2, P[2]);
+      gcFoR(x, s[0] - 2, s[1] - 1, 4, 4, acc); if(!m) gcDjAdd(x, gcSxA(P0[4], 0.6), s[0], s[1], 14);
+    };
+    sats.filter((s) => s[2] < 0).forEach(drawSat);
+    // anneau arrière
+    for(let i = 0; i < 16; i++){ const b = -sp * 0.7 + i / 16 * Math.PI * 2; if(Math.sin(b) > 0) continue; if(i % 2) gcFoR(x, Math.cos(b) * 52 - 4, -h + Math.sin(b) * 18 - 2, 8, 4, P[2]); }
+    gcFoDisc(x, 0, -h, 36, 34, P[0]); gcFoDisc(x, 0, -h, 34, 32, P[1]); gcFoDisc(x, -4, -h - 5, 27, 24, P[2]); gcFoDisc(x, -13, -h - 16, 10, 6, P[3]);
+    for(let i = -1; i <= 1; i++) gcFoR(x, -33 + Math.abs(i) * 3, -h + i * 13, 66 - Math.abs(i) * 6, 2, P[0]);
+    for(let i = 0; i < 6; i++){ const b = i / 6 * Math.PI * 2 + sp * 0.3; gcFoR(x, Math.cos(b) * 28 - 1, -h + Math.sin(b) * 26 - 1, 2, 2, Math.floor(t * 6 + i) % 3 ? P[3] : acc); }
+    const ix = lx * 9, iy = ly * 7, pu = 0.5 + Math.sin(t * (rage ? 14 : 6)) * 0.5;
+    gcFoDisc(x, ix, -h + iy, 17, 16, P[0]); gcFoDisc(x, ix, -h + iy, 12, 12, acc); gcFoDisc(x, ix, -h + iy, 6, 6, pu > 0.5 ? '#ffffff' : P[0]);
+    if(!m) gcDjAdd(x, gcSxA(P0[4], 0.7 + pu * 0.3), ix, -h + iy, 40);
+    for(let i = 0; i < 16; i++){ const b = -sp * 0.7 + i / 16 * Math.PI * 2; if(Math.sin(b) <= 0) continue; if(i % 2) gcFoR(x, Math.cos(b) * 52 - 4, -h + Math.sin(b) * 18 - 2, 8, 4, P[3]); }
+    sats.filter((s) => s[2] >= 0).forEach(drawSat);
+    if(Math.floor(t * 8) % 3 !== 0){ for(let i = 0; i < 4; i++){ const a0 = sats[i], b0 = sats[(i + 1) % 4]; gcSxBolt(x, gcSxBoltPts(a0[0], a0[1], b0[0], b0[1], 5, 8), [P[3], acc, '#ffffff']); } }
+    return;
+  }
+}
+
+
+/* ===== Sprites de robots (OpenGameArt) : araignée mécanique, drone kamikaze, petites araignées-robots, robot sentinelle,
+   mechs lourds de Skorpio et char Matriarche en boss. Crédits dans assets/dj/foes/CREDITS-foes.txt ===== */
+Object.assign(GC_FO_D, { ling: [12, 10, 175] });
+Object.assign(GC_FO_HP, { ling: 30 });
+function gcFo3Img(k, m) { return m ? gcPrTint('foes/' + k, m) : gcPrImg('foes/' + k); }
+// dessine une case de planche ; (ax, ay) = point d'appui dans la case, en pixels ; dy = décalage vertical en unités du monde
+function gcFo3Spr(x, k, sx, sy, sw, sh, ax, ay, dy, m, fl) {
+  const im = gcFo3Img(k, m);
+  if(!im) return false;
+  x.save();
+  x.translate(0, Math.round(dy / 2) * 2);
+  if(fl) x.scale(-1, 1);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(im, sx, sy, sw, sh, -ax * 2, -ay * 2, sw * 2, sh * 2);
+  x.restore();
+  return true;
+}
+function gcFo3W(g) { return (g && g.bio && GC_FO_PAL[g.bio.id]) ? g.bio.id : 'donjon'; }
+function gcFo3Art(x, g, e, m, look, lx, ly, R, t) {
+  const k = e.k, w = gcFo3W(g), acc = gcFoPal(g)[4];
+  if(k === 'spider'){
+    const leap = e.ch > 0, crouch = e.wu > 0;
+    const fr = leap ? 1 : Math.floor(t * 10) % 3;
+    const mm = m || (crouch && Math.floor(g.t * 14) % 2 ? 1 : 0);
+    if(!gcFo3Spr(x, 'spider_' + w, fr * 44, 0, 44, 44, 24, 34, leap ? -14 : crouch ? 2 : 0, mm, look > 0)) return false;
+    if(!m) gcDjAdd(x, gcSxA(acc, crouch ? 0.8 : 0.35), -look * 8, -26, crouch ? 18 : 10);
+    return true;
+  }
+  if(k === 'ling'){
+    const fr = Math.floor(t * 12) % 4;
+    if(!gcFo3Spr(x, 'ling', fr * 32, 0, 32, 32, 16, 31, -Math.abs(Math.sin(t * 12)) * 2, m, look < 0)) return false;
+    if(!m) gcDjAdd(x, gcSxA('#ff3b4a', 0.5), 0, -44, 8);
+    return true;
+  }
+  if(k === 'bomber'){
+    const fuse = e.wu > 0, on = fuse && Math.floor(g.t * 16) % 2 === 0;
+    const h = 22 + Math.sin(t * 7) * 3;
+    gcDjAdd(x, gcSxA(fuse ? GC_FO_RED : acc, fuse ? 0.8 : 0.4), 0, -h - 20, fuse ? 34 : 16);
+    return gcFo3Spr(x, 'drone_' + w, (Math.floor(g.t * 24) % 2) * 48, 0, 48, 48, 24, 38, -h, m || (on ? 1 : 0), false);
+  }
+  if(k === 'eye'){
+    const aim = e.wu > 0;
+    const row = Math.abs(ly) > Math.abs(lx) * 0.9 ? (ly < 0 ? 0 : 2) : (lx < 0 ? 3 : 1);
+    const fr = Math.floor(t * 6) % 3, h = 6 + Math.sin(t * 3) * 3;
+    if(!gcFo3Spr(x, 'bot_' + w, fr * 33, row * 44, 33, 44, 16, 43, -h, m || (aim && Math.floor(g.t * 14) % 2 ? 1 : 0), false)) return false;
+    if(!m) gcDjAdd(x, gcSxA(acc, aim ? 0.9 : 0.35), 0, -h - 62, aim ? 22 : 10);
+    return true;
+  }
+  return false;
+}
+
+/* ----- boss : mech lourd (4) et char Matriarche (5) ----- */
+function gcFo3BossTick(e, dt) {
+  if(!e.vr){ e.vr = 1; e.r = gcFo2BossV(gcDjG) === 5 ? 70 : 58; }
+  if(e.ch > 0) e.ch -= dt;
+  return null;
+}
+function gcFo3BossArt(x, g, e, m, v) {
+  const pal = gcFoPal(g), t = g.t, fl = e.ch > 0 && Math.floor(t * 30) % 2 === 0;
+  if(v === 4){
+    const im = gcFo3Img('mech_' + gcFo3W(g), m);
+    if(!im) return false;
+    const W = im.width, H = im.height, bob = Math.round(Math.sin(t * 3)) * 2;
+    gcDjAdd(x, gcSxA(pal[4], 0.35), 0, -Math.round(e.r * 0.7), W * 0.9);
+    x.imageSmoothingEnabled = false;
+    x.drawImage(im, -W, -Math.round(e.r * 0.7) - H + bob, W * 2, H * 2);
+    if(fl && !m) for(let s = -1; s <= 1; s += 2){ gcDjAdd(x, 'rgba(255,230,160,0.9)', s * W * 0.8, -Math.round(e.r * 0.7) - H + 10, 30); gcFoR(x, s * W * 0.8 - 4, -Math.round(e.r * 0.7) - H + 6, 8, 8, '#ffffff'); }
+    return true;
+  }
+  if(v === 5){
+    const im = gcFo3Img('mama', m);
+    if(!im) return false;
+    const fr = Math.floor(t * 10) % 6;
+    gcDjAdd(x, gcSxA(pal[4], 0.3), 0, -Math.round(e.r * 0.7), 120);
+    x.imageSmoothingEnabled = false;
+    const ty = -Math.round(e.r * 0.7) - 94;
+    x.drawImage(im, fr * 76, 0, 76, 94, -76, ty, 152, 188);
+    if(fl && !m){ gcDjAdd(x, 'rgba(255,220,140,0.9)', 0, ty + 182, 40); gcFoR(x, -6, ty + 176, 12, 12, '#ffffff'); }
+    return true;
+  }
+  return false;
+}
+function gcFo3BossAtk(e, a, v) {
+  const g = gcDjG, P = gcDjAlive(), pal = gcFoPal(g), r2 = Math.random() < 0.5;
+  const later = (ms, fn) => window.setTimeout(() => { if(e.hp > 0 && gcDjG === g) fn(); }, ms);
+  const rnd = (p, R) => { const b = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R; return [p.x + Math.cos(b) * d, p.y + Math.sin(b) * d * 0.72]; };
+  if(v === 4){
+    if(r2){
+      P.forEach((p) => { for(let i = 0; i < 8; i++){ const q = rnd(p, 230), s = i % 2 ? 1 : -1; gcFoMk(q[0], q[1], 50, 0.9 + i * 0.12, e.x + s * 70, e.y - 110, 1); } });
+      gcDjE(['m', 'SALVE DE MISSILES', 'Les lanceurs du mech s’ouvrent']); e.t = 2.8;
+    } else {
+      for(let k = 0; k < 5; k++) later(k * 260, () => {
+        const p = gcDjNearP(e.x, e.y); if(!p) return;
+        for(let s = -1; s <= 1; s += 2){ const ox = e.x + s * 70, oy = e.y - 60; gcDjEShoot({ x: ox, y: oy, col: pal[4] }, Math.atan2(p.y - oy, p.x - ox), 380, 8, { col: '#ffe08a' }); }
+        e.ch = 0.15;
+      });
+      gcDjE(['m', 'CANONS JUMEAUX', 'Esquive les rafales']); e.t = 2.4;
+    }
+  } else if(v === 5){
+    if(r2){
+      P.forEach((p) => {
+        gcFoMk(p.x, p.y, 100, 1.3, e.x, e.y - 10, 2);
+        const px = p.x, py = p.y;
+        later(1300, () => { for(let i = 0; i < 14; i++) gcDjEShoot({ x: px, y: py, col: pal[4] }, i / 14 * Math.PI * 2, 190, 8, { col: '#ffb066' }); gcDjE(['sh', 8]); });
+      });
+      e.ch = 0.3; gcDjE(['m', 'OBUS PERFORANT', 'Le canon principal te vise']); e.t = 2.8;
+    } else {
+      const b0 = a - 0.9;
+      for(let k = 0; k < 24; k++) later(k * 55, () => { for(let s = -1; s <= 1; s += 2) gcDjEShoot({ x: e.x + s * 44, y: e.y - 30, col: pal[4] }, b0 + k * 0.075, 340, 6, { col: '#ffe08a' }); e.ch = 0.1; });
+      gcDjE(['m', 'BALAYAGE DES MITRAILLEUSES', 'Mets-toi à l’abri']); e.t = 2.6;
+    }
+  }
+}
+
+
 /* ===== Le Refuge : le camp devient un hall abandonné du complexe, sûr et chaud au milieu des ruines ===== */
 function gcCpOn(g) { return !!(g && g.camp && !g.story); }
 // trous dans le toit (coordonnées monde) : la lune passe par là
@@ -26507,6 +27473,7 @@ function gcDjDraw() {
   g.fx.forEach((p) => {
     if(p.tele){ const q = 1 - p.life / p.max; x.strokeStyle = p.col; x.globalAlpha = 0.4 + q * 0.6; x.lineWidth = 4; x.beginPath(); x.ellipse(p.x, p.y + 10, (p.k === 'boss' ? 60 : 24) * (1.6 - q * 0.6), (p.k === 'boss' ? 24 : 10) * (1.6 - q * 0.6), 0, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; }
     if(p.met){ gcSxMet(x, g, p); }
+    if(p.emk) gcFoMkDraw(x, g, p);
   });
   // traînée de dash
   g.P.forEach((p, i) => { if(p.dashT > 0 && !p.gone && Math.random() < 0.7) g.ghosts.push({ x: p.x, y: p.y, pi: i, face: p.aimX < 0 ? -1 : 1, life: 0.22, max: 0.22, k: 1 }); });
@@ -26536,7 +27503,7 @@ function gcDjDraw() {
     Object.assign(p, sv);
     x.globalAlpha = 1;
   } }));
-  g.en.forEach((e) => D.push({ y: e.y + e.r * 0.7, f: () => gcDjDrawEnemy(x, g, e) }));
+  g.en.forEach((e) => D.push({ y: e.y + e.r * 0.7, f: () => gcFoDraw(x, g, e) }));
   g.pillars.forEach((q) => D.push({ y: q.y, f: () => gcDjCrisp(g, x, (lx) => gcDjDrawPillar(lx, g, q), 0.6, q.x, q.y - 90, 150) }));
   g.P.forEach((p) => { if(!p.gone) D.push({ y: p.y + 13, f: () => gcDjDrawHero(x, g, p) }); });
   if(g.camp) gcDjCampD(D, x, g);
@@ -26567,6 +27534,8 @@ function gcDjDraw() {
   gcDjAmbDraw(x, g);
   g.fx.forEach((p) => {
     const q = p.life / p.max;
+    if(p.elz){ gcFoLzDraw(x, g, p); return; }
+    if(p.emk) return;
     if(p.ks){ gcDjDrawKs(x, p); return; }
     if(p.ax){ if(!gcDjArmAx(x, g, p, q)) gcDjAxDraw(x, g, p, q); return; }
     if(p.inkx){ gcDjDrawInk(x, g, p, q); return; }
@@ -26717,7 +27686,7 @@ function gcDjDraw() {
     const by = g.vw < 760 ? 96 : 34;
     M.fillStyle = 'rgba(0,0,0,0.6)'; M.fillRect(g.vw / 2 - bw2 / 2, by, bw2, 12);
     M.fillStyle = '#ff2a4a'; M.fillRect(g.vw / 2 - bw2 / 2, by, bw2 * Math.max(0, boss.hp / boss.max), 12);
-    M.font = 'bold 12px Orbitron, sans-serif'; M.fillStyle = '#fff'; M.textAlign = 'center'; M.fillText(boss.k === 'nb' ? 'NIGHTBORNE · BOSS SECRET' : g.bio.bn.toUpperCase(), g.vw / 2, by - 8);
+    M.font = 'bold 12px Orbitron, sans-serif'; M.fillStyle = '#fff'; M.textAlign = 'center'; M.fillText(boss.k === 'nb' ? 'NIGHTBORNE · BOSS SECRET' : gcFo2Bn(g).toUpperCase(), g.vw / 2, by - 8);
     const ps = gcDjBossPas();
     const st = [boss.k === 'nb' ? '◆ LAME DU NÉANT' : '◆ ' + ps.n.toUpperCase()];
     if(boss.shT > 0) st.push('BOUCLIER'); if(boss.hp / boss.max < (boss.k === 'nb' ? 0.5 : 0.33)) st.push('ENRAGÉ');
