@@ -13318,13 +13318,13 @@ function gcDjTiTitleHtml() {
     </div>
     <button type="button" class="dj-ti-press px" onclick="gcDjTiPress()" aria-label="Appuie pour commencer"><img src="${gcDjPxText('APPUIE POUR COMMENCER', GC_DJ_PXWHITE, 2, true)}" alt=""></button>
     <nav class="dj-ti-menu">
-      <button type="button" class="pri" style="--i:0" onclick="gcDjTiGo('camp')"><b>JOUER</b><small>Le camp · héros · aventure</small></button>
+      <button type="button" class="pri" style="--i:0" onclick="gcHqJouer()"><b>JOUER</b><small>Le camp · héros · aventure</small></button>
       <button type="button" style="--i:1" onclick="gcDjTiSalon()"><b>SALON MULTIJOUEUR</b><small>Jusqu’à 4 joueurs</small></button>
       <button type="button" style="--i:2" class="dj-ti-mu" onclick="gcDjTiMu()"><b>MUSIQUE · ${mu ? 'ON' : 'OFF'}</b><small>Thèmes des mondes</small></button>
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v393 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v394 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon() {
@@ -49424,3 +49424,2787 @@ document.addEventListener('click', (ev) => {
         searchResults.classList.remove('active');
     }
 });
+
+/* ===================================================================================
+   MODE HISTOIRE · QG D'HALCYON (prototype, compte admin)
+   Vraie scène 3D (WebGL, vue RPG de face) rendue en basse résolution puis agrandie
+   au pixel près : de la 2.5D au rendu pixel art, avec un éclairage coloré réel.
+   Toutes les textures sont dessinées en pixels par le code.
+   =================================================================================== */
+let gcHq = null;
+let gcHqSex = (() => { try { return localStorage.getItem('hqSex') === 'f' ? 'f' : 'm'; } catch(e){ return 'm'; } })();
+
+// palette de la salle de contrôle (bleu-vert métal, orange des écrans, rouge des tubes, vert des voyants)
+const GC_HQ_C = {
+  out: '#081218', m0: '#10222c', m1: '#183240', m2: '#21455a', m3: '#2c5b72', m4: '#3f7f96', m5: '#62a6ba',
+  or0: '#2a1004', or1: '#5a2408', or2: '#c2560e', or3: '#ff9a3c', or4: '#ffd08a',
+  rd1: '#5a0c0c', rd2: '#d0281e', rd3: '#ff5a3c', rd4: '#ffc0a0',
+  gr1: '#0c3a1e', gr2: '#1f8a44', gr3: '#3dff7a', gr4: '#c8ffd8',
+  cy1: '#0a3a48', cy2: '#1aa0c0', cy3: '#5fe0ff', cy4: '#d8faff',
+  wh1: '#5c7c88', wh2: '#8fb0ba', wh3: '#c4dce2'
+};
+
+// palette de l'aile médicale (blanc, menthe, bois clair, orange d'Halcyon)
+const GC_HQ_W = {
+  w0: '#8a8aa0', w1: '#6a6a82', w2: '#4c4c62', w3: '#34344a', w4: '#1c1c2a', grout: '#121018',
+  f0: '#2e2c3c', f1: '#282636', f1h: '#3e3c52', f0d: '#1e1c2a',
+  m0: '#2a2e4c', m0d: '#22263e', m1: '#1a1e34', m2: '#10142a',
+  or: '#ff9a3c', ord: '#c0561a', wd0: '#4a4660', wd1: '#36324a', wd2: '#221f32',
+  n1: '#3cf0ff', n1d: '#1680a8', n2: '#ff3cc8', n2d: '#8e1a78', n3: '#a070ff',
+  br0: '#3a2e40', br1: '#33293a', br2: '#2c2434', brh: '#4a3a50', rust: '#5a3428'
+};
+
+/* ----- entrée : le bouton JOUER du Roguelike propose Donjon ou Histoire au compte admin ----- */
+function gcHqJouer() {
+  if (!isAki()) { gcDjTiGo('camp'); return; }
+  const T = gcDjTi;
+  if (!T) return;
+  gcHqCss();
+  let el = document.getElementById('hqPick');
+  if (el) el.remove();
+  el = document.createElement('div');
+  el.id = 'hqPick';
+  el.className = 'hq-pick';
+  el.innerHTML = `<div class="hq-pick-b"><small>// CHOISIS TON MODE</small>
+    <button type="button" onclick="gcHqPickGo('dj')"><b>MODE DONJON</b><span>Le Refuge · héros · roguelike</span></button>
+    <button type="button" class="hi" onclick="gcHqPickGo('hq')"><b>MODE HISTOIRE</b><span>Halcyon · prototype admin</span></button>
+    <button type="button" class="x" onclick="document.getElementById('hqPick').remove()">Retour</button></div>`;
+  el.onclick = (e) => { if (e.target === el) el.remove(); };
+  T.ui.appendChild(el);
+}
+function gcHqPickGo(k) {
+  const el = document.getElementById('hqPick');
+  if (el) el.remove();
+  if (k === 'dj') { gcDjTiGo('camp'); return; }
+  gcHqOpen();
+}
+
+function gcHqCss() {
+  if (document.getElementById('hqCss')) return;
+  if (!document.getElementById('djPxFont')) { const l = document.createElement('link'); l.id = 'djPxFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap'; document.head.appendChild(l); }
+  const s = document.createElement('style');
+  s.id = 'hqCss';
+  s.textContent = `
+.hq-pick{ position:absolute; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(2,6,10,.72); }
+.hq-pick-b{ display:flex; flex-direction:column; gap:10px; min-width:320px; padding:20px; background:#0b1a22; border:2px solid #2c5b72; box-shadow:0 0 0 2px #081218, 0 10px 40px rgba(0,0,0,.6); font-family:'Pixelify Sans', monospace; }
+.hq-pick-b small{ color:#62a6ba; letter-spacing:.2em; font-size:12px; }
+.hq-pick-b button{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:12px 14px; background:#10222c; border:2px solid #21455a; color:#c4dce2; cursor:pointer; font:inherit; text-align:left; }
+.hq-pick-b button b{ font-size:20px; letter-spacing:.08em; color:#e8f6fa; }
+.hq-pick-b button span{ font-size:13px; color:#8fb0ba; }
+.hq-pick-b button:hover{ border-color:#5fe0ff; background:#14303c; }
+.hq-pick-b button.hi:hover{ border-color:#ff9a3c; }
+.hq-pick-b button.hi b{ color:#ffd08a; }
+.hq-pick-b button.x{ align-items:center; padding:8px; font-size:14px; color:#8fb0ba; }
+.hq{ position:fixed; inset:0; z-index:10050; background:#06050d; overflow:hidden; font-family:'Pixelify Sans', monospace; color:#d8eef4; user-select:none; }
+.hq canvas.hq-c{ position:absolute; left:0; top:0; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; }
+.hq-vig{ position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 46%, transparent 48%, rgba(6,2,16,.7) 100%); }
+.hq-hud{ position:absolute; left:14px; top:12px; pointer-events:none; text-shadow:0 2px 0 #000; }
+.hq-hud small{ display:block; font-size:12px; letter-spacing:.22em; color:#ff9a3c; }
+.hq-hud b{ font-size:20px; letter-spacing:.06em; }
+.hq-time{ position:absolute; left:50%; top:12px; transform:translateX(-50%); display:flex; align-items:baseline; gap:8px; padding:3px 10px; background:rgba(8,14,22,.72); border:2px solid #2c5b72; pointer-events:none; text-shadow:0 2px 0 #000; }
+.hq-time b{ font-size:22px; font-weight:400; line-height:1; letter-spacing:.1em; color:#e8f6fa; text-shadow:none; }
+.hq-time span{ font-size:12px; letter-spacing:.2em; color:#ffb36a; }
+.hq-map{ position:absolute; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:rgba(0,6,10,.55); cursor:pointer; }
+.hq-map .w{ width:min(92vw, 160vh); aspect-ratio:400/250; border:2px solid #3cf0ff; box-shadow:0 0 0 2px #04202a, 0 0 30px rgba(60,240,255,.35), inset 0 0 40px rgba(60,240,255,.15); animation:hqMapIn .35s steps(7) both, hqMapFk 3.3s steps(1) infinite .4s; }
+.hq-map canvas{ display:block; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; }
+.hq-map .k{ position:absolute; right:14px; bottom:12px; font-size:13px; color:#62a6ba; }
+.hq-map.off .w{ animation:hqMapOut .25s steps(5) both; }
+@keyframes hqMapIn{ 0%{ transform:scaleY(.02) scaleX(.6); opacity:.4; } 60%{ transform:scaleY(1.04); opacity:1; } 100%{ transform:none; } }
+@keyframes hqMapOut{ to{ transform:scaleY(.02); opacity:0; } }
+@keyframes hqMapFk{ 0%,92%,96%{ opacity:1; } 94%{ opacity:.55; } }
+.hq-keys{ position:absolute; right:14px; bottom:12px; font-size:13px; color:#8fb0ba; text-shadow:0 2px 0 #000; pointer-events:none; }
+.hq-btn{ position:absolute; right:14px; top:12px; padding:6px 12px; background:#10222c; border:2px solid #2c5b72; color:#c4dce2; font:inherit; font-size:14px; cursor:pointer; }
+.hq-btn:hover{ border-color:#5fe0ff; }
+.hq-pano{position:absolute;inset:0;z-index:30;opacity:0;pointer-events:none;transition:opacity .8s;cursor:pointer}.hq-pano.on{opacity:1;pointer-events:auto}.hq-pano i{position:absolute;left:0;right:0;height:9vh;background:#04050a;top:-9vh;transition:top 1.1s}.hq-pano i+i{top:auto;bottom:-9vh;transition:bottom 1.1s}.hq-pano.on i{top:0}.hq-pano.on i+i{top:auto;bottom:0}.hq-pano .t{position:absolute;left:6vw;bottom:13vh;color:#fff;text-shadow:0 2px 0 #04050a,0 0 14px rgba(4,5,16,.9);max-width:44ch}.hq-pano .t small{display:block;color:#ff9a3c;letter-spacing:.24em;font-size:12px}.hq-pano .t b{display:block;font-size:34px;letter-spacing:.14em;margin:4px 0}.hq-pano .t span{font-size:15px;line-height:1.5;color:#d8e4ff}.hq-pano em{position:absolute;right:3vw;bottom:3.4vh;font-style:normal;font-size:12px;color:#8a94b8}
+.hq-prompt{ position:absolute; left:50%; bottom:22%; transform:translateX(-50%); padding:4px 10px; background:rgba(8,18,24,.9); border:2px solid #2c5b72; font-size:15px; display:none; }
+.hq-prompt kbd{ display:inline-block; min-width:18px; margin-right:6px; padding:0 4px; background:#ff9a3c; color:#2a1004; font:inherit; font-weight:700; text-align:center; }
+.hq-dlg{ position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:min(760px, calc(100% - 28px)); min-height:110px; padding:12px 16px 14px; background:rgba(8,16,22,.96); border:2px solid #2c5b72; box-shadow:0 0 0 2px #081218; display:none; cursor:pointer; }
+.hq-dlg .n{ display:inline-block; margin:-24px 0 6px -4px; padding:2px 10px; background:#10222c; border:2px solid #ff9a3c; color:#ffd08a; font-size:15px; letter-spacing:.08em; }
+.hq-dlg .t{ font-size:17px; line-height:1.45; color:#e4f2f6; white-space:pre-wrap; }
+.hq-dlg .k{ position:absolute; right:12px; bottom:8px; font-size:12px; color:#62a6ba; animation:hqBl 1s steps(2) infinite; }
+@keyframes hqBl{ 50%{ opacity:0; } }
+.hq-sel{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:radial-gradient(ellipse at 50% 40%, #0e2430, #03070a 70%); }
+.hq-sel h2{ margin:0; font-family:'Pixelify Sans', monospace; font-size:30px; letter-spacing:.12em; color:#e8f6fa; font-weight:600; }
+.hq-sel p{ margin:0; color:#8fb0ba; font-size:15px; max-width:560px; text-align:center; line-height:1.5; }
+.hq-sel .row{ display:flex; gap:18px; }
+.hq-sel button.card{ display:flex; flex-direction:column; align-items:center; gap:8px; width:190px; padding:14px 10px 12px; background:#0b1a22; border:2px solid #21455a; color:#c4dce2; font:inherit; cursor:pointer; }
+.hq-sel button.card canvas{ width:192px; height:192px; image-rendering:pixelated; }
+.hq-sel button.card b{ font-size:20px; letter-spacing:.1em; }
+.hq-sel button.card span{ font-size:13px; color:#8fb0ba; }
+.hq-sel button.card:hover, .hq-sel button.card.on{ border-color:#ff9a3c; background:#10222c; }
+.hq-sel .go{ padding:10px 26px; background:#ff9a3c; border:0; color:#2a1004; font:inherit; font-size:18px; font-weight:700; letter-spacing:.12em; cursor:pointer; }
+.hq-sel .back{ background:none; border:0; color:#62a6ba; font:inherit; font-size:14px; cursor:pointer; }
+.hq-flash{ position:absolute; inset:0; z-index:25; background:#000; pointer-events:none; }
+.hq canvas.hq-holo{ position:absolute; left:0; top:0; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; pointer-events:none; }
+.hq-intro{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#000; transition:opacity 1.2s; }
+.hq-intro div{ font-size:22px; line-height:1.9; text-align:center; color:#c4dce2; white-space:pre-line; }
+.hq-intro i{ font-style:normal; color:#ff9a3c; }
+.hq-pause{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(2,6,10,.7); }
+.hq-pause .b{ display:flex; flex-direction:column; gap:8px; padding:18px; background:#0b1a22; border:2px solid #2c5b72; min-width:240px; }
+.hq-pause .b b{ font-size:22px; letter-spacing:.14em; text-align:center; margin-bottom:6px; }
+.hq-pause button{ padding:8px; background:#10222c; border:2px solid #21455a; color:#c4dce2; font:inherit; font-size:16px; cursor:pointer; }
+.hq-pause button:hover{ border-color:#ff9a3c; }
+`;
+  document.head.appendChild(s);
+}
+
+/* ----- ouverture : choix du personnage, puis réveil dans le QG ----- */
+function gcHqOpen() {
+  gcHqCss();
+  gcHqClose(true);
+  try { if (gcDjTi) gcTaStop(gcDjTi); } catch (e) { /* rien */ }
+  try { gcDjTiMusic(false); } catch (e) { /* rien */ }
+  const ov = document.createElement('div');
+  ov.className = 'hq';
+  ov.id = 'hqOv';
+  (document.fullscreenElement || document.body).appendChild(ov);
+  gcHq = { ov, run: false, keys: {}, raf: 0 };
+  gcHqChars(() => {});
+  gcHqSelHtml();
+}
+function gcHqSelHtml() {
+  const H = gcHq;
+  if (!H) return;
+  let el = H.ov.querySelector('.hq-sel');
+  if (!el) { el = document.createElement('div'); el.className = 'hq-sel'; H.ov.appendChild(el); }
+  el.innerHTML = `<small style="color:#ff9a3c;letter-spacing:.24em">// HALCYON · DOSSIER DE RÉCUPÉRATION</small>
+    <h2>QUI A ÉTÉ RETROUVÉ ?</h2>
+    <p>Une silhouette sans nom, remontée des Profondeurs par une équipe d’Halcyon. Elle ne se souvient de rien.</p>
+    <div class="row">
+      <button type="button" class="card${gcHqSex === 'm' ? ' on' : ''}" onclick="gcHqSex='m';try{localStorage.setItem('hqSex','m')}catch(e){};gcHqSelHtml()"><canvas data-s="m" width="64" height="64"></canvas><b>LUI</b><span>Le rescapé</span></button>
+      <button type="button" class="card${gcHqSex === 'f' ? ' on' : ''}" onclick="gcHqSex='f';try{localStorage.setItem('hqSex','f')}catch(e){};gcHqSelHtml()"><canvas data-s="f" width="64" height="64"></canvas><b>ELLE</b><span>La rescapée</span></button>
+    </div>
+    <button type="button" class="go" onclick="gcHqIntro()">SE RÉVEILLER</button>
+    <button type="button" class="back" onclick="gcHqClose()">◂ Retour à l’écran titre</button>`;
+  gcHqChars(() => el.querySelectorAll('canvas').forEach((c) => {
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.clearRect(0, 0, 64, 64);
+    gcHqMaidDraw(x, 0, 0, 0, false);
+  }));
+}
+function gcHqIntro() {
+  const H = gcHq;
+  if (!H) return;
+  const sel = H.ov.querySelector('.hq-sel');
+  if (sel) sel.remove();
+  const f = gcHqSex === 'f';
+  gcHqStart();
+}
+function gcHqClose(silent) {
+  const H = gcHq;
+  if (H) {
+    H.run = false;
+    if (H.raf) cancelAnimationFrame(H.raf);
+    if (H.introT) window.clearTimeout(H.introT);
+    if (H.kd) { window.removeEventListener('keydown', H.kd); window.removeEventListener('keyup', H.ku); window.removeEventListener('resize', H.rs); window.removeEventListener('blur', H.bl); }
+    gcHqAudio(false);
+    if (H.gl) { const ext = H.gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); }
+    H.ov.remove();
+    gcHq = null;
+  }
+  if (!silent) { try { if (gcDjTi) gcDjTiScene('title'); } catch (e) { /* rien */ } }
+}
+
+/* ----- personnages : feuille pixel art 40 × 60 (face, dos, profil ; 4 images de marche, 2 de respiration) ----- */
+const GC_HQ_CW = 40, GC_HQ_CH = 60;
+const GC_HQ_SKR = { m: 0, f: 1, off: 2 };
+const GC_HQ_NF = 10, GC_HQ_MW = 64;
+let gcHqChImg = null, gcHqMaidImg = null, gcHqNpcImg = null, gcHqAtkImg = null, gcHqCmbImg = null;
+// charge la feuille des PNJ et celle du personnage principal (Battle maid), puis rappelle cb
+function gcHqChars(cb) {
+  const ok = (im) => im && im.complete && im.naturalWidth;
+  if (!gcHqChImg) { gcHqChImg = new Image(); gcHqChImg.src = 'assets/hq/chars.png?v=394b'; }
+  if (!gcHqMaidImg) { gcHqMaidImg = new Image(); gcHqMaidImg.src = 'assets/hq/maid.png?v=394b'; }
+  if (!gcHqNpcImg) { gcHqNpcImg = new Image(); gcHqNpcImg.src = 'assets/hq/npc.png?v=394c'; }
+  if (!gcHqCmbImg) { gcHqCmbImg = new Image(); gcHqCmbImg.src = 'assets/hq/cmb.png?v=394e'; }
+  if (!gcHqAtkImg) { gcHqAtkImg = new Image(); gcHqAtkImg.src = 'assets/hq/atk.png?v=394d'; }
+  const chk = () => { if (ok(gcHqChImg) && ok(gcHqMaidImg) && ok(gcHqNpcImg) && ok(gcHqAtkImg) && ok(gcHqCmbImg)) { cb(gcHqChImg); return true; } return false; };
+  if (chk()) return;
+  let done = false;
+  const go = () => { if (!done && chk()) done = true; };
+  gcHqChImg.addEventListener('load', go, { once: true });
+  gcHqMaidImg.addEventListener('load', go, { once: true });
+  gcHqNpcImg.addEventListener('load', go, { once: true });
+  gcHqAtkImg.addEventListener('load', go, { once: true });
+  gcHqCmbImg.addEventListener('load', go, { once: true });
+}
+// personnage principal : 4 images de repos puis 6 de course, de profil vers la droite (64 × 64)
+function gcHqMaidDraw(x, ox, oy, f, flip) {
+  const im = gcHqMaidImg;
+  if (!im || !im.naturalWidth) return;
+  x.save();
+  if (flip) { x.translate(ox + GC_HQ_MW, oy); x.scale(-1, 1); x.drawImage(im, f * GC_HQ_MW, 0, GC_HQ_MW, GC_HQ_MW, 0, 0, GC_HQ_MW, GC_HQ_MW); }
+  else x.drawImage(im, f * GC_HQ_MW, 0, GC_HQ_MW, GC_HQ_MW, ox, oy, GC_HQ_MW, GC_HQ_MW);
+  x.restore();
+}
+// dessine un personnage (sk, direction 0 face / 1 dos / 2 profil, image 0..5) sur un canvas 2D
+function gcHqSprDraw(x, ox, oy, sk, d, f, flip) {
+  const im = gcHqChImg;
+  if (!im || !im.naturalWidth) return;
+  const sx = (d * GC_HQ_NF + f) * GC_HQ_CW, sy = (GC_HQ_SKR[sk] || 0) * GC_HQ_CH;
+  x.save();
+  if (flip) { x.translate(ox + GC_HQ_CW, oy); x.scale(-1, 1); x.drawImage(im, sx, sy, GC_HQ_CW, GC_HQ_CH, 0, 0, GC_HQ_CW, GC_HQ_CH); }
+  else x.drawImage(im, sx, sy, GC_HQ_CW, GC_HQ_CH, ox, oy, GC_HQ_CW, GC_HQ_CH);
+  x.restore();
+}
+
+/* ----- cycle jour / nuit : horloge du jeu et couleurs de l'ambiance selon l'heure ----- */
+// 1 seconde réelle = 1 minute de jeu ; la partie commence à l'heure réelle du joueur
+const GC_HQ_TODK = [
+  // heure, ambiance décor, ambiance personnages, couleur du soleil, force des rayons, lumière des fenêtres, force des néons, fond, voile sombre, ciel (haut → bas), tours loin / près, fenêtres allumées, pluie, poussière
+  { h: 0, amb: [0.27, 0.25, 0.38], spr: [0.5, 0.48, 0.62], sun: [0.4, 0.46, 1.0], sk: 1.0, win: [0.16, 0.19, 0.45], neon: 1.0, bg: [0.024, 0.02, 0.05], vig: 0.7, sky: ['#0a0818', '#0e0b22', '#130e2c', '#1a1236', '#221640', '#2c1a48', '#3a1e52', '#4c225c'], tf: '#241a3c', tn: '#0e0a1a', lit: 1, rain: 1 },
+  { h: 4.8, amb: [0.29, 0.26, 0.4], spr: [0.52, 0.5, 0.64], sun: [0.5, 0.48, 1.0], sk: 0.9, win: [0.2, 0.2, 0.45], neon: 1.0, bg: [0.03, 0.025, 0.06], vig: 0.68, sky: ['#0c0a20', '#14102c', '#1c1438', '#261a44', '#32204e', '#442656', '#5a2c5c', '#743660'], tf: '#2c2044', tn: '#120c20', lit: 0.9, rain: 0.6 },
+  { h: 6.4, amb: [0.9, 0.7, 0.74], spr: [0.82, 0.68, 0.72], sun: [1.0, 0.56, 0.44], sk: 1.7, win: [0.95, 0.52, 0.42], neon: 0.75, bg: [0.08, 0.05, 0.07], vig: 0.5, sky: ['#2c2a5c', '#4a3a72', '#7a4a7e', '#b45c7a', '#e2766e', '#f89a6a', '#ffc078', '#ffd890'], tf: '#6a4a6a', tn: '#2e2034', lit: 0.45, rain: 0 },
+  { h: 9, amb: [1.32, 1.3, 1.34], spr: [0.95, 0.93, 0.95], sun: [1.0, 0.9, 0.72], sk: 2.8, win: [1.3, 1.18, 0.98], neon: 0.5, bg: [0.12, 0.13, 0.17], vig: 0.36, sky: ['#3a7ad0', '#4a88d8', '#5a96de', '#6aa4e4', '#7cb2e8', '#90c0ec', '#a6ceee', '#bcdaf0'], tf: '#7a8eae', tn: '#3e4c66', lit: 0.12, rain: 0 },
+  { h: 13, amb: [1.5, 1.48, 1.46], spr: [1.0, 1.0, 1.0], sun: [1.0, 0.96, 0.86], sk: 3.0, win: [1.4, 1.32, 1.14], neon: 0.45, bg: [0.14, 0.15, 0.19], vig: 0.32, sky: ['#2e74d4', '#3e82da', '#4e90e0', '#60a0e6', '#74aeea', '#8abcee', '#a2caf0', '#b8d8f2'], tf: '#8496b4', tn: '#46546e', lit: 0.08, rain: 0 },
+  { h: 17, amb: [1.36, 1.22, 1.14], spr: [0.96, 0.9, 0.86], sun: [1.0, 0.8, 0.56], sk: 2.8, win: [1.3, 1.0, 0.7], neon: 0.55, bg: [0.12, 0.11, 0.13], vig: 0.38, sky: ['#3c6cc0', '#5078c4', '#6a86c4', '#8694c0', '#a4a2ba', '#c4b0ae', '#e0bc9c', '#f4c88a'], tf: '#7c809a', tn: '#3e4258', lit: 0.2, rain: 0 },
+  { h: 19.2, amb: [0.92, 0.6, 0.62], spr: [0.86, 0.6, 0.62], sun: [1.0, 0.44, 0.3], sk: 2.4, win: [1.1, 0.5, 0.36], neon: 0.85, bg: [0.08, 0.04, 0.06], vig: 0.5, sky: ['#2a1e5a', '#46246a', '#6a2c74', '#943670', '#c04864', '#e66450', '#fa8a40', '#ffb24a'], tf: '#5a2e56', tn: '#24122a', lit: 0.6, rain: 0 },
+  { h: 20.8, amb: [0.33, 0.27, 0.45], spr: [0.58, 0.5, 0.68], sun: [0.7, 0.36, 0.9], sk: 1.3, win: [0.3, 0.2, 0.5], neon: 1.0, bg: [0.04, 0.025, 0.07], vig: 0.62, sky: ['#120c2a', '#1a1236', '#241642', '#30194c', '#3e1c54', '#501e5a', '#62205c', '#78245c'], tf: '#2e1e46', tn: '#100a1e', lit: 0.95, rain: 0.4 },
+  { h: 22.5, amb: [0.27, 0.25, 0.38], spr: [0.5, 0.48, 0.62], sun: [0.4, 0.46, 1.0], sk: 1.0, win: [0.16, 0.19, 0.45], neon: 1.0, bg: [0.024, 0.02, 0.05], vig: 0.7, sky: ['#0a0818', '#0e0b22', '#130e2c', '#1a1236', '#221640', '#2c1a48', '#3a1e52', '#4c225c'], tf: '#241a3c', tn: '#0e0a1a', lit: 1, rain: 1 }
+];
+let gcHqTod = null;
+function gcHqTodAt(h) {
+  const K = GC_HQ_TODK;
+  h = ((h % 24) + 24) % 24;
+  let i = 0; while (i < K.length - 1 && K[i + 1].h <= h) i++;
+  const a = K[i], b = i < K.length - 1 ? K[i + 1] : { ...K[0], h: 24 };
+  const u = (h - a.h) / Math.max(0.001, b.h - a.h), sm = u * u * (3 - 2 * u);
+  const L = (p, q) => p + (q - p) * sm, V = (p, q) => p.map((v, j) => L(v, q[j]));
+  const hx = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  const C = (p, q) => { const A = hx(p), B = hx(q); return '#' + A.map((v, j) => Math.round(L(v, B[j])).toString(16).padStart(2, '0')).join(''); };
+  // position du soleil et de la lune dans les fenêtres (0 = horizon, 1 = haut)
+  const sunE = Math.sin(Math.max(0, Math.min(1, (h - 6) / 14)) * Math.PI), moonE = Math.sin(Math.max(0, Math.min(1, ((h + 4) % 24) / 9.5)) * Math.PI);
+  return {
+    h, amb: V(a.amb, b.amb), spr: V(a.spr, b.spr), sun: V(a.sun, b.sun), sk: L(a.sk, b.sk), win: V(a.win, b.win), neon: L(a.neon, b.neon), bg: V(a.bg, b.bg), vig: L(a.vig, b.vig),
+    sky: a.sky.map((c, j) => C(c, b.sky[j])), tf: C(a.tf, b.tf), tn: C(a.tn, b.tn), lit: L(a.lit, b.lit), rain: L(a.rain, b.rain),
+    sunE: h > 6 && h < 20 ? sunE : -1, moonE: h > 20 || h < 5.5 ? moonE : -1
+  };
+}
+function gcHqTodName(h) {
+  return h >= 5 && h < 7.5 ? 'AUBE' : h < 12 && h >= 7.5 ? 'MATIN' : h >= 12 && h < 14 ? 'MIDI' : h >= 14 && h < 18 ? 'APRÈS-MIDI' : h >= 18 && h < 21 ? 'CRÉPUSCULE' : 'NUIT';
+}
+
+/* ----- textures pixel : 32 pixels par mètre, écrans et voyants animés, pixels lumineux codés dans l'alpha ----- */
+const GC_HQ_PPU = 32, GC_HQ_AS = 2048;
+function gcHqAtlas(H) {
+  const S = GC_HQ_AS;
+  const A = { cv: document.createElement('canvas'), x: null, rx: 0, ry: 0, rh: 0, R: {}, anim: [] };
+  A.cv.width = A.cv.height = S;
+  const x0 = A.cv.getContext('2d', { willReadFrequently: true });
+  x0.imageSmoothingEnabled = false;
+  A.x = x0;
+  const C = GC_HQ_C;
+  const hs = (n) => { const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+  const px = (x, c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
+  // pixel lumineux : alpha 0,62 = s'allume sans dépendre des lampes
+  const ep = (x, c, a, b, w, h) => { x.clearRect(a, b, w, h); x.fillStyle = gcHqRgba(c, 0.62); x.fillRect(a, b, w, h); };
+  const alloc = (k, w, h, fn, anim) => {
+    if (A.R[k]) return A.R[k];
+    if (A.rx + w + 2 > S) { A.rx = 0; A.ry += A.rh + 2; A.rh = 0; }
+    const r = { x: A.rx + 1, y: A.ry + 1, w, h, fn, k };
+    A.rx += w + 2; A.rh = Math.max(A.rh, h);
+    A.R[k] = r;
+    if (fn) fn(A.x, r.x, r.y, w, h, 0);
+    if (anim) A.anim.push(r);
+    return r;
+  };
+  A.alloc = alloc; A.px = px; A.ep = ep; A.hs = hs;
+  A.solid = (col) => alloc('c' + col, 4, 4, (x, a, b) => px(x, col, a, b, 4, 4));
+  A.solid('#05060c'); A.solid('#ffffff');
+  const grime = (x, a, b, w, h, col, n, seed) => { for (let i = 0; i < n; i++) px(x, col, a + Math.floor(hs(seed + i * 3.1) * w), b + Math.floor(hs(seed + i * 7.7) * h), 1 + (hs(seed + i) > 0.8 ? 1 : 0), 1); };
+  const bolt = (x, a, b) => { px(x, C.m4, a, b, 1, 1); px(x, C.m0, a + 1, b + 1, 1, 1); };
+  A.grime = grime; A.bolt = bolt;
+
+  /* ---- matériaux qui se répètent (32 × 32 = 1 m²) : aile médicale claire ---- */
+  const Hc = GC_HQ_W;
+  const tiles = (cols, seed, n) => (x, a, b, w, h) => {
+    const q = 32 / n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const xa = a + i * q, yb = b + j * q, k = (i + j + seed) % cols.length;
+      px(x, cols[k][0], xa, yb, q, q);
+      px(x, cols[k][1], xa, yb, q, 1); px(x, cols[k][1], xa, yb, 1, q);
+      px(x, Hc.grout, xa, yb + q - 1, q, 1); px(x, Hc.grout, xa + q - 1, yb, 1, q);
+      grime(x, xa + 1, yb + 1, q - 2, q - 2, cols[k][2], Math.floor(q / 3), seed * 7 + i * 3 + j * 11);
+    }
+  };
+  const grate = (x, a, b, w, h, seed) => {
+    px(x, '#0e0e16', a, b, w, h);
+    for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) {
+      const bi = (i - 2) % 5 === 0, bj = (j - 2) % 5 === 0;
+      if (!bi && !bj) { if ((i + j * 3 + seed) % 9 === 0) px(x, '#15151e', a + i, b + j, 1, 1); continue; }
+      px(x, bi && bj ? '#3c3e52' : bj ? '#30323f' : '#2a2c3a', a + i, b + j, 1, 1);
+    }
+    // cadre plus épais et boulons
+    px(x, '#3a3c50', a, b, w, 2); px(x, '#3a3c50', a, b, 2, h); px(x, '#50526a', a, b, w, 1); px(x, '#24242f', a, b + h - 1, w, 1); px(x, '#24242f', a + w - 1, b, 1, h);
+    [[3, 3], [28, 3], [3, 28], [28, 28]].forEach((q) => { px(x, '#7a7c94', a + q[0], b + q[1], 1, 1); px(x, '#16161f', a + q[0] + 1, b + q[1] + 1, 1, 1); });
+    grime(x, a + 1, b + 1, 30, 30, Hc.rust, 5, seed * 13 + 2);
+    grime(x, a + 1, b + 1, 30, 30, '#1a1a24', 8, seed * 7 + 5);
+  };
+  // ---- sols détaillés : 64 × 64 pixels par mètre ----
+  const N2 = (i, j, sd) => hs(i * 1.317 + j * 7.173 + sd * 3.71);
+  const mixc = (c, f) => { const n = parseInt(c.slice(1), 16); const r = Math.min(255, Math.round(((n >> 16) & 255) * f)), g = Math.min(255, Math.round(((n >> 8) & 255) * f)), bb = Math.min(255, Math.round((n & 255) * f)); return 'rgb(' + r + ',' + g + ',' + bb + ')'; };
+  const blob = (cx, cy, rx, ry, sd, fn) => { for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) { const d = (i * i) / (rx * rx + 0.01) + (j * j) / (ry * ry + 0.01); if (d <= 1 && N2(cx + i, cy + j, sd) > d * 0.7) fn(cx + i, cy + j, d); } };
+  const grate64 = (x, a, b, sd) => {
+    // sous la grille : le vide, un tuyau et des câbles
+    for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) px(x, N2(i, j, sd) > 0.88 ? '#14141e' : '#09090f', a + i, b + j, 1, 1);
+    const py = 14 + Math.floor(hs(sd * 5.1) * 30);
+    for (let i = 0; i < 64; i++) { px(x, '#1c2236', a + i, b + py, 1, 5); px(x, '#2e3654', a + i, b + py + 1, 1, 1); px(x, '#10141f', a + i, b + py + 4, 1, 1); }
+    const cx = 10 + Math.floor(hs(sd * 2.3) * 40);
+    for (let j = 0; j < 64; j++) { const o = Math.round(Math.sin(j * 0.2 + sd) * 2); px(x, '#2a1420', a + cx + o, b + j, 2, 1); }
+    // barreaux tous les 8 pixels, arête claire en haut et à gauche
+    for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) {
+      const bi = i % 8, bj = j % 8;
+      if (bi > 1 && bj > 1) continue;
+      let c = bi <= 1 && bj <= 1 ? '#56586e' : bj === 0 ? '#4a4c62' : bj === 1 ? '#2c2e3c' : bi === 0 ? '#40425a' : '#262834';
+      const n = N2(i, j, sd + 4);
+      if (n > 0.94) c = '#686a84'; else if (n < 0.05) c = '#1c1d27';
+      px(x, c, a + i, b + j, 1, 1);
+    }
+    // rouille en taches
+    for (let k = 0; k < 3; k++) blob(8 + Math.floor(hs(sd * 3 + k) * 48), 8 + Math.floor(hs(sd * 7 + k) * 48), 3 + Math.floor(hs(k + sd) * 4), 2 + Math.floor(hs(k * 2 + sd) * 3), sd + k, (i, j, d) => { if (i < 0 || j < 0 || i > 63 || j > 63) return; if (i % 8 > 1 && j % 8 > 1) return; px(x, d < 0.35 ? '#7a4a2e' : d < 0.7 ? '#5a3428' : '#3e2620', a + i, b + j, 1, 1); });
+    // flaque : le néon s'y reflète
+    if (sd % 2) blob(16 + Math.floor(hs(sd * 11) * 30), 20 + Math.floor(hs(sd * 13) * 26), 8, 4, sd + 9, (i, j, d) => { if (i < 0 || j < 0 || i > 63 || j > 63) return; px(x, i % 8 > 1 && j % 8 > 1 ? '#121a2e' : d < 0.4 ? '#3a4a72' : '#2a3452', a + i, b + j, 1, 1); });
+    // cadre épais et boulons
+    px(x, '#2a2c3a', a, b, 64, 3); px(x, '#2a2c3a', a, b, 3, 64); px(x, '#50526a', a, b, 64, 1); px(x, '#50526a', a, b, 1, 64);
+    px(x, '#16161f', a, b + 63, 64, 1); px(x, '#16161f', a + 63, b, 1, 64);
+    [[5, 5], [56, 5], [5, 56], [56, 56]].forEach((q) => { px(x, '#4a4c60', a + q[0], b + q[1], 3, 3); px(x, '#8a8ca4', a + q[0], b + q[1], 1, 1); px(x, '#101018', a + q[0] + 2, b + q[1] + 2, 1, 1); });
+  };
+  const tile64 = (x, a, b, sd, cols) => {
+    for (let tj = 0; tj < 2; tj++) for (let ti = 0; ti < 2; ti++) {
+      const C2 = cols[(ti + tj + sd) % cols.length], xa = a + ti * 32, yb = b + tj * 32;
+      for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { const n = N2(xa + i, yb + j, sd); px(x, n > 0.86 ? C2[1] : n < 0.12 ? C2[2] : C2[0], xa + i, yb + j, 1, 1); }
+      px(x, mixc(C2[0], 1.35), xa + 2, yb + 2, 28, 1); px(x, mixc(C2[0], 1.2), xa + 2, yb + 2, 1, 28);
+      px(x, mixc(C2[0], 0.7), xa + 2, yb + 29, 28, 1); px(x, mixc(C2[0], 0.75), xa + 29, yb + 2, 1, 28);
+      px(x, '#0c0b12', xa, yb, 32, 2); px(x, '#0c0b12', xa, yb, 2, 32);
+      // rayures et taches
+      for (let k = 0; k < 3; k++) { const sx = xa + 4 + Math.floor(hs(sd + ti * 5 + tj * 9 + k) * 22), sy = yb + 4 + Math.floor(hs(sd * 3 + k + ti + tj * 2) * 22); for (let q = 0; q < 5; q++) px(x, mixc(C2[0], 1.45), sx + q, sy + (q >> 1), 1, 1); }
+      blob(xa + 8 + Math.floor(hs(sd + ti * 3 + tj) * 16), yb + 8 + Math.floor(hs(sd + tj * 3 + ti * 7) * 16), 4, 3, sd + ti + tj * 3, (i, j) => px(x, mixc(C2[0], 0.78), i, j, 1, 1));
+    }
+    // fissure
+    let cx = a + 10 + Math.floor(hs(sd * 9) * 40), cy = b + 3;
+    for (let k = 0; k < 40 && cy < b + 61; k++) { px(x, '#0a0910', cx, cy, 1, 1); px(x, mixc(cols[0][0], 1.4), cx + 1, cy, 1, 1); cy++; if (hs(k * 3.3 + sd) > 0.6) cx += hs(k + sd) > 0.5 ? 1 : -1; }
+  };
+  const conc64 = (x, a, b, sd) => {
+    for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const n = N2(i, j, sd), m = N2(i >> 3, j >> 3, sd + 2); px(x, n > 0.9 ? '#3a3848' : n < 0.1 ? '#1a1924' : m > 0.6 ? '#2c2b38' : '#272633', a + i, b + j, 1, 1); }
+    px(x, '#121119', a + 31, b, 2, 64); px(x, '#121119', a, b + 31, 64, 2); px(x, '#3c3a4c', a + 33, b, 1, 64); px(x, '#3c3a4c', a, b + 33, 64, 1);
+    for (let k = 0; k < 2; k++) { let cx = a + 6 + Math.floor(hs(sd * 4 + k) * 50), cy = b + 2; for (let q = 0; q < 60 && cy < b + 62; q++) { px(x, '#0c0b12', cx, cy, 1, 1); if (q % 3 === 0) px(x, '#403e52', cx + 1, cy, 1, 1); cy++; if (hs(q * 1.7 + k + sd) > 0.55) cx += hs(q + k * 9) > 0.5 ? 1 : -1; } }
+    blob(20 + Math.floor(hs(sd) * 20), 18 + Math.floor(hs(sd * 2) * 24), 9, 6, sd + 5, (i, j, d) => px(x, d < 0.5 ? '#1e1d28' : '#232230', a + i, b + j, 1, 1));
+    // éclats de peinture et taches d'huile
+    for (let k = 0; k < 5; k++) { const ix = Math.floor(hs(sd * 13 + k) * 60), iy = Math.floor(hs(sd * 17 + k) * 60); px(x, k % 2 ? '#3e3c50' : '#16151e', a + ix, b + iy, 2, 1); }
+  };
+  alloc('fl', 64, 64, (x, a, b) => grate64(x, a, b, 1));
+  alloc('flv', 64, 64, (x, a, b) => {
+    grate64(x, a, b, 2);
+    // bouche d'aération : grille ronde et ventilateur
+    for (let j = -14; j <= 14; j++) for (let i = -14; i <= 14; i++) { const r = Math.hypot(i, j); if (r > 14) continue; px(x, r > 12 ? '#3a3c50' : r > 11 ? '#5a5c74' : '#07070c', a + 32 + i, b + 32 + j, 1, 1); }
+    for (let k = 0; k < 6; k++) { const an = k / 6 * 6.283; for (let q = 3; q < 11; q++) px(x, q < 5 ? '#2a2c3a' : '#1c1d28', a + 32 + Math.round(Math.cos(an + q * 0.08) * q), b + 32 + Math.round(Math.sin(an + q * 0.08) * q), 2, 1); }
+    px(x, '#4a4c60', a + 30, b + 30, 4, 4); ep(x, '#ff6a3c', a + 31, b + 50, 3, 1);
+  });
+  alloc('flc', 64, 64, (x, a, b) => tile64(x, a, b, 0, [[Hc.m0, '#3a4064', Hc.m1], [Hc.f0, Hc.f1h, Hc.f0d]]));
+  alloc('fl2', 64, 64, (x, a, b) => conc64(x, a, b, 3));
+  alloc('flr', 64, 64, (x, a, b) => {
+    grate64(x, a, b, 3);
+    px(x, Hc.m2, a, b, 64, 4); px(x, '#2a3050', a, b + 4, 64, 1);
+    for (let i = 5; i < 64; i += 16) { ep(x, Hc.n1d, a + i, b + 1, 4, 2); ep(x, Hc.n1, a + i + 1, b + 1, 2, 1); }
+  });
+  alloc('flrv', 64, 64, (x, a, b) => {
+    grate64(x, a, b, 4);
+    px(x, Hc.m2, a, b, 4, 64); px(x, '#2a3050', a + 4, b, 1, 64);
+    for (let j = 5; j < 64; j += 16) { ep(x, Hc.n1d, a + 1, b + j, 2, 4); ep(x, Hc.n1, a + 1, b + j + 1, 1, 2); }
+  });
+  alloc('cap', 32, 32, (x, a, b, w, h) => { px(x, Hc.w3, a, b, w, h); grime(x, a, b, w, h, Hc.w4, 8, 4); px(x, Hc.w2, a, b + h - 1, w, 1); });
+  alloc('metal', 32, 32, (x, a, b, w, h) => { px(x, Hc.w1, a, b, w, h); for (let j = 0; j < 32; j += 3) px(x, hs(j) > 0.5 ? Hc.w1 : Hc.w2, a, b + j, w, 1); grime(x, a, b, w, h, Hc.w2, 5, 8); });
+  alloc('metal2', 32, 32, (x, a, b, w, h) => { px(x, Hc.w2, a, b, w, h); px(x, Hc.w1, a, b, w, 1); px(x, Hc.w3, a + 15, b, 1, h); grime(x, a, b, w, h, Hc.w3, 6, 12); });
+  alloc('wood', 32, 32, (x, a, b, w, h) => { px(x, Hc.wd1, a, b, w, h); for (let j = 0; j < 32; j += 4) { px(x, Hc.wd2, a, b + j + 3, w, 1); px(x, Hc.wd0, a + Math.floor(hs(j) * 24), b + j + 1, 6, 1); } });
+
+  /* ---- murs : une case = 32 × 80 pixels (2,5 m) ; blanc en haut, soubassement menthe ---- */
+  const wall = (x, a, b, w, h, sd) => {
+    // briques 16 × 8, chacune avec sa teinte, son grain, ses éclats
+    px(x, '#0e0c14', a, b, 64, 90);
+    for (let r = 0; r < 11; r++) for (let c = -1; c < 5; c++) {
+      const bx = c * 16 + (r % 2 ? 8 : 0) + 1, by = r * 8 + 1, v = hs(sd + r * 5 + c * 11);
+      const base = v > 0.66 ? Hc.br0 : v > 0.33 ? Hc.br1 : Hc.br2, f = 0.9 + hs(sd * 3 + r + c * 7) * 0.25;
+      for (let j = 0; j < 7; j++) for (let i = 0; i < 15; i++) {
+        const X = bx + i; if (X < 0 || X > 63) continue;
+        const n = N2(X, by + j, sd);
+        let ff = f * (j === 0 ? 1.35 : j === 6 ? 0.7 : i === 0 ? 1.12 : i === 14 ? 0.8 : 1) * (n > 0.88 ? 1.18 : n < 0.1 ? 0.82 : 1);
+        if ((i < 2 && j < 2 && v > 0.8) || (i > 12 && j > 4 && v < 0.12)) continue;
+        px(x, mixc(base, ff), a + X, b + by + j, 1, 1);
+      }
+    }
+    // assombrissement vers le bas, coulures d'humidité, fissure
+    for (let j = 50; j < 88; j++) { x.fillStyle = 'rgba(6,4,10,' + ((j - 50) / 38 * 0.35).toFixed(2) + ')'; x.fillRect(a, b + j, 64, 1); }
+    for (let k = 0; k < 4; k++) { const sx = a + Math.floor(hs(sd + k * 9) * 62), ln = 12 + Math.floor(hs(sd * 3 + k) * 50); for (let j = 0; j < ln; j++) { x.fillStyle = 'rgba(10,8,16,' + (0.55 * (1 - j / ln)).toFixed(2) + ')'; x.fillRect(sx, b + 2 + j, 2, 1); } }
+    let cx = a + 8 + Math.floor(hs(sd * 7) * 48), cy = b + 4;
+    for (let q = 0; q < 50 && cy < b + 86; q++) { px(x, '#07060b', cx, cy, 1, 1); cy++; if (hs(q * 2.1 + sd) > 0.6) cx += hs(q + sd * 3) > 0.5 ? 1 : -1; }
+    // corniche métallique et son néon magenta
+    px(x, '#262838', a, b + 88, 64, 12); px(x, '#4a4c62', a, b + 88, 64, 1); px(x, '#34364a', a, b + 89, 64, 1);
+    ep(x, Hc.n2d, a, b + 94, 64, 2); ep(x, Hc.n2, a, b + 94, 64, 1); px(x, '#0c0c12', a, b + 98, 64, 2);
+    // soubassement : tôle en panneaux, rivets, rouille qui coule, rayures
+    for (let j = 100; j < 144; j++) for (let i = 0; i < 64; i++) { const n = N2(i, j, sd + 1); px(x, n > 0.92 ? '#2c3048' : n < 0.07 ? '#1a1d2e' : '#22263a', a + i, b + j, 1, 1); }
+    for (let i = 0; i < 64; i += 16) { px(x, '#14161f', a + i, b + 100, 1, 44); px(x, '#363a54', a + i + 1, b + 100, 1, 44); }
+    px(x, '#363a54', a, b + 100, 64, 1); px(x, '#14161f', a, b + 121, 64, 1); px(x, '#30344c', a, b + 122, 64, 1);
+    for (let i = 0; i < 64; i += 16) [[4, 104], [12, 104], [4, 139], [12, 139]].forEach((q) => { const X = i + q[0]; px(x, '#5a5e78', a + X, b + q[1], 2, 2); px(x, '#8a8ea8', a + X, b + q[1], 1, 1);
+      if (hs(X * 3 + q[1] + sd) > 0.55) { const ln = 4 + Math.floor(hs(X + sd) * 12); for (let j = 0; j < ln; j++) { x.fillStyle = 'rgba(122,70,40,' + (0.7 * (1 - j / ln)).toFixed(2) + ')'; x.fillRect(a + X, b + q[1] + 2 + j, 1, 1); } } });
+    for (let k = 0; k < 3; k++) { const sx = a + Math.floor(hs(sd * 5 + k) * 54), sy = b + 106 + Math.floor(hs(sd + k * 4) * 30); for (let q = 0; q < 7; q++) px(x, '#3e4260', sx + q, sy - (q >> 1), 1, 1); }
+    if (sd % 3 === 0) { ep(x, Hc.n1, a + 32, b + 126, 2, 2); }
+    // plinthe
+    px(x, '#12121a', a, b + 144, 64, 16); px(x, '#2a2c3c', a, b + 144, 64, 1); px(x, '#1c1c28', a, b + 145, 64, 1);
+    for (let k = 0; k < 4; k++) px(x, '#26283a', a + Math.floor(hs(sd + k * 7) * 56), b + 150 + (k % 3) * 3, 6, 1);
+  };
+  // les décors muraux (fenêtres, écrans, horloge…) sont dessinés à l'échelle 2 par-dessus le mur détaillé
+  // le mur de fond est peint une fois puis recopié : seules les parties animées sont redessinées
+  const WC = {};
+  const wallC = (sd) => { if (!WC[sd]) { const c = document.createElement('canvas'); c.width = 64; c.height = 160; const g = c.getContext('2d'); wall(g, 0, 0, 64, 160, sd); WC[sd] = c; } return WC[sd]; };
+  const W = (k, deco, anim) => alloc(k, 64, 160, (x, a, b, w, h, t) => { x.clearRect(a, b, 64, 160); x.drawImage(wallC(k.length * 7), a, b); if (deco) { x.save(); x.translate(a, b); x.scale(2, 2); deco(x, 0, 0, t); x.restore(); } }, anim);
+  W('wall'); W('wall2', (x, a, b) => { px(x, Hc.w1, a + 15, b + 4, 2, 42); });
+  W('wallv', (x, a, b) => { px(x, Hc.w2, a + 8, b + 8, 16, 10); for (let i = 0; i < 4; i++) px(x, Hc.w3, a + 9, b + 9 + i * 2, 14, 1); });
+  // fenêtre : cadre et ouverture ; le ciel et la ville sont dessinés derrière (gcHqWins)
+  W('wwin', (x, a, b) => {
+    px(x, '#12121a', a + 1, b + 4, 30, 44); px(x, '#2c2e42', a + 2, b + 5, 28, 42); px(x, '#50536e', a + 2, b + 5, 28, 1); px(x, '#50536e', a + 2, b + 5, 1, 42); px(x, '#1a1b28', a + 29, b + 5, 1, 42);
+    x.clearRect(a + 4, b + 7, 24, 36);
+    px(x, Hc.w3, a, b + 46, 32, 3); ep(x, Hc.n1, a, b + 46, 32, 1);
+  });
+  W('wclock', (x, a, b, t) => {
+    const cx = a + 16, cy = b + 22;
+    for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) { const r = Math.hypot(i, j); if (r <= 11) (r > 8.6 && r <= 9.5 ? ep : px)(x, r > 9.5 ? Hc.w4 : r > 8.6 ? Hc.n1 : Hc.m2, cx + i, cy + j, 1, 1); }
+    for (let k = 0; k < 12; k++) { const an = k / 12 * Math.PI * 2; ep(x, Hc.n1d, Math.round(cx + Math.cos(an) * 7), Math.round(cy + Math.sin(an) * 7), 1, 1); }
+    const th = (gcHqTod || gcHqTodAt(0)).h, hm = (th % 1) * Math.PI * 2 - Math.PI / 2, hh = (th % 12) / 12 * Math.PI * 2 - Math.PI / 2;
+    for (let r = 0; r < 6; r++) ep(x, '#ffffff', Math.round(cx + Math.cos(hm) * r), Math.round(cy + Math.sin(hm) * r), 1, 1);
+    for (let r = 0; r < 4; r++) ep(x, '#ffffff', Math.round(cx + Math.cos(hh) * r), Math.round(cy + Math.sin(hh) * r), 1, 1);
+    const sm = (t / 2) * Math.PI * 2;
+    for (let r = 0; r < 7; r++) ep(x, Hc.n2, Math.round(cx + Math.cos(sm) * r), Math.round(cy + Math.sin(sm) * r), 1, 1);
+  }, true);
+  W('wcross', (x, a, b) => { px(x, Hc.w2, a + 6, b + 8, 20, 20); px(x, '#ffffff', a + 7, b + 9, 18, 18); ep(x, '#3cc08a', a + 13, b + 11, 6, 14); ep(x, '#3cc08a', a + 9, b + 15, 14, 6); });
+  W('wscreen', (x, a, b, t) => {
+    px(x, Hc.w3, a + 2, b + 8, 28, 20); ep(x, '#0f3a4a', a + 3, b + 9, 26, 18);
+    const o = Math.floor(t * 2);
+    ep(x, Hc.or, a + 5, b + 11, 12, 2);
+    for (let i = 0; i < 5; i++) ep(x, (i + o) % 4 ? '#5fd4e8' : '#c8f4fc', a + 5, b + 15 + i * 2, 6 + Math.floor(hs(i + o * 2) * 16), 1);
+    px(x, Hc.w3, a + 13, b + 28, 6, 3);
+  }, true);
+  W('wart', (x, a, b) => {
+    px(x, Hc.wd2, a + 4, b + 9, 24, 20); px(x, Hc.wd1, a + 5, b + 10, 22, 18);
+    const g = ['#9fd6f0', '#b8e2f2', '#cfeaf2', '#f4e6c8'];
+    for (let j = 0; j < 16; j++) px(x, g[Math.floor(j / 4)], a + 6, b + 11 + j, 20, 1);
+    for (let i = 0; i < 20; i++) { const hh = 3 + Math.floor((Math.sin(i * 0.5) + 1) * 3); px(x, i < 10 ? '#7cbf8c' : '#5ea874', a + 6 + i, b + 27 - hh, 1, hh); }
+    px(x, '#fff2c0', a + 20, b + 13, 3, 3);
+  });
+  W('wpanel', (x, a, b) => {
+    px(x, Hc.w2, a + 4, b + 10, 24, 26); px(x, Hc.w1, a + 5, b + 11, 22, 24);
+    [[8, '#3cc08a'], [16, '#4aa8e8'], [24, '#f0c040']].forEach((q) => { px(x, q[1], a + q[0] - 2, b + 14, 4, 2); px(x, Hc.w4, a + q[0] - 1, b + 18, 2, 4); px(x, Hc.w3, a + q[0] - 2, b + 17, 4, 1); });
+    px(x, Hc.w3, a + 7, b + 27, 18, 5); ep(x, '#5fd4e8', a + 8, b + 28, 6, 3);
+  });
+  W('wsign', (x, a, b) => {
+    px(x, Hc.m2, a + 3, b + 12, 26, 11); px(x, Hc.w4, a + 3, b + 12, 26, 1); ep(x, Hc.n1d, a + 3, b + 22, 26, 1);
+    // « SOINS » en lettres de 5 pixels
+    const L = { S: [[0, 0, 3, 1], [0, 1, 1, 1], [0, 2, 3, 1], [2, 3, 1, 1], [0, 4, 3, 1]], O: [[0, 0, 3, 1], [0, 1, 1, 3], [2, 1, 1, 3], [0, 4, 3, 1]], I: [[0, 0, 1, 5]], N: [[0, 0, 1, 5], [1, 1, 1, 1], [2, 2, 1, 1], [3, 0, 1, 5]] };
+    let ox = a + 7;
+    'SOINS'.split('').forEach((ch) => { L[ch].forEach((q) => ep(x, Hc.n1, ox + q[0], b + 15 + q[1], q[2], q[3])); ox += (ch === 'I' ? 2 : ch === 'N' ? 5 : 4); });
+  });
+  W('wholo', (x, a, b, t) => {
+    px(x, Hc.w4, a + 3, b + 6, 26, 36); px(x, Hc.m2, a + 4, b + 7, 24, 34);
+    const gl = Math.floor(t * 7) % 23 === 0, sh = gl ? 2 : 0, ph = Math.floor(t * 0.5) % 2;
+    const c1 = ph ? Hc.n2 : Hc.n1, c2 = ph ? Hc.n1 : Hc.n2;
+    // visage stylisé de profil (publicité holographique)
+    for (let j = 0; j < 26; j++) { const w2 = Math.floor(5 + Math.sin(j / 26 * Math.PI) * 6); if (j % 2 === 0) ep(x, c1, a + 9 + sh, b + 10 + j, w2, 1); }
+    ep(x, c2, a + 14 + sh, b + 18, 3, 1); ep(x, '#ffffff', a + 15 + sh, b + 18, 1, 1);
+    for (let i = 0; i < 18; i++) if ((i + Math.floor(t * 8)) % 6 < 3) ep(x, c2, a + 7 + i, b + 38, 1, 1);
+    if (gl) for (let j = 0; j < 3; j++) ep(x, '#ffffff', a + 4, b + 12 + j * 9, 24, 1);
+  }, true);
+  W('wneon', (x, a, b, t) => {
+    px(x, Hc.w4, a + 2, b + 10, 28, 20); px(x, Hc.m2, a + 3, b + 11, 26, 18);
+    const on = (Math.floor(t * 3) % 11) !== 0;
+    const c = on ? Hc.n2 : Hc.n2d;
+    ep(x, c, a + 3, b + 11, 26, 1); ep(x, c, a + 3, b + 28, 26, 1); ep(x, c, a + 3, b + 11, 1, 18); ep(x, c, a + 28, b + 11, 1, 18);
+    const ecg = [0, 0, 0, 0, 0, -1, 0, 1, -7, 5, -2, 0, 0, 0, -1, -2, -1, 0, 0, 0, 0, 0];
+    const o = Math.floor(t * 12) % ecg.length;
+    for (let i = 0; i < ecg.length; i++) { const v = ecg[i], lit = ((i - o + ecg.length) % ecg.length) < 9; ep(x, lit ? Hc.n1 : Hc.n1d, a + 5 + i, b + 20 + v, 1, 1); if (Math.abs(v) > 1) for (let k = 1; k < Math.abs(v); k++) ep(x, lit ? Hc.n1 : Hc.n1d, a + 5 + i, b + 20 + Math.sign(v) * k, 1, 1); }
+  }, true);
+  W('wcable', (x, a, b, t) => {
+    px(x, Hc.w4, a + 4, b + 2, 24, 6); px(x, Hc.w3, a + 4, b + 2, 24, 1);
+    [[7, '#2a2e44', 26], [11, '#3a2244', 34], [16, '#1e2a40', 22], [21, '#2a2e44', 30], [25, '#402234', 18]].forEach((q, i) => {
+      for (let j = 0; j < q[2]; j++) px(x, q[1], a + q[0] + Math.round(Math.sin(j / 7 + i) * 1.2), b + 8 + j, 2, 1);
+    });
+    px(x, Hc.w4, a + 9, b + 30, 14, 10); px(x, Hc.w3, a + 9, b + 30, 14, 1);
+    ep(x, Math.floor(t * 2) % 2 ? Hc.n1 : Hc.n1d, a + 11, b + 33, 2, 2); ep(x, Math.floor(t * 3 + 1) % 2 ? Hc.n2 : Hc.n2d, a + 15, b + 33, 2, 2); ep(x, '#ffe07a', a + 19, b + 33, 2, 2);
+  }, true);
+  W('wac', (x, a, b, t) => {
+    px(x, '#12121a', a + 2, b + 8, 28, 20); px(x, '#5a5c70', a + 3, b + 9, 26, 18); px(x, '#7a7c90', a + 3, b + 9, 26, 1); px(x, '#3a3c4e', a + 3, b + 26, 26, 1);
+    [[9, 18], [22, 18]].forEach((q, n) => {
+      const cx = a + q[0], cy = b + q[1];
+      for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const r = Math.hypot(i, j); if (r <= 6) px(x, r > 5 ? '#2a2c3a' : '#1a1a24', cx + i, cy + j, 1, 1); }
+      const an0 = t * 9 + n;
+      for (let k = 0; k < 3; k++) { const an = an0 + k * 2.094; for (let r = 1; r < 5; r++) px(x, '#8a8ca0', Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1); }
+      px(x, '#4a4c5e', cx, cy, 1, 1);
+    });
+    for (let j = 0; j < 10; j++) px(x, '#201a26', a + 15, b + 28 + j, 1, 1);
+  }, true);
+  W('wposter', (x, a, b) => {
+    px(x, '#120a10', a + 6, b + 6, 20, 30); px(x, '#5a1420', a + 7, b + 7, 18, 28); px(x, '#7a1c28', a + 7, b + 7, 18, 2);
+    const cx = a + 16, cy = b + 20;
+    for (let k = 0; k < 7; k++) { const an = Math.PI + k / 6 * Math.PI; for (let r = 4; r < 8; r++) px(x, Hc.or, Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1); }
+    for (let j = -3; j <= 0; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 9) px(x, Hc.ord, cx + i, cy + j, 1, 1);
+    px(x, '#e8d8c0', a + 9, b + 25, 14, 2); px(x, '#c8b8a0', a + 10, b + 29, 12, 1); px(x, '#c8b8a0', a + 10, b + 31, 9, 1);
+    px(x, '#2a1a1e', a + 21, b + 7, 4, 3); px(x, '#3a2228', a + 7, b + 32, 3, 3);
+  });
+  W('wdoorn', (x, a, b, t) => {
+    px(x, '#12121a', a + 3, b + 6, 26, 74);
+    const c = (Math.floor(t * 3) % 13) ? Hc.n2 : Hc.n2d;
+    ep(x, c, a + 3, b + 6, 3, 74); ep(x, c, a + 26, b + 6, 3, 74); ep(x, c, a + 3, b + 6, 26, 3);
+    ep(x, '#ffb4e8', a + 4, b + 7, 1, 72); ep(x, '#ffb4e8', a + 27, b + 7, 1, 72);
+    ep(x, '#1c0c34', a + 6, b + 9, 20, 71);
+    for (let k = 0; k < 7; k++) { const cx = a + 8 + k * 3, sp = 6 + (k * 5) % 9, y0 = Math.floor((t * sp + k * 13) % 80); for (let q = 0; q < 6; q++) { const yy = (y0 + q * 2) % 70; ep(x, q === 5 ? '#e0c8ff' : '#7a4ad8', cx, b + 10 + yy, 1, 1); } }
+  }, true);
+  W('wlogo', (x, a, b, t) => {
+    // emblème d'Halcyon : un soleil levant orange
+    const cx = a + 16, cy = b + 30;
+    for (let k = 0; k < 9; k++) { const an = Math.PI + k / 8 * Math.PI, L = (k + Math.floor(t * 2)) % 2 ? 13 : 11; for (let r = 7; r < L; r++) ep(x, Hc.or, Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1); }
+    for (let j = -6; j <= 0; j++) for (let i = -6; i <= 6; i++) if (i * i + j * j <= 36) ep(x, j > -2 ? Hc.ord : '#ffb45a', cx + i, cy + j, 1, 1);
+    px(x, Hc.w3, a + 4, b + 31, 24, 1);
+  }, true);
+  W('wdoor', (x, a, b) => {
+    px(x, Hc.m2, a + 2, b + 6, 28, 68); px(x, '#ffffff', a + 4, b + 8, 24, 66); px(x, Hc.w1, a + 4, b + 8, 1, 66); px(x, Hc.w2, a + 27, b + 8, 1, 66);
+    px(x, '#cfe8f4', a + 8, b + 14, 16, 12); px(x, '#e8f6fc', a + 9, b + 15, 5, 3); px(x, Hc.w4, a + 22, b + 40, 2, 6);
+    ep(x, '#3cc08a', a + 13, b + 4, 6, 2);
+  });
+  alloc('lipf', 32, 18, (x, a, b, w, h) => { px(x, Hc.w3, a, b, w, h); px(x, Hc.w1, a, b, w, 1); px(x, Hc.m0, a, b + 4, w, 8); ep(x, Hc.n1d, a, b + 7, w, 1); px(x, Hc.w4, a, b + h - 2, w, 2); });
+  /* ---- ombres de contact et halos ---- */
+  const aoTex = (k, w, h, fa) => alloc(k, w, h, (x, a, b) => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const v = fa(i / (w - 1), j / (h - 1));
+      const q = Math.floor(v * 5 + (((i + j) & 1) ? 0.5 : 0)) / 5;
+      if (q <= 0) continue;
+      x.fillStyle = 'rgba(0,0,0,' + Math.min(1, q).toFixed(2) + ')'; x.fillRect(a + i, b + j, 1, 1);
+    }
+  });
+  aoTex('ao_s', 32, 16, (u, v) => (1 - v) * (1 - v) * 0.75);
+  aoTex('ao_w', 16, 32, (u, v) => (1 - u) * (1 - u) * 0.6);
+  aoTex('ao_e', 16, 32, (u, v) => u * u * 0.6);
+  aoTex('ao_b', 32, 32, (u, v) => { const dx = Math.max(0, Math.abs(u - 0.5) * 2 - 0.55) / 0.45, dy = Math.max(0, Math.abs(v - 0.45) * 2 - 0.5) / 0.5; const d = Math.min(1, Math.hypot(dx, dy)); return (1 - d) * 0.7; });
+  aoTex('shadow', 24, 12, (u, v) => { const d = Math.min(1, Math.hypot((u - 0.5) * 2, (v - 0.5) * 2)); return d < 1 ? (1 - d * d) * 0.85 : 0; });
+  // balcon : grandes dalles sombres et mouillées, liseré lumineux, flanc de la tour
+  const slab = (x, a, b, sd, ln) => {
+    for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const n = hs(i * 1.7 + j * 9.1 + sd), m = hs(Math.floor(i / 5) * 3.3 + Math.floor(j / 3) * 7.9 + sd); px(x, m > 0.82 ? '#3a4260' : m > 0.4 ? '#333a56' : '#2d334c', a + i, b + j, 1, 1); if (n > 0.965) px(x, '#4e587c', a + i, b + j, 1, 1); if (n < 0.03) px(x, '#1e2236', a + i, b + j, 1, 1); }
+    [[0, 0, 64, 1], [0, 0, 1, 64], [0, 32, 64, 1], [32, 32, 1, 32]].forEach((q) => { px(x, '#141726', a + q[0], b + q[1], q[2], q[3]); px(x, '#4a5478', a + q[0] + (q[3] > 1 ? 1 : 0), b + q[1] + (q[3] > 1 ? 0 : 1), q[3] > 1 ? 1 : q[2], q[3] > 1 ? q[3] : 1); });
+    if (ln) { px(x, '#141726', a, b + 14, 64, 5); ep(x, '#4ae0ff', a, b + 16, 64, 1); for (let i = 4; i < 64; i += 12) ep(x, '#d0f8ff', a + i, b + 16, 5, 1); }
+  };
+  alloc('bal', 64, 64, (x, a, b) => slab(x, a, b, 3, 0)); alloc('balg', 64, 64, (x, a, b) => slab(x, a, b, 9, 1));
+  for (let n = 0; n < 3; n++) alloc('fac' + n, 128, 128, (x, a, b) => {
+    px(x, '#1a1e34', a, b, 128, 128);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+      const X0 = a + 3 + c * 42, Y0 = b + 5 + r * 64, on = hs(n * 7.1 + r * 3.3 + c * 5.9) > 0.45, cl = [['#ffd08a', '#c88a4a'], ['#8ad8ff', '#3a7ab0'], ['#d8e4ff', '#7a8ac0']][Math.floor(hs(n * 3.7 + c + r * 9) * 3)];
+      px(x, '#0c0f1e', X0 - 1, Y0 - 1, 38, 50);
+      for (let j = 0; j < 48; j++) for (let i = 0; i < 36; i += 2) { if (on) ep(x, j < 13 || j % 6 === 0 ? cl[0] : cl[1], X0 + i, Y0 + j, 2, 1); else px(x, (i + j) % 40 < 6 ? '#3a4a78' : j < 20 ? '#1c2748' : '#141c36', X0 + i, Y0 + j, 2, 1); }
+      px(x, '#0c0f1e', X0 + 17, Y0, 2, 48); if (on) { px(x, '#1a1420', X0 + 5 + Math.floor(hs(n + c) * 18), Y0 + 26, 6, 22); px(x, '#1a1420', X0 + 6 + Math.floor(hs(n + c) * 18), Y0 + 21, 4, 5); }
+    }
+    for (let r = 0; r < 2; r++) { px(x, '#343c60', a, b + 56 + r * 64, 128, 4); px(x, '#0c0f1e', a, b + 60 + r * 64, 128, 2); }
+    if (n === 1) ep(x, '#ff9a3c', a, b + 121, 128, 2); if (n === 0) { ep(x, '#4ae0ff', a, b + 1, 128, 1); }
+    grime(x, a, b, 128, 128, '#0e1122', 60, n * 17);
+  });
+  alloc('balsign', 45, 15, (x, a, b) => { px(x, 'rgba(255,255,255,.18)', a, b, 45, 15); px(x, '#ffffff', a, b, 45, 1); px(x, '#ffffff', a, b + 14, 45, 1); 'BALCON'.split('').forEach((c, i) => { const g = GC_DJ_PXS[c]; for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) if (g[r][q] === '#') px(x, '#ffffff', a + 5 + i * 6 + q, b + 4 + r, 1, 1); }); });
+  alloc('ringp', 16, 16, (x, a, b) => { for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const d = Math.hypot(i - 7.5, j - 7.5); if (d > 5.8 && d < 7.6) px(x, '#ffffff', a + i, b + j, 1, 1); } });
+  alloc('scope', 32, 48, (x, a, b) => {
+    for (let j = 0; j < 26; j++) { px(x, '#39415f', a + 15 - Math.round(j * 0.36), b + 21 + j, 2, 1); px(x, '#5a648c', a + 16 + Math.round(j * 0.36), b + 21 + j, 2, 1); if (j < 24) px(x, '#262c44', a + 16, b + 21 + j, 1, 1); }
+    for (let i = 0; i < 24; i++) { const y = 17 - Math.round(i * 0.42), h = i < 6 ? 5 : i < 16 ? 6 : 8; px(x, '#c8d2ea', a + 4 + i, b + y, 1, 2); px(x, '#7a86b0', a + 4 + i, b + y + 2, 1, h - 4); px(x, '#3a4264', a + 4 + i, b + y + h - 2, 1, 2); }
+    ep(x, '#ff9a3c', a + 14, b + 13, 2, 5); ep(x, '#7fe8ff', a + 27, b + 8, 1, 6); px(x, '#262c44', a + 13, b + 19, 6, 3);
+  });
+  alloc('blamp', 16, 80, (x, a, b) => { px(x, '#2c3350', a + 7, b + 8, 2, 70); px(x, '#59648e', a + 7, b + 8, 1, 70); px(x, '#2c3350', a + 5, b + 74, 6, 6); px(x, '#59648e', a + 5, b + 74, 6, 1); px(x, '#39415f', a + 3, b + 1, 10, 3); ep(x, '#ffffff', a + 4, b + 4, 8, 4); ep(x, '#ffd8a0', a + 5, b + 8, 6, 1); ep(x, '#4ae0ff', a + 8, b + 40, 1, 12); });
+  gcHqWardTex(A);
+  alloc('glow', 32, 32, (x, a, b) => {
+    for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) {
+      const r = Math.hypot(i - 15.5, j - 15.5) / 16;
+      if (r > 1) continue;
+      const v = (1 - r) * (1 - r);
+      const q = Math.floor(v * 4 + (((i + j) & 1) ? 0.5 : 0)) / 4;
+      if (q <= 0) continue;
+      x.fillStyle = 'rgba(255,255,255,' + Math.min(1, q).toFixed(2) + ')'; x.fillRect(a + i, b + j, 1, 1);
+    }
+  });
+  A.solid('#ffffff');
+  alloc('holotower', 48, 120, (x, a, b, w, h, t) => {
+    const T = gcHqTowerBuf(w, h, t * 0.55, t, false), im = x.createImageData(w, h), d = im.data;
+    for (let i = 0; i < w * h; i++) { const v = Math.min(1, T.I[i] * 1.35 * ((Math.floor(i / w) & 1) ? 0.82 : 1)); d[i * 4] = 255; d[i * 4 + 1] = 255; d[i * 4 + 2] = 255; d[i * 4 + 3] = Math.round(v * 255); }
+    x.putImageData(im, a, b);
+  }, true);
+  // personnages : la feuille est copiée dans l'atlas une fois chargée
+  const im = gcHqChImg;
+  const cr = alloc('chars', im.naturalWidth, im.naturalHeight, (x, a, b) => x.drawImage(im, a, b));
+  Object.keys(GC_HQ_SKR).forEach((sk) => { for (let d = 0; d < 3; d++) for (let f = 0; f < GC_HQ_NF; f++) A.R['s_' + sk + d + f] = { x: cr.x + (d * GC_HQ_NF + f) * GC_HQ_CW, y: cr.y + GC_HQ_SKR[sk] * GC_HQ_CH, w: GC_HQ_CW, h: GC_HQ_CH }; });
+  const mi = gcHqMaidImg;
+  const mr = alloc('maid', mi.naturalWidth, mi.naturalHeight, (x, a, b) => x.drawImage(mi, a, b));
+  for (let f = 0; f < 10; f++) A.R['maid' + f] = { x: mr.x + f * GC_HQ_MW, y: mr.y, w: GC_HQ_MW, h: GC_HQ_MW };
+  // coup d'épée : 6 images de 160 × 80 (pieds en 72, 72)
+  const ai = gcHqAtkImg, ar = alloc('atk', ai.naturalWidth, ai.naturalHeight, (x, a, b) => x.drawImage(ai, a, b));
+  for (let f = 0; f < 6; f++) A.R['atk' + f] = { x: ar.x + f * 160, y: ar.y, w: 160, h: 80 };
+  // suite de l'enchaînement (14 images), personnage sans son épée, épée qui tourne
+  const bi = gcHqCmbImg, bc = alloc('cmb', bi.naturalWidth, bi.naturalHeight, (x, a, b) => x.drawImage(bi, a, b));
+  for (let f = 0; f < 14; f++) A.R['cb' + f] = { x: bc.x + (f % 8) * 160, y: bc.y + (f >> 3) * 80, w: 160, h: 80 };
+  for (let f = 0; f < 10; f++) A.R['mns' + f] = { x: bc.x + f * 64, y: bc.y + 160, w: 64, h: 64 };
+  for (let f = 0; f < 16; f++) A.R['swd' + f] = { x: bc.x + f * 56, y: bc.y + 224, w: 56, h: 56 };
+  // PNJ au même format que le personnage principal : 6 images de repos (la dernière cligne des yeux)
+  const ni = gcHqNpcImg, nr = alloc('npc', ni.naturalWidth, ni.naturalHeight, (x, a, b) => x.drawImage(ni, a, b));
+  for (let f = 0; f < 6; f++) A.R['var' + f] = { x: nr.x + f * GC_HQ_MW, y: nr.y, w: GC_HQ_MW, h: GC_HQ_MW };
+  // rayon de soleil : bande qui s'estompe vers le sol ; tache de soleil au sol avec l'ombre des montants de la fenêtre
+  alloc('beam', 32, 32, (x, a, b) => {
+    for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) {
+      const v = (1 - j / 32) * 0.8 + 0.2, e = Math.min(1, Math.min(i, 31 - i) / 5);
+      const q = Math.floor(v * e * 5 + (((i + j) & 1) ? 0.5 : 0)) / 5;
+      if (q <= 0) continue;
+      x.fillStyle = 'rgba(255,255,255,' + q.toFixed(2) + ')'; x.fillRect(a + i, b + j, 1, 1);
+    }
+  });
+  alloc('sunp', 32, 48, (x, a, b, w, h, t) => {
+    x.clearRect(a, b, 32, 48);
+    const T = gcHqTod, rn = T ? T.rain : 0, D = new Uint8Array(32 * 48);
+    for (let k = 0; k < Math.round(12 * rn); k++) { const ci = Math.floor(hs(k * 7.3) * 30) + 1, sp = 8 + hs(k * 1.9) * 12, y0 = Math.floor(((t || 0) * sp + hs(k * 3.1) * 48) % 48); for (let q = 0; q < 5; q++) { const yy = 47 - ((y0 + q) % 48); D[yy * 32 + ci] = q === 0 ? 2 : 1; } }
+    for (let j = 0; j < 48; j++) for (let i = 0; i < 32; i++) {
+      if ((i >= 14 && i <= 17) || (j >= 22 && j <= 25)) continue;
+      const e = Math.min(1, Math.min(i, 31 - i, j, 47 - j) / 3);
+      let q = Math.floor(e * 4 + (((i + j) & 1) ? 0.5 : 0)) / 4;
+      const dd = D[j * 32 + i]; if (dd) q *= dd === 2 ? 0.2 : 0.55;
+      if (q <= 0) continue;
+      x.fillStyle = 'rgba(255,255,255,' + q.toFixed(2) + ')'; x.fillRect(a + i, b + j, 1, 1);
+    }
+  }, true);
+  gcHqWinTex(A, Hc);
+  gcHqFxTex(A);
+  return A;
+}
+function gcHqRgba(c, a) {
+  const n = parseInt(c.slice(1), 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+
+/* ----- faces uniques des meubles, peintes à la taille exacte de la face (1 m = 32 pixels) ----- */
+function gcHqFaces(A) {
+  const Hc = GC_HQ_W, px = A.px, ep = A.ep, hs = A.hs, grime = A.grime;
+  const frame = (x, a, b, w, h, base, hi, lo) => { px(x, base, a, b, w, h); px(x, hi, a, b, w, 1); px(x, hi, a, b, 1, h); px(x, lo, a, b + h - 1, w, 1); px(x, lo, a + w - 1, b, 1, h); };
+  const wf = (x, a, b, w, h) => frame(x, a, b, w, h, Hc.w0, '#ffffff', Hc.w2);
+  // feuillages (plans debout)
+  const leaf = (x, cx, cy, rx, ry, cols, ang) => {
+    for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) {
+      const u = i * Math.cos(ang) + j * Math.sin(ang), v = -i * Math.sin(ang) + j * Math.cos(ang);
+      const d = (u * u) / (rx * rx * 0.3) + (v * v) / (ry * ry);
+      if (d > 1) continue;
+      px(x, d > 0.7 ? cols[2] : v < -0.5 ? cols[0] : Math.abs(v) < 0.6 ? cols[3] || cols[1] : cols[1], cx + i, cy + j, 1, 1);
+    }
+  };
+  A.alloc('plant', 32, 48, (x, a, b) => {
+    const G = ['#9ee07a', '#5cb85c', '#2f7a3e', '#78cc66'];
+    [[-1.25, 11], [1.25, 11], [-0.85, 13], [0.85, 13], [-0.45, 14], [0.45, 14], [0, 15], [-0.2, 9], [0.25, 9]].forEach((q) => {
+      const L = q[1], an = q[0] - Math.PI / 2, cx = a + 16 + Math.round(Math.cos(an) * L * 0.62), cy = b + 40 + Math.round(Math.sin(an) * L * 0.95);
+      leaf(x, cx, cy, 5, 9, G, q[0]);
+    });
+  });
+  A.alloc('plant2', 32, 64, (x, a, b) => {
+    const G = ['#a6e486', '#62bc5e', '#2c7038', '#7ed06a'];
+    px(x, '#6a4a2e', a + 15, b + 26, 2, 30); px(x, '#8a6440', a + 15, b + 26, 1, 30);
+    for (let k = 0; k < 13; k++) { const tl = (k - 6) * 0.3, an = -Math.PI / 2 + tl * 1.25, L = 12 - Math.abs(k - 6) * 0.7; leaf(x, a + 16 + Math.round(Math.cos(an) * L), b + 22 + Math.round(Math.sin(an) * L * 0.75), 5, 10, G, tl * 1.3); }
+    for (let k = 0; k < 6; k++) leaf(x, a + 10 + k * 2.4 | 0, b + 30 - (k % 2) * 3, 4, 8, G, (k - 2.5) * 0.55);
+    for (let k = 0; k < 4; k++) leaf(x, a + 12 + k * 2.6 | 0, b + 46 - (k % 2) * 3, 3, 6, G, (k - 1.5) * 0.7);
+  });
+  return {
+    podF: { anim: 1, p: (x, a, b, w, h, t) => {
+      frame(x, a, b, w, h, Hc.w0, '#ffffff', Hc.w2);
+      px(x, Hc.w3, a + 3, b + 3, w - 6, h - 6);
+      for (let j = 4; j < h - 4; j++) { const v = j / h; ep(x, v < 0.3 ? '#bdf2fa' : v < 0.7 ? '#94e4f4' : '#6ccfe6', a + 4, b + j, w - 8, 1); }
+      for (let k = 0; k < 9; k++) { const yy = (h - 6) - ((t * 14 + k * 9) % (h - 10)); ep(x, '#ffffff', a + 6 + Math.floor(hs(k) * (w - 12)), b + Math.floor(yy), 1, 1 + (k % 2)); }
+      ep(x, '#ffffff', a + 6, b + 6, 1, h - 16); ep(x, '#e8fcff', a + 8, b + 6, 1, 10);
+      for (let i = 0; i < 4; i++) ep(x, Hc.m1, a + 10 + i * 6, b + h - 9, 3, 1);
+    } },
+    podT: { p: (x, a, b, w, h) => { wf(x, a, b, w, h); px(x, Hc.w1, a + 3, b + 3, w - 6, h - 6); ep(x, Hc.m1, a + Math.floor(w / 2) - 4, b + Math.floor(h / 2) - 1, 8, 2); } },
+    podB: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, Hc.w1, '#ffffff', Hc.w3); ep(x, Hc.m1, a + 3, b + 3, w - 6, 1); px(x, Hc.or, a + 3, b + h - 3, w - 6, 1); } },
+    bedT: { p: (x, a, b, w, h) => {
+      frame(x, a, b, w, h, '#ffffff', '#ffffff', Hc.w2);
+      px(x, Hc.m0, a + 18, b + 2, w - 20, h - 4); px(x, '#c4f2e6', a + 18, b + 2, w - 20, 2); px(x, Hc.m1, a + 18, b + h - 4, w - 20, 2);
+      for (let i = 22; i < w - 4; i += 7) px(x, '#a8e4d4', a + i, b + 4, 1, h - 8);
+      px(x, '#f4fafc', a + 3, b + 4, 13, h - 8); px(x, '#ffffff', a + 4, b + 5, 9, 5); px(x, Hc.w2, a + 3, b + h - 6, 13, 2);
+    } },
+    bedF: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, Hc.w1, '#ffffff', Hc.w3); px(x, Hc.m1, a + 2, b + 3, w - 4, 2); for (const q of [3, w - 7]) { px(x, Hc.w4, a + q, b + h - 5, 4, 4); px(x, Hc.w2, a + q + 1, b + h - 4, 1, 1); } } },
+    monF: { anim: 1, p: (x, a, b, w, h, t) => {
+      frame(x, a, b, w, h, Hc.w1, '#ffffff', Hc.w3); px(x, Hc.w4, a + 2, b + 2, w - 4, h - 4); ep(x, '#0c2a30', a + 3, b + 3, w - 6, h - 6);
+      const o = t * 18;
+      for (let i = 0; i < w - 6; i++) { const ph = (i + o) % 22, yy = ph === 8 ? -5 : ph === 9 ? 4 : ph === 10 ? -2 : 0; ep(x, '#5af0a0', a + 3 + i, b + Math.floor(h / 2) + yy, 1, 1); }
+      ep(x, '#d0ffe4', a + 4, b + 4, 6, 1); ep(x, '#ffc070', a + w - 9, b + 4, 4, 1); ep(x, '#7ae0f4', a + w - 9, b + h - 6, 4, 1);
+    } },
+    cabF: { p: (x, a, b, w, h) => {
+      wf(x, a, b, w, h);
+      const n = 3;
+      for (let i = 0; i < n; i++) { const yb = b + 3 + i * Math.floor((h - 6) / n); px(x, Hc.w2, a + 2, yb + Math.floor((h - 6) / n) - 1, w - 4, 1); px(x, Hc.m2, a + Math.floor(w / 2) - 4, yb + 4, 8, 2); }
+    } },
+    lockF: { p: (x, a, b, w, h) => { wf(x, a, b, w, h); for (let i = 0; i < 4; i++) px(x, Hc.w2, a + 3, b + 5 + i * 2, w - 6, 1); px(x, Hc.m2, a + w - 5, b + Math.floor(h / 2), 2, 7); px(x, Hc.or, a + 3, b + h - 10, 6, 2); } },
+    deskT: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, Hc.wd1, Hc.wd0, Hc.wd2); for (let j = 3; j < h - 2; j += 4) px(x, Hc.wd2, a + 2, b + j, w - 4, 1); px(x, '#ffffff', a + 6, b + 4, 10, 7); px(x, Hc.w2, a + 7, b + 6, 7, 1); px(x, Hc.w2, a + 7, b + 8, 5, 1); } },
+    deskF: { p: (x, a, b, w, h) => { wf(x, a, b, w, h); px(x, Hc.m0, a + 3, b + 4, w - 6, h - 8); px(x, Hc.m1, a + 3, b + h - 5, w - 6, 1); for (let i = 8; i < w - 6; i += Math.max(12, Math.floor(w / 3))) px(x, Hc.m2, a + i, b + 6, 3, 1); } },
+    termF: { anim: 1, p: (x, a, b, w, h, t) => {
+      frame(x, a, b, w, h, Hc.w1, '#ffffff', Hc.w3); px(x, Hc.w4, a + 2, b + 2, w - 4, h - 4); ep(x, '#0f3a4a', a + 3, b + 3, w - 6, h - 6);
+      const o = Math.floor(t * 3);
+      for (let i = 0; i < Math.floor((h - 6) / 2); i++) ep(x, (i + o) % 3 ? '#5fd4e8' : '#c8f4fc', a + 4, b + 4 + i * 2, 3 + Math.floor(hs(i + o * 2) * (w - 10)), 1);
+    } },
+    consT: { p: (x, a, b, w, h) => {
+      frame(x, a, b, w, h, Hc.wd1, Hc.wd0, Hc.wd2);
+      for (let j = 3; j < h - 2; j += 4) px(x, Hc.wd2, a + 2, b + j, w - 4, 1);
+      // papiers, clavier, plante et sonnette sur le comptoir
+      px(x, '#ffffff', a + 10, b + 6, 12, 9); px(x, Hc.w2, a + 11, b + 8, 8, 1); px(x, Hc.w2, a + 11, b + 10, 6, 1);
+      px(x, Hc.w3, a + 40, b + 7, 26, 8); for (let i = 0; i < 8; i++) px(x, Hc.w1, a + 41 + i * 3, b + 8, 2, 2);
+      px(x, '#ffffff', a + 90, b + 5, 14, 10); px(x, Hc.or, a + 92, b + 7, 10, 1);
+      px(x, '#d08a50', a + w - 24, b + 6, 8, 8); px(x, '#5cb85c', a + w - 25, b + 3, 10, 5); px(x, '#9ee07a', a + w - 23, b + 3, 4, 2);
+      px(x, '#f0c040', a + w - 40, b + 9, 4, 3);
+    } },
+    consF: { p: (x, a, b, w, h) => {
+      wf(x, a, b, w, h);
+      px(x, Hc.m0, a + 3, b + 4, w - 6, h - 9); px(x, '#c4f2e6', a + 3, b + 4, w - 6, 1);
+      px(x, Hc.or, a + 2, b + h - 5, w - 4, 2);
+      const cx = a + Math.floor(w / 2), cy = b + Math.floor(h / 2) + 1;
+      for (let k = 0; k < 7; k++) { const an = Math.PI + k / 6 * Math.PI; for (let r = 4; r < 8; r++) ep(x, Hc.or, Math.round(cx + Math.cos(an) * r), Math.round(cy + Math.sin(an) * r), 1, 1); }
+      for (let j = -3; j <= 0; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 9) ep(x, Hc.ord, cx + i, cy + j, 1, 1);
+    } },
+    scrF: { anim: 1, p: (x, a, b, w, h, t) => {
+      const n = 2, sw = Math.floor(w / n);
+      for (let s = 0; s < n; s++) {
+        const sx = a + s * sw + 6, ww = sw - 12;
+        px(x, Hc.w3, sx, b + 2, ww, h - 4); ep(x, '#0f3a4a', sx + 1, b + 3, ww - 2, h - 6);
+        const o = Math.floor(t * 3 + s * 2);
+        for (let i = 0; i < Math.floor((h - 8) / 2); i++) ep(x, (i + o) % 4 ? '#5fd4e8' : Hc.or, sx + 3, b + 5 + i * 2, 3 + Math.floor(hs(i * 5 + s * 3 + o) * (ww - 8)), 1);
+      }
+    } },
+    chairT: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, '#3a4670', '#56669a', Hc.m1); ep(x, Hc.n1d, a + 1, b + h - 2, w - 2, 1); for (let i = 1; i < Math.floor(w / 24); i++) px(x, Hc.m2, a + i * Math.floor(w / Math.floor(w / 24)), b + 1, 1, h - 2); } },
+    chairF: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, '#323d64', '#4c5a8a', Hc.m1); ep(x, Hc.n1d, a + 1, b + 1, w - 2, 1); px(x, Hc.w4, a + 3, b + h - 3, 2, 3); px(x, Hc.w4, a + w - 5, b + h - 3, 2, 3); } },
+    vendF: { anim: 1, p: (x, a, b, w, h, t) => {
+      frame(x, a, b, w, h, '#2a2e4a', '#4a5078', '#181a2c'); ep(x, Hc.n2, a + 1, b + 1, 1, h - 2); ep(x, Hc.n2, a + w - 2, b + 1, 1, h - 2);
+      px(x, Hc.w4, a + 3, b + 3, w - 14, h - 14); ep(x, '#20304c', a + 4, b + 4, w - 16, h - 16);
+      const cols = ['#ff5a5a', '#5ab4ff', '#5ae08a', '#ffd04a', '#c07aff'];
+      for (let j = 0; j < 4; j++) { px(x, Hc.w2, a + 4, b + 5 + j * 9 + 7, w - 16, 1); for (let i = 0; i < Math.floor((w - 18) / 5); i++) px(x, cols[(i + j) % 5], a + 6 + i * 5, b + 6 + j * 9, 3, 6); }
+      px(x, Hc.w4, a + w - 9, b + 6, 5, 10); ep(x, (Math.floor(t * 2) % 2) ? '#5ae08a' : '#2a8a4a', a + w - 8, b + 8, 3, 2);
+      px(x, '#3a2a28', a + 6, b + h - 9, w - 20, 5);
+    } },
+    benchT: { p: (x, a, b, w, h) => {
+      frame(x, a, b, w, h, '#ffffff', '#ffffff', Hc.w2);
+      // microscope, fioles et carnet sur la paillasse
+      px(x, Hc.w4, a + 8, b + 4, 6, 10); px(x, '#2a3a44', a + 9, b + 2, 3, 4); px(x, Hc.w3, a + 6, b + 13, 10, 3);
+      [['#5ae08a', 24], ['#5ab4ff', 29], ['#ff8a8a', 34]].forEach((q) => { px(x, Hc.w2, a + q[1], b + 5, 3, 8); ep(x, q[0], a + q[1], b + 9, 3, 4); });
+      px(x, '#f4e6c8', a + w - 20, b + 6, 12, 9); px(x, Hc.w3, a + w - 18, b + 8, 8, 1); px(x, Hc.w3, a + w - 18, b + 10, 6, 1);
+    } },
+    benchF: { p: (x, a, b, w, h) => { wf(x, a, b, w, h); const n = Math.max(2, Math.round(w / 32)); for (let i = 0; i < n; i++) { const xa = a + 2 + i * Math.floor((w - 4) / n); px(x, Hc.w2, xa + Math.floor((w - 4) / n) - 1, b + 4, 1, h - 6); px(x, Hc.m2, xa + 4, b + 7, 6, 2); } px(x, Hc.m1, a + 2, b + 2, w - 4, 1); } },
+    tankF: { anim: 1, p: (x, a, b, w, h, t) => {
+      frame(x, a, b, w, h, Hc.w0, '#ffffff', Hc.w2); px(x, Hc.w3, a + 4, b + 6, w - 8, h - 16);
+      const lv = Math.floor((h - 18) * (0.6 + 0.06 * Math.sin(t)));
+      ep(x, '#c8f4e0', a + 5, b + 7, w - 10, h - 18); ep(x, '#5ae08a', a + 5, b + h - 11 - lv, w - 10, lv); ep(x, '#d0ffe4', a + 6, b + h - 11 - lv, w - 12, 1);
+      for (let k = 0; k < 4; k++) ep(x, '#ffffff', a + 7 + Math.floor(hs(k) * (w - 14)), b + h - 12 - ((t * 10 + k * 7) % lv), 1, 1);
+    } },
+    kioskT: { anim: 1, p: (x, a, b, w, h, t) => {
+      wf(x, a, b, w, h); px(x, Hc.w4, a + 3, b + 3, w - 6, h - 6); ep(x, '#06222c', a + 4, b + 4, w - 8, h - 8);
+      // dalle du projecteur : grille lumineuse et lentille centrale qui pulse
+      for (let j = 6; j < h - 6; j += 4) ep(x, '#0e4656', a + 6, b + j, w - 12, 1);
+      for (let i = 6; i < w - 6; i += 4) ep(x, '#0e4656', a + i, b + 6, 1, h - 12);
+      const cx = Math.round(a + w / 2), cy = Math.round(b + h / 2), pu = 2 + Math.floor((t * 4) % 3);
+      for (let j = -6; j <= 6; j++) for (let i = -8; i <= 8; i++) { const r = Math.hypot(i / 1.3, j); if (r < 2) ep(x, '#e8ffff', cx + i, cy + j, 1, 1); else if (r < 4) ep(x, '#5fe8ff', cx + i, cy + j, 1, 1); else if (Math.abs(r - 4 - pu) < 0.6) ep(x, '#2ab8d0', cx + i, cy + j, 1, 1); }
+    } },
+    potF: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, '#ffffff', '#ffffff', Hc.w2); px(x, Hc.m1, a + 1, b + 3, w - 2, 2); px(x, Hc.w2, a + 2, b + h - 3, w - 4, 1); } },
+    potT: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, '#ffffff', '#ffffff', Hc.w2); px(x, '#6a4a32', a + 2, b + 2, w - 4, h - 4); px(x, '#8a6448', a + 3, b + 3, 3, 2); } },
+    seatF: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, Hc.wd1, Hc.wd0, Hc.wd2); for (const q of [2, w - 5]) px(x, Hc.w4, a + q, b + 4, 3, h - 4); } },
+    crateF: { p: (x, a, b, w, h) => {
+      frame(x, a, b, w, h, '#3a3448', '#54486a', '#1a1622');
+      px(x, '#2a2436', a + 3, b + 3, w - 6, h - 6);
+      for (let i = 0; i < Math.min(w, h) - 6; i++) { px(x, '#4a4060', a + 3 + Math.floor(i * (w - 6) / (h - 6 || 1)), b + 3 + i, 2, 1); px(x, '#4a4060', a + w - 5 - Math.floor(i * (w - 6) / (h - 6 || 1)), b + 3 + i, 2, 1); }
+      px(x, Hc.or, a + 4, b + h - 7, 8, 3); px(x, '#1a1622', a + 5, b + h - 6, 6, 1);
+    } },
+    crateT: { p: (x, a, b, w, h) => { frame(x, a, b, w, h, '#443c56', '#5c5070', '#1a1622'); for (let j = 4; j < h - 2; j += 5) px(x, '#322a40', a + 2, b + j, w - 4, 1); } },
+    logoF: { anim: 1, p: (x, a, b, w, h, t) => {
+      const cx = a + Math.floor(w / 2), cy = b + Math.floor(h * 0.62);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const dx = (i - w / 2) / (w / 2), dy = (j - h * 0.62) / (h * 0.5);
+        const r = Math.hypot(dx, dy);
+        if (r > 0.98 && r < 1.0) px(x, Hc.or, a + i, b + j, 1, 1);
+      }
+      for (let k = 0; k < 11; k++) { const an = Math.PI + k / 10 * Math.PI, lit = (k + Math.floor(t * 3)) % 3 === 0; for (let r = 10; r < 24; r++) (lit ? ep : px)(x, lit ? '#ffb45a' : Hc.or, Math.round(cx + Math.cos(an) * r * 1.6), Math.round(cy + Math.sin(an) * r), 1, 1); }
+      for (let j = -9; j <= 0; j++) for (let i = -14; i <= 14; i++) if ((i * i) / 196 + (j * j) / 81 <= 1) px(x, j > -3 ? Hc.ord : Hc.or, cx + i, cy + j, 1, 1);
+      px(x, Hc.ord, cx - 30, cy + 1, 60, 1);
+    } }
+  };
+}
+
+function gcHqMap() {
+  const X0 = 30, W = 46 + X0, D = 26;
+  const F = new Array(W * D).fill('');
+  const room = (x0, z0, x1, z1, t, id) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) F[z * W + x + X0] = t + '|' + id; };
+  // aile médicale : chambres au nord, services au sud, un couloir au milieu
+  room(1, 1, 9, 6, 'hf', 'ch'); room(-6, 1, -1, 6, 'hf', 'c302'); room(-13, 1, -8, 6, 'hf', 'c303'); room(-20, 1, -15, 6, 'hf', 'c304'); room(-27, 1, -22, 6, 'fl2', 'c305');
+  room(-27, 9, 15, 11, 'hf', 'cor'); room(-27, 10, 15, 10, 'hfl', 'cor'); room(11, 4, 15, 8, 'hf', 'inf');
+  room(5, 14, 12, 19, 'hf', 'phar'); room(-6, 14, 3, 19, 'hfb', 'bloc'); room(-17, 14, -8, 19, 'hf', 'com'); room(-27, 14, -19, 19, 'hf', 'ima');
+  GC_HQ_DOORS.forEach((d) => { const n = d[1] === 'n'; room(d[0], n ? 7 : 12, d[0] + 1, n ? 8 : 13, 'hf2', 'cor'); });
+  room(16, 1, 29, 11, 'fl', 'hall');
+  room(21, 12, 22, 14, 'flrv', 'cor2');
+  room(15, 15, 28, 22, 'fl2', 'lab');
+  room(30, 4, 30, 5, 'flr', 'sas');
+  room(31, 1, 43, 8, 'bal', 'bal');
+  for (let x = 31; x <= 43; x++) F[1 * W + x + X0] = 'balg|bal';
+  [[17, 5], [26, 3], [20, 9]].forEach((q) => { F[q[1] * W + q[0] + X0] = 'flv|hall'; });
+  return { W, D, F, X0 };
+}
+const GC_HQ_ROOMS = {
+  ch: { n: 'CHAMBRE 301 · RÉVEIL', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  cor: { n: 'COULOIR DES SOINS', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  c302: { n: 'CHAMBRE 302', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  c303: { n: 'CHAMBRE 303', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  c304: { n: 'CHAMBRE 304', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  c305: { n: 'ISOLEMENT 305', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  inf: { n: 'POSTE INFIRMIER', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  phar: { n: 'PHARMACIE', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  bloc: { n: 'BLOC OPÉRATOIRE 1', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  com: { n: 'SALLE COMMUNE', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  ima: { n: 'IMAGERIE', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  hall: { n: 'HALL D’ACCUEIL', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  cor2: { n: 'PASSAGE', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  lab: { n: 'LABORATOIRE', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  sas: { n: 'SAS DU BALCON', s: 'QG D’HALCYON · AILE MÉDICALE' },
+  bal: { n: 'BALCON PANORAMIQUE', s: 'NOVALANCE · QUARTIER D’HALCYON' }
+};
+
+/* ----- tour d'Halcyon en hologramme : maquette 3D tournante, dessinée pixel par pixel ----- */
+// blocs : demi-largeur, demi-profondeur, bas, haut (hauteur de la tour = 1)
+const GC_HQ_TW = [[0.25, 0.2, 0, 0.045], [0.165, 0.13, 0.045, 0.6], [0.14, 0.115, 0.6, 0.82], [0.1, 0.085, 0.82, 0.93]];
+const GC_HQ_MED = 0.12;
+// rend la tour dans un tampon : I = intensité, K = nature (0 façade, 1 aile médicale, 2 accès aux Profondeurs, 3 panneau lumineux)
+function gcHqTowerBuf(w, h, ang, t, deep) {
+  const I = new Float32Array(w * h), K = new Uint8Array(w * h);
+  const set = (x, y, v, k) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return; const i = y * w + x; if (v > I[i]) I[i] = v; if (k) K[i] = k; };
+  const line = (a, b, v, k) => { const n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])))); for (let i = 0; i <= n; i++) set(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, v, k); };
+  const Hs = h * 0.86, by = deep ? h * 0.9 : h - 5, cx = w / 2, tl = 0.24, ca = Math.cos(ang), sa = Math.sin(ang);
+  const P = (x, y, z) => { const rx = x * ca - z * sa, rz = x * sa + z * ca; return [cx + rx * Hs, by - y * Hs + rz * Hs * tl]; };
+  const hs = (n) => { const q = Math.sin(n * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
+  const scan = (t * 0.28) % 1.2 - 0.1;
+  GC_HQ_TW.forEach((b, bi) => {
+    const [hw, hd, y0, y1] = b;
+    // les quatre faces : coin de départ, coin d'arrivée (x, z), normale
+    const F = [[[-hw, hd], [hw, hd], [0, 1]], [[hw, hd], [hw, -hd], [1, 0]], [[hw, -hd], [-hw, -hd], [0, -1]], [[-hw, -hd], [-hw, hd], [-1, 0]]];
+    F.forEach((f, fi) => {
+      const vis = f[2][0] * sa + f[2][1] * ca;
+      if (vis <= 0.04) return;
+      const lit = 0.35 + 0.65 * vis, at = (u, y) => P(f[0][0] + (f[1][0] - f[0][0]) * u, y, f[0][1] + (f[1][1] - f[0][1]) * u);
+      const p0 = at(0, y0), p1 = at(1, y0), sw = Math.abs(p1[0] - p0[0]);
+      const cu = Math.max(2, Math.round(sw / 1.7)), cv = Math.max(2, Math.round((y1 - y0) * Hs / 1.7));
+      // fenêtres
+      for (let jj = 1; jj < cv; jj++) for (let ii = 1; ii < cu; ii++) {
+        const u = ii / cu, y = y0 + (jj / cv) * (y1 - y0), p = at(u, y);
+        const on = hs(bi * 97 + fi * 31 + ii * 7.3 + jj * 13.1) > 0.55, fl = hs(ii + jj * 3 + Math.floor(t * 2) * 11 + fi) > 0.97 ? 0.4 : 1;
+        let v = (on ? 0.55 : 0.15) * lit * fl;
+        if (Math.abs(y - scan) < 0.02) v += 0.35;
+        if (Math.abs(y - GC_HQ_MED) < 0.012) set(p[0], p[1], 1, 1); else set(p[0], p[1], v);
+      }
+      // arêtes
+      line(at(0, y0), at(0, y1), 0.95); line(at(1, y0), at(1, y1), 0.95);
+      line(at(0, y1), at(1, y1), 0.9); line(at(0, y0), at(1, y0), 0.7);
+      // panneaux lumineux : bandes horizontales en haut, enseigne verticale plus bas
+      if (bi === 2 && fi % 2 === 0) for (let q = 0; q < 5; q++) { const y = 0.7 + q * 0.026; line(at(0.18, y), at(0.72, y), 1, 3); }
+      if (bi === 1 && fi % 2 === 1) for (let q = 0; q < 4; q++) { const y = 0.2 + q * 0.055; line(at(0.3, y), at(0.3, y + 0.04), 1, 3); line(at(0.42, y), at(0.42, y + 0.04), 1, 3); line(at(0.3, y + 0.04), at(0.42, y + 0.04), 1, 3); }
+      if (bi === 1 && fi % 2 === 0) { line(at(0.12, 0.5), at(0.12, 0.54), 1, 3); line(at(0.2, 0.5), at(0.2, 0.54), 1, 3); line(at(0.12, 0.54), at(0.2, 0.54), 1, 3); }
+    });
+    // contour du toit
+    const tc = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map((q) => P(q[0], y1, q[1]));
+    for (let i = 0; i < 4; i++) line(tc[i], tc[(i + 1) % 4], 0.85);
+  });
+  // flèche et antennes, balise rouge qui clignote
+  line(P(0, 0.93, 0), P(0, 1.0, 0), 1); line(P(0.05, 0.93, 0.03), P(0.05, 0.975, 0.03), 0.8);
+  if (Math.floor(t * 2) % 2) { const q = P(0, 1.0, 0); set(q[0], q[1] - 1, 1, 2); }
+  // pylône extérieur et ses haubans
+  line(P(0.2, 0.05, 0.05), P(0.2, 0.8, 0.05), 0.75);
+  for (let q = 0.1; q < 0.76; q += 0.08) line(P(0.2, q, 0.05), P(0.165, q + 0.04, 0.1), 0.4);
+  // aile médicale : anneau qui fait le tour de la tour
+  const mr = [[-0.19, -0.155], [0.19, -0.155], [0.19, 0.155], [-0.19, 0.155]].map((q) => P(q[0], GC_HQ_MED, q[1]));
+  for (let i = 0; i < 4; i++) line(mr[i], mr[(i + 1) % 4], 1, 1);
+  // sous le socle : le puits vers les Profondeurs
+  const d0 = P(0, 0, 0);
+  for (let y = 0; y < (deep ? h - d0[1] : 4); y += 1) if ((y + Math.floor(t * 8)) % 6 < 3) set(d0[0], d0[1] + y, 0.9, 2);
+  // ellipse de projection au sol
+  for (let i = 0; i < 72; i++) { const an = i / 72 * 6.283, p = P(Math.cos(an) * 0.34, 0, Math.sin(an) * 0.34); set(p[0], p[1], 0.5); }
+  return { I, K, P };
+}
+/* ----- géométrie : vue RPG de face (on voit le dessus et la face avant de chaque objet) ----- */
+// sommet : position 3, normale 3, coordonnée locale 2, région de texture 4, lumière propre 1, occlusion 1
+const GC_HQ_VS = 14;
+function gcHqBuild(H) {
+  const A = H.A, M = H.M, FC = H.FC;
+  const V = [], SH = [];
+  const WH = 2.5, LIP = 0.55;
+  const fl = (x, z) => x >= -M.X0 && z >= 0 && x < M.W - M.X0 && z < M.D && !!M.F[z * M.W + x + M.X0];
+  const S = GC_HQ_AS, P = GC_HQ_PPU;
+  const reg = (r) => [r.x / S, r.y / S, r.w / S, r.h / S];
+  // spec : { r, tile } ; tile = la texture se répète tous les mètres
+  const quad = (arr, p0, p1, p2, p3, n, spec, fw, fh, em, ao) => {
+    const R = reg(spec.r), a = ao || [1, 1, 1, 1];
+    const lw = spec.tile ? fw : 0.9999, lh = spec.tile ? fh : 0.9999;
+    const L = [[0, lh], [lw, lh], [lw, 0], [0, 0]], Pp = [p0, p1, p2, p3];
+    [0, 1, 2, 0, 2, 3].forEach((i) => { const p = Pp[i]; arr.push(p[0], p[1], p[2], n[0], n[1], n[2], L[i][0], L[i][1], R[0], R[1], R[2], R[3], em || 0, a[i]); });
+  };
+  H.quad = quad;
+  // texture d'une face : matériau répété ('metal') ou face unique peinte à la bonne taille ({ f: 'consT' })
+  const tex = (t, w, h) => {
+    if (!t) return null;
+    if (typeof t === 'string') return { r: A.R[t] || A.solid(t), tile: !!A.R[t] && A.R[t].w === A.R[t].h && (A.R[t].w === 32 || A.R[t].w === 64) };
+    const d = FC[t.f], pw = Math.max(4, Math.round(w * P)), ph = Math.max(4, Math.round(h * P));
+    return { r: A.alloc(t.f + '_' + pw + 'x' + ph, pw, ph, d.p, d.anim), tile: false };
+  };
+  H.solid = [];
+  // boîte : dessus et face avant ; solid = bloque le passage et pose une ombre de contact
+  const box = (x0, y0, z0, x1, y1, z1, top, front, em, solid, side) => {
+    em = em || {};
+    const tt = tex(top, x1 - x0, z1 - z0), tf = tex(front, x1 - x0, y1 - y0);
+    if (tt) quad(V, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], tt, x1 - x0, z1 - z0, em.top);
+    if (tf) quad(V, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], tf, x1 - x0, y1 - y0, em.f);
+    // côtés gauche et droit
+    if (z1 - z0 > 0.02 && y1 - y0 > 0.02 && (tf || tt)) {
+      const sm = side || (typeof front === 'string' ? front : typeof top === 'string' ? top : 'metal2');
+      const ts = tex(sm, z1 - z0, y1 - y0);
+      quad(V, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], ts, z1 - z0, y1 - y0, 0, [0.82, 0.82, 0.82, 0.82]);
+      quad(V, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], ts, z1 - z0, y1 - y0, 0, [0.82, 0.82, 0.82, 0.82]);
+    }
+    if (solid) {
+      H.solid.push([x0, z0, x1, z1]);
+      const e = 0.18;
+      quad(SH, [x0 - e, 0.004, z1 + e + 0.12], [x1 + e, 0.004, z1 + e + 0.12], [x1 + e, 0.004, z0 - e], [x0 - e, 0.004, z0 - e], [0, 1, 0], { r: A.R.ao_b }, 1, 1, 0, [1, 1, 1, 1]);
+    }
+  };
+  H.box = box;
+  const ao = (x, z) => { let n = 0; [[x - 1, z - 1], [x, z - 1], [x - 1, z], [x, z]].forEach((q) => { if (!fl(q[0], q[1])) n++; }); return 1 - Math.min(2, n) * 0.12; };
+  for (let z = 0; z < M.D; z++) for (let x = -M.X0; x < M.W - M.X0; x++) {
+    if (!fl(x, z)) continue;
+    const tk = M.F[z * M.W + x + M.X0].split('|')[0];
+    quad(V, [x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z], [x, 0, z], [0, 1, 0], { r: A.R[tk] || A.R.fl, tile: true }, 1, 1, 0, [ao(x, z + 1), ao(x + 1, z + 1), ao(x + 1, z), ao(x, z)]);
+  }
+  const isB = (x, z) => M.F[z * M.W + x + M.X0].endsWith('|bal');
+  const wk = (x, z) => H.wallDeco[x + ',' + z] || (M.F[z * M.W + x + M.X0].startsWith('hf') ? ((x + z) % 3 ? 'h0' : 'h1') : (x * 7 + z * 3) % 6 === 0 ? 'wallv' : (x + z) % 5 === 2 ? 'wall2' : 'wall');
+  for (let z = 0; z < M.D; z++) for (let x = -M.X0; x < M.W - M.X0; x++) {
+    if (!fl(x, z)) continue;
+    if (isB(x, z)) {
+      // balcon : garde-corps en verre au nord et à l'est, simple rebord au sud
+      if (!fl(x, z - 1)) { box(x, 0, 0.8, x + 1, 0.08, 1, 'metal', '#2a6a9a', { f: 0.6 }); box(x - 0.03, 0, 0.84, x + 0.03, 1.05, 0.9, 'metal2', 'metal2'); box(x, 1.03, 0.8, x + 1, 1.11, 0.95, 'metal', '#6aeaff', { f: 1 }); }
+      if (!fl(x + 1, z)) { box(44, 0, z, 44.2, 0.08, z + 1, 'metal', null); box(44.08, 0, z - 0.03, 44.16, 1.05, z + 0.03, 'metal2', 'metal2'); box(44.06, 1.03, z - (z === 1 ? 0.2 : 0), 44.2, 1.11, z + 1, 'metal', '#6aeaff', { f: 1 }, false, '#6aeaff'); }
+      if (!fl(x, z + 1)) { box(x, 0, 9, x + 1 + (x === 43 ? 0.2 : 0), 0.14, 9.2, 'metal', '#ff9a3c', { f: 0.9 }); box(x, -1.1, 9.18, x + 1, 0, 9.19, null, 'cap'); }
+      if (!fl(x - 1, z)) box(x - 0.3, 0, z, x, LIP, z + 1, 'cap', null);
+      continue;
+    }
+    // mur du fond, pleine hauteur, face vers nous
+    if (!fl(x, z - 1)) {
+      box(x, 0, z - 0.3, x + 1, WH, z, 'cap', wk(x, z));
+      quad(SH, [x, 0.003, z + 0.5], [x + 1, 0.003, z + 0.5], [x + 1, 0.003, z], [x, 0.003, z], [0, 1, 0], { r: A.R.ao_s }, 1, 1, 0);
+    }
+    // murs de côté : on ne voit que leur dessus (et leur bout)
+    if (!fl(x - 1, z)) {
+      box(x - 0.3, 0, z, x, LIP, z + 1, 'cap', fl(x, z + 1) ? null : 'lipf');
+      if (!fl(x, z - 1)) box(x - 0.3, 0, z - 0.3, x, WH, z, 'cap', 'metal2');
+      quad(SH, [x, 0.003, z + 1], [x + 0.45, 0.003, z + 1], [x + 0.45, 0.003, z], [x, 0.003, z], [0, 1, 0], { r: A.R.ao_w }, 1, 1, 0);
+    }
+    if (!fl(x + 1, z)) {
+      box(x + 1, 0, z, x + 1.3, LIP, z + 1, 'cap', fl(x, z + 1) ? null : 'lipf');
+      if (!fl(x, z - 1)) box(x + 1, 0, z - 0.3, x + 1.3, WH, z, 'cap', 'metal2');
+      quad(SH, [x + 0.55, 0.003, z + 1], [x + 1, 0.003, z + 1], [x + 1, 0.003, z], [x + 0.55, 0.003, z], [0, 1, 0], { r: A.R.ao_e }, 1, 1, 0);
+    }
+    // rebord bas au premier plan
+    if (!fl(x, z + 1)) box(x - (fl(x - 1, z) ? 0 : 0.3), 0, z + 1, x + 1 + (fl(x + 1, z) ? 0 : 0.3), LIP, z + 1.3, 'cap', 'lipf');
+  }
+  GC_HQ_DOORS.forEach((d) => { const x = d[0], z = d[1] === 'n' ? 9 : 14; [[x - 0.08, x], [x + 2, x + 2.08]].forEach((q) => box(q[0], 0, z - 0.31, q[1], 2.1, z + 0.03, 'metal', d[4], { f: 0.7 })); if (d[5]) H.solid.push([x, z - 0.6, x + 2, z - 0.02]); });
+  for (let z = 1; z < 23; z++) for (let x = -28; x < 30; x++) if (!fl(x, z) && !(x < 15 && z > 19) && !(x < 1 && x > -28 && z < 1)) quad(V, [x, LIP - 0.01, z + 1], [x + 1, LIP - 0.01, z + 1], [x + 1, LIP - 0.01, z], [x, LIP - 0.01, z], [0, 1, 0], { r: A.R.mass, tile: true }, 1, 1, 0);
+  H.props(box);
+  H.nv = V.length / GC_HQ_VS;
+  H.nsh = SH.length / GC_HQ_VS;
+  return { geo: new Float32Array(V), sh: new Float32Array(SH) };
+}
+
+/* ----- décor, lumières et points d'intérêt ----- */
+function gcHqScene(H) {
+  const D = {};
+  const deco = (x, z, k) => { D[x + ',' + z] = k; };
+  const row = (x, z, l) => l.split(' ').forEach((k, i) => { if (k !== '-') deco(x + i, z, k); });
+  row(1, 1, 'hecg h1 h0 hcross hwin hwin wscreen hwin h1');
+  row(-6, 1, 'hhead h0 hwin hwin h1 hcross'); row(-13, 1, 'hhead h0 hwin hhead h0 hecg'); row(-20, 1, 'hhead h0 hwin hwin hdraw hdraw'); row(-27, 1, 'wcable wpanel wscreen wac wpanel wcable');
+  row(-27, 9, 'h0 hplan - - h1 h0 hcross h0 h1 - - h0 h1 hplan h0 h0 - - hcross h0 h1 h0 h0 - - h0 hplan h1 h0 h0 hcross h0 - - h1 h0 hplan h0');
+  row(11, 4, 'h0 h1 hplan h0 hcross');
+  row(5, 14, 'h0 h0 h1 - - hcross h0 h0'); row(-6, 14, 'h0 h1 hecg hxray - - hecg hcross h0 h0'); row(-17, 14, 'h0 h0 h0 h1 - - htv htv h0 h0'); row(-27, 14, 'h0 hxray hxray - - h0 h0 h0 hecg');
+  // hall d'accueil
+  deco(16, 1, 'wcable'); deco(17, 1, 'wposter'); deco(18, 1, 'wwin'); deco(19, 1, 'wwin'); deco(20, 1, 'wneon'); deco(21, 1, 'wscreen'); deco(22, 1, 'wlogo'); deco(23, 1, 'wholo');
+  deco(24, 1, 'wwin'); deco(25, 1, 'wwin'); deco(26, 1, 'wac'); deco(27, 1, 'wclock'); deco(28, 1, 'wneon'); deco(29, 1, 'wcable');
+  // laboratoire
+  deco(15, 15, 'wposter'); deco(16, 15, 'wwin'); deco(17, 15, 'wwin'); deco(18, 15, 'wscreen'); deco(19, 15, 'wholo'); deco(20, 15, 'wcable');
+  deco(23, 15, 'wscreen'); deco(24, 15, 'wwin'); deco(25, 15, 'wwin'); deco(26, 15, 'wac'); deco(27, 15, 'wcross'); deco(28, 15, 'wpanel');
+  H.wallDeco = D;
+  // fenêtres : chacune laisse entrer un rayon de soleil
+  H.wins = [];
+  Object.keys(D).forEach((k) => { if (D[k] === 'wwin' || D[k] === 'hwin') { const q = k.split(',').map(Number); H.wins.push([q[0], q[1]]); } });
+  H.props = (box) => {
+    const F = (f) => ({ f });
+    const plant = (x, z, big) => {
+      box(x - 0.28, 0, z - 0.22, x + 0.28, 0.42, z + 0.22, F('potT'), F('potF'), null, true);
+      const w = 1.0, h = big ? 2.0 : 1.5;
+      box(x - w / 2, 0.3, z + 0.05, x + w / 2, 0.3 + h, z + 0.05, null, big ? 'plant2' : 'plant');
+    };
+    // --- chambre : capsule de stase blanche (où l'on se réveille) ---
+    box(1.9, 0, 1.2, 3.5, 0.25, 2.1, 'metal2', F('podB'), null, true);
+    box(2.0, 0.25, 1.5, 3.4, 2.1, 2.0, null, F('podF'), { f: 0.5 });
+    box(1.9, 2.1, 1.6, 3.5, 2.3, 2.05, F('podT'), F('podB'));
+    box(3.6, 0, 1.15, 3.95, 1.2, 1.45, 'metal', 'metal2', null, true);
+    box(7.1, 0, 1.1, 8.1, 0.9, 1.7, 'metal', F('cabF'), null, true);
+    box(7.22, 0.9, 1.1, 7.98, 1.55, 1.3, 'metal2', F('monF'), { f: 0.8 });
+    box(7.4, 0, 3.0, 9.6, 0.58, 4.1, F('bedT'), F('bedF'), null, true);
+    box(6.5, 0, 3.2, 7.05, 0.45, 3.75, F('chairT'), F('chairF'), null, true);
+    box(9.1, 0, 5.0, 9.8, 1.7, 5.7, 'metal2', F('lockF'), null, true);
+    box(1.2, 0, 4.7, 3.4, 0.8, 5.45, F('deskT'), F('deskF'), null, true);
+    box(1.5, 0.8, 4.75, 2.4, 1.3, 4.9, 'metal2', F('termF'), { f: 0.8 });
+    plant(4.2, 6.3, false); plant(9.4, 6.5, true);
+    gcHqWardProps(H, box, plant);
+    // --- hall d'accueil ---
+    box(16.15, 0, 1.15, 17.35, 1.9, 1.85, 'metal', F('vendF'), { f: 0.3 }, true);
+    box(20.6, 0, 3.6, 24.4, 1.0, 4.6, F('consT'), F('consF'), null, true);
+    [4.6, 6.4].forEach((z) => {
+      box(16.8, 0, z, 19.0, 0.45, z + 0.5, F('chairT'), F('chairF'), null, true);
+      box(16.8, 0.45, z + 0.36, 19.0, 1.05, z + 0.5, 'metal', F('chairF'));
+    });
+    box(17.3, 0, 5.55, 18.5, 0.35, 6.0, F('deskT'), 'metal2', null, true);
+    box(24.2, 0, 8.0, 25.8, 0.8, 9.0, F('kioskT'), F('benchF'), { top: 0.6 }, true);
+    plant(28.9, 2.2, true);
+    box(28.6, 0, 10.2, 29.6, 0.9, 11.1, F('crateT'), F('crateF'), null, true);
+    box(28.75, 0.9, 10.35, 29.45, 1.5, 11.0, F('crateT'), F('crateF'), null, true);
+    plant(20.4, 7.3, false);
+    plant(16.45, 3.6, true);
+    plant(29.4, 7.2, true);
+    plant(24.3, 11.4, false);
+    // --- laboratoire ---
+    box(15.2, 0, 15.2, 16.1, 0.8, 15.8, F('crateT'), F('crateF'), null, true);
+    box(15.5, 0, 16.3, 19.2, 0.9, 17.1, F('benchT'), F('benchF'), null, true);
+    box(23.8, 0, 16.3, 27.4, 0.9, 17.1, F('benchT'), F('benchF'), null, true);
+    box(17.2, 0, 19.2, 20.0, 0.9, 20.0, F('benchT'), F('benchF'), null, true);
+    box(23.4, 0, 18.7, 25.6, 0.9, 19.5, F('benchT'), F('benchF'), null, true);
+    box(27.85, 0, 17.9, 28.75, 1.6, 18.8, 'metal', F('tankF'), { f: 0.4 }, true);
+    box(27.85, 0, 19.5, 28.75, 1.6, 20.4, 'metal', F('tankF'), { f: 0.4 }, true);
+    box(15.2, 0, 19.2, 16.1, 1.6, 20.1, 'metal', F('tankF'), { f: 0.4 }, true);
+    box(24.4, 0, 21.0, 26.6, 0.85, 21.75, F('deskT'), F('deskF'), null, true);
+    box(24.7, 0.85, 21.05, 26.3, 1.4, 21.2, 'metal2', F('termF'), { f: 0.8 });
+    plant(22.6, 21.6, false);
+    plant(15.6, 22.4, false);
+    // --- balcon : bancs, table, longue-vue, lampadaires, jardinières ---
+    box(35.6, 0, 5.3, 38.4, 0.42, 5.8, 'wood', F('seatF'), null, true);
+    box(35.6, 0.26, 5.8, 38.4, 0.31, 5.81, null, '#4ae0ff', { f: 0.95 });
+    box(40.0, 0.64, 3.4, 40.9, 0.71, 4.0, 'metal', '#ff9a3c', { f: 0.9 }); box(40.36, 0, 3.65, 40.54, 0.64, 3.75, 'metal2', 'metal2'); box(40.2, 0, 3.6, 40.7, 0.06, 3.8, 'metal2', 'metal'); H.solid.push([40.0, 3.4, 40.9, 4.0]);
+    box(40.35, 0.71, 3.6, 40.45, 0.84, 3.68, '#5a2a1c', '#e8ecf8');
+    box(39.2, 0, 3.45, 39.7, 0.42, 3.95, F('chairT'), F('chairF'), null, true);
+    const pan = (k, x, z, w, h) => box(x - w / 2, 0, z, x + w / 2, h, z, null, k);
+    pan('scope', 34.0, 1.75, 1.0, 1.5); H.solid.push([33.75, 1.6, 34.25, 1.85]);
+    [32.4, 42.6].forEach((x) => { pan('blamp', x, 1.3, 0.5, 2.5); H.solid.push([x - 0.12, 1.2, x + 0.12, 1.4]); });
+    plant(31.6, 2.6, true); plant(31.6, 7.6, true); plant(43.4, 2.5, true);
+  };
+  // lumières : position (x, hauteur, z), portée, couleur ; g = halo visible
+  const moon = [0.36, 0.42, 1.0], cy = [0.35, 0.95, 1.0], mg = [1.0, 0.3, 0.85], warm = [1.0, 0.56, 0.28];
+  const k = (c, m) => c.map((v) => v * m);
+  H.L = [
+    { win: 1, p: [6.0, 1.4, 2.4], r: 4.0, c: k(moon, 0.45) },
+    { win: 1, p: [-3.5, 1.4, 2.4], r: 3.6, c: k(moon, 0.4) }, { win: 1, p: [-17.0, 1.4, 2.4], r: 3.6, c: k(moon, 0.4) },
+    { win: 1, p: [19.0, 1.4, 2.4], r: 4.0, c: k(moon, 0.45) },
+    { win: 1, p: [25.0, 1.4, 2.4], r: 4.0, c: k(moon, 0.45) },
+    { win: 1, p: [17.0, 1.4, 16.4], r: 4.0, c: k(moon, 0.45) },
+    { win: 1, p: [25.0, 1.4, 16.4], r: 4.0, c: k(moon, 0.45) },
+    { win: 1, p: [37.5, 3.2, 3.0], r: 9.0, c: k(moon, 0.45) },
+    { p: [20.5, 1.6, 1.4], r: 4.2, c: k(mg, 0.9), g: 1, f: 1 },
+    { p: [23.5, 1.6, 1.4], r: 3.4, c: k(cy, 0.75), g: 1 },
+    { p: [28.5, 1.6, 1.4], r: 3.8, c: k(mg, 0.8), g: 1 },
+    { p: [16.75, 1.1, 2.1], r: 3.4, c: k(cy, 0.85), g: 1 },
+    { p: [2.7, 1.2, 2.3], r: 3.2, c: [0.25, 0.8, 1.0], g: 1 },
+    { p: [8.6, 1.4, 2.0], r: 3.4, c: k(mg, 0.5) },
+    { p: [25.0, 1.6, 8.7], r: 3.6, c: k(cy, 0.9) },
+    { p: [18.0, 1.7, 6.4], r: 4.2, c: k(warm, 0.55) },
+    { p: [28.2, 0.9, 19.0], r: 3.0, c: [0.3, 1.0, 0.5], g: 1 },
+    { p: [15.8, 0.9, 20.2], r: 2.6, c: [0.3, 1.0, 0.5] },
+    { p: [2.0, 1.5, 5.2], r: 3.4, c: k(warm, 0.8) },
+    { p: [22.5, 1.8, 4.2], r: 4.8, c: k(warm, 0.75) },
+    { p: [21.5, 2.7, 18.8], r: 7.0, c: k(mg, 0.35), f: 1 },
+    { p: [19.4, 2.8, 5.6], r: 6.5, c: [0.3, 0.5, 0.9] },
+    { p: [26.6, 2.8, 6.4], r: 6.5, c: [0.42, 0.42, 0.9] },
+    { p: [22.4, 2.8, 9.8], r: 5.5, c: [0.55, 0.3, 0.7] },
+    { p: [18.0, 2.8, 18.4], r: 6.0, c: [0.3, 0.55, 0.85] },
+    { p: [25.4, 2.8, 18.6], r: 6.5, c: [0.3, 0.6, 0.85] },
+    { p: [30.5, 1.8, 4.6], r: 3.6, c: k(cy, 0.95), g: 1 },
+    { p: [32.4, 2.2, 1.7], r: 5.0, c: k(warm, 0.95), g: 1 },
+    { p: [42.6, 2.2, 1.7], r: 5.0, c: k(mg, 0.85), g: 1 },
+    { p: [37.5, 1.6, 0.4], r: 5.5, c: [0.3, 0.55, 1.0] },
+    { p: [41.5, 0.5, 6.6], r: 3.0, c: k(warm, 0.6) },
+    { p: [36.0, 2.4, 8.6], r: 5.0, c: [0.35, 0.3, 0.75] }
+  ];
+  GC_HQ_WL.forEach((q) => H.L.push({ p: [q[0], q[1], q[2]], r: q[3], c: [q[4] * 1.4, q[5] * 1.4, q[6] * 1.35] }));
+  const f = gcHqSex === 'f';
+  H.poi = [
+    { x: 2.7, z: 2.6, n: 'la capsule de stase', L: [['', 'Une capsule de stase, encore tiède. Sur la vitre, une étiquette :'], ['', '« SUJET R-0 · récupéré' + (f ? 'e' : '') + ' dans les Profondeurs, strate 9. Propriété d’Halcyon. »'], ['', 'Ton reflet te regarde. Tu ne le reconnais pas.']] },
+    { x: 6.0, z: 2.0, n: 'la fenêtre', L: [['', 'Dehors, le soleil. Des tours blanches à perte de vue, des jardins suspendus.'], ['', 'Tu ne sais pas pourquoi, mais la lumière te fait presque mal. Comme si tu ne l’avais pas vue depuis très longtemps.']] },
+    { x: 7.6, z: 2.2, n: 'le moniteur médical', L: [['', 'CONSTANTES : stables.\nACTIVITÉ CÉRÉBRALE : anormale.\nMÉMOIRE : fragmentée — aucun nom retrouvé.']] },
+    { x: 2.0, z: 4.3, n: 'le terminal médical', L: [['', 'Journal de l’équipe de récupération :'], ['', '« Trouvé' + (f ? 'e' : '') + ' seul' + (f ? 'e' : '') + ' au fond du puits 9, entouré de… rien. Le sol était sec autour de ' + (f ? 'elle' : 'lui') + ', comme si l’eau l’évitait. »']] },
+    { x: 16.75, z: 2.35, n: 'le distributeur', L: [['', 'Un distributeur de boissons. « Offert par Halcyon à ses patients et à ses agents. »'], ['', 'Une canette roule dans le bac. Tu ne te souviens pas de ce goût… mais il te plaît.']] },
+    { x: 22.5, z: 5.15, n: 'le comptoir d’accueil', L: [['', 'Un registre est ouvert sur le comptoir. Ta ligne est la dernière :'], ['', '« R-0 · admis' + (f ? 'e' : '') + ' en soins · tuteur : agente Varenne · statut : à évaluer ».']] },
+    { x: 25.0, z: 9.55, n: 'l’hologramme de la tour Halcyon', map: 1, L: [] },
+    { x: 27.3, z: 19.1, n: 'la cuve de culture', L: [['', 'Un liquide vert où remontent des bulles. L’étiquette indique : « échantillon R-0 / prélevé à la récupération ».']] },
+    { x: 25.5, z: 22.3, n: 'le terminal du laboratoire', L: [['', 'DOSSIER « PROFONDEURS-09 »\nAccès refusé. Niveau d’habilitation insuffisant.'], ['', 'Quelqu’un a collé un post-it sur le bord de l’écran : « ne lui dites pas encore ».']] },
+    { npc: 1, x: 27.0, z: 6.6, n: 'l’agente Varenne', L: [['AGENTE VARENNE', 'Ah ! Tu tiens debout. Les médecins pariaient le contraire.'], ['AGENTE VARENNE', 'Bienvenue au QG d’Halcyon, aile médicale. C’est nous qui t’avons sorti' + (f ? 'e' : '') + ' des Profondeurs.'], ['AGENTE VARENNE', 'Pourquoi ? Disons que tu n’aurais pas dû être en vie, là-dessous. Et ça intéresse beaucoup de monde ici.'], ['AGENTE VARENNE', 'Profite du soleil, visite, prends une boisson. Mais pas de laboratoire sans moi… pour l’instant.'], ['AGENTE VARENNE', 'Et si tu as besoin d’air, le balcon est juste là, à droite. La première fois, ça coupe le souffle.']] },
+    { x: -5.0, z: 3.9, n: 'le lit vide', L: [['', 'Un lit fait au carré. Sur la fiche : « 302 · sorti ce matin ». Pas de nom, pas de signature.'], ['', 'L’oreiller est encore tiède.']] },
+    { x: -12.0, z: 3.9, n: 'le patient endormi', L: [['', 'Il dort, le visage tourné vers la fenêtre. « Agent K. Moreau · strate 6 · 41e jour ».'], ['', 'Ses lèvres bougent. Il compte. Toujours les mêmes neuf chiffres.']] },
+    { x: -9.0, z: 3.9, n: 'la vieille dame', L: [['VIEILLE DAME', 'Oh… encore toi ? Tu passais déjà me voir, avant.'], ['', 'Elle se rendort avant que tu puisses lui demander quand était « avant ».']] },
+    { x: -15.5, z: 2.0, n: 'les dessins au mur', L: [['', 'Des dessins au feutre. Un soleil, une maison, un escalier qui descend.'], ['', 'Sur le dernier, une silhouette toute noire avec deux yeux blancs. En dessous : « il est resté en bas ».']] },
+    { x: -19.0, z: 3.9, n: 'le patient de la 304', L: [['PATIENT', 'Tu viens d’en bas, toi aussi. Ça se voit. Tu regardes les plafonds.']] },
+    { x: -24.0, z: 9.7, n: 'la porte d’isolement', L: [['', 'ISOLEMENT · ACCÈS REFUSÉ. La vitre est teintée en violet.'], ['', 'Derrière, une forme sombre se tient debout, immobile. Quand tu bouges la tête, elle la bouge aussi.']] },
+    { x: 13.0, z: 8.6, n: 'le poste infirmier', L: [['', 'PLANNING DU JOUR : 301 à surveiller · 302 libérée · 303 stable · 304 agité · 305 ██████.'], ['', 'À côté du 301, quelqu’un a dessiné un petit point d’interrogation.']] },
+    { x: 11.2, z: 17.6, n: 'le comptoir de la pharmacie', L: [['', 'Des centaines de flacons, rangés par couleur. Un tiroir est étiqueté « MNÉSIQUES — ne pas délivrer sans l’accord du conseil ».']] },
+    { x: -0.7, z: 17.7, n: 'la table d’opération', L: [['', 'Une table d’opération, propre et froide. Les sangles sont usées.'], ['', 'Tu sais exactement où elles se ferment. Tu n’aimes pas savoir ça.']] },
+    { x: -15.6, z: 15.2, n: 'l’aquarium', L: [['', 'De vrais poissons. À Novalance, ça vaut plus cher qu’une voiture.'], ['', 'Ils se tournent tous vers toi en même temps.']] },
+    { x: -19.8, z: 16.8, n: 'le scanner', L: [['', 'DERNIER EXAMEN : R-0. DURÉE : 6 H 12.\nRÉSULTAT : image illisible. Motif : « le sujet n’apparaît pas ».']] },
+    { x: -25.7, z: 17.4, n: 'la console d’imagerie', L: [['', 'Trois radios d’un même crâne, à trois dates. La tache rose est plus petite à chaque fois.'], ['', 'Non. Elle n’est pas plus petite. Elle est plus loin.']] },
+    { dro: 1, x: -3, z: 10.5, n: 'MED-4', verb: 'Parler à ', L: [['MED-4', 'Patient' + (f ? 'e' : '') + ' R-0. Rythme cardiaque : 71. Humeur : inconnue. Bonjour !'], ['MED-4', 'Suivez la ligne bleue pour les chambres, la ligne orange pour l’accueil, la ligne violette pour l’imagerie.'], ['MED-4', 'Je ne suis pas autorisé à parler de la chambre 305. Je ne suis pas autorisé à dire que je ne suis pas autorisé. Bonne journée !']] },
+    { x: 37.5, z: 1.5, n: 'Novalance', verb: 'Contempler ', pano: 1, L: [] },
+    { x: 34.0, z: 2.2, n: 'la longue-vue', L: [['', 'Tu colles ton œil à la longue-vue. Un écran géant, une foule sous des parapluies, un palmier trempé.'], ['', 'Tout en bas, quelqu’un lève la tête. Exactement dans ta direction. Puis disparaît dans la foule.']] },
+    { x: 41.5, z: 6.6, n: 'l’aire de drone', L: [['', 'Une aire d’atterrissage pour drones de livraison. « Charge max. 40 kg. Ne pas s’y asseoir. »'], ['', 'Quelqu’un a visiblement essayé de s’y asseoir.']] },
+    { x: 37.0, z: 6.2, n: 'le banc', L: [['', 'Gravé dans le bois, au couteau : « ON REMONTERA TOUS ». La date a été poncée.']] }
+  ];
+  // la fenêtre se décrit selon l'heure du jeu
+  { const w = H.poi.find((p) => p.n === 'la fenêtre'); if (w) w.Lf = () => { const h = (gcHqTod || gcHqTodAt(0)).h;
+    if (h >= 5 && h < 7.5) return [['', 'L’aube. Le ciel vire au rose derrière les tours, les néons s’éteignent un à un.'], ['', 'Tu ne te souviens d’aucun matin. Celui-ci est le premier.']];
+    if (h >= 7.5 && h < 18) return w.L;
+    if (h >= 18 && h < 21) return [['', 'Le soleil se couche sur la mégapole. Les tours s’allument, une à une, en rose et en cyan.'], ['', 'Quelque part en dessous, très loin, il y a les Profondeurs.']];
+    return [['', 'La nuit. La pluie ruisselle sur la vitre, la ville clignote de néons à perte de vue.'], ['', 'Des voitures volantes glissent entre les tours. Personne ne lève les yeux.']]; }; }
+}
+
+/* ----- la ville vue du balcon : quartier du QG d'Halcyon en 3D (tours, enseignes, boulevard mouillé, trafic) ----- */
+const GC_HQ_CG = -34, GC_HQ_CX = 37, GC_HQ_CTS = 1024;
+// enseignes, écrans géants, palmiers, passants : dessinés au pixel près dans une seconde texture
+function gcHqCityArt(H) {
+  gcTaFontFix();
+  const S = GC_HQ_CTS, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const x = cv.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false;
+  const T = { cv, x, R: {}, anim: [], rx: 0, ry: 0, rh: 0 }, hs = H.A.hs;
+  const al = (k, w, h, fn, an) => { if (T.rx + w + 2 > S) { T.rx = 0; T.ry += T.rh + 2; T.rh = 0; } const r = { x: T.rx + 1, y: T.ry + 1, w, h, fn }; T.rx += w + 2; T.rh = Math.max(T.rh, h); T.R[k] = r; fn(r.x, r.y, w, h, 0); if (an) T.anim.push(r); };
+  const px = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), Math.round(w == null ? 1 : w), Math.round(h == null ? 1 : h)); };
+  const txt = (s, a, b, c, k) => { k = k || 1; s.split('').forEach((ch, i) => { const g = GC_DJ_PXS[ch] || GC_DJ_PXS[' ']; for (let r = 0; r < 7; r++) for (let q = 0; q < g[r].length; q++) if (g[r][q] === '#') px(c, a + (i * 6 + q) * k, b + r * k, k, k); }); };
+  const tw = (s, k) => (s.length * 6 - 1) * (k || 1);
+  al('w', 4, 4, (a, b) => px('#ffffff', a, b, 4, 4));
+  al('glow', 32, 32, (a, b) => { for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { const d = Math.hypot(i - 15.5, j - 15.5) / 16; if (d < 1) { x.fillStyle = 'rgba(255,255,255,' + Math.pow(1 - d, 2).toFixed(3) + ')'; x.fillRect(a + i, b + j, 1, 1); } } });
+  // enseignes verticales : lettres empilées, cadre de tube néon
+  [['HALCYON', '#7ff0ff', '#ffffff', '#0c2a44'], ['OXIRI', '#ff4a6a', '#ffd0d8', '#3a0a1c'], ['AUBE', '#ffb04a', '#fff0c8', '#3a1c0a'], ['RAMEN', '#ff5a3a', '#ffe0a0', '#3a0c0a'], ['HOTEL', '#ff5ad0', '#ffe0f8', '#340a34'], ['CLUB 9', '#b070ff', '#f0dcff', '#1e0c3c'], ['NOVA', '#5affc0', '#e0fff2', '#0a3028'], ['CINEMA', '#4a9aff', '#dcecff', '#0a1c40'], ['KARMA', '#ff3a4a', '#ffffff', '#40060e'], ['SYNTH', '#5ae0ff', '#ffffff', '#0a2438']].forEach((q, n) => {
+    const s = q[0], h = s.length * 10 + 14;
+    al('sg' + n, 15, h, (a, b, w, hh, t) => {
+      px(q[3], a, b, w, hh); px(q[1], a, b, w, 1); px(q[1], a, b + hh - 1, w, 1); px(q[1], a, b, 1, hh); px(q[1], a + w - 1, b, 1, hh);
+      const on = Math.floor(t * 6 + n) % 23 !== 0;
+      s.split('').forEach((ch, i) => { const dim = n % 3 === 1 && Math.floor(t * 9) % 31 === i * 5; txt(ch, a + 5, b + 6 + i * 10, on && !dim ? q[2] : q[1]); });
+      const c = Math.floor(t * 14) % (hh + 14); for (let i = 0; i < 9; i++) if (c - i >= 0 && c - i < hh) { px('#ffffff', a, b + c - i, 1, 1); px('#ffffff', a + w - 1, b + hh - 1 - (c - i), 1, 1); }
+      px(q[1], a + 3, b + hh - 5, w - 6, 1);
+    }, true);
+  });
+  // écrans géants
+  const scan = (a, b, w, h) => { for (let j = 0; j < h; j += 2) px('rgba(0,0,0,.14)', a, b + j, w, 1); };
+  const nm = gcHqNpcImg;
+  al('bb0', 72, 96, (a, b, w, h, t) => {   // Halcyon : l'agente Varenne
+    for (let j = 0; j < h; j++) px(j < 30 ? '#0c2c5c' : j < 60 ? '#124a86' : '#1a74b4', a, b + j, w, 1);
+    for (let i = 0; i < 14; i++) { const u = (t * 0.25 + i * 0.37) % 1; px('#7fe8ff', a + (i * 23) % w, b + h - u * h, 1, 2 + i % 4); }
+    x.save(); x.beginPath(); x.rect(a, b, w, h - 26); x.clip(); if (nm && nm.naturalWidth) x.drawImage(nm, 0, 0, 64, 40, a - 28, b + 3, 128, 80); x.restore();
+    px('#061226', a, b + h - 27, w, 27); px('#ff9a3c', a, b + h - 27, w, 1); txt('HALCYON', a + (w - tw('HALCYON')) / 2, b + h - 22, '#ffffff'); const m = ['REJOINS', 'L AUBE', 'VEILLE'][Math.floor(t / 2.5) % 3]; txt(m, a + (w - tw(m)) / 2, b + h - 11, '#7fe8ff'); scan(a, b, w, h);
+  }, true);
+  al('bb1', 96, 56, (a, b, w, h, t) => {   // soda
+    for (let i = 0; i < w; i++) px(i % 24 < 12 ? '#c8143c' : '#e8284c', a + ((i + Math.floor(t * 14)) % w), b, 1, h);
+    const s = Math.sin(t * 2) * 2; px('#ffffff', a + 10, b + 9 + s, 17, 38); px('#d8dce8', a + 23, b + 9 + s, 4, 38); px('#aab0c4', a + 12, b + 6 + s, 13, 3); px('#a80e30', a + 10, b + 18 + s, 17, 16); txt('OX', a + 13, b + 22 + s, '#ffffff');
+    for (let i = 0; i < 9; i++) { const u = (t * 0.6 + i * 0.29) % 1; px('#ffd0d8', a + 30 + (i * 13) % 14, b + h - 4 - u * 46, 2, 2); }
+    txt('OXIRI', a + 48, b + 14, '#ffffff'); txt('COLA', a + 51, b + 26, '#ffe08a'); if (Math.floor(t * 2) % 2) txt('FRAIS!', a + 46, b + 42, '#ffffff'); scan(a, b, w, h);
+  }, true);
+  al('bb2', 96, 56, (a, b, w, h, t) => {   // radio : égaliseur
+    px('#120824', a, b, w, h);
+    for (let i = 0; i < 23; i++) { const v = 4 + 26 * Math.abs(Math.sin(t * 3.1 + i * 0.7) * Math.sin(t * 1.7 + i * 1.9)); for (let j = 0; j < v; j += 3) px(j > 20 ? '#ff5ad0' : j > 10 ? '#b070ff' : '#5ae0ff', a + 3 + i * 4, b + h - 4 - j, 3, 2); }
+    txt('NOVALANCE', a + (w - tw('NOVALANCE')) / 2, b + 5, '#ffffff'); txt('FM 98.8', a + (w - tw('FM 98.8')) / 2, b + 15, '#ff5ad0'); scan(a, b, w, h);
+  }, true);
+  al('bb3', 72, 72, (a, b, w, h, t) => {   // bol de ramen
+    px('#2a0e14', a, b, w, h); for (let i = 0; i < 6; i++) px('#5a1a1c', a + 6 + i * 11, b, 5, h);
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 18; j++) px('#ffd8b0', a + 24 + k * 12 + Math.sin(j * 0.5 + t * 4 + k) * 2, b + 28 - j, 2, 1);
+    for (let j = 0; j < 20; j++) { const r = Math.round(27 - j * j * 0.045); px(j < 2 ? '#ffffff' : j < 9 ? '#e83a3a' : '#a81e28', a + 36 - r, b + 32 + j, r * 2, 1); }
+    px('#ffc85a', a + 13, b + 29, 46, 3); px('#fff0c0', a + 18, b + 27, 10, 3); px('#ff9a3c', a + 21, b + 28, 4, 2); px('#3a8a4a', a + 34, b + 26, 6, 4); px('#e8a0a0', a + 44, b + 27, 9, 3);
+    txt('RAMEN 24H', a + (w - tw('RAMEN 24H')) / 2, b + 60, Math.floor(t * 3) % 4 ? '#ffe08a' : '#ff5a3a'); scan(a, b, w, h);
+  }, true);
+  al('bb4', 128, 24, (a, b, w, h, t) => {   // bandeau d'informations défilant
+    px('#04101c', a, b, w, h); px('#ff9a3c', a, b, w, 1); px('#ff9a3c', a, b + h - 1, w, 1);
+    const s = 'NOVALANCE  23 DEGRES  AIR FILTRE  LIGNE 9 FERMEE  HALCYON VEILLE SUR VOUS   ', L = s.length * 12, o = Math.floor(t * 26) % L;
+    x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); txt(s, a - o, b + 5, '#8df4ff', 2); txt(s, a - o + L, b + 5, '#8df4ff', 2); x.restore();
+  }, true);
+  // palmier : tronc courbe, palmes éclairées par en dessous
+  for (let n = 0; n < 2; n++) al('palm' + n, 48, 72, (a, b) => {
+    for (let j = 0; j < 50; j++) { const q = 24 + Math.sin(j * 0.045 + n) * 3 - n * 2; px(j > 36 ? '#e8a4d8' : j > 20 ? '#9a6a9a' : '#5a4060', a + q, b + 71 - (49 - j), 1); px('#33203c', a + q + 1, b + 22 + j, 2); if (j % 4 === 0) px('#241630', a + q, b + 22 + j, 3); }
+    for (let k = 0; k < 11; k++) { const g = -Math.PI + k * Math.PI / 10 + (hs(k + n * 9) - 0.5) * 0.2; let u = 24.5, v = 22, vx = Math.cos(g) * 1.05, vy = Math.sin(g) * 0.95 - 0.35; for (let q = 0; q < 22; q++) { u += vx; v += vy; vy += 0.075; const c = q < 4 ? '#143a34' : k % 3 ? '#1f6a52' : '#2f9a6a'; px(c, a + u, b + v, 2, 1); if (q > 3 && q < 21) { px('#12443c', a + u, b + v + 1, 1, 2 + (q * 3 + k) % 3); if (q % 3 === 0) px('#7fd8b0', a + u, b + v - 1, 1, 1); } } }
+    px('#c88ab8', a + 22, b + 22, 5, 2);
+  });
+  al('lamp', 9, 48, (a, b) => { px('#3a4060', a + 4, b + 3, 1, 45); px('#5a6288', a + 3, b + 40, 3, 8); px('#cfe8ff', a, b + 2, 9, 2); px('#ffffff', a + 1, b + 3, 7, 1); });
+  for (let n = 0; n < 6; n++) al('ped' + n, 7, 12, (a, b) => { const c = ['#8a94c0', '#e8e8f4', '#c84a6a', '#4a8ac8', '#e0a04a', '#7a5ac0'][n]; if (n % 2) { px(['#ff5aa0', '#5ae0ff', '#ffd05a'][n >> 1], a, b + 1, 7, 1); px(['#c83a7a', '#3aa8d0', '#d0a03a'][n >> 1], a + 1, b, 5, 1); } px('#e8c0b0', a + 3, b + 2, 2, 2); px(c, a + 2, b + 4, 4, 4); px('#1c1c34', a + 2, b + 8, 1, 4); px('#1c1c34', a + 4, b + 8, 1, 4); });
+  al('car', 16, 7, (a, b) => { px('#10142a', a + 1, b + 2, 14, 4); px('#2a3460', a + 3, b, 9, 2); px('#7fe8ff', a + 4, b + 1, 6, 1); px('#ffffff', a + 14, b + 3, 2, 2); px('#ff3a5a', a, b + 3, 2, 2); px('#5ae0ff', a + 3, b + 6, 3, 1); px('#5ae0ff', a + 10, b + 6, 3, 1); });
+  al('train', 64, 12, (a, b) => { px('#c8d2ea', a, b + 1, 64, 10); px('#ffffff', a, b + 1, 64, 1); px('#7a86aa', a, b + 9, 64, 2); px('#ff9a3c', a, b + 8, 64, 1); for (let i = 0; i < 9; i++) { px('#1c2238', a + 2 + i * 7, b + 3, 5, 4); px(i % 3 ? '#ffe8b0' : '#a8ecff', a + 2 + i * 7, b + 3, 5, 3); if (hs(i * 3.3) > 0.4) px('#3a3048', a + 3 + i * 7, b + 4, 2, 2); } px('#1c2238', a + 63, b + 1, 1, 10); });
+  al('blimp', 96, 40, (a, b, w, h, t) => { x.clearRect(a, b, w, h); for (let j = 0; j < 30; j++) { const r = Math.sqrt(Math.max(0, 1 - Math.pow((j - 14.5) / 14.5, 2))) * 44; px(j < 6 ? '#8a94c0' : j < 14 ? '#5a6494' : j < 23 ? '#3c4470' : '#262c50', a + 46 - r, b + j, r * 2, 1); } px('#3c4470', a, b + 5, 9, 20); px('#ff9a3c', a, b + 5, 9, 2); px('#262c50', a + 34, b + 30, 24, 7); for (let i = 0; i < 5; i++) px('#ffe8b0', a + 36 + i * 4, b + 32, 3, 2); px('#04101c', a + 20, b + 8, 54, 15); const m = ['HALCYON', 'VEILLE', 'DORMEZ'][Math.floor(t / 3) % 3]; txt(m, a + 47 - tw(m) / 2, b + 12, Math.floor(t * 4) % 9 ? '#ffd08a' : '#ffffff'); px(Math.floor(t * 1.5) % 2 ? '#ff3a4a' : '#5a1a24', a + 89, b + 14, 2, 2); }, true);
+  al('hring', 64, 64, (a, b) => { for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const d = Math.hypot(i - 31.5, j - 31.5), g = Math.atan2(j - 31.5, i - 31.5) + 3.1416, v = d > 29 && d < 31 ? 1 : d > 24 && d < 27 && (g * 5.0) % 1 < 0.6 ? 0.8 : d > 18 && d < 19.2 ? 0.5 : d < 31 ? 0.06 : 0; if (v) { x.fillStyle = 'rgba(255,255,255,' + v + ')'; x.fillRect(a + i, b + j, 1, 1); } } });
+  for (let n = 0; n < 2; n++) al('bird' + n, 7, 4, (a, b) => { (n ? [[0, 0], [1, 1], [2, 2], [3, 2], [4, 2], [5, 1], [6, 0]] : [[0, 3], [1, 2], [2, 2], [3, 1], [4, 2], [5, 2], [6, 3]]).forEach((q) => px('#2a2440', a + q[0], b + q[1], 1, 1)); });
+  // baleine holographique : trame de points et contours
+  al('whale', 128, 48, (a, b, w, h) => {
+    const top = (u) => 21 - 17 * Math.pow(Math.sin(Math.min(1, u * 1.12) * Math.PI), 0.62) * (1 - u * 0.35), bot = (u) => 23 + 17 * Math.pow(Math.sin(Math.min(1, u * 1.2) * Math.PI), 0.8) * (1 - u * 0.5);
+    const I = (u, v) => u >= 0 && u <= 1 && v > top(u) && v < bot(u);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const u = i / 104, v = j; let c = 0;
+      if (i <= 104 && I(u, v)) { const ed = !I(u - 0.012, v) || !I(u + 0.012, v) || !I(u, v - 1.1) || !I(u, v + 1.1), bel = v > 25 + u * 4 && u < 0.62; c = ed ? 1 : bel ? (j % 3 === 0 ? 0.75 : 0.3) : ((i + j) % 4 === 0 ? 0.55 : 0.26); }
+      const f = i - 100, f1 = Math.abs(j - 21) - f * 0.72; if (f > 0 && f < 26 && Math.abs(j - 21) < 20 && f1 < 1.2 && f1 > -7 + f * 0.1) c = Math.max(c, f1 > -1 ? 1 : 0.4);
+      const g = i - 34, p1 = j - 32 - g * 0.62; if (g > 0 && g < 22 && p1 > -3 && p1 < 4 - g * 0.12) c = Math.max(c, p1 < -1.6 ? 1 : 0.5);
+      if (c) { x.fillStyle = 'rgba(255,255,255,' + c.toFixed(2) + ')'; x.fillRect(a + i, b + j, 1, 1); }
+    }
+    px('#ffffff', a + 17, b + 23, 2, 2); for (let i = 5; i < 22; i++) px('#ffffff', a + i, b + 27 + Math.round(i * 0.12), 1, 1);
+  });
+  return T;
+}
+function gcHqCityBuild(H) {
+  const hs = H.A.hs, C = [], X = [], T = H.ct.R, S = GC_HQ_CTS, G = GC_HQ_CG, CX = GC_HQ_CX;
+  const Q = (arr, p, n, l, r, e, a) => [0, 1, 2, 0, 2, 3].forEach((i) => arr.push(p[i][0], p[i][1], p[i][2], n[0], n[1], n[2], l[i][0], l[i][1], r[0], r[1], r[2], r[3], e, a));
+  // tour : façade avant, côtés et toit (aucune face arrière : on ne la voit jamais)
+  const tower = (x0, z0, x1, z1, y0, y1, st, tint, sd) => {
+    const w = x1 - x0, d = z1 - z0, h = y1 - y0, r = [st, h, tint, y0 - G], a = 1 + sd * 0.9;
+    const L = (q) => [[0, y0 - G], [q, y0 - G], [q, y1 - G], [0, y1 - G]];
+    Q(C, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], L(w), r, w, a);
+    if (x0 > CX - 20) Q(C, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], L(d), r, d, a);
+    if (x1 < CX + 20) Q(C, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], L(d), r, d, a);
+    Q(C, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], [[0, 0], [w, 0], [w, d], [0, d]], r, w, a);
+  };
+  // tour à pans : suite de points vus de l'extérieur, de gauche à droite ; les fenêtres suivent le contour
+  const prism = (P, y0, y1, st, tint, sd) => {
+    const h = y1 - y0, r = [st, h, tint, y0 - G], a = 1 + sd * 0.9; let u = 0; const W = P.reduce((s, p, i) => i ? s + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0, 0);
+    for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [-(q[1] - p[1]) / l, 0, (q[0] - p[0]) / l]; Q(C, [[p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]]], n, [[u, y0 - G], [u + l, y0 - G], [u + l, y1 - G], [u, y1 - G]], r, W, a); u += l; }
+    const c0 = P[0], c1 = P[P.length - 1], mx = (c0[0] + c1[0]) / 2, mz = c0[1]; for (let i = 1; i < P.length; i++) Q(C, [[P[i - 1][0], y1, P[i - 1][1]], [P[i][0], y1, P[i][1]], [mx, y1, mz], [mx, y1, mz]], [0, 1, 0], [[2, 2], [3, 2], [3, 3], [2, 3]], r, 40, a);
+  };
+  const oct = (x0, z0, x1, z1, c) => [[x0, z0], [x0, z1 - c], [x0 + c, z1], [x1 - c, z1], [x1, z1 - c], [x1, z0]];
+  const rnd = (x0, z0, x1, z1) => { const P = [[x0, z0]], cx = (x0 + x1) / 2, rx = (x1 - x0) / 2, rz = Math.min(rx, (z1 - z0) * 0.6); for (let i = 0; i <= 12; i++) { const g = Math.PI - i / 12 * Math.PI; P.push([cx + Math.cos(g) * rx, z1 - rz + Math.sin(g) * rz]); } P.push([x1, z0]); return P; };
+  const ledge = (x0, z0, x1, z1, y, t, sd, h) => tower(x0 - 0.7, z0, x1 + 0.7, z1 + 0.7, y, y + (h || 0.9), 11, t, sd);
+  const grow = (P, d) => { const mx = (P[0][0] + P[P.length - 1][0]) / 2, w = Math.abs(P[P.length - 1][0] - P[0][0]) / 2, k = (w + d) / w; return P.map((p) => [mx + (p[0] - mx) * k, P[0][1] + (p[1] - P[0][1]) * k]); };
+  const tex = (arr, p, k, e, tint, fl) => { const r = typeof k === 'string' ? T[k] : k; Q(arr, p, tint || [1, 1, 1], fl ? [[0.9999, 0.9999], [0, 0.9999], [0, 0], [0.9999, 0]] : [[0, 0.9999], [0.9999, 0.9999], [0.9999, 0], [0, 0]], [r.x / S, r.y / S, r.w / S, r.h / S], e, 1); };
+  const face = (arr, x, y, z, w, h, k, e, tint, fl) => tex(arr, [[x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z]], k, e, tint, fl);
+  H.cq = { tex, face }; H.clf = [];
+  let n = 0;
+  for (let iz = 0; iz < 9; iz++) for (let ix = -6; ix <= 6; ix++) {
+    if (!ix) continue;
+    // pâtés de maisons de 44 m, rues de 14 m, boulevard central de 48 m ; la première rangée est une place
+    const sg = Math.sign(ix), bx = CX + sg * (24 + (Math.abs(ix) - 1) * 58), z1 = -62 - iz * 58, x0 = sg > 0 ? bx : bx - 44;
+    if (iz === 0 && Math.abs(ix) === 1) continue;
+    const near = Math.abs(ix) === 1, s0 = hs(ix * 31.7 + iz * 7.3), cut = near ? 1 : s0 > 0.45 ? 2 : 1;
+    for (let k = 0; k < cut; k++) {
+      const s = hs(ix * 13.1 + iz * 5.7 + k * 3.3), s2 = hs(ix * 3.1 + iz * 17.7 + k * 9.3), w = 44 / cut - 3, a = x0 + k * (44 / cut) + 1.5, dp = 26 + s2 * 16;
+      let h = near ? 58 + s * 74 : 36 + s * 92; if (iz > 5) h += 34 * s2; if (Math.abs(ix) > 3) h *= 0.8;
+      const st = Math.floor(s2 * 4.99), ti = hs(n * 5.3), sd = hs(n * 9.1); n++;
+      const y1 = G + h, x1 = a + w, z0 = z1 - dp, y0 = G + 9, ty = hs(n * 6.7 + 1.3), flat = near && (iz === 1 || iz === 2) || (iz === 0 && Math.abs(ix) === 2);
+      tower(a, z0, x1, z1, G, y0, 5, ti, sd); ledge(a, z0, x1, z1, G + 8.5, ti, sd, 0.8);
+      const s3 = [0, 1, 2, 3, 4, 7, 8, 9][Math.floor(hs(n * 4.3 + 0.7) * 7.99)], s4 = [3, 7, 1, 2][Math.floor(hs(n * 8.9) * 3.99)]; let roof = null;
+      const spire = (x, z, y, k) => { tower(x - 0.7, z - 1.4, x + 0.7, z, y, y + k, 6, ti, sd); tower(x - 1.6, z - 2.3, x + 1.6, z + 0.9, y, y + k * 0.25, 11, ti, sd); };
+      if (!flat && ty < 0.2) {   // tour ronde, bagues lumineuses, sommet en gradins
+        const P = rnd(a + 1, z0, x1 - 1, z1 - 1); prism(P, y0, y1, s4, ti, sd); for (let y = y0 + 16; y < y1 - 6; y += 19) prism(grow(P, 0.8), y, y + 0.9, 11, ti, sd);
+        const P2 = grow(P, -w * 0.13).map((p) => [p[0], p[1] - 2]); prism(P2, y1, y1 + 6, 3, ti, sd * 0.3); prism(grow(P2, 0.6), y1 + 6, y1 + 7, 11, ti, sd); spire(a + w / 2, z1 - w * 0.4, y1 + 7, 14 + s * 14);
+      } else if (!flat && ty < 0.4) {   // tour à pans coupés, qui s'affine par paliers
+        const c = Math.min(w, dp) * 0.24, m1 = G + h * 0.45, m2 = G + h * 0.78, e = w * 0.08; prism(oct(a + 0.6, z0, x1 - 0.6, z1 - 0.6, c), y0, m1, s4, ti, sd); prism(oct(a + 0.1, z0, x1 - 0.1, z1 - 0.1, c), m1, m1 + 1, 11, ti, sd);
+        prism(oct(a + e, z0, x1 - e, z1 - e, c), m1 + 1, m2, s4, ti, sd); prism(oct(a + e - 0.5, z0, x1 - e + 0.5, z1 - e + 0.5, c), m2, m2 + 1, 11, ti, sd); prism(oct(a + e * 2.2, z0, x1 - e * 2.2, z1 - e * 2.2, c), m2 + 1, y1, s4, ti, sd); spire(a + w / 2, z1 - dp * 0.4, y1, 12 + s2 * 16);
+      } else if (!flat && ty < 0.58) {   // immeuble en terrasses, jardins suspendus
+        const N = 5; for (let q = 0; q < N; q++) { const o = q * dp * 0.13, e = q * w * 0.035, ya = q ? y0 + (h - 9) * q / N : y0, yb = y0 + (h - 9) * (q + 1) / N; tower(a + 0.6 + e, z0, x1 - 0.6 - e, z1 - 0.6 - o, ya, yb, [0, 8, 4][n % 3], ti, sd * 0.6); tower(a + 0.9 + e, z1 - 0.6 - o - 2.4, x1 - 0.9 - e, z1 - 1.0 - o, yb, yb + 1.1, 10, ti, sd); ledge(a + 0.6 + e, z0, x1 - 0.6 - e, z1 - 0.6 - o, yb - 0.5, ti, sd, 0.6); if (iz < 5) for (let g = 0; g < 3; g++) face(X, a + w * (0.2 + 0.3 * g) + hs(n + g + q * 3) * 4, yb + 0.6, z1 - 1.6 - o, 4.4, 6.4, 'palm' + (g % 2), 0.4, null, g === 1); }
+      } else if (!flat && ty < 0.74 && w > 24) {   // tours jumelles reliées par des passerelles
+        const g = w * 0.42, yb = G + h * (0.72 + s2 * 0.15); tower(a + 0.6, z0, a + g, z1 - 0.6, y0, y1, s4, ti, sd); tower(x1 - g, z0, x1 - 0.6, z1 - 3, y0, yb, s4, ti, sd); tower(a + g - 1, z0, x1 - g + 1, z1 - dp * 0.55, y0, yb - 8, 2, ti, sd * 0.3);
+        for (let y = y0 + 14; y < yb - 6; y += 21) tower(a + g - 0.5, z1 - 12, x1 - g + 0.5, z1 - 7, y, y + 4.2, 2, 0.9, 0.95); ledge(a + 0.6, z0, a + g, z1 - 0.6, y1, ti, sd); ledge(x1 - g, z0, x1 - 0.6, z1 - 3, yb, ti, sd); spire(a + g * 0.5, z1 - dp * 0.35, y1, 14 + s * 12); roof = [a + 1, g - 2];
+      } else {   // tour classique : retrait, travées en saillie, corniches
+        const m = h > 60 ? G + h * (0.55 + s2 * 0.2) : y1, e = w * 0.12; tower(a + 0.6, z0, x1 - 0.6, z1 - 0.6, y0, m, s3, ti, sd); ledge(a + 0.6, z0, x1 - 0.6, z1 - 0.6, m, ti, sd);
+        if (!flat) for (let q = 0; q < 2; q++) { const bx1 = a + w * (0.12 + q * 0.5), bw = w * 0.24, yb = G + (m - G) * (0.6 + 0.35 * hs(n * 2.1 + q)); tower(bx1, z1 - 3, bx1 + bw, z1 + 0.9, y0, yb, s4, 1 - ti, sd * 0.9); ledge(bx1, z1 - 3, bx1 + bw, z1 + 0.6, yb, ti, sd, 0.7); }
+        if (m < y1) { tower(a + e, z0, x1 - e, z1 - 4, m + 0.9, y1, s3, ti, sd); ledge(a + e, z0, x1 - e, z1 - 4, y1, ti, sd); tower(a + 1.4, z1 - 3.4, x1 - 1.4, z1 - 1.4, m + 0.9, m + 2, 10, ti, sd); roof = [a + e, w - 2 * e]; if (s > 0.4) spire(a + w * 0.5, z1 - dp * 0.5, y1 + 0.9, 16 + s * 16); }
+      }
+      // ascenseurs panoramiques
+      if (near && iz < 6) H.clf.push([sg > 0 ? a + 2.2 : x1 - 2.2, z1 + 1.1, y0 + 2, G + h * 0.5]);
+      if (roof || ty >= 0.74) for (let u = 0; u < 3; u++) { const r1 = hs(n * 3.1 + u * 7.7), r2 = hs(n * 5.9 + u * 2.3), bw = 4 + r1 * 6, bx1 = (roof ? roof[0] : a) + 2 + r2 * Math.max(0, (roof ? roof[1] : w) - bw - 5), bz = z1 - 6 - r1 * (dp - 18); tower(bx1, bz - 5, bx1 + bw, bz, y1, y1 + 2.5 + r2 * 4, 4, ti, sd * 0.3); if (u === 0) tower(bx1 + bw * 0.4, bz - 3, bx1 + bw * 0.4 + 0.7, bz - 2.3, y1, y1 + 9 + r1 * 9, 6, ti, sd); }
+      // enseigne verticale au coin, côté boulevard
+      if (near || (s2 > 0.35 && iz < 6)) { const g = Math.floor(hs(n * 2.7) * 10), r = T['sg' + g], sw = near ? 6.5 : 5, sh = sw * r.h / r.w, sx = near ? (sg > 0 ? a - 2.6 : a + w + 2.6) : a + w * (0.2 + 0.6 * s); face(X, sx, Math.min(y1 - sh - 4, G + 14 + s * 16), z1 + (near ? 0.5 : 1.9), sw, sh, 'sg' + g, 1); }
+    }
+  }
+  // passerelles vitrées au-dessus du boulevard
+  tower(CX - 26, -62 - 116 - 20, CX + 26, -62 - 116 - 13, G + 25, G + 30, 2, 0.9, 0.9); tower(CX - 26, -62 - 232 - 22, CX + 26, -62 - 232 - 14, G + 29, G + 34, 2, 0.2, 0.7);
+  // métro aérien : voie sur piliers, devant la première rangée de tours
+  tower(-260, -114, 340, -111, G + 7.6, G + 9, 6, 0.4, 0.1); for (let px = -250; px < 340; px += 22) if (Math.abs(px - CX) > 14) tower(px, -113.4, px + 1.6, -111.6, G, G + 7.6, 6, 0.4, 0.1);
+  // écrans géants sur les tours qui bordent la place et le boulevard
+  const near = (sg, iz) => { const a = sg > 0 ? CX + 24 + 1.5 : CX - 68 + 1.5; return [a + 20.5, -62 - iz * 58 + 0.9]; };
+  { let q = near(-1, 1); face(X, q[0], G + 22, q[1], 27, 36, 'bb0', 1); q = near(1, 1); face(X, q[0], G + 30, q[1], 34, 20, 'bb1', 1); q = near(-1, 2); face(X, q[0] + 4, G + 48, q[1], 30, 17.5, 'bb2', 1); q = near(1, 2); face(X, q[0] - 3, G + 24, q[1], 26, 26, 'bb3', 1);
+    q = near(1, 1); face(X, q[0], G + 12.5, q[1] + 0.3, 40, 7.5, 'bb4', 1); face(X, CX + 24 + 58 + 21, G + 26, -61, 32, 18.6, 'bb2', 1); face(X, CX - 82 - 21, G + 24, -61, 28, 28, 'bb3', 1); }
+  // palmiers et lampadaires : le long du boulevard et autour de la place
+  H.cl = [];
+  for (let z = -16; z > -430; z -= 11) for (const sg of [-1, 1]) { const k = hs(z * 1.7 + sg); if (z % 2) face(X, CX + sg * (19 + k), G, z, 8, 12, 'palm' + (k > 0.5 ? 1 : 0), 0.35, null, k > 0.5); else { face(X, CX + sg * 14.4, G, z, 1.7, 9, 'lamp', 0.8); H.cl.push([CX + sg * 14.4, G + 8.5, z]); } }
+  for (let i = 0; i < 20; i++) { const sg = i % 2 ? 1 : -1, k = hs(i * 4.7); face(X, CX + sg * (27 + (i >> 1) * 5.6), G, -56 + k * 6 + (i % 4) * 9, 8.4, 12.6, 'palm' + (i % 3 ? 0 : 1), 0.4, null, k > 0.5); }
+  H.cbe = []; for (let i = 0; i < C.length; i += GC_HQ_VS * 6) if (C[i + 8] === 6 && C[i + 5] > 0.5 && C[i + 9] > 8 && C[i + 12] < 2.6 && C[i + 2] > -330) H.cbe.push([(C[i] + C[i + GC_HQ_VS]) / 2, C[i + GC_HQ_VS * 2 + 1], C[i + 2]]);
+  H.cN = C.length / GC_HQ_VS; H.xN = X.length / GC_HQ_VS;
+  return { c: new Float32Array(C), x: new Float32Array(X) };
+}
+function gcHqCityGl(H) {
+  const gl = H.gl, AT = ['aP', 'aN', 'aL', 'aR', 'aE', 'aA'];
+  H.ct = gcHqCityArt(H); H.ca = 0;
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); AT.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const U = {}; ['uVP', 'uT', 'uEye', 'uF', 'uU', 'uR', 'uTan', 'uTm', 'uLit', 'uNe', 'uDay', 'uSun', 'uSD', 'uFog', 'uSky', 'uPx', 'uFl', 'uWet', 'uGl', 'uSt', 'uA', 'uFla', 'uCov', 'uBl'].forEach((u) => { U[u] = gl.getUniformLocation(p, u); }); return { p, U }; };
+  const VS = 'attribute vec3 aP;attribute vec3 aN;attribute vec2 aL;attribute vec4 aR;attribute float aE;attribute float aA;uniform mat4 uVP;uniform float uFl;varying vec3 vP;varying vec3 vN;varying vec2 vL;varying vec4 vR;varying float vE;varying float vA;void main(){vP=aP;vec3 p=aP;if(uFl>0.5)p.y=' + (2 * GC_HQ_CG).toFixed(1) + '-p.y;vN=aN;vL=aL;vR=aR;vE=aE;vA=aA;gl_Position=uVP*vec4(p,1.0);}';
+  const H0 = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vP;varying vec3 vN;varying vec2 vL;varying vec4 vR;varying float vE;varying float vA;uniform vec3 uEye;uniform float uTm;uniform float uLit;uniform float uNe;uniform float uDay;uniform vec3 uSun;uniform vec3 uSD;uniform vec3 uFog;uniform vec3 uSky[8];uniform float uPx;uniform float uWet;uniform float uGl;uniform float uFla;uniform float uCov;' +
+    'float h1(float n){return fract(sin(mod(n,628.3))*4375.85);}float h2(vec2 p){p=mod(p,vec2(289.0));return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.85);}' +
+    'float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(i),h2(i+vec2(1.0,0.0)),f.x),mix(h2(i+vec2(0.0,1.0)),h2(i+vec2(1.0,1.0)),f.x),f.y);}' +
+    'float by(vec2 a){a=floor(a);float x=fract(a.x*0.5+a.y*a.y*0.75);a=floor(a*0.5);return fract(a.x*0.5+a.y*a.y*0.75)*0.25+x;}' +
+    'float cf(vec2 p){vec2 q=vec2(ns(p*0.8+uTm*0.012),ns(p*0.8+vec2(5.2,1.3)));return ns(p+q*1.3)*0.52+ns(p*2.2+q*1.9+3.1)*0.27+ns(p*4.9+q)*0.14+ns(p*10.3)*0.07;}' +
+    'vec3 q8(vec3 c){return floor(c*26.0+0.5+(by(gl_FragCoord.xy)-0.5)*0.8)/26.0;}' +
+    'vec3 fg(vec3 c,float d){return mix(uFog,c,exp(-max(d-30.0,0.0)/(uDay>0.5?420.0:330.0)));}' +
+    'vec3 nc(float s){return s<0.3?vec3(0.25,0.85,1.0):s<0.52?vec3(1.0,0.25,0.75):s<0.7?vec3(1.0,0.55,0.2):s<0.86?vec3(0.6,0.35,1.0):vec3(1.0,0.2,0.3);}';
+  // ciel : dégradé en paliers, étoiles, nuages éclairés par la ville, soleil ou lune
+  const FK = H0 + 'uniform vec3 uF;uniform vec3 uU;uniform vec3 uR;uniform vec2 uTan;' +
+    'void main(){vec3 d=normalize(uF+uR*vP.x*uTan.x+uU*vP.y*uTan.y);float e=clamp(d.y/0.62,0.0,1.0);float k=(1.0-sqrt(e))*7.0+(by(gl_FragCoord.xy)-0.5)*0.7;k=clamp(floor(k+0.5),0.0,7.0);vec3 c=uSky[0];' +
+    'for(int i=0;i<8;i++){if(float(i)==k)c=uSky[i];}vec2 u=vec2(atan(d.x,-d.z),d.y);' +
+    'float st=h2(floor(u*150.0));if(uDay<0.3&&st>0.9965&&d.y>0.12)c+=vec3(0.7,0.75,1.0)*(0.5+0.5*sin(uTm*2.0+st*900.0))*(1.0-uDay*3.0);' +
+    'vec2 sd=u-uSD.xy;float r=length(sd);if(uSD.z>0.5){if(r<0.05)c=vec3(1.0,0.96,0.8);else c+=uSun*0.5*pow(max(0.0,1.0-r/0.45),3.0);}else if(uSD.z>-0.5){if(r<0.045&&length(sd-vec2(0.02,0.012))>0.04)c=vec3(0.95,0.95,1.0);else c+=vec3(0.16,0.18,0.34)*pow(max(0.0,1.0-r/0.4),3.0);}' +
+    'float bd=by(gl_FragCoord.xy);vec2 w=vec2(u.x*2.4+uTm*0.004,u.y*17.0);float n=ns(w)*0.55+ns(w*2.3+7.0)*0.3+ns(w*5.1)*0.15;n=floor(smoothstep(0.52,0.8,n)*4.0+bd*0.7)/4.0;' +
+    'c=mix(c,mix(uFog*1.4+vec3(0.06,0.03,0.09),mix(uSky[6],vec3(1.0),0.5),uDay),n*0.35*smoothstep(0.05,0.2,d.y));' +
+    'if(uSD.z>-0.5){float an=atan(sd.y,sd.x);float ry=(0.5+0.5*sin(an*9.0+sin(uTm*0.05)*2.0))*(0.55+0.45*sin(an*5.0-uTm*0.06))*(0.7+0.3*sin(an*17.0+uTm*0.04));ry=floor(ry*5.0+bd)/5.0;c+=(uSD.z>0.5?uSun*0.34:vec3(0.13,0.15,0.32))*ry*pow(max(0.0,1.0-r/0.95),2.0);}' +
+    'if(d.y>0.012){vec2 p=d.xz/(d.y+0.17)*0.95+vec2(uTm*0.013,uTm*0.004);float cv=cf(p),lo=mix(0.53,0.42,uCov),dn=smoothstep(lo,lo+0.17,cv)*smoothstep(0.012,0.13,d.y);' +
+    'vec2 lv=normalize(vec2(uSD.z>-0.5?uSD.x*1.5:0.4,-1.0))*0.2;float li=clamp((cv-cf(p+lv))*4.5+0.42,0.0,1.0);li=floor(li*4.0+bd*0.9)/4.0;float mo=uSD.z>-0.5?pow(max(0.0,1.0-r/0.6),2.0):0.0;' +
+    'vec3 nt=mix(vec3(0.05,0.045,0.13),vec3(0.24,0.22,0.46),li)+vec3(0.42,0.12,0.42)*exp(-d.y*6.5)*uNe*(1.0-0.5*li)+vec3(0.5,0.52,0.75)*mo*li;' +
+    'vec3 dy=mix(mix(uSky[3],vec3(0.5,0.52,0.66),0.45),mix(uSky[7],vec3(1.0,0.99,0.96),0.6),li)+uSun*0.4*mo*li;' +
+    'dn=floor(dn*4.0+bd*0.9)/4.0;c=mix(c,mix(nt,dy,uDay),min(dn,1.0)*0.92);c+=vec3(0.55,0.55,0.95)*uFla*(0.25+0.75*dn*(1.0-li*0.4));}' +
+    'c=mix(uFog,c,smoothstep(-0.02,0.1,d.y));c+=uNe*(1.0-uDay)*vec3(0.12,0.05,0.16)*exp(-max(d.y,0.0)*9.0);gl_FragColor=vec4(q8(c),1.0);}';
+  // façades : fenêtres, bandes lumineuses, arêtes néon ; sol : boulevard mouillé, passages, dallage
+  const FA = 'vec2 csz(float s){return s<0.5?vec2(2.6,3.4):s<1.5?vec2(1.7,3.4):s<2.5?vec2(6.0,3.4):s<3.5?vec2(3.4,4.2):s<4.5?vec2(2.0,3.0):s<7.5?vec2(3.0,3.6):s<8.5?vec2(2.2,3.4):s<9.5?vec2(4.0,4.0):vec2(3.0,4.0);}' +
+    'float gls(float s){return s>0.5&&s<1.5||s>2.5&&s<3.5||s>6.5&&s<7.5||s>11.5?1.0:0.0;}' +
+    // pilastre plein toutes les 3 à 5 travées
+    'float pil(vec2 l,float s,float sd,vec2 cs){if(gls(s)>0.5||s>1.5&&s<2.5||s>8.5)return 0.0;float K=4.0+floor(h1(sd*91.0)*3.0);return 1.0-step(0.5,mod(floor(l.x/cs.x)+1.0,K));}' +
+    'float mec(vec2 l,float s,float sd,vec2 cs){return s>11.5?0.0:1.0-step(0.5,mod(floor(l.y/cs.y)+floor(sd*7.0),12.0));}' +
+    'float wn(vec2 l,float s,float sd,vec2 cs,float w){vec2 f=fract(l/cs);vec4 b=s<0.5?vec4(0.16,0.26,0.86,0.84):s<1.5?vec4(0.24,0.05,0.92,0.97):s<2.5?vec4(-1.0,0.36,2.0,0.92):s<3.5?vec4(0.05,0.07,0.95,0.93):s<4.5?vec4(0.2,0.28,0.8,0.8):s<7.5?vec4(0.04,0.05,0.96,0.95):s<8.5?vec4(0.24,0.14,0.78,0.9):vec4(0.05,0.1,0.95,0.86);' +
+    'float g=step(b.x,f.x)*step(f.x,b.z)*step(b.y,f.y)*step(f.y,b.w);if(s>8.5&&s<9.5)g=step(length(f-0.5),0.33);g*=1.0-pil(l,s,sd,cs);g*=1.0-mec(l,s,sd,cs);if(gls(s)<0.5)g*=step(1.1,l.x)*step(l.x,w-1.1);return g;}' +
+    'float fh(vec2 l,float s,float sd,vec2 cs,float w){vec2 f=fract(l/cs);float sl=s<0.5||s>1.5&&s<2.5?step(f.y,0.12)*0.6:0.0;if(s>8.5&&s<9.5)sl=step(max(abs(f.x-0.5),abs(f.y-0.5)),0.44)*0.7;return sl+pil(l,s,sd,cs)*0.7-wn(l,s,sd,cs,w);}';
+  const FC = H0 + FA + 'void main(){float ds=length(vP-uEye);float pm=uPx/ds;vec3 c;' +
+    'if(vA<0.5){vec2 p=vP.xz-vec2(' + GC_HQ_CX.toFixed(1) + ',0.0);float bx=abs(p.x);float n=ns(p*0.35)*0.6+ns(p*1.7)*0.4;vec3 road=vec3(0.035,0.04,0.07)*(0.8+n*0.5);vec3 day=vec3(0.42,0.44,0.5)*(0.85+n*0.25);' +
+    'vec2 t=fract(p/2.0);float jn=pm*2.0>4.0?step(t.x,0.06)+step(t.y,0.06):0.12;vec3 pav=mix(vec3(0.09,0.1,0.17),vec3(0.66,0.68,0.74),uDay)*(0.85+0.3*h2(floor(p/2.0)))*(1.0-0.35*min(jn,1.0));c=mix(road,day,uDay);' +
+    'float zz=mod(-p.y-4.0,58.0);bool cross=zz<14.0;float gx=mod(bx-24.0,58.0);bool av=bx<13.0;bool st=bx>24.0&&gx>44.0;bool sq=-p.y<58.0&&-p.y>4.0&&bx>=13.0;' +
+    'if(!av&&!cross&&!st||sq)c=pav;' +
+    'if(av&&!cross){float l=mod(p.y,9.0);if(abs(bx)<0.35)c=mix(c,vec3(0.95,0.75,0.3),0.8);if(abs(bx-6.5)<0.15&&l<4.0)c=mix(c,vec3(0.7,0.75,0.9),0.7);if(abs(bx-12.6)<0.25)c+=vec3(0.15,0.7,1.0)*uNe;}' +
+    'if(av&&(zz>14.0&&zz<18.0||zz>54.0)&&mod(p.x,1.8)<0.9)c=mix(c,vec3(0.75,0.8,0.95)*(0.45+0.5*uDay),0.75);' +
+    // place : anneaux lumineux autour de la fontaine
+    'for(int i=0;i<2;i++){vec2 o=p-vec2(i==0?-44.0:44.0,-34.0);float r=length(o);if(sq||bx>20.0){float g=abs(fract(r/5.0-uTm*0.12)-0.5);if(r<19.0&&g<0.05)c+=(i==0?vec3(0.2,0.8,1.0):vec3(1.0,0.3,0.8))*uNe*0.8;if(r<4.4)c=mix(vec3(0.1,0.5,0.8),vec3(0.8,0.95,1.0),step(0.55,ns(o*1.6+uTm)))*(0.5+0.5*uDay+0.4*uNe);if(abs(r-4.8)<0.45)c=vec3(0.75,0.8,0.95)*(0.35+0.65*uDay);}}' +
+    'float lp=mod(p.y,22.0)-10.0;float gl=exp(-(pow(bx-14.4,2.0)+lp*lp)/26.0);c+=vec3(0.45,0.6,1.0)*gl*uLit*0.35;c+=nc(h1(floor(-p.y/19.0)+(p.x>0.0?7.0:0.0)))*exp(-pow((bx-23.0)/6.0,2.0))*uNe*(1.0-uDay)*0.2;' +
+    'c+=(vec3(1.0,0.14,0.28)*exp(-(pow(p.x-46.0,2.0)+pow(p.y+96.0,2.0))/760.0)+vec3(0.15,0.5,1.0)*exp(-(pow(p.x+46.0,2.0)+pow(p.y+96.0,2.0))/760.0))*uNe*(1.0-uDay)*(0.42+0.1*sin(uTm*3.0));' +
+    'float cs=smoothstep(0.46,0.6,cf(p*0.011+vec2(uTm*0.013,0.0)));c*=1.0-0.42*cs*uDay;c+=c*uFla*2.0;' +
+    'float pd=smoothstep(0.42,0.6,ns(p*0.16)*0.65+ns(p*0.6)*0.35);c=mix(c,c*0.7,pd*uWet);gl_FragColor=vec4(q8(fg(c,ds)),1.0-uWet*(0.34+0.36*pd));return;}' +
+    'float sd=fract(vA)/0.9;float st=vR.x;vec3 N=vN;vec3 T=vec3(N.z,0.0,-N.x);vec3 v=normalize(vP-uEye);vec3 k=vR.z>0.99?vec3(0.3,0.85,1.0):nc(h1(sd*77.0));float nt=uNe*(1.0-uDay);' +
+    'vec3 gd=gls(st)>0.5?mix(vec3(0.27,0.47,0.72),vec3(0.3,0.6,0.64),vR.z):st>7.5&&st<8.5?vec3(0.82,0.71,0.58):st>8.5&&st<9.5?vec3(0.8,0.82,0.87):st>1.5&&st<2.5?mix(vec3(0.54,0.6,0.72),vec3(0.72,0.66,0.66),vR.z):vR.z<0.35?vec3(0.72,0.48,0.4):vR.z<0.7?vec3(0.78,0.67,0.56):vec3(0.57,0.55,0.7);' +
+    'if(st>11.5||vR.z>0.99)gd=vec3(0.34,0.4,0.56);vec3 base=mix(gd*vec3(0.12,0.135,0.27)+vec3(0.014,0.014,0.04),gd,uDay);' +
+    'float sun=N.y>0.5?0.95:0.6+0.4*clamp(dot(N,normalize(vec3(uSD.x*8.0,0.0,0.45))),0.0,1.0);base*=mix(N.z>0.5?1.0:0.78,sun,uDay);' +
+    // toits : gravier, dalles techniques, liseré
+    'if(N.y>0.5){c=base*0.72;if(st>9.5&&st<10.5)c=mix(vec3(0.03,0.1,0.09),vec3(0.25,0.5,0.24),uDay)*(0.7+0.6*step(0.5,ns(vP.xz*1.3)));else{vec2 q=floor(vL/3.0);if(h2(q+sd*40.0)>0.8)c*=1.45;vec2 e=min(vL,vec2(vE)-vL);if(vL.x<0.8||vL.x>vE-0.8)c*=1.5;}c+=c*uFla;gl_FragColor=vec4(q8(fg(c,ds)),1.0);return;}' +
+    'if(st>5.5&&st<6.5){c=mix(vec3(0.05,0.06,0.12),vec3(0.5),uDay);{if(vE<1.5&&vR.y>5.0&&vL.y>vR.w+vR.y-1.6)c=vec3(1.0,0.12,0.16)*step(0.0,sin(uTm*2.5+sd*20.0))+c;}if(vE>100.0){float yy=vL.y-vR.w;c*=0.8+0.5*step(0.9,yy);if(yy<0.22)c=mix(c,vec3(1.0,0.62,0.25),0.25+0.65*uNe);if(yy>0.9&&yy<1.05)c*=0.4;}gl_FragColor=vec4(q8(fg(c,ds)),1.0);return;}' +
+    // jardins suspendus
+    'if(st>9.5&&st<10.5){float g=ns(vec2(vL.x*1.7,vL.y*2.3)+sd*9.0);c=mix(vec3(0.025,0.09,0.08),vec3(0.2,0.44,0.2),uDay)*(0.55+0.9*step(0.45,g)+0.4*step(0.68,g));float fl=h2(floor(vL*1.6)+sd*30.0);if(fl>0.93)c=mix(c,vec3(1.0,0.5,0.75),0.4+0.3*uDay);c+=k*nt*0.12;gl_FragColor=vec4(q8(fg(c,ds)),1.0);return;}' +
+    // corniches et passerelles : métal, tube néon
+    'if(st>10.5&&st<11.5){float y=(vL.y-vR.w)/vR.y;c=base*(y>0.75?1.5:y<0.2?0.55:0.95)*(0.9+0.2*step(0.96,fract(vL.x/4.0)));if(y>0.35&&y<0.6)c=mix(c,k*1.15,0.95*uNe);c+=k*nt*0.1;gl_FragColor=vec4(q8(fg(c,ds)),1.0);return;}' +
+    'vec2 cs=csz(st);float up=vL.y-vR.w;float top=vR.y-up;vec2 id=floor(vL/cs),f=fract(vL/cs);float r=h2(id+floor(sd*97.0));float fr=h2(vec2(id.y,floor(sd*51.0)));float vn=max(dot(v,-N),0.12);vec2 vt=vec2(dot(v,T),v.y)/vn;' +
+    // rez-de-chaussée : boutiques en profondeur, auvents, enseignes
+    'if(st>4.5&&st<5.5){float sx=floor(vL.x/5.0);vec3 q=nc(h1(sx+sd*50.0));vec2 p0=vec2(fract(vL.x/5.0)*5.0,vL.y);float gl=step(0.35,p0.x)*step(p0.x,4.65)*step(0.7,vL.y)*step(vL.y,5.2);float D=3.5;vec2 pb=p0+vt*D;float sh=0.45;if(pb.x>0.0&&pb.x<5.0&&pb.y>0.4&&pb.y<5.6){sh=0.75+0.35*step(0.62,fract(pb.y*0.9))*step(0.3,h1(floor(pb.x*2.2)+sx*7.0+floor(pb.y*0.9)));}else if(pb.y>=5.6)sh=1.35;' +
+    'vec2 m=vec2(p0.x-1.2-2.4*h1(sx*5.0+sd*3.0),vL.y);if(abs(m.x)<0.32&&m.y<2.1||length(m-vec2(0.0,2.5))<0.32)sh*=0.18;c=base*(0.62+0.25*step(p0.x,0.35))+vec3(0.0);c=mix(c,mix(q,vec3(1.0,0.92,0.78),0.45)*sh*(0.3+0.62*uNe),gl);' +
+    'if(vL.y>5.2&&vL.y<6.1){float a=step(0.5,fract(vL.x/1.25));c=mix(q*0.75,vec3(0.92),a)*(0.28+0.6*uDay+0.22*uNe)*(vL.y<5.45?0.6:1.0);}if(vL.y>6.4&&vL.y<8.0&&p0.x>0.5&&p0.x<4.5){float gy=floor((vL.y-6.4)/0.27),gx=floor(p0.x/0.27);float le=step(0.42,h2(vec2(gx,gy)+sx*3.0+floor(sd*40.0)))*step(0.5,mod(gx,4.0))*step(0.5,gy)*step(gy,4.5);c=mix(vec3(0.02,0.03,0.07)+q*0.1,mix(q,vec3(1.0),0.35)*1.15,le*(0.35+0.65*uNe));}c+=c*uFla;gl_FragColor=vec4(q8(fg(c,ds)),1.0);return;}' +
+    'float ld=clamp(min(cs.x,cs.y)*pm/3.0-0.25,0.0,1.0);float w=wn(vL,st,sd,cs,vE);float cr=sd>0.5&&fract(sd*37.0)>0.45&&vR.y>16.0&&st<11.0?step(top,4.0):0.0;w*=1.0-cr;float me=mec(vL,st,sd,cs)*(1.0-cr);' +
+    // mur : panneaux, briques, coulures, puis relief (arêtes éclairées, ombres portées)
+    'c=base*(0.9+0.2*h2(floor(vL/vec2(cs.x*2.0,cs.y))+floor(sd*33.0)));c*=1.0-0.24*smoothstep(0.48,0.8,ns(vec2(vL.x*0.8+sd*50.0,vL.y*0.06)));if(gls(st)<0.5&&vR.z<0.35&&ld>0.7&&st<5.0){vec2 bk=vec2(vL.x*1.1+step(1.0,mod(floor(vL.y*2.2),2.0))*0.5,vL.y*2.2);c*=0.86+0.22*h2(floor(bk));if(fract(bk.y)<0.18)c*=0.8;}' +
+    'vec2 ll=vec2(0.6,mix(-0.75,0.8,uDay));float ee=max(0.2,0.9/pm);float hh=fh(vL,st,sd,cs,vE);float bv=clamp(hh-fh(vL+ll*ee,st,sd,cs,vE),-1.0,1.0)*(1.0-cr);c*=1.0+0.5*bv*(0.35+0.65*ld);' +
+    'if(ld>0.3&&st<5.0&&h2(id*3.7+sd*20.0)>0.86&&f.x>0.3&&f.x<0.7&&f.y>0.12&&f.y<0.26)c=mix(vec3(0.13,0.15,0.25),vec3(0.62),uDay)*(fract(f.y*24.0)<0.5?1.0:0.6);' +
+    // verre : ciel, nuages et immeubles d'en face qui s'y reflètent
+    'vec3 R=reflect(v,N);float tx=dot(vP,T);vec3 rf=mix(uSky[7],uSky[2],clamp(R.y*1.5+0.25,0.0,1.0));float cl=smoothstep(0.48,0.64,cf(vec2(tx*0.018+R.x*0.6+uTm*0.013,vL.y*0.03+sd*4.0)));rf=mix(rf,mix(uFog*1.3+vec3(0.06,0.04,0.12),vec3(0.97),uDay),cl*0.55);' +
+    'float op=12.0+h1(floor(tx/11.0+sd*13.0))*52.0;float dk=step(vL.y,op);rf*=1.0-0.42*dk*uDay;rf+=dk*nt*step(0.8,h2(floor(vec2(tx*0.8,vL.y*0.5))+floor(sd*21.0)))*vec3(0.32,0.26,0.36);rf*=0.86+0.28*h2(id+floor(sd*61.0));if(st>11.5)rf=mix(rf,mix(vec3(0.07,0.1,0.24),vec3(0.36,0.56,0.82),uDay)*(0.75+0.5*fract(vL.y*0.03+0.2)),0.62);' +
+    'vec3 gs=mix(base*0.42,rf,0.3+0.42*uDay);if(wn(vL+ll*vec2(0.5,0.55),st,sd,cs,vE)<0.5)gs*=mix(0.8,0.55,uDay);if(gls(st)>0.5&&ld>0.5&&fract((f.x+f.y*0.7)*1.0+r)<0.12)gs*=1.22;' +
+    // pièces éclairées : on voit le fond, le plafond et les murs selon l'angle
+    'float dn=0.25+0.38*uLit;dn=st>1.5&&st<2.5?dn*(fr>0.45?1.7:0.35):dn*(0.55+0.9*fr);float on=step(r,dn)*uLit;vec3 wc=r<dn*0.42?vec3(1.0,0.82,0.52):r<dn*0.8?vec3(0.42,0.78,1.0):vec3(0.86,0.92,1.0);wc*=0.62+0.55*h2(id*1.7+3.0);if(h2(id+vec2(5.0,9.0)+floor(sd*31.0))>0.985)wc=vec3(1.0,0.4,0.85);' +
+    'if(on>0.5&&ld>0.35){vec2 p0=f*cs;float a=vt.x>0.0?(cs.x-p0.x)/max(vt.x,0.001):p0.x/max(-vt.x,0.001),b=vt.y>0.0?(cs.y-p0.y)/max(vt.y,0.001):p0.y/max(-vt.y,0.001),t=min(min(a,b),3.4);vec2 pb=p0+vt*t;float sh=t>3.39?0.82:b<a?(vt.y>0.0?(abs(fract(pb.x*0.5)-0.5)<0.16?1.7:1.05):0.42):0.6;' +
+    'if(t>3.39){float g2=h2(id*4.1+2.0);if(pb.y<1.1&&fract(pb.x*0.4+g2)<0.6)sh*=0.45;if(g2>0.5&&abs(pb.x-cs.x*0.5)<0.5&&abs(pb.y-2.1)<0.35)sh*=1.5;}sh*=1.12-0.08*t;wc*=mix(1.0,sh,smoothstep(0.35,0.7,ld));' +
+    'float g=h2(id*2.3+floor(sd*17.0));if(g>0.88){float tv=h1(floor(uTm*(3.0+g*4.0))+id.x);wc=mix(vec3(0.3,0.5,1.0),vec3(0.75,0.85,1.0),tv)*(0.5+0.5*tv);}else if(g>0.7){if(f.y>0.64)wc*=0.55;}else if(g>0.56){if(fract(f.y*7.0)<0.4)wc*=0.6;}else if(g>0.34&&st<11.0){vec2 q=vec2((f.x-0.32-0.3*h1(id.x*3.0+id.y))*cs.x,(f.y-0.12)*cs.y);if(abs(q.x)<0.26&&q.y<1.5||length(q-vec2(0.0,1.75))<0.24)wc*=0.14;}else if(g>0.22){if(f.x<0.34||f.x>0.72)wc*=0.5;}}' +
+    'float av=st<1.5&&st>0.5?0.62:st>1.5&&st<2.5?0.56:gls(st)>0.5?0.78:0.4;float fw=mix(av*(1.0-cr)*(1.0-me),w,ld),fo=mix(dn*uLit*0.9,on,ld);vec3 fc=mix(vec3(0.62,0.72,0.86),wc,ld);c=mix(c,gs,fw);c=mix(c,fc*1.22,fw*fo);' +
+    // montants fins des façades de verre, résille en losanges
+    'if(st>6.5&&st<7.5){float bw=max(0.045,0.55/pm/9.0);float d1=abs(fract((vL.x+vL.y*0.55)/9.0)-0.5),d2=abs(fract((vL.x-vL.y*0.55)/9.0)-0.5);float d=min(d1,d2);if(d<bw){c=mix(vec3(0.16,0.18,0.32),vec3(0.86,0.88,0.93),uDay)*(d1<d2?1.0:0.82);if(d<bw*0.36&&sd>0.35)c=mix(c,k*1.2,uNe);}}' +
+    'if(st>0.5&&st<1.5&&ld>0.2&&f.x<0.13)c=mix(base*2.0+vec3(0.02),vec3(0.86,0.89,0.94),uDay*0.8);if(st>11.5){if(f.x<0.045)c=base*1.5;if(f.y<0.07)c=base*1.7;if(mod(id.y,4.0)<0.5&&f.y<0.05)c=mix(c,vec3(1.0,0.62,0.25),0.9*uNe);}' +
+    // étages techniques et couronnement éclairé par en dessous
+    'if(me>0.5){c=base*0.6*(0.6+0.7*step(0.5,fract(vL.y*1.5)))*(f.x<0.06?0.7:1.0);if(sd>0.45&&f.y<0.14)c=mix(c,k*1.15,0.95*uNe);}if(cr>0.5){float hc=4.0-top;c=base*(0.62+0.6*step(0.45,fract(vL.x/1.3)))*(top<0.9?1.4:1.0);c+=mix(k,vec3(1.0,0.85,0.6),0.35)*nt*0.85*exp(-hc/2.4)*(0.5+0.5*step(0.45,fract(vL.x/1.3)));}' +
+    'float cw=smoothstep(0.46,0.6,cf(vP.xz*0.011+vec2(uTm*0.013+vP.y*0.004,0.0)));c*=1.0-0.3*cw*uDay;c*=0.8+0.2*smoothstep(0.0,26.0,vL.y);c+=(base*1.6+vec3(0.05,0.05,0.12))*uFla*(N.z>0.5?0.7:1.2);' +
+    // lueur de la rue et arêtes néon
+    'c+=mix(vec3(0.2,0.35,0.8),nc(h1(floor(vP.z/40.0)+sd*5.0)),0.55)*exp(-vL.y/17.0)*nt*0.42*(st>11.5?0.4:1.0);float ew=max(0.3,1.1/pm);' +
+    'if(st<11.0){if(sd>0.42&&(vL.x<ew||vL.x>vE-ew))c=mix(c,k*1.1,uNe*0.85);if(sd>0.62&&top<max(0.8,1.5/pm))c=mix(c,k*1.2,uNe);if(sd>0.85){float u=fract(vL.y/70.0-uTm*0.1);if(u>0.9&&abs(vL.x-vE*0.5)<1.0)c=mix(c,vec3(1.0),0.7*uNe*(u-0.9)*10.0);}}' +
+    'if(uSD.z>0.5&&N.z<0.5&&N.x*uSD.x>0.0)c+=uSun*0.14*fw;gl_FragColor=vec4(q8(fg(c,ds)),1.0);}';
+  const FX = H0 + 'uniform sampler2D uT;void main(){vec4 t=texture2D(uT,vR.xy+fract(vL)*vR.zw);float ds=length(vP-uEye);if(uGl>0.5){gl_FragColor=vec4(vN*t.a*t.rgb*vE*exp(-ds/420.0),1.0);return;}if(t.a<0.5)discard;float am=0.34+0.62*uDay;vec3 c=t.rgb*vN*mix(am,uDay>0.5?0.92:1.12,vE);gl_FragColor=vec4(q8(mix(c,fg(c,ds),1.0-0.5*vE*(1.0-uDay))),1.0);}';
+  const FM = H0 + 'void main(){float ds=length(vP-uEye),y=vP.y-(' + GC_HQ_CG.toFixed(1) + ');vec2 p=vec2(vP.x*0.02+uTm*(0.018+0.012*vA)+vA*7.0,y*0.045+vA*3.0);float n=ns(p+ns(p*1.7+uTm*0.02))*0.58+ns(p*2.6+uTm*0.01)*0.28+ns(p*6.1)*0.14;float bd=by(gl_FragCoord.xy);float cm=smoothstep(0.35,0.65,ns(vec2(vP.x*0.017+vA*9.0,2.0)));vec3 ne=mix(vec3(0.2,0.42,0.95),vec3(0.85,0.24,0.75),cm);float a;vec3 c;' +
+    'if(vE<0.5){a=smoothstep(0.28,0.78,n)*exp(-max(y,0.0)/15.0)*0.62;c=mix(ne*0.34*(0.4+0.6*uNe)+uFog*0.5,mix(uFog,vec3(1.0),0.3),uDay);}' +
+    'else{float en=smoothstep(0.0,0.4,vL.y)*smoothstep(1.0,0.5,vL.y);a=smoothstep(0.5,0.68,n*(0.62+0.45*en)+uCov*0.03)*en*0.85;float li=floor(clamp(vL.y*1.1+(n-0.5)*1.6,0.0,1.0)*4.0+bd*0.9)/4.0;c=mix(mix(ne*0.32+vec3(0.03,0.03,0.09),vec3(0.2,0.2,0.42),li),mix(mix(uSky[4],vec3(0.55,0.56,0.68),0.5),mix(uSky[7],vec3(1.0),0.55),li),uDay);}' +
+    'a=floor(a*6.0+bd*0.95)/6.0;if(a<0.02)discard;c+=vec3(0.35,0.35,0.6)*uFla;gl_FragColor=vec4(q8(c),min(a,0.9));}';
+  const FB = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vP;uniform sampler2D uT;uniform float uA;uniform float uBl;uniform vec2 uTan;void main(){vec2 u=vP.xy*0.5+0.5;vec3 c=texture2D(uT,u).rgb,b=vec3(0.0);if(uBl>0.01){for(int i=0;i<18;i++){float f=float(i),r=1.6+f*0.62,a=f*2.39996;vec3 t=texture2D(uT,u+vec2(cos(a),sin(a))*r*uTan).rgb;float m=max(t.r,max(t.g,t.b));b+=t*smoothstep(0.5,0.95,m)*(1.0-f/22.0);}b/=9.0;vec2 p=floor(gl_FragCoord.xy*0.5);float d=fract(p.x*0.5+p.y*p.y*0.75);b=floor(b*uBl*22.0+d)/22.0;}gl_FragColor=vec4((c+b)*uA,1.0);}';
+  const VF = 'attribute vec3 aP;attribute vec3 aN;attribute vec2 aL;attribute vec4 aR;attribute float aE;attribute float aA;varying vec3 vP;varying vec3 vN;varying vec2 vL;varying vec4 vR;varying float vE;varying float vA;void main(){vP=aP;vN=aN;vL=aL;vR=aR;vE=aE;vA=aA;gl_Position=vec4(aP.xy,0.0,1.0);}';
+  const FR = H0 + 'uniform sampler2D uT;uniform vec2 uTan;uniform float uA;void main(){vec2 p=vP.xz;float n=ns(p*1.1)*0.65+ns(p*3.7)*0.35;float pd=smoothstep(0.4,0.62,n);vec2 j=abs(fract(p)-0.5);float jn=step(0.47,max(j.x,j.y));' +
+    'vec2 u=gl_FragCoord.xy*uTan;u.y=2.0*uPx-u.y;u.x+=(ns(vec2(p.x*9.0,p.y*5.0+uTm*0.6))-0.5)*(0.006+0.02*(1.0-pd));u.y+=(ns(p*7.0+uTm*0.4)-0.5)*0.05*(1.0-pd);u=clamp(u,vec2(0.002),vec2(0.998));vec3 c=min(texture2D(uT,u).rgb,vec3(0.62));' +
+    'float fr=0.35+0.65*exp(-max(p.y-1.0,0.0)*0.16);gl_FragColor=vec4(q8(c*c*0.5+c*0.5)*(0.24+0.62*pd)*fr*(1.0-0.6*jn)*uA*(0.35+0.65*uWet),1.0);}';
+  H.cp = { fl: prog(VS, FR), sky: prog(VF, FK), c: prog(VS, FC), x: prog(VS, FX), b: prog(VF, FB), m: prog(VS, FM) };
+  const buf = (d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
+  const g = gcHqCityBuild(H); H.cvb = buf(g.c); H.xvb = buf(g.x); H.cdb = gl.createBuffer();
+  const fs = []; [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach((p) => fs.push(p[0], p[1], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)); H.fsb = buf(new Float32Array(fs));
+  { const a = []; [[31, 9], [44, 9], [44, 1], [31, 9], [44, 1], [31, 1]].forEach((p) => a.push(p[0], 0.004, p[1], 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)); H.bfb = buf(new Float32Array(a)); }
+  // nappes de brume dans les rues et bancs de nuages entre les tours, du plus loin au plus proche
+  { const a = [], G0 = GC_HQ_CG, add = (z, y0, y1, ty, sd) => [[-460, y0, 0], [540, y0, 0], [540, y1, 1], [-460, y0, 0], [540, y1, 1], [-460, y1, 1]].forEach((p) => a.push(p[0], p[1], z, 0, 0, 1, (p[0] + 460) / 1000, p[2], 0, 0, 0, 0, ty, sd));
+    for (let i = 7; i >= 0; i--) { const z = -54 - i * 58; if (i > 1 && i % 2 === 0) add(z - 1, G0 + 62 + (i * 37) % 30, G0 + 128 + (i * 37) % 30, 1, (i * 0.37) % 1); add(z, G0 - 1, G0 + 48, 0, (i * 0.61) % 1); }
+    H.mvb = buf(new Float32Array(a)); H.mN = a.length / GC_HQ_VS; }
+  const G = GC_HQ_CG, gq = []; [[-420, 20], [500, 20], [500, -640], [-420, 20], [500, -640], [-420, -640]].forEach((p) => gq.push(p[0], G, p[1], 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)); H.gvb = buf(new Float32Array(gq));
+  H.ctx2 = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, H.ctx2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, H.ct.cv);
+  [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]));
+}
+// tampon deux fois plus petit que l'écran : les pixels de la ville ont la taille de ceux des personnages
+function gcHqCityFbo(H) {
+  const gl = H.gl, w = H.lw >> 1, h = H.lh >> 1;
+  if (H.fbo && H.fbo.w === w && H.fbo.h === h) return;
+  if (H.fbo) { gl.deleteFramebuffer(H.fbo.f); gl.deleteTexture(H.fbo.t); gl.deleteRenderbuffer(H.fbo.d); }
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach((q) => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]));
+  const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  H.fbo = { f, t, d, w, h };
+}
+function gcHqCityDraw(H, TD) {
+  const gl = H.gl, T = H.ct, G = GC_HQ_CG, CX = GC_HQ_CX, hs = H.A.hs, C = H.cam, q = H.cq;
+  gcHqCityFbo(H);
+  // orage lointain : un éclair de temps en temps quand il pleut, deux lueurs douces, jamais de clignotement rapide
+  const bi = Math.floor(H.t / 17), bu = H.t - bi * 17, bo = TD.rain > 0.3 && hs(bi * 3.3) > 0.3; H.fla = bo && bu < 1.4 ? Math.max(Math.exp(-bu * 6), bu > 0.4 ? Math.exp(-(bu - 0.4) * 5) * 0.7 : 0) * 0.8 : 0;
+  const vp = gcHqVP(H, H.cx, H.cz, 5, 720), F = H.fbo;
+  // écrans et enseignes animés : deux par image, à tour de rôle
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, H.ctx2);
+  for (let k = 0; k < 2; k++) { const r = T.anim[(H.ca = (H.ca + 1) % T.anim.length)]; r.fn(r.x, r.y, r.w, r.h, H.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, gl.RGBA, gl.UNSIGNED_BYTE, T.x.getImageData(r.x, r.y, r.w, r.h)); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F.f); gl.viewport(0, 0, F.w, F.h);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND);
+  const hx = (c) => [parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255];
+  const sky = new Float32Array(24); TD.sky.forEach((c, i) => sky.set(hx(c), i * 3));
+  const day = Math.max(0, Math.min(1, (TD.amb[0] - 0.3) / 0.95)), S6 = hx(TD.sky[6]), nf = [0.075, 0.1, 0.27], fog = S6.map((v, i) => nf[i] * (1 - day) * 0.75 + v * (0.25 + 0.65 * day));
+  const isD = TD.sunE >= 0, sd = isD ? [(TD.h - 13) / 7 * 0.13, 0.04 + TD.sunE * 0.42, 1] : TD.moonE >= 0 ? [((((TD.h + 4) % 24) / 9.5) - 0.5) * 0.2, 0.2 + TD.moonE * 0.16, 0] : [9, 9, -1];
+  const use = (P, o) => { const U = P.U, s = (u, f, ...a) => { if (U[u] != null) gl[f](U[u], ...a); }; o = o || {}; gl.useProgram(P.p);
+    s('uVP', 'uniformMatrix4fv', false, vp); s('uT', 'uniform1i', 0); s('uEye', 'uniform3f', C.e[0], o.fl ? 2 * G - C.e[1] : C.e[1], C.e[2]); s('uF', 'uniform3fv', C.f); s('uU', 'uniform3fv', C.u); s('uR', 'uniform3fv', C.r); s('uTan', 'uniform2f', C.th * C.asp, C.th);
+    s('uTm', 'uniform1f', H.t % 600); s('uLit', 'uniform1f', TD.lit); s('uNe', 'uniform1f', TD.neon); s('uDay', 'uniform1f', day); s('uSun', 'uniform3fv', TD.sun); s('uSD', 'uniform3fv', sd); s('uFog', 'uniform3fv', fog); s('uSky', 'uniform3fv', sky); s('uPx', 'uniform1f', F.h / 2 / C.th); s('uFl', 'uniform1f', o.fl ? 1 : 0); s('uWet', 'uniform1f', 0.25 + 0.75 * (1 - day)); s('uGl', 'uniform1f', o.gl ? 1 : 0); s('uFla', 'uniform1f', H.fla); s('uCov', 'uniform1f', TD.rain || 0); };
+  const dr = (b, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gcHqAttr(H); gl.drawArrays(gl.TRIANGLES, 0, n); };
+  // ce qui bouge : voitures volantes, trafic, passants, halos, baleine holographique
+  const X = [], L = [], m = (a, b) => ((a % b) + b) % b, t = H.t;
+  for (let i = 0; i < 46; i++) {
+    const a = hs(i * 3.7), b = hs(i * 8.1), dir = i % 2 ? 1 : -1, v = 16 + a * 20;
+    if (i < 26) { const z = -118 - 58 * Math.floor(a * 5) + 7 * dir, y = G + 18 + b * 74, x = CX + dir * (m(t * v + b * 900, 440) - 220); q.face(X, x, y, z, 6, 2.6, 'car', 1, null, dir < 0); q.face(L, x - dir * 8, y + 0.7, z, 14, 1.2, 'w', 0.32, dir > 0 ? [1, 0.25, 0.4] : [0.4, 0.85, 1]); q.face(L, x + dir * 4, y - 2, z + 0.2, 7, 7, 'glow', 0.5, [0.7, 0.9, 1]); }
+    else { const z = -m(-dir * t * v + b * 600, 420) - 58, y = G + 26 + a * 40, x = CX + dir * (5 + b * 11); const w = [[1, 0.95, 0.8], [1, 0.2, 0.25]][dir > 0 ? 0 : 1]; q.face(X, x, y, z, 3.4, 1.8, 'car', 1); q.face(L, x - 1.2, y - 1, z + 0.3, 3.4, 3.4, 'glow', 1, w); q.face(L, x + 1.2, y - 1, z + 0.3, 3.4, 3.4, 'glow', 1, w); }
+  }
+  const flat = (x, z, w, d, c, e, k) => q.tex(L, [[x - w / 2, G + 0.25, z + d / 2], [x + w / 2, G + 0.25, z + d / 2], [x + w / 2, G + 0.25, z - d / 2], [x - w / 2, G + 0.25, z - d / 2]], k || 'glow', e, c);
+  for (let i = 0; i < 44; i++) { const dir = i % 2 ? 1 : -1, ln = (i >> 1) % 2, x = CX + dir * (3.4 + ln * 6), z = -m(-dir * t * (11 + ln * 5) + i * 23.7, 470) - 4, w = dir > 0 ? [1, 0.92, 0.75] : [1, 0.16, 0.2]; q.face(X, x, G, z, 2.6, 1.7, 'car', 0.6); q.face(L, x - 0.9, G - 0.5, z + 0.3, 2.6, 2.6, 'glow', 1, w); q.face(L, x + 0.9, G - 0.5, z + 0.3, 2.6, 2.6, 'glow', 1, w); flat(x, z + dir * 6, 5, 13, w, 0.38 * TD.neon); }
+  for (let i = 0; i < 90; i++) { const a = hs(i * 5.3), b = hs(i * 2.9), sg = i % 2 ? 1 : -1, d = i % 4 < 2 ? 1 : -1; let x, z; if (i < 50) { x = CX + sg * (16 + b * 7); z = -m(-d * t * (1.1 + a) + a * 300, 300) - 10; } else { x = CX + sg * 44 + Math.cos(a * 6.28 + t * 0.03 * d) * (8 + b * 18); z = -34 + Math.sin(a * 6.28 + t * 0.03 * d) * (8 + b * 15); } q.face(X, x, G, z, 1.25, 2.1, 'ped' + i % 6, 0.45, null, d < 0); }
+  if (TD.lit > 0.15) H.cl.forEach((p) => q.face(L, p[0], p[1] - 2.6, p[2] + 0.2, 5, 5, 'glow', 0.75 * TD.lit, [0.7, 0.85, 1]));
+  // jets d'eau de la place
+  [-44, 44].forEach((o, n) => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, h = 5 + 2.5 * Math.sin(t * 1.6 + i * 0.7); for (let k = 0; k < 6; k++) { const u = (k / 6 + t * 0.8) % 1; q.face(L, CX + o + Math.cos(a) * (3.4 - u * 2.6), G + h * 4 * u * (1 - u), -34 + Math.sin(a) * (3.4 - u * 2.6), 0.7, 1.2, 'glow', 0.9, n ? [1, 0.55, 0.9] : [0.5, 0.9, 1]); } } });
+  // la baleine nage entre les tours, au-dessus du boulevard
+  { const sp = 0.055, ph = m(t * sp + 0.3, 2), dir = ph < 1 ? 1 : -1, u = ph < 1 ? ph : 2 - ph, wx = CX - 95 + u * 190, wy = G + 58 + Math.sin(t * 0.4) * 5, r = T.R.whale, N = 16, W = 62, Hh = 23, fk = (Math.random() < 0.03 ? 0.5 : 1) * (0.42 + 0.5 * (1 - day)), dv = (i) => Math.sin(t * 1.5 - i * 0.34) * i * i * 0.022;
+    const col = (i) => i % 2 ? [0.3, 0.85, 1.0] : [0.42, 0.7, 1.0];
+    for (let i = 0; i < N; i++) { const a = wx - dir * (i / N - 0.5) * W, b = wx - dir * ((i + 1) / N - 0.5) * W, y0 = wy + dv(i), y1 = wy + dv(i + 1), z = -104; q.tex(L, [[a, y0 - Hh / 2, z], [b, y1 - Hh / 2, z], [b, y1 + Hh / 2, z], [a, y0 + Hh / 2, z]], { x: r.x + i * r.w / N, y: r.y, w: r.w / N, h: r.h }, fk, col(i)); }
+    for (let i = 0; i < 26; i++) { const k = (t * 0.12 + hs(i * 7.7)) % 1; q.face(L, wx - dir * (hs(i) - 0.35) * 70, wy + 10 - k * 34 + Math.sin(t + i) * 2, -103, 1.1, 1.1, 'glow', (1 - k) * 1.2 * fk, [0.5, 0.95, 1]); }
+    q.face(L, wx, wy - 26, -105, 90, 52, 'glow', 0.12 * fk, [0.2, 0.6, 1]); }
+  // éclair ramifié, derrière les tours
+  if (H.fla > 0.12) { let x = CX - 150 + hs(bi * 7.1) * 300, y = G + 235; for (let i = 0; i < 17; i++) { const nx = x + (hs(bi * 3 + i * 5.7) - 0.5) * 20, ny = y - 13; q.tex(L, [[nx - 0.8, ny, -500], [nx + 0.8, ny, -500], [x + 0.8, y, -500], [x - 0.8, y, -500]], 'w', H.fla * 1.6, [0.85, 0.85, 1]); if (i % 5 === 3) { const s = hs(bi + i) > 0.5 ? 1 : -1; q.tex(L, [[nx + s * 22 - 0.5, ny - 26, -500], [nx + s * 22 + 0.5, ny - 26, -500], [nx + 0.5, ny, -500], [nx - 0.5, ny, -500]], 'w', H.fla * 0.9, [0.7, 0.7, 1]); } x = nx; y = ny; } }
+  // métro aérien : une rame dans chaque sens
+  for (let k = 0; k < 2; k++) { const dir = k ? -1 : 1, hd = m(t * 34 * dir + k * 420, 900) - 330; for (let i = 0; i < 5; i++) { const x = hd - dir * i * 20.4; if (x < -250 || x > 330) continue; q.face(X, x, G + 9.1, -111.4 - k * 1.3, 20, 3.9, 'train', 0.95, null, dir < 0); flat(x, -108, 20, 8, [1, 0.85, 0.55], 0.3 * TD.neon); } const lx = hd + dir * 10; if (lx > -250 && lx < 330) q.face(L, lx, G + 7.5, -111, 9, 7, 'glow', 0.9, [1, 0.95, 0.8]); }
+  // dirigeable publicitaire, entre deux bancs de nuages
+  { const u = m(t * 2.2 + 210, 760) - 380, x = CX + u, y = G + 92 + Math.sin(t * 0.22) * 3; q.face(X, x, y, -215, 46, 19, 'blimp', 1); q.face(L, x, y - 8, -214, 40, 34, 'glow', 0.16 * TD.neon, [1, 0.7, 0.4]); const a = Math.sin(t * 0.3) * 0.5; q.tex(L, [[x - 1, y, -214], [x + 1, y, -214], [x + 9 + a * 60, G + 10, -214], [x - 9 + a * 60, G + 10, -214]].reverse(), 'w', 0.07 * TD.neon, [0.8, 0.9, 1]); }
+  // anneaux holographiques au-dessus de la place
+  for (let i = 0; i < 5; i++) { const u = (i / 5 + t * 0.05) % 1, r = 8 + Math.sin(u * 3.14) * 9, a = t * (i % 2 ? 0.4 : -0.3) + i, y = G + 4 + u * 26, c = [0, 1, 2, 3].map((k) => [CX + 44 + Math.cos(a + k * 1.5708) * r * 1.414, y, -34 - Math.sin(a + k * 1.5708) * r * 1.414]); q.tex(L, c, 'hring', 0.75 * Math.sin(u * 3.14) * (0.35 + 0.65 * TD.neon), i % 2 ? [1, 0.4, 0.85] : [0.35, 0.85, 1]); }
+  H.clf.forEach((p, i) => { const u = 0.5 - 0.5 * Math.cos(t * 0.22 + i * 1.9), y = p[2] + (p[3] - p[2]) * u; q.face(L, p[0], p[2], p[1] - 0.1, 0.3, p[3] - p[2], 'w', 0.16 * TD.neon, [0.5, 0.8, 1]); q.face(X, p[0], y, p[1], 1.5, 2.3, 'w', 0.55, [0.55, 0.78, 0.95]); q.face(L, p[0], y - 2.5, p[1] + 0.1, 7, 7, 'glow', 0.28 * TD.neon, [0.6, 0.85, 1]); });
+  // balises des antennes
+  H.cbe.forEach((p, i) => { const k = Math.max(0, Math.sin(t * 2.5 + i * 1.7)); if (k > 0.1) q.face(L, p[0], p[1] - 4, p[2] + 0.5, 8, 8, 'glow', k * 0.9, [1, 0.15, 0.2]); });
+  // vol d'oiseaux, le jour
+  if (day > 0.25) for (let i = 0; i < 16; i++) { const g = i >> 3, u = m(t * (9 + g * 2) + g * 260, 520) - 260, k = i % 8, sg = g ? -1 : 1; q.face(X, CX + sg * (u - Math.ceil(k / 2) * 3.4), G + 60 + g * 22 + Math.sin(t * 0.5 + g) * 6 - k * 0.5 + (k % 2 ? k : -k) * 0.7, -88 - g * 50, 3.2, 1.8, 'bird' + (Math.floor(t * 6 + i * 1.3) % 2), 1); }
+  // faisceaux de recherche dans le ciel, la nuit
+  if (day < 0.4) for (let i = 0; i < 3; i++) { const bx = CX + [-130, 60, 150][i], a = Math.sin(t * 0.13 + i * 2.1) * 0.5, z = -430; q.tex(L, [[bx - 1, G + 60, z], [bx + 1, G + 60, z], [bx + 12 + Math.tan(a) * 260, G + 330, z], [bx - 12 + Math.tan(a) * 260, G + 330, z]], 'w', 0.13 * (1 - day * 2.5), [0.5, 0.65, 1]); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, H.cdb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(X.concat(L)), gl.DYNAMIC_DRAW);
+  const nX = X.length / GC_HQ_VS, nL = L.length / GC_HQ_VS;
+  H.cuse = use;
+  const all = (fl) => {
+    use(H.cp.c, { fl }); dr(H.cvb, H.cN);
+    use(H.cp.x, { fl }); dr(H.xvb, H.xN); gl.bindBuffer(gl.ARRAY_BUFFER, H.cdb); gcHqAttr(H); gl.drawArrays(gl.TRIANGLES, 0, nX);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); use(H.cp.x, { fl, gl: 1 }); gl.drawArrays(gl.TRIANGLES, nX, nL); gl.depthMask(true); gl.disable(gl.BLEND);
+  };
+  gl.disable(gl.DEPTH_TEST); use(H.cp.sky); dr(H.fsb, 6); gl.enable(gl.DEPTH_TEST);
+  // reflets dans le sol mouillé : la ville à l'envers, puis le sol translucide par-dessus
+  all(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); use(H.cp.c); dr(H.gvb, 6); gl.disable(gl.BLEND);
+  all(0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); use(H.cp.m); dr(H.mvb, H.mN); gl.depthMask(true); gl.disable(gl.BLEND);
+  // copie à l'écran, pixels doublés, avec le halo des lumières
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, H.lw, H.lh);
+  gl.disable(gl.DEPTH_TEST); gl.bindTexture(gl.TEXTURE_2D, F.t); use(H.cp.b); gl.uniform1f(H.cp.b.U.uA, 1); gl.uniform1f(H.cp.b.U.uBl, Math.max(0, 0.6 * (1 - day * 1.15))); gl.uniform2f(H.cp.b.U.uTan, 1 / F.w, 1 / F.h); dr(H.fsb, 6); gl.enable(gl.DEPTH_TEST);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+}
+function gcHqWetFloor(H, vp, TD) {
+  const gl = H.gl, C = H.cam, P = H.cp.fl, U = P.U;
+  if (!H.fbo || H.out < 0.02) return;
+  const day = Math.max(0, Math.min(1, (TD.amb[0] - 0.3) / 0.95));
+  gl.useProgram(P.p); gl.bindTexture(gl.TEXTURE_2D, H.fbo.t); gl.uniform1i(U.uT, 0); gl.uniformMatrix4fv(U.uVP, false, vp); gl.uniform1f(U.uFl, 0); gl.uniform1f(U.uTm, H.t % 600);
+  gl.uniform2f(U.uTan, 1 / H.lw, 1 / H.lh); gl.uniform1f(U.uPx, 0.5 + 0.5 * Math.tan(C.pit) / C.th); gl.uniform1f(U.uA, H.out * (1.35 - day * 0.8)); gl.uniform1f(U.uWet, 0.25 + 0.75 * (1 - day));
+  gl.bindBuffer(gl.ARRAY_BUFFER, H.bfb); gcHqAttr(H);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.depthMask(true); gl.disable(gl.BLEND);
+  gl.bindTexture(gl.TEXTURE_2D, H.tex);
+}
+// caméra : plongeante à l'intérieur, elle s'abaisse et s'ouvre en sortant sur le balcon, puis s'avance dans le vide en mode panorama
+function gcHqCam(H, dt) {
+  const P = H.p, s = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+  H.out = (H.out || 0) + (s(30.9, 33.2, P.x) - (H.out || 0)) * Math.min(1, dt * 2.6);
+  // le flanc de la tour ne se dresse qu'une fois le personnage dehors : il ne le cache jamais
+  H.twk = (H.twk || 0) + (s(31.35, 31.95, P.x) - (H.twk || 0)) * Math.min(1, dt * (P.x < 31.5 ? 16 : 4));
+  H.vis = (H.vis || 0) + ((H.pano ? 1 : 0) - (H.vis || 0)) * Math.min(1, dt * (H.pano ? 1.1 : 2.6));
+  if (H.pano) H.panoT += dt;
+  if (H.au && H.au.lp) { H.au.lp.gain.value = 0.05 * H.out; }
+}
+function gcHqPano(on) {
+  const H = gcHq; if (!H || !!H.pano === on) return;
+  H.pano = on; if (on) H.panoT = 0; H.pr.style.display = 'none';
+  let el = H.ov.querySelector('.hq-pano');
+  if (!el) { H.ov.insertAdjacentHTML('beforeend', '<div class="hq-pano" onclick="gcHqPano(false)"><i></i><i></i><div class="t"><small>QUARTIER D’HALCYON</small><b>NOVALANCE</b><span></span></div><em>F / clic : revenir</em></div>'); el = H.ov.querySelector('.hq-pano'); }
+  const h = (gcHqTod || gcHqTodAt(0)).h;
+  el.querySelector('span').textContent = h >= 5 && h < 7.5 ? 'La ville s’éveille. En bas, personne ne sait que tu existes.' : h < 18 && h >= 7.5 ? 'Des millions de vies, sous un ciel filtré. Aucune ne te rappelle la tienne.' : h < 21 && h >= 18 ? 'Le soleil tombe derrière les tours. Les enseignes prennent le relais.' : 'Une ville entière qui brille. Et toi, qui viens de l’endroit où rien ne brille.';
+  requestAnimationFrame(() => el.classList.toggle('on', on));
+}
+// rebord du balcon, verre, pluie : par-dessus le décor
+function gcHqBalcony(H, G, RF, LG, TD) {
+  if (H.cx < 22) return;
+  const R = H.A.R, quad = H.quad, W = { r: R['c#ffffff'] }, N = TD.neon, t = H.t;
+  // garde-corps en verre : voile bleuté, reflets obliques qui glissent
+  for (let x = 31; x < 44; x++) { quad(G, [x + 0.05, 0.08, 0.86], [x + 0.95, 0.08, 0.86], [x + 0.95, 1.02, 0.86], [x + 0.05, 1.02, 0.86], [0.25, 0.5, 0.8], W, 1, 1, 0.055); const o = ((t * 0.05 + x * 0.37) % 1) * 0.5; quad(G, [x + 0.1 + o, 0.1, 0.87], [x + 0.2 + o, 0.1, 0.87], [x + 0.42 + o, 1.0, 0.87], [x + 0.3 + o, 1.0, 0.87], [0.7, 0.85, 1], W, 1, 1, 0.1); }
+  for (let z = 1; z < 9; z++) quad(G, [44.14, 0.08, z + 0.95], [44.14, 0.08, z + 0.05], [44.14, 1.02, z + 0.05], [44.14, 1.02, z + 0.95], [0.25, 0.5, 0.8], W, 1, 1, 0.06);
+  // reflets des néons dans les flaques du balcon
+  [[33.4, 5.6, 1.3, [1, 0.3, 0.75]], [38.2, 6.9, 1.6, [0.3, 0.85, 1]], [41.6, 4.4, 1.2, [0.7, 0.4, 1]], [36.6, 3.1, 1.0, [1, 0.55, 0.25]]].forEach((q, i) => { const k = N * (0.2 + 0.05 * Math.sin(t * 1.3 + i * 2)); quad(LG, [q[0] - q[2], 0.012, q[1] + 0.5], [q[0] + q[2], 0.012, q[1] + 0.5], [q[0] + q[2], 0.012, q[1] - 0.5], [q[0] - q[2], 0.012, q[1] - 0.5], q[3], { r: R.glow }, 1, 1, k); });
+  // aire de drone : anneau qui pulse
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, on = (i + Math.floor(t * 10)) % 8 < 2 ? 1 : 0.3, x = 41.5 + Math.cos(a) * 1.25, z = 6.6 + Math.sin(a) * 1.05; quad(G, [x - 0.05, 0.03, z + 0.05], [x + 0.05, 0.03, z + 0.05], [x + 0.05, 0.03, z - 0.05], [x - 0.05, 0.03, z - 0.05], [1, 0.6, 0.2], W, 1, 1, on * (0.4 + 0.6 * N)); }
+  // enseigne au-dessus de la porte
+  { const k = (Math.sin(t * 13) + Math.sin(t * 5.1) > 1.7 ? 0.4 : 1) * (0.6 + 0.4 * N); quad(G, [30.1, 1.72, 4.04], [30.9, 1.72, 4.04], [30.9, 2.02, 4.04], [30.1, 2.02, 4.04], [0.4, 1, 1], { r: R.balsign }, 1, 1, k); }
+  // pluie : filets fins et éclaboussures
+  if (TD.rain > 0.02 && H.out > 0.05) { const k = TD.rain * H.out, s = 1 / 54;
+    for (let i = 0; i < 130; i++) { const a = H.A.hs(i * 3.3), b = H.A.hs(i * 7.1), u = (t * (1.5 + a * 0.5) + b) % 1, x = H.cx - 7 + a * 14 - u * 0.35, z = 0.4 + b * 8.6, y = 5.2 * (1 - u); quad(G, [x, y, z], [x + s, y, z], [x + s + 0.03, y + 0.42, z], [x + 0.03, y + 0.42, z], [0.55, 0.7, 1], W, 1, 1, 0.13 * k); }
+    for (let i = 0; i < 46; i++) { const e = Math.floor(t * 3 + i * 0.13), u = (t * 3 + i * 0.13) % 1, x = 31.3 + H.A.hs(i * 5.1 + e * 1.7) * 12.5, z = 1.2 + H.A.hs(i * 2.3 + e * 3.1) * 7.6, r = 0.03 + u * 0.13; quad(G, [x - r, 0.02, z + r * 0.6], [x + r, 0.02, z + r * 0.6], [x + r, 0.02, z - r * 0.6], [x - r, 0.02, z - r * 0.6], [0.6, 0.75, 1], { r: R.ringp }, 1, 1, 0.55 * (1 - u) * k); } }
+}
+// flanc de la tour d'Halcyon, derrière la porte : il se dresse quand la caméra s'abaisse
+function gcHqTowerSide(H) {
+  const V = [], G = GC_HQ_CG, X = 31.02, top = 58, sd = 0.2;
+  const q = (p, n, l, st, w, y0, h) => [0, 1, 2, 0, 2, 3].forEach((i) => V.push(p[i][0], p[i][1], p[i][2], n[0], n[1], n[2], l[i][0], l[i][1], st, h, 1, y0 - G, w, 1 + sd * 0.9));
+  // façade vue de profil : panneaux entre z0 et z1 ; la porte du balcon reste ouverte
+  const pan = (z0, z1, y0, y1, x, st) => q([[x, y0, z1], [x, y0, z0], [x, y1, z0], [x, y1, z1]], [1, 0, 0], [[26 - z1, y0 - G], [26 - z0, y0 - G], [26 - z0, y1 - G], [26 - z1, y1 - G]], st, 38, y0, y1 - y0);
+  pan(-12, 4, G, top, X, 12); pan(6, 26, G, top, X, 12); pan(4, 6, 2.5, top, X, 12); pan(4, 6, G, 0, X, 12);
+  // ailerons verticaux et corniches en saillie, hors du balcon
+  const fin = (z, d, y0, y1, w) => { const x = X + d; q([[X, y0, z + w], [x, y0, z + w], [x, y1, z + w], [X, y1, z + w]], [0, 0, 1], [[0, y0 - G], [d, y0 - G], [d, y1 - G], [0, y1 - G]], 11, d, G, 400); q([[x, y0, z + w], [x, y0, z], [x, y1, z], [x, y1, z + w]], [1, 0, 0], [[0, y0 - G], [w, y0 - G], [w, y1 - G], [0, y1 - G]], 11, w, G, 230); };
+  for (let z = -11.8; z < 0; z += 3.9) fin(z, 0.3, G, top, 0.16); for (let z = 1.2; z < 26; z += 4.8) fin(z, 0.26, 3.1, top, 0.16);
+  const cor = (y, z0, z1, d) => { const x = X + d, h = 0.55; q([[x, y, z1], [x, y, z0], [x, y + h, z0], [x, y + h, z1]], [1, 0, 0], [[0, y - G], [z1 - z0, y - G], [z1 - z0, y + h - G], [0, y + h - G]], 11, z1 - z0, y, h); q([[X, y + h, z1], [x, y + h, z1], [x, y + h, z0], [X, y + h, z0]], [0, 1, 0], [[2, 2], [3, 2], [3, 3], [2, 3]], 11, 40, y, h); q([[X, y, z1], [x, y, z1], [x, y + h, z1], [X, y + h, z1]], [0, 0, 1], [[0, y - G], [d, y - G], [d, y + h - G], [0, y + h - G]], 11, d, y, h); };
+  for (let y = G + 16; y < top; y += 16) if (y > 3 || y < -2) cor(y, -12, 26, 0.75); cor(2.55, 2.6, 7.4, 0.9);
+  H.ntw = V.length / GC_HQ_VS;
+  return new Float32Array(V);
+}
+/* ----- aile médicale : textures, portes coulissantes, robot soignant ----- */
+// portes : [x gauche, 'n' (chambres) ou 's' (services), code, texte du linteau, couleur, verrouillée]
+const GC_HQ_DOORS = [
+  [5, 'n', '301', 'CHAMBRE 301', '#7fe8ff'], [-4, 'n', '302', 'CHAMBRE 302', '#7fe8ff'], [-11, 'n', '303', 'CHAMBRE 303', '#7fe8ff'], [-18, 'n', '304', 'CHAMBRE 304', '#7fe8ff'], [-25, 'n', '305', 'ISOLEMENT', '#ff4a5a', 1],
+  [8, 's', 'PH', 'PHARMACIE', '#5affa0'], [-2, 's', 'OP', 'BLOC 1', '#ff9a3c'], [-13, 's', 'SC', 'DETENTE', '#ffd88a'], [-24, 's', 'IM', 'IMAGERIE', '#b88aff']
+];
+function gcHqWardTex(A) {
+  const px = A.px, ep = A.ep, hs = A.hs, alloc = A.alloc;
+  gcTaFontFix();
+  const txt = (f, x, s, a, b, c, k) => { k = k || 1; let u = a; s.split('').forEach((ch) => { const g = GC_DJ_PXS[ch] || GC_DJ_PXS[' ']; for (let r = 0; r < 7; r++) for (let q = 0; q < g[r].length; q++) if (g[r][q] === '#') f(x, c, u + q * k, b + r * k, k, k); u += (g[0].length + 1) * k; }); };
+  const tw = (s) => s.split('').reduce((n, ch) => n + (GC_DJ_PXS[ch] || GC_DJ_PXS[' '])[0].length + 1, -1);
+  // sol : grandes dalles claires et brillantes ; au milieu du couloir, les lignes de guidage
+  const floor = (x, a, b, sd) => { for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const n = hs(i * 3.1 + j * 7.7 + sd), m = hs(Math.floor((i + j) / 9) * 1.7 + sd * 3); px(x, m > 0.72 ? '#5b6a90' : m < 0.2 ? '#4a5678' : '#526084', a + i, b + j, 1, 1); if (n > 0.975) px(x, '#6e7ea6', a + i, b + j, 1, 1); if (n < 0.02) px(x, '#3c4666', a + i, b + j, 1, 1); } px(x, '#2e3654', a, b, 64, 1); px(x, '#2e3654', a, b, 1, 64); px(x, '#7486b0', a + 1, b + 1, 63, 1); px(x, '#6676a0', a + 1, b + 1, 1, 63); };
+  alloc('hf', 64, 64, (x, a, b) => floor(x, a, b, 2)); alloc('hf2', 64, 64, (x, a, b) => { floor(x, a, b, 11); for (let i = 0; i < 26; i++) px(x, '#3c4666', a + 18 + i, b + 30 + Math.round(Math.sin(i * 0.5) * 3), 1, 1); });
+  alloc('hfl', 64, 64, (x, a, b) => { floor(x, a, b, 5); [['#2fa8c8', '#7fe8ff'], ['#c8702a', '#ffb060'], ['#6a4ac8', '#b88aff']].forEach((c, i) => { px(x, c[0], a, b + 18 + i * 11, 64, 5); ep(x, c[1], a, b + 20 + i * 11, 64, 1); }); });
+  alloc('hfb', 64, 64, (x, a, b) => { for (let t = 0; t < 4; t++) { const X = a + (t % 2) * 32, Y = b + (t >> 1) * 32; for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) px(x, hs(i * 2.3 + j * 5.1 + t) > 0.9 ? '#3f7a80' : '#34686e', X + i, Y + j, 1, 1); px(x, '#1e4248', X, Y, 32, 1); px(x, '#1e4248', X, Y, 1, 32); px(x, '#5a9aa0', X + 1, Y + 1, 31, 1); } });
+  alloc('mass', 64, 64, (x, a, b) => { px(x, '#0d0f1a', a, b, 64, 64); for (let i = -64; i < 64; i += 8) for (let j = 0; j < 64; j++) if (i + j >= 0 && i + j < 64) px(x, '#131626', a + i + j, b + j, 1, 1); });
+  // murs : panneaux lisses en haut, liseré lumineux, main courante, carrelage en bas
+  const base = (x, a, b, sd) => {
+    for (let j = 0; j < 88; j++) for (let i = 0; i < 64; i++) { const n = hs(i * 1.3 + j * 4.9 + sd); px(x, n > 0.94 ? '#68779e' : n < 0.05 ? '#4c587c' : '#5a688e', a + i, b + j, 1, 1); }
+    px(x, '#3c4666', a, b, 1, 88); px(x, '#7888b0', a + 1, b, 1, 88); px(x, '#3c4666', a, b + 43, 64, 1); px(x, '#7888b0', a, b + 44, 64, 1); px(x, '#8a9ac4', a, b, 64, 2);
+    for (let j = 60; j < 88; j++) { x.fillStyle = 'rgba(10,14,34,' + ((j - 60) / 28 * 0.28).toFixed(2) + ')'; x.fillRect(a, b + j, 64, 1); }
+    px(x, '#2a3250', a, b + 88, 64, 12); px(x, '#5a688e', a, b + 88, 64, 1); ep(x, '#2a90b8', a, b + 93, 64, 3); ep(x, '#a0f4ff', a, b + 94, 64, 1);
+    px(x, '#c8d2ea', a, b + 101, 64, 3); px(x, '#8a96ba', a, b + 104, 64, 2); px(x, '#1e2440', a, b + 106, 64, 2); px(x, '#3a4468', a + 30, b + 104, 4, 5);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const X = a + c * 16, Y = b + 108 + r * 13, v = hs(sd + r * 7 + c * 3); px(x, v > 0.8 ? '#6a86a0' : v < 0.15 ? '#4c6480' : '#5a7692', X, Y, 16, 13); px(x, '#86a4c0', X + 1, Y + 1, 14, 1); px(x, '#34465e', X, Y + 12, 16, 1); px(x, '#34465e', X + 15, Y, 1, 13); }
+    px(x, '#1c2238', a, b + 147, 64, 13); px(x, '#4a5678', a, b + 147, 64, 1); ep(x, '#1e6a8a', a, b + 157, 64, 1);
+  };
+  const WC = {}, bs = (sd) => { if (!WC[sd]) { const c = document.createElement('canvas'); c.width = 64; c.height = 160; base(c.getContext('2d'), 0, 0, sd); WC[sd] = c; } return WC[sd]; };
+  let wn = 0; const W = (k, deco, anim) => { const sd = (wn = (wn + 5) % 23); alloc(k, 64, 160, (x, a, b, w, h, t) => { x.clearRect(a, b, 64, 160); x.drawImage(bs(sd), a, b); if (deco) deco(x, a, b, t); }, anim); };
+  W('h0'); W('h1', (x, a, b) => { px(x, '#3c4666', a + 20, b + 12, 24, 14); px(x, '#222a44', a + 21, b + 13, 22, 12); for (let i = 0; i < 5; i++) px(x, '#5a688e', a + 22, b + 14 + i * 2, 20, 1); });
+  W('hwin', (x, a, b) => { px(x, '#2a3250', a + 2, b + 8, 60, 88); px(x, '#aab6d6', a + 4, b + 10, 56, 84); px(x, '#dce4f8', a + 4, b + 10, 56, 1); px(x, '#6e7ea6', a + 58, b + 10, 2, 84); x.clearRect(a + 8, b + 14, 48, 72); px(x, '#c8d2ea', a, b + 92, 64, 6); ep(x, '#7fe8ff', a, b + 92, 64, 1); });
+  W('hcross', (x, a, b) => { px(x, '#2a3250', a + 15, b + 21, 34, 34); px(x, '#e8eefc', a + 17, b + 23, 30, 30); ep(x, '#3ce0a0', a + 28, b + 27, 8, 22); ep(x, '#3ce0a0', a + 21, b + 34, 22, 8); });
+  // tête de lit : rampe lumineuse, prises d'oxygène, écran
+  W('hhead', (x, a, b) => { px(x, '#2a3250', a, b + 56, 64, 28); px(x, '#c8d2ea', a, b + 57, 64, 24); px(x, '#8a96ba', a, b + 80, 64, 2); ep(x, '#fff0c8', a + 6, b + 60, 52, 3); ep(x, '#ffd08a', a + 6, b + 63, 52, 1); ['#3c9ae0', '#e04a5a', '#3cc08a'].forEach((c, i) => { px(x, '#4a5678', a + 8 + i * 10, b + 69, 8, 8); px(x, c, a + 10 + i * 10, b + 71, 4, 4); }); px(x, '#1c2238', a + 42, b + 68, 14, 9); ep(x, '#7fe8ff', a + 44, b + 70, 10, 1); ep(x, '#3ce0a0', a + 44, b + 73, 6, 1); });
+  W('hecg', (x, a, b, t) => { px(x, '#1c2238', a + 6, b + 18, 52, 36); ep(x, '#062430', a + 8, b + 20, 48, 32); const o = Math.floor(t * 26); for (let i = 0; i < 48; i++) { const p = (i + o) % 30, y = p === 12 ? -10 : p === 13 ? 7 : p === 11 ? -4 : p > 18 && p < 23 ? -2 : 0; ep(x, '#3ce0a0', a + 8 + i, b + 33 + y, 1, p === 12 || p === 13 ? 4 : 1); } ep(x, '#7fe8ff', a + 10, b + 45, 20, 1); ep(x, '#ff9a3c', a + 10, b + 48, 6 + (o >> 3) % 24, 1); txt(ep, x, '71', a + 42, b + 43, '#ffffff'); }, true);
+  W('hxray', (x, a, b) => { for (let k = 0; k < 2; k++) { const X = a + 4 + k * 30, Y = b + 14; px(x, '#1c2238', X - 1, Y - 1, 28, 46); ep(x, '#12283c', X, Y, 26, 44); if (!k) { for (let i = 0; i < 7; i++) { ep(x, '#a8dcf0', X + 5, Y + 9 + i * 4, 6, 1); ep(x, '#a8dcf0', X + 15, Y + 9 + i * 4, 6, 1); ep(x, '#7ab0d0', X + 4, Y + 10 + i * 4, 2, 2); ep(x, '#7ab0d0', X + 20, Y + 10 + i * 4, 2, 2); } ep(x, '#e0f4ff', X + 12, Y + 4, 2, 36); } else { for (let j = -11; j < 12; j++) for (let i = -9; i < 10; i++) { const d = Math.hypot(i / 9, j / 11); if (d < 1) ep(x, d > 0.82 ? '#d8f0ff' : (i * i + j * 3) % 7 < 2 ? '#8ac0e0' : '#4a80a8', X + 13 + i, Y + 19 + j, 1, 1); } ep(x, '#ff5ad0', X + 15, Y + 14, 4, 4); ep(x, '#ffc0f0', X + 16, Y + 15, 2, 2); } } });
+  W('hdraw', (x, a, b) => { [['#f4f0e0', 6, 20], ['#e8f0f8', 28, 26], ['#f8e8e8', 46, 18]].forEach((q, n) => { px(x, q[0], a + q[1], b + q[2], 15, 18); px(x, '#e04a5a', a + q[1] + 6, b + q[2] - 1, 2, 2); if (n === 0) { px(x, '#ffb040', a + q[1] + 9, b + q[2] + 3, 4, 4); px(x, '#3a8ac8', a + q[1] + 2, b + q[2] + 10, 3, 6); px(x, '#c84a6a', a + q[1] + 7, b + q[2] + 11, 3, 5); } if (n === 1) for (let i = 0; i < 5; i++) px(x, '#5a4ac0', a + q[1] + 3 + i * 2, b + q[2] + 14 - i * 2, 1, i * 2 + 2); if (n === 2) { px(x, '#1c1c2a', a + q[1] + 4, b + q[2] + 4, 7, 11); px(x, '#ffffff', a + q[1] + 5, b + q[2] + 7, 2, 2); px(x, '#ffffff', a + q[1] + 9, b + q[2] + 7, 1, 2); } }); });
+  W('htv', (x, a, b, t) => { px(x, '#141828', a + 1, b + 14, 62, 40); const s = Math.floor(t / 4) % 3; ep(x, ['#1a4a8a', '#7a2a5a', '#2a6a4a'][s], a + 3, b + 16, 58, 34); if (s === 0) { for (let i = 0; i < 9; i++) ep(x, '#ffd08a', a + 5 + i * 6, b + 46 - (i * 7) % 18, 4, (i * 7) % 18 + 4); } if (s === 1) { ep(x, '#ffe0f0', a + 25, b + 22, 14, 14); ep(x, '#7a2a5a', a + 28, b + 27, 2, 2); ep(x, '#7a2a5a', a + 34, b + 27, 2, 2); ep(x, '#ff5ad0', a + 21, b + 37, 22, 13); } if (s === 2) { for (let i = 0; i < 5; i++) ep(x, '#a0ffc8', a + 6 + ((i * 13 + Math.floor(t * 9)) % 50), b + 20 + i * 5, 6, 2); } ep(x, '#ffffff', a + 3, b + 48, 58, 1); }, true);
+  W('hplan', (x, a, b) => { px(x, '#1c2238', a + 6, b + 16, 52, 44); ep(x, '#0c2c40', a + 8, b + 18, 48, 40); ep(x, '#7fe8ff', a + 12, b + 36, 40, 3); for (let i = 0; i < 4; i++) { ep(x, '#3a90b8', a + 12 + i * 10, b + 25, 8, 9); ep(x, ['#b88aff', '#ffd88a', '#ff9a3c', '#5affa0'][i], a + 12 + i * 10, b + 41, 8, 9); } ep(x, '#ffffff', a + 42, b + 28, 3, 3); });
+  // linteaux des portes et numéros au sol
+  GC_HQ_DOORS.forEach((d) => {
+    alloc('dl' + d[2], 128, 26, (x, a, b) => { px(x, '#141828', a, b, 128, 26); px(x, '#3a4468', a, b, 128, 2); ep(x, d[4], a + 2, b + 23, 124, 1); const w = tw(d[3]); txt(ep, x, d[3], a + Math.round((128 - w) / 2), b + 9, d[4]); ep(x, d[4], a + 8, b + 10, 5, 5); ep(x, d[4], a + 115, b + 10, 5, 5); });
+    alloc('fn' + d[2], 60, 20, (x, a, b) => { txt(px, x, d[2], a + Math.round((60 - tw(d[2]) * 2) / 2), b + 3, '#ffffff', 2); });
+  });
+  alloc('sdoor', 64, 134, (x, a, b) => { px(x, '#8a96ba', a, b, 64, 134); px(x, '#dce4f8', a, b, 64, 2); px(x, '#dce4f8', a, b, 2, 134); px(x, '#4a5678', a + 61, b, 3, 134); px(x, '#22304e', a + 8, b + 10, 48, 74); for (let j = 0; j < 72; j++) for (let i = 0; i < 46; i++) { const s = (i + j) % 46; px(x, s < 5 ? '#6a9ac0' : s > 20 && s < 23 ? '#5484aa' : '#3a6488', a + 9 + i, b + 11 + j, 1, 1); } px(x, '#5a688e', a + 8, b + 94, 48, 30); px(x, '#aab6d6', a + 8, b + 94, 48, 1); ep(x, '#7fe8ff', a + 8, b + 88, 48, 1); });
+  alloc('sdoorl', 64, 134, (x, a, b) => { px(x, '#4a3a4e', a, b, 64, 134); px(x, '#7a6a80', a, b, 64, 2); px(x, '#1c1420', a + 62, b, 2, 134); for (let j = 0; j < 14; j++) for (let i = 0; i < 64; i++) px(x, (i + j) % 16 < 8 ? '#e0a02a' : '#1c1420', a + i, b + 100 + j, 1, 1); px(x, '#120c18', a + 12, b + 24, 40, 34); ep(x, '#5a1a6a', a + 13, b + 25, 38, 32); ep(x, '#a040c8', a + 20, b + 34, 24, 23); px(x, '#120c18', a + 26, b + 30, 11, 27); ep(x, '#ffffff', a + 29, b + 35, 2, 2); ep(x, '#ffffff', a + 33, b + 35, 2, 2); ep(x, '#ff4a5a', a, b + 84, 64, 2); });
+  // objets debout
+  alloc('drip', 24, 72, (x, a, b) => { px(x, '#aab6d6', a + 11, b + 4, 2, 62); px(x, '#dce4f8', a + 5, b + 3, 14, 2); px(x, '#6a86b0', a + 4, b + 7, 7, 13); px(x, '#a8dcf8', a + 5, b + 8, 5, 6); px(x, '#c84a5a', a + 14, b + 7, 6, 11); px(x, '#ff8a90', a + 15, b + 8, 3, 4); for (let j = 0; j < 30; j++) px(x, '#a8dcf8', a + 7 - Math.round(Math.sin(j * 0.1) * 4), b + 20 + j, 1, 1); px(x, '#5a688e', a + 4, b + 66, 16, 2); px(x, '#1c2238', a + 4, b + 68, 3, 3); px(x, '#1c2238', a + 17, b + 68, 3, 3); });
+  alloc('vital', 32, 64, (x, a, b, w, h, t) => { x.clearRect(a, b, w, h); px(x, '#8a96ba', a + 15, b + 24, 2, 34); px(x, '#5a688e', a + 8, b + 57, 16, 3); px(x, '#1c2238', a + 8, b + 60, 3, 3); px(x, '#1c2238', a + 21, b + 60, 3, 3); px(x, '#c8d2ea', a + 2, b + 2, 28, 22); px(x, '#1c2238', a + 4, b + 4, 24, 17); const o = Math.floor(t * 18); for (let i = 0; i < 22; i++) { const p = (i + o) % 16; ep(x, '#3ce0a0', a + 5 + i, b + 10 + (p === 6 ? -4 : p === 7 ? 3 : 0), 1, p === 6 || p === 7 ? 2 : 1); } ep(x, '#ffd08a', a + 5, b + 15, 10, 1); ep(x, '#7fe8ff', a + 5, b + 18, 16, 1); }, true);
+  alloc('curt', 64, 122, (x, a, b) => { for (let i = 0; i < 64; i++) { const v = Math.sin(i * 0.62) * 0.5 + Math.sin(i * 0.23) * 0.5; px(x, v > 0.4 ? '#9ad0d8' : v > -0.2 ? '#6aa4b4' : '#47788e', a + i, b + 3, 1, 115 + Math.round(v)); } px(x, '#dce4f8', a, b, 64, 2); for (let i = 3; i < 64; i += 8) px(x, '#dce4f8', a + i, b + 2, 1, 2); });
+  alloc('slamp', 64, 40, (x, a, b) => { px(x, '#8a96ba', a + 31, b, 2, 10); for (let j = 0; j < 22; j++) for (let i = -30; i < 31; i++) { const d = Math.hypot(i / 30, (j - 11) / 11); if (d <= 1) (d < 0.8 ? ep : px)(x, d > 0.8 ? '#dce4f8' : (Math.abs(i) % 14 < 9 && Math.abs(j - 11) < 7) ? '#ffffff' : '#a8e8f8', a + 32 + i, b + 10 + j, 1, 1); } });
+  // robot soignant : coque blanche, visière, bras, sustentation
+  for (let f = 0; f < 4; f++) alloc('dro' + f, 64, 64, (x, a, b) => {
+    const y = b + [0, 1, 2, 1][f], P = (c, u, v, w, h) => px(x, c, a + u, y + v, w, h), E = (c, u, v, w, h) => ep(x, c, a + u, y + v, w, h);
+    [[28, 16, 17], [26, 17, 21], [25, 18, 23], [24, 20, 25]].forEach((q) => P('#1c1c34', q[0] - 1, q[1] - 1, q[2] + 2, 3)); P('#1c1c34', 23, 20, 27, 14); P('#e8eefc', 25, 18, 23, 15); P('#e8eefc', 28, 16, 17, 2); P('#ffffff', 27, 17, 12, 2); P('#a8b4d4', 44, 19, 4, 14); P('#a8b4d4', 25, 31, 23, 2);
+    P('#141828', 27, 21, 20, 8); if (f === 3) E('#7fe8ff', 31, 25, 13, 1); else { E('#7fe8ff', 31, 23, 3, 4); E('#7fe8ff', 41, 23, 3, 4); E('#ffffff', 31, 23, 1, 1); E('#ffffff', 41, 23, 1, 1); }
+    P('#5a688e', 32, 34, 9, 2); P('#1c1c34', 26, 36, 21, 16); P('#c8d2ea', 27, 37, 19, 13); P('#e8eefc', 28, 37, 11, 11); P('#8a96ba', 43, 38, 3, 12); E('#3ce0a0', 34, 39, 3, 9); E('#3ce0a0', 31, 42, 9, 3); P('#8a96ba', 29, 50, 15, 2); P('#4a5678', 32, 52, 9, 2);
+    P('#1c1c34', 20, 37, 6, 5); P('#aab6d6', 21, 38, 5, 3); P('#1c1c34', 18, 41, 5, 7); P('#e8eefc', 19, 42, 3, 5); P('#1c1c34', 47, 37, 6, 5); P('#aab6d6', 47, 38, 5, 3); P('#1c1c34', 51, 33, 5, 8); P('#e8eefc', 52, 34, 3, 6); E('#ff9a3c', 51, 30, 5, 3);
+    E('#7fe8ff', 33, 55 - (f & 1), 7, 1); E('#2a90c8', 34, 57, 5, 1); if (f % 2) E('#2a90c8', 35, 59, 3, 1); P('#5a688e', 36, 11, 1, 5); E(f < 2 ? '#ff4a5a' : '#8a2a3a', 35, 9, 3, 3);
+  });
+}
+// faces de meubles de l'hôpital
+function gcHqWardFaces(A, FC) {
+  const px = A.px, ep = A.ep, hs = A.hs, fr = (x, a, b, w, h, c, l, d) => { px(x, c, a, b, w, h); px(x, l, a, b, w, 1); px(x, l, a, b, 1, h); px(x, d, a, b + h - 1, w, 1); px(x, d, a + w - 1, b, 1, h); };
+  const bed = (n) => ({ p: (x, a, b, w, h) => {
+    fr(x, a, b, w, h, '#c8d2ea', '#ffffff', '#7a86aa'); px(x, '#e8eefc', a + 3, b + 3, w - 6, h - 6); px(x, '#ffffff', a + 6, b + 5, w - 12, 13); px(x, '#aab6d6', a + 6, b + 18, w - 12, 1);
+    const bl = ['#5a8ac0', '#4a9a94', '#7a6ac0', '#5a8ac0'][n], bd = ['#3a6494', '#2f7470', '#564a94', '#3a6494'][n], y = n === 3 ? 40 : 24; px(x, bl, a + 3, b + y, w - 6, h - y - 3); px(x, '#e8eefc', a + 3, b + y, w - 6, 3); for (let i = 0; i < 5; i++) px(x, bd, a + 5 + Math.floor(hs(n * 7 + i) * (w - 14)), b + y + 7 + i * 7, 9, 1);
+    if (n < 3) { const c = a + (w >> 1), hr = ['#3a2a24', '#8a8a9a', '#a85a34'][n]; px(x, hr, c - 5, b + 6, 10, 9); px(x, '#f0ccb8', c - 4, b + 9, 8, 7); px(x, hr, c - 5, b + 6, 10, 3); px(x, '#5a3030', c - 3, b + 12, 2, 1); px(x, '#5a3030', c + 1, b + 12, 2, 1); px(x, '#d8a090', c - 1, b + 14, 2, 1); px(x, '#b8c8e8', c - 8, b + 17, 16, 7); px(x, '#f0ccb8', c - 11, b + 24, 3, 9); px(x, '#f0ccb8', c + 8, b + 24, 3, 9); px(x, bd, c - 6, b + 34, 1, h - 40); px(x, bd, c + 6, b + 34, 1, h - 40); px(x, '#ffffff', c + 8, b + 27, 3, 2); }
+    else px(x, '#aab6d6', a + 3, b + 38, w - 6, 1);
+  } });
+  [0, 1, 2, 3].forEach((n) => { FC['hb' + n] = bed(n); });
+  FC.hbF = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#8a96ba', '#dce4f8', '#4a5678'); px(x, '#5a688e', a + 4, b + 4, w - 8, h - 9); ep(x, '#7fe8ff', a + 6, b + 6, 6, 1); px(x, '#1c2238', a + 2, b + h - 4, 4, 4); px(x, '#1c2238', a + w - 6, b + h - 4, 4, 4); } };
+  FC.hdF = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#dce4f8', '#ffffff', '#8a96ba'); px(x, '#aab6d6', a + 4, b + 4, w - 8, h - 8); } };
+  FC.htT = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#dce4f8', '#ffffff', '#9aa6ca'); if (w > 12) { px(x, '#ffb060', a + 4, b + 4, 5, 5); px(x, '#5affa0', a + 12, b + 6, 3, 3); px(x, '#ffffff', a + w - 9, b + 4, 6, 7); } } };
+  FC.htF = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#aab6d6', '#e8eefc', '#5a688e'); for (let j = 6; j < h - 4; j += 9) { px(x, '#7a86aa', a + 2, b + j, w - 4, 1); px(x, '#3a4468', a + (w >> 1) - 3, b + j + 3, 6, 1); } } };
+  FC.mriF = { anim: 1, p: (x, a, b, w, h, t) => { fr(x, a, b, w, h, '#dce4f8', '#ffffff', '#8a96ba'); const cx = a + w / 2, cy = b + h * 0.52, R = h * 0.36; for (let j = -R - 7; j <= R + 7; j++) for (let i = -R - 7; i <= R + 7; i++) { const d = Math.hypot(i, j); if (d < R) px(x, d < R * 0.7 ? '#0a0c18' : '#1c2440', Math.round(cx + i), Math.round(cy + j), 1, 1); else if (d < R + 2) { const g = (Math.atan2(j, i) + Math.PI + t * 2.4) % 1.05; ep(x, g < 0.4 ? '#ffffff' : '#7a5af0', Math.round(cx + i), Math.round(cy + j), 1, 1); } else if (d < R + 6) px(x, '#aab6d6', Math.round(cx + i), Math.round(cy + j), 1, 1); } ep(x, '#5affa0', a + 6, b + 6, 10, 2); ep(x, '#ff9a3c', a + 6, b + 10, 6, 2); } };
+  FC.shF = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#4a5678', '#8a96ba', '#2a3250'); for (let r = 0; r < Math.floor(h / 13); r++) { const Y = b + 3 + r * 13; px(x, '#1c2238', a + 2, Y, w - 4, 11); for (let i = 0; i < Math.floor((w - 6) / 5); i++) { const v = hs(r * 7 + i * 3.3 + w); if (v < 0.12) continue; const hh = 4 + Math.floor(v * 6); px(x, ['#5affa0', '#ffb060', '#7fc8ff', '#ffffff', '#ff7a8a', '#b88aff'][Math.floor(v * 37) % 6], a + 4 + i * 5, Y + 11 - hh, 4, hh); px(x, '#ffffff', a + 4 + i * 5, Y + 11 - hh, 1, hh); } px(x, '#aab6d6', a + 2, Y + 11, w - 4, 1); } } };
+  FC.aqF = { anim: 1, p: (x, a, b, w, h, t) => { px(x, '#2a3250', a, b, w, h); const H2 = h - 12; for (let j = 0; j < H2; j++) ep(x, j < 2 ? '#a0f0ff' : j < H2 * 0.4 ? '#1a7ab0' : j < H2 * 0.75 ? '#125a90' : '#0c3e6c', a + 2, b + 2 + j, w - 4, 1); for (let i = 0; i < 7; i++) { const X = a + 6 + Math.floor(hs(i * 3) * (w - 14)); for (let j = 0; j < 10 + hs(i) * 9; j++) ep(x, i % 2 ? '#2ac08a' : '#1a8a6a', X + Math.round(Math.sin(j * 0.6 + t * 2 + i)), b + H2 - j, 2, 1); } for (let i = 0; i < 6; i++) { const d = i % 2 ? 1 : -1, u = ((t * (5 + i * 2) * d + i * 31) % (w - 14) + (w - 14)) % (w - 14), X = Math.round(a + 5 + u), Y = Math.round(b + 7 + (i * 11) % (H2 - 16) + Math.sin(t * 1.5 + i) * 2), c = ['#ff9a3c', '#ffe08a', '#ff5ad0', '#ffffff', '#7fe8ff', '#ff6a5a'][i]; ep(x, c, X, Y, 5, 3); ep(x, c, X + (d > 0 ? -2 : 5), Y - 1, 2, 5); ep(x, '#0c1c34', X + (d > 0 ? 4 : 0), Y + 1, 1, 1); } for (let i = 0; i < 5; i++) ep(x, '#d8fbff', a + 9 + i * 13 % (w - 12), b + H2 - Math.floor((t * 11 + i * 17) % (H2 - 4)), 1, 1); ep(x, '#e0c890', a + 2, b + H2, w - 4, 2); px(x, '#5a688e', a, b + h - 10, w, 10); px(x, '#8a96ba', a, b + h - 10, w, 1); } };
+  FC.opT = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#8a96ba', '#dce4f8', '#4a5678'); px(x, '#3a9a94', a + 3, b + 3, w - 6, h - 6); px(x, '#5ac0b8', a + 4, b + 4, w - 8, 1); px(x, '#dce4f8', a + w - 20, b + 7, 13, h - 14); px(x, '#2a7a76', a + 14, b + 3, 1, h - 6); px(x, '#2a7a76', a + 40, b + 3, 1, h - 6); } };
+  FC.trT = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#c8d2ea', '#ffffff', '#7a86aa'); px(x, '#3a9a94', a + 3, b + 3, w - 6, h - 6); for (let i = 0; i < 6; i++) { px(x, '#ffffff', a + 6 + i * 5, b + 5, 1, h - 12); px(x, '#aab6d6', a + 7 + i * 5, b + 5, 1, 4 + i % 3); } } };
+  FC.sofT = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#3a7a8a', '#5aa4b4', '#24505e'); for (let i = 32; i < w - 4; i += 32) px(x, '#24505e', a + i, b, 1, h); } };
+  FC.sofF = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#2f6878', '#5aa4b4', '#1a3c48'); for (let i = 32; i < w - 4; i += 32) px(x, '#1a3c48', a + i, b, 1, h); px(x, '#141828', a + 2, b + h - 3, w - 4, 3); } };
+  FC.hcF = { p: (x, a, b, w, h) => { fr(x, a, b, w, h, '#c8d2ea', '#ffffff', '#7a86aa'); px(x, '#aab6d6', a + 3, b + 9, w - 6, h - 16); ep(x, '#7fe8ff', a + 2, b + 5, w - 4, 1); const c = a + (w >> 1); ep(x, '#3ce0a0', c - 2, b + 13, 5, 13); ep(x, '#3ce0a0', c - 6, b + 17, 13, 5); ep(x, '#1e6a8a', a + 3, b + h - 4, w - 6, 1); } };
+  FC.isoF = { anim: 1, p: (x, a, b, w, h, t) => { fr(x, a, b, w, h, '#2a2438', '#5a4a70', '#120c1c'); for (let j = 6; j < h - 8; j++) { const k = Math.sin(j * 0.21 - t * 2.2); ep(x, k > 0.6 ? '#c070ff' : k > 0 ? '#7a34b0' : '#4a1c74', a + 8, b + j, w - 16, 1); } const y = b + 14 + Math.round(Math.sin(t) * 2); for (let j = 0; j < h - 30; j++) { const r = Math.round(j < 8 ? 4 + Math.sqrt(j) * 1.4 : 7 + Math.sin(j * 0.4 + t * 3) * 2); px(x, '#0a0612', a + (w >> 1) - r, y + j, r * 2, 1); } if (Math.sin(t * 0.7) > -0.8) { ep(x, '#ffffff', a + (w >> 1) - 4, y + 5, 2, 2); ep(x, '#ffffff', a + (w >> 1) + 2, y + 5, 2, 2); } ep(x, '#ff4a5a', a + 3, b + h - 5, w - 6, 1); } };
+}
+// mobilier des chambres et des services (coordonnées du plan)
+function gcHqWardProps(H, box, plant) {
+  const F = (f) => ({ f });
+  const pan = (k, x, z, w, h, y) => box(x - w / 2, y || 0, z, x + w / 2, (y || 0) + h, z, null, k);
+  const bed = (x, n) => { box(x, 0, 1.05, x + 1.25, 1.05, 1.2, 'metal', F('hdF'), null, false); box(x, 0, 1.2, x + 1.25, 0.58, 3.35, F('hb' + n), F('hbF'), null, true); box(x, 0.58, 3.28, x + 1.25, 0.78, 3.35, 'metal', F('hdF')); };
+  const tab = (x, z) => box(x, 0, z, x + 0.55, 0.62, z + 0.5, F('htT'), F('htF'), null, true);
+  const vit = (x, z) => { pan('vital', x, z, 0.6, 1.2); H.solid.push([x - 0.2, z - 0.15, x + 0.2, z + 0.08]); };
+  const chair = (x, z) => { box(x, 0, z, x + 0.6, 0.42, z + 0.55, F('sofT'), F('sofF'), null, true); box(x, 0.42, z, x + 0.6, 0.95, z + 0.12, F('sofT'), F('sofF')); };
+  // 302 : un lit vide, au carré
+  bed(-5.6, 3); tab(-4.1, 1.2); chair(-2.2, 1.3); pan('drip', -6.0 + 0.2, 1.7, 0.45, 1.6); plant(-1.4, 6.2, false);
+  // 303 : deux patients
+  bed(-12.6, 0); tab(-11.2, 1.2); vit(-11.05, 2.3); pan('curt', -10.0, 2.0, 1.0, 1.9); bed(-9.6, 1); tab(-8.25 + 0.05, 1.2); pan('drip', -9.95 + 0.1, 1.75, 0.45, 1.6); chair(-12.6, 4.6);
+  // 304 : le patient aux dessins
+  bed(-19.6, 2); tab(-18.2, 1.2); vit(-17.9, 2.3); box(-16.6, 0, 4.3, -15.2, 0.7, 5.0, F('htT'), F('htF'), null, true); chair(-16.2, 3.4); plant(-19.6, 6.3, true);
+  // 305 : isolement
+  box(-25.4, 0, 2.2, -23.6, 2.05, 3.2, 'metal2', F('isoF'), { f: 0.6 }, true); box(-26.8, 0, 1.15, -25.9, 1.5, 1.7, 'metal2', F('monF'), { f: 0.6 }, true); box(-23.0, 0, 1.15, -22.1, 1.5, 1.7, 'metal2', F('tankF'), { f: 0.4 }, true);
+  // poste infirmier, ouvert sur le couloir
+  box(11.7, 0, 7.4, 14.5, 1.0, 8.0, F('htT'), F('hcF'), null, true); box(11.9, 1.0, 7.42, 12.7, 1.45, 7.55, 'metal2', F('termF'), { f: 0.8 }); box(13.4, 1.0, 7.42, 14.2, 1.45, 7.55, 'metal2', F('monF'), { f: 0.8 });
+  box(11.1, 0, 4.05, 12.9, 1.9, 4.5, 'metal2', F('shF'), null, true); box(14.3, 0, 4.05, 15.9, 0.9, 4.6, 'metal', F('cabF'), null, true);
+  // couloir : brancard, bancs, chariot
+  box(-7.9, 0, 9.05, -5.9, 0.42, 9.45, F('sofT'), F('sofF'), null, true); box(-15.6, 0, 9.05, -14.2, 0.42, 9.45, F('sofT'), F('sofF'), null, true); box(1.6, 0, 9.05, 2.9, 0.85, 9.55, F('trT'), F('htF'), null, true); plant(-21.4, 9.45, false); plant(10.4, 9.5, true); plant(-26.6, 9.5, true); plant(-26.6, 11.4, false);
+  // pharmacie
+  box(5.1, 0, 14.05, 7.8, 1.95, 14.5, 'metal2', F('shF'), null, true); box(10.2, 0, 14.05, 12.9, 1.95, 14.5, 'metal2', F('shF'), null, true); box(5.1, 0, 16.6, 7.6, 1.5, 17.1, F('htT'), F('shF'), null, true); box(10.0, 0, 16.4, 12.4, 0.95, 17.1, F('htT'), F('hcF'), null, true); box(10.3, 0.95, 16.45, 11.1, 1.4, 16.6, 'metal2', F('termF'), { f: 0.8 }); plant(12.5, 19.4, false); box(5.1, 0, 18.6, 6.4, 0.85, 19.4, F('crateT'), F('crateF'), null, true);
+  // bloc opératoire
+  box(-1.9, 0, 16.2, 0.4, 0.85, 17.1, F('opT'), F('hbF'), null, true); pan('slamp', -0.8, 16.9, 1.6, 1.0, 1.35); box(0.95, 0, 16.3, 1.75, 0.8, 16.9, F('trT'), F('htF'), null, true); vit(-2.5, 16.4); pan('drip', -2.3, 17.3, 0.45, 1.6); box(-5.9, 0, 14.05, -4.1, 0.95, 14.6, 'metal', F('cabF'), null, true); box(2.6, 0, 14.05, 3.9, 1.9, 14.55, 'metal2', F('shF'), null, true); box(-5.8, 0, 18.2, -4.6, 1.5, 18.9, 'metal2', F('tankF'), { f: 0.4 }, true);
+  // salle commune
+  box(-16.8, 0, 14.05, -14.4, 1.45, 14.6, 'metal2', F('aqF'), { f: 0.5 }, true); box(-11.0, 0, 17.4, -8.4, 0.45, 18.1, F('sofT'), F('sofF'), null, true); box(-11.0, 0.45, 17.95, -8.4, 1.0, 18.1, F('sofT'), F('sofF')); box(-10.4, 0, 16.2, -9.0, 0.4, 16.8, F('deskT'), 'metal2', null, true); box(-16.4, 0, 17.0, -14.8, 0.7, 17.8, F('htT'), F('htF'), null, true); chair(-16.0, 16.2); chair(-14.5, 17.1); box(-8.9, 0, 14.1, -8.05, 1.9, 14.7, 'metal', F('vendF'), { f: 0.3 }, true); plant(-16.5, 19.3, true); plant(-8.4, 19.4, true);
+  // imagerie
+  box(-22.0, 0, 14.6, -19.6, 2.0, 15.6, 'metal', F('mriF'), { f: 0.2 }, true); box(-21.3, 0, 15.6, -20.3, 0.7, 18.0, F('hb3'), F('hbF'), null, true); box(-26.8, 0, 16.4, -24.6, 0.85, 17.1, F('deskT'), F('deskF'), null, true); box(-26.6, 0.85, 16.45, -25.8, 1.35, 16.6, 'metal2', F('monF'), { f: 0.8 }); box(-25.6, 0.85, 16.45, -24.8, 1.35, 16.6, 'metal2', F('termF'), { f: 0.8 }); chair(-26.0, 17.7); plant(-26.4, 14.6, false);
+}
+const GC_HQ_WL = [
+  // lampes : plafonniers froids, têtes de lit chaudes, services colorés
+  [5, 2.7, 4.5, 6, 0.34, 0.5, 0.8], [-3.5, 2.7, 3.6, 5.6, 0.5, 0.62, 0.9], [-10.5, 2.7, 3.6, 5.6, 0.5, 0.62, 0.9], [-17.5, 2.7, 3.6, 5.6, 0.5, 0.62, 0.9], [-24.5, 1.4, 4.0, 5.4, 0.7, 0.25, 0.95],
+  [-5, 1.4, 1.6, 2.6, 0.9, 0.62, 0.32], [-12, 1.4, 1.6, 2.6, 0.9, 0.62, 0.32], [-9, 1.4, 1.6, 2.6, 0.9, 0.62, 0.32], [-19, 1.4, 1.6, 2.6, 0.9, 0.62, 0.32],
+  [13, 2.4, 6.6, 5.2, 0.45, 0.75, 0.9], [12, 2.7, 10.2, 5.5, 0.45, 0.6, 0.9], [5, 2.7, 10.2, 5.5, 0.45, 0.6, 0.9], [-2, 2.7, 10.2, 5.5, 0.45, 0.6, 0.9], [-9, 2.7, 10.2, 5.5, 0.45, 0.6, 0.9], [-16, 2.7, 10.2, 5.5, 0.45, 0.6, 0.9], [-23, 2.7, 10.2, 5.5, 0.5, 0.45, 0.85],
+  [9, 2.6, 16.6, 6, 0.35, 0.85, 0.6], [-0.8, 1.9, 16.9, 5.4, 0.95, 1.1, 1.15], [-12.5, 2.6, 16.8, 6.4, 0.95, 0.68, 0.4], [-15.6, 1.0, 15.0, 3.0, 0.2, 0.7, 1.0], [-20.8, 1.6, 16.4, 4.8, 0.6, 0.4, 1.1], [-25.6, 2.4, 16.8, 5, 0.4, 0.55, 0.85]
+];
+// portes coulissantes, numéros au sol, robot soignant
+function gcHqWardTick(H, dt) {
+  const P = H.p;
+  if (!H.dop) { H.dop = GC_HQ_DOORS.map(() => 0); H.dol = GC_HQ_DOORS.map(() => 0); H.dro = { x: -3, z: 10.5, d: 1, w: 0 }; }
+  GC_HQ_DOORS.forEach((d, i) => { const z = d[1] === 'n' ? 8.4 : 13.4, on = !d[5] && Math.abs(P.x - d[0] - 1) < 1.7 && Math.abs(P.z - z) < 2.1, a = H.dop[i]; H.dop[i] = Math.max(0, Math.min(1, a + (on ? 1 : -1) * dt * 3.4)); if (on && a === 0 && H.wk > 1.35) gcHqDoorSnd(H); });
+  // le linteau se rétracte quand on passe dessous : il ne coupe jamais le personnage
+  GC_HQ_DOORS.forEach((d, i) => { const z = d[1] === 'n' ? 9 : 14, on = !d[5] && Math.abs(P.x - d[0] - 1) < 2.1 && P.z > z - 3.1 && P.z < z + 0.25; H.dol[i] = Math.max(0, Math.min(1, H.dol[i] + (on ? 6 : -3.5) * dt)); });
+  const R = H.dro, dd = Math.hypot(P.x - R.x, P.z - R.z);
+  if (dd > 1.7 && !H.dlgOn && !H.paused) { R.w = Math.max(0, R.w - dt); if (!R.w) { R.x += R.d * dt * 1.25; if (R.x > 13 || R.x < -25) { R.d = -R.d; R.w = 2; } if (Math.abs((R.x + 100) % 9 - 4.5) < dt * 0.7 && Math.random() < 0.5) R.w = 1.6; } R.fl = R.d < 0; } else R.fl = P.x < R.x;
+  const q = H.poi.find((o) => o.dro); if (q) { q.x = R.x; q.z = R.z; }
+}
+function gcHqDoorSnd(H) {
+  if (!H.au) return;
+  try { const c = H.au.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(760, t + 0.18); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.018, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.32); } catch (e) { /* sans son */ }
+}
+function gcHqWardDraw(H, V, G, LG, spr) {
+  if (H.cx > 24) return;
+  const R = H.A.R, quad = H.quad;
+  GC_HQ_DOORS.forEach((d, i) => {
+    const x = d[0], zl = d[1] === 'n' ? 9 : 14, z = zl - 0.33, o = H.dop[i] * 0.96, r = { r: R[d[5] ? 'sdoorl' : 'sdoor'] }, rr = { r: { x: r.r.x + r.r.w, y: r.r.y, w: -r.r.w, h: r.r.h } };
+    if (Math.abs(x - H.cx) > 10) return;
+    { const u = H.dol[i], k = u * u * (3 - 2 * u), h = 0.4 * (1 - k), zb = zl - 0.3 * (1 - k); if (k < 0.97) { quad(V, [x, 2.5 - h, zl], [x + 2, 2.5 - h, zl], [x + 2, 2.5, zl], [x, 2.5, zl], [0, 0, 1], { r: R['dl' + d[2]] }, 1, 1, 0); quad(V, [x, 2.5, zl], [x + 2, 2.5, zl], [x + 2, 2.5, zb], [x, 2.5, zb], [0, 1, 0], { r: R.cap }, 1, 1, 0); } }
+    quad(V, [x - o, 0, z], [x + 1 - o, 0, z], [x + 1 - o, 2.1, z], [x - o, 2.1, z], [0, 0, 1], r, 1, 1, 0);
+    quad(V, [x + 1 + o, 0, z], [x + 2 + o, 0, z], [x + 2 + o, 2.1, z], [x + 1 + o, 2.1, z], [0, 0, 1], rr, 1, 1, 0);
+    // numéro au sol, devant la porte, et pinceau de lumière
+    const zf = d[1] === 'n' ? 9.55 : 11.5, c = [parseInt(d[4].slice(1, 3), 16) / 255, parseInt(d[4].slice(3, 5), 16) / 255, parseInt(d[4].slice(5, 7), 16) / 255];
+    quad(LG, [x + 0.35, 0.012, zf + 0.22], [x + 1.65, 0.012, zf + 0.22], [x + 1.65, 0.012, zf - 0.22], [x + 0.35, 0.012, zf - 0.22], c, { r: R['fn' + d[2]] }, 1, 1, 0.75);
+    quad(LG, [x - 0.3, 0.011, zf + 0.7], [x + 2.3, 0.011, zf + 0.7], [x + 2.3, 0.011, zf - 0.7], [x - 0.3, 0.011, zf - 0.7], c, { r: R.glow }, 1, 1, 0.22);
+  });
+  const D = H.dro; if (D) { spr(D.x, D.z, 'dro' + (Math.floor(H.t * 4) % 4), D.fl, 36, 60, null, null); quad(LG, [D.x - 0.6, 0.012, D.z + 0.35], [D.x + 0.6, 0.012, D.z + 0.35], [D.x + 0.6, 0.012, D.z - 0.35], [D.x - 0.6, 0.012, D.z - 0.35], [0.3, 0.8, 1], { r: R.glow }, 1, 1, 0.4 + 0.1 * Math.sin(H.t * 8)); }
+}
+
+/* ----- WebGL ----- */
+function gcHqGl(H) {
+  const cv = document.createElement('canvas');
+  cv.className = 'hq-c';
+  H.ov.appendChild(cv);
+  const gl = cv.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+  if (!gl) return false;
+  H.cv = cv; H.gl = gl;
+  const AT = ['aP', 'aN', 'aL', 'aR', 'aE', 'aA'];
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); AT.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+  const VS = 'attribute vec3 aP;attribute vec3 aN;attribute vec2 aL;attribute vec4 aR;attribute float aE;attribute float aA;uniform mat4 uVP;varying vec3 vP;varying vec3 vN;varying vec2 vL;varying vec4 vR;varying float vE;varying float vA;void main(){vP=aP;vN=aN;vL=aL;vR=aR;vE=aE;vA=aA;gl_Position=uVP*vec4(aP,1.0);}';
+  const HEAD = 'precision mediump float;uniform sampler2D uT;varying vec3 vP;varying vec3 vN;varying vec2 vL;varying vec4 vR;varying float vE;varying float vA;vec2 tuv(){return vR.xy+fract(vL)*vR.zw;}';
+  // éclairage : relief tiré de la texture, reflets sur le métal, lumière tramée en paliers (aspect pixel art)
+  const FS = HEAD + 'uniform vec3 uAmb;uniform int uNL;uniform vec4 uLP[20];uniform vec3 uLC[20];uniform float uTx;uniform float uBump;uniform float uSpec;' +
+    'float lum(vec2 u){return dot(texture2D(uT,u).rgb,vec3(0.3,0.59,0.11));}' +
+    'float b2(vec2 a){a=floor(a);return fract(a.x*0.5+a.y*a.y*0.75);}float b4(vec2 a){return b2(0.5*a)*0.25+b2(a);}' +
+    'void main(){vec2 uv=tuv();vec4 t=texture2D(uT,uv);if(t.a<0.5)discard;' +
+    'float em=max(vE,clamp((1.0-t.a)*2.6,0.0,1.0));vec3 n=normalize(vN);float h0=lum(uv);' +
+    'if(uBump>0.0){vec2 lo=vR.xy+vec2(uTx*0.5);vec2 hi=vR.xy+vR.zw-vec2(uTx*0.5);float hx=lum(clamp(uv+vec2(uTx,0.0),lo,hi));float hy=lum(clamp(uv+vec2(0.0,uTx),lo,hi));' +
+    'vec3 B=abs(n.y)>0.5?vec3(0.0,0.0,1.0):vec3(0.0,-1.0,0.0);n=normalize(n-uBump*((hx-h0)*vec3(1.0,0.0,0.0)+(hy-h0)*B));}' +
+    'vec3 V=vec3(0.0,0.7071,0.7071);vec3 l=uAmb*(0.55+0.3*max(n.y,0.0)+0.2*max(n.z,0.0));vec3 sp=vec3(0.0);' +
+    'for(int i=0;i<20;i++){if(i>=uNL)break;vec3 d=uLP[i].xyz-vP;float ds=length(d);vec3 Ld=d/max(ds,0.001);float at=clamp(1.0-ds/uLP[i].w,0.0,1.0);at*=at;' +
+    'l+=uLC[i]*at*(max(dot(n,Ld),0.0)*0.85+0.15);sp+=uLC[i]*at*pow(max(dot(n,normalize(Ld+V)),0.0),26.0);}' +
+    'vec3 c=mix(t.rgb*l*vA+sp*uSpec*(0.25+h0),t.rgb*1.04,clamp(em,0.0,1.0));c+=vec3(0.0,0.012,0.02)*(1.0-c);' +
+    'c=floor(c*18.0+0.5+(b4(gl_FragCoord.xy)-0.5)*0.6)/18.0;gl_FragColor=vec4(c,1.0);}';
+  const FSG = HEAD + 'void main(){vec4 t=texture2D(uT,tuv());gl_FragColor=vec4(vN*t.a*vE,1.0);}';
+  const FSS = HEAD + 'void main(){vec4 t=texture2D(uT,tuv());if(t.a<0.05)discard;gl_FragColor=vec4(0.0,0.0,0.0,t.a*vA);}';
+  const FSR = HEAD + 'void main(){vec4 t=texture2D(uT,tuv());if(t.a<0.5)discard;gl_FragColor=vec4(t.rgb*vN*vE,1.0);}';
+  const VSP = 'attribute vec3 aP;attribute vec3 aN;attribute vec2 aL;attribute vec4 aR;attribute float aE;attribute float aA;uniform mat4 uVP;varying vec3 vP;varying vec3 vN;varying vec2 vL;varying vec4 vR;varying float vE;varying float vA;void main(){vP=aN;vN=vec3(0.0,0.5,0.866);vL=aL;vR=aR;vE=aE;vA=aA;gl_Position=vec4(aP,1.0);}';
+  H.pg = prog(VS, FS); H.pgG = prog(VS, FSG); H.pgS = prog(VS, FSS); H.pgP = prog(VSP, FS); H.pgR = prog(VS, FSR);
+  H.tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, H.tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, H.A.cv);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const buf = (data) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+  H.vb = buf(H.geo.geo); H.sb = buf(H.geo.sh);
+  H.db = gl.createBuffer();
+  H.twb = buf(gcHqTowerSide(H));
+  H.U = {};
+  [H.pg, H.pgG, H.pgS, H.pgP, H.pgR].forEach((p, i) => { H.U[i] = {}; ['uT', 'uVP', 'uAmb', 'uNL', 'uLP', 'uLC', 'uTx', 'uBump', 'uSpec'].forEach((u) => { H.U[i][u] = gl.getUniformLocation(p, u); }); });
+  gcHqCityGl(H);
+  return true;
+}
+function gcHqAttr(H) {
+  const gl = H.gl, st = GC_HQ_VS * 4;
+  [[3, 0], [3, 12], [2, 24], [4, 32], [1, 48], [1, 52]].forEach((a, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, a[0], gl.FLOAT, false, st, a[1]); });
+}
+function gcHqResize(H) {
+  const w = window.innerWidth, h = window.innerHeight;
+  H.rk = 2;
+  H.sc = Math.max(2, Math.round(h / 420));
+  H.lw = Math.ceil(w * H.rk / H.sc / 2) * 2; H.lh = Math.ceil(h * H.rk / H.sc / 2) * 2;
+  H.cv.width = H.lw; H.cv.height = H.lh;
+  H.cv.style.width = (H.lw * H.sc / H.rk) + 'px'; H.cv.style.height = (H.lh * H.sc / H.rk) + 'px';
+}
+// caméra 3D : perspective plongeante (environ 50°), cible recalée sur la grille des texels
+const GC_HQ_Q = 54, GC_HQ_SS = 2, GC_HQ_PITCH = 0.87, GC_HQ_DIST = 17;
+function gcHqVP(H, tx, tz, zn, zf) {
+  const o = H.out || 0, v = H.vis || 0, e = v * v * (3 - 2 * v), P = 128, L = (a, b, k) => a + (b - a) * k, RK = H.rk || 1;
+  tx = L(tx, Math.max(35.4, Math.min(39.8, tx)), o); tz = L(tz - 0.7, tz * 0.5 + 1.9, o);
+  if (o < 0.002) { tx = Math.round(tx * P) / P; tz = Math.round(tz * P) / P; }
+  let pit = L(GC_HQ_PITCH, 0.035, o), yaw = 0; const D = L(GC_HQ_DIST, 8.6, o), ty = L(0.7, 2.2, o);
+  let ex = tx, ey = ty + D * Math.sin(pit), ez = tz + D * Math.cos(pit), th = H.lh / (2 * GC_HQ_Q * RK * D);
+  // panorama : la caméra passe par-dessus le garde-corps, plonge vers la place puis remonte vers les tours
+  if (e > 0) { const t = H.panoT || 0; ex = L(ex, 39.5 + Math.sin(t * 0.11) * 6, e); ey = L(ey, 5.5 + Math.sin(t * 0.17) * 2.5, e); ez = L(ez, -13.5, e); pit = L(pit, 0.12 + 0.2 * Math.cos(t * 0.2), e); yaw = e * Math.sin(t * 0.13) * 0.34; th = L(th, 0.56, e); }
+  const sp = Math.sin(pit), cp = Math.cos(pit), sy = Math.sin(yaw), cy = Math.cos(yaw);
+  // repère de la caméra
+  const f = [sy * cp, -sp, -cy * cp], r = [cy, 0, sy], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const V = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0,
+    -(r[0] * ex + r[1] * ey + r[2] * ez), -(u[0] * ex + u[1] * ey + u[2] * ez), (f[0] * ex + f[1] * ey + f[2] * ez), 1];
+  const n = zn || L(4, 1.2, Math.min(1, o * 1.5)), fa = zf || L(40, 60, o), asp = H.lw / H.lh;
+  H.cam = { e: [ex, ey, ez], f, r, u, th, asp, pit };
+  const Pm = [1 / (th * asp), 0, 0, 0, 0, 1 / th, 0, 0, 0, 0, -(fa + n) / (fa - n), -1, 0, 0, -2 * fa * n / (fa - n), 0];
+  const m = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) { let w = 0; for (let k = 0; k < 4; k++) w += Pm[k * 4 + rr] * V[c * 4 + k]; m[c * 4 + rr] = w; }
+  return m;
+}
+// projette un point du monde à l'écran basse résolution (pixels) et donne sa profondeur
+function gcHqProj(H, m, x, y, z) {
+  const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+  const cz = m[2] * x + m[6] * y + m[10] * z + m[14], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+  return [(cx / cw * 0.5 + 0.5) * H.lw, (cy / cw * 0.5 + 0.5) * H.lh, cz / cw, cw];
+}
+
+/* ----- démarrage du jeu ----- */
+function gcHqStart() {
+  const H = gcHq;
+  if (!H) return;
+  gcHqChars(() => gcHqStart2(H));
+}
+function gcHqStart2(H) {
+  if (!gcHq || gcHq !== H || H.run) return;
+  H.A = gcHqAtlas(H);
+  H.FC = gcHqFaces(H.A); gcHqWardFaces(H.A, H.FC);
+  H.M = gcHqMap();
+  gcHqScene(H);
+  H.geo = gcHqBuild(H);
+  try { if (!gcHqGl(H)) { H.ov.insertAdjacentHTML('beforeend', '<div class="hq-intro"><div>WebGL n’est pas disponible sur ce navigateur.</div></div>'); return; } }
+  catch (e) { H.ov.insertAdjacentHTML('beforeend', '<div class="hq-intro"><div>Erreur graphique : ' + esc(String(e && e.message || e)) + '</div></div>'); return; }
+  H.ov.insertAdjacentHTML('beforeend', `<div class="hq-vig"></div><div class="hq-hud"><small></small><b></b></div>
+    <button type="button" class="hq-btn" onclick="gcHqPause(true)">☰ MENU</button>
+    <div class="hq-keys">ZQSD / flèches : marcher · Maj : courir · Clic gauche : attaquer (5 coups) · Espace : bouclier · F : examiner · T : avancer l’heure · Échap : menu</div>
+    <div class="hq-prompt"><kbd>F</kbd><span></span></div>
+    <div class="hq-dlg" onclick="gcHqNext()"><div class="n"></div><div class="t"></div><div class="k">▼</div></div>
+    <div class="hq-pause"><div class="b"><b>PAUSE</b><button type="button" onclick="gcHqPause(false)">Reprendre</button><button type="button" onclick="gcHqClose()">Quitter vers l’écran titre</button></div></div>`);
+  H.hud = H.ov.querySelector('.hq-hud');
+  H.pr = H.ov.querySelector('.hq-prompt');
+  H.dlg = H.ov.querySelector('.hq-dlg');
+  gcHqResize(H);
+  H.ov.querySelector('canvas.hq-c').insertAdjacentHTML('afterend', '<canvas class="hq-holo"></canvas>');
+  H.ov.insertAdjacentHTML('beforeend', '<div class="hq-flash"></div>');
+  H.fl = H.ov.querySelector('.hq-flash'); H.hc = H.ov.querySelector('canvas.hq-holo');
+  H.st0 = performance.now(); H.wake0 = H.st0 + 650;
+  { const d = new Date(); H.hour = d.getHours() + d.getMinutes() / 60; }
+  gcHqTod = gcHqTodAt(H.hour);
+  H.ov.insertAdjacentHTML('beforeend', '<div class="hq-time"><b></b><span></span></div>');
+  H.tm = H.ov.querySelector('.hq-time'); H.vig = H.ov.querySelector('.hq-vig');
+  H.p = { x: 2.7, z: 2.75, d: 0, fl: false, fr: 0, ft: 0, mv: false, run: false, it: 0, ift: 0, at: -1, af: 0, ak: 'atk0', atq: 0, ath: false, cb: 0, cbT: 0, dsh: 0, glw: 0, sh: 0, shOn: false, sht: 0 };
+  H.fxp = []; H.shk = 0; H.hit = null; H.sw = null; H.sho = []; H.gho = []; H.wav = null; gcHqPanInit(H);
+  H.npc = { x: 27.2, z: 6.6, d: 0, fl: true };
+  H.cx = H.p.x; H.cz = H.p.z;
+  H.t = 0; H.last = performance.now(); H.animT = 0; H.room = '';
+  H.kd = (e) => {
+    const k = e.key.toLowerCase();
+    if (H.pano) { if (['escape', 'f', 'e', ' ', 'enter'].indexOf(k) >= 0) gcHqPano(false); if (k === 't') H.keys[k] = true; e.preventDefault(); return; }
+    if (H.mapOn) { if (k === 'escape' || k === 'f' || k === 'e' || k === 'm' || k === ' ' || k === 'enter') gcHqMapClose(); e.preventDefault(); return; }
+    if (k === 'escape') { gcHqPause(!H.paused); e.preventDefault(); return; }
+    if (H.dlgOn && (k === 'f' || k === ' ' || k === 'enter')) { gcHqNext(); e.preventDefault(); return; }
+    if (k === 'f' || k === 'e') { gcHqUse(); e.preventDefault(); return; }
+    H.keys[k] = true;
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault();
+  };
+  H.bl = () => { H.keys = {}; };
+  window.addEventListener('blur', H.bl);
+  H.ov.addEventListener('contextmenu', (e) => e.preventDefault());
+  H.ov.addEventListener('mousedown', (e) => {
+    if (H.pano || e.button !== 0 || (e.target.closest && e.target.closest('button,a,input,select,textarea,[onclick]'))) return;
+    // le coup part du côté de la souris
+    const s = gcHqProj(H, gcHqVP(H, H.cx, H.cz), H.p.x, 0.9, H.p.z)[0] / H.lw * H.cv.getBoundingClientRect().width;
+    gcHqAttack(H, e.clientX < s ? -1 : 1);
+  });
+  H.ku = (e) => { H.keys[e.key.toLowerCase()] = false; };
+  H.rs = () => gcHqResize(H);
+  window.addEventListener('keydown', H.kd);
+  window.addEventListener('keyup', H.ku);
+  window.addEventListener('resize', H.rs);
+  H.run = true;
+  gcHqAudio(true);
+  const loop = (now) => {
+    if (!gcHq || gcHq !== H || !H.run) return;
+    const dt = Math.max(0, Math.min(0.05, (now - H.last) / 1000));
+    H.last = now;
+    gcHqTick(H, dt);
+    gcHqDraw(H);
+    H.raf = requestAnimationFrame(loop);
+  };
+  H.raf = requestAnimationFrame(loop);
+}
+function gcHqPause(on) {
+  const H = gcHq;
+  if (!H || !H.run) return;
+  H.paused = !!on;
+  H.keys = {};
+  const el = H.ov.querySelector('.hq-pause');
+  if (el) el.style.display = on ? 'flex' : 'none';
+}
+function gcHqFree(H, x, z) {
+  const r = 0.42, M = H.M;
+  for (const q of [[x - r, z - 0.15], [x + r, z - 0.15], [x - r, z + 0.34], [x + r, z + 0.34]]) {
+    const cx = Math.floor(q[0]), cz = Math.floor(q[1]);
+    if (cx < -M.X0 || cz < 0 || cx >= M.W - M.X0 || cz >= M.D || !M.F[cz * M.W + cx + M.X0]) return false;
+  }
+  for (const b of H.solid) if (x + r > b[0] && x - r < b[2] && z + 0.3 > b[1] && z - 0.15 < b[3]) return false;
+  if (Math.abs(x - H.npc.x) < 0.8 && Math.abs(z - H.npc.z) < 0.35) return false;
+  return true;
+}
+function gcHqTick(H, dt) {
+  H.t += dt;
+  const P = H.p, K = H.keys;
+  let mx = 0, my = 0;
+  const wk = H.wake0 ? (performance.now() - H.wake0) / 1000 : -1;
+  H.wk = wk;
+  if (H.hour != null) {
+    if (!H.paused) H.hour = (H.hour + dt / 60 * (K['t'] ? 60 : 1)) % 24;
+    gcHqTod = gcHqTodAt(H.hour);
+    if (H.tm) { const hh = Math.floor(H.hour), mm = Math.floor((H.hour - hh) * 60), tx = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); if (H.tm.dataset.v !== tx) { H.tm.dataset.v = tx; H.tm.firstChild.textContent = tx; H.tm.lastChild.textContent = gcHqTodName(H.hour); } }
+    if (H.vig) H.vig.style.background = 'radial-gradient(ellipse at 50% 46%, transparent 48%, rgba(6,2,16,' + gcHqTod.vig.toFixed(2) + ') 100%)';
+  }
+  if (H.fl) { const a = Math.max(0, 1 - (performance.now() - H.st0) / 700); H.fl.style.opacity = a.toFixed(3); if (a <= 0) { H.fl.remove(); H.fl = null; } }
+  if (!H.paused) gcHqFight(H, dt);
+  if (!H.paused && !H.dlgOn && !H.mapOn && !H.pano && wk > 1.35 && !(P.at >= 0)) {
+    if (K['z'] || K['w'] || K['arrowup']) my -= 1;
+    if (K['s'] || K['arrowdown']) my += 1;
+    if (K['q'] || K['a'] || K['arrowleft']) mx -= 1;
+    if (K['d'] || K['arrowright']) mx += 1;
+  }
+  // jamais coincé dans un meuble : on le replace au point libre le plus proche
+  if (!gcHqFree(H, P.x, P.z)) {
+    for (let q = 0.05, hit = false; q < 3 && !hit; q += 0.05) for (let i = 0; i < 24; i++) {
+      const fx = P.x + Math.cos(i * Math.PI / 12) * q, fz = P.z + Math.sin(i * Math.PI / 12) * q;
+      if (gcHqFree(H, fx, fz)) { P.x = fx; P.z = fz; hit = true; break; }
+    }
+  }
+  P.mv = !!(mx || my);
+  P.run = P.mv && !!K['shift'] && !P.shOn;
+  if (P.mv) {
+    const L = Math.hypot(mx, my), sp = (P.run ? 5.4 : P.shOn ? 1.7 : 2.9) * dt;
+    const wx = mx / L * sp, wz = my / L * sp;
+    if (gcHqFree(H, P.x + wx, P.z)) P.x += wx;
+    if (gcHqFree(H, P.x, P.z + wz)) P.z += wz;
+    if (mx) P.fl = mx < 0;
+    P.d = mx ? 2 : my < 0 ? 1 : 0;
+    P.ft += dt; if (P.ft > (P.run ? 0.068 : P.shOn ? 0.17 : 0.115)) { P.ft = 0; P.fr = (P.fr + 1) % 6; }
+  } else { P.fr = 0; P.ft = 0; }
+  P.ift += dt; if (P.ift > 0.17) { P.ift = 0; P.it = (P.it + 1) & 3; }
+  // l'agente se tourne vers le joueur quand il approche
+  const N = H.npc, dx = P.x - N.x, dz = P.z - N.z;
+  if (Math.hypot(dx, dz) < 3.2 && Math.abs(dx) > 0.25) N.fl = dx < 0;
+  H.cx += (P.x - H.cx) * Math.min(1, dt * 6); H.cz += (P.z - H.cz) * Math.min(1, dt * 6);
+  const c = H.M.F[Math.floor(P.z) * H.M.W + Math.floor(P.x) + H.M.X0] || '';
+  const rid = c.split('|')[1] || H.room;
+  if (rid !== H.room && GC_HQ_ROOMS[rid]) { H.room = rid; H.hud.querySelector('small').textContent = GC_HQ_ROOMS[rid].s; H.hud.querySelector('b').textContent = GC_HQ_ROOMS[rid].n; }
+  gcHqCam(H, dt); gcHqWardTick(H, dt);
+  let best = null, bd = 1.3;
+  if (!H.dlgOn && !H.pano && !(H.vis > 0.25)) H.poi.forEach((q) => { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; best = q; } });
+  H.near = best;
+  if (best && !H.paused && !H.mapOn) { H.pr.style.display = 'block'; H.pr.querySelector('span').textContent = (best.verb ? best.verb : best.npc ? 'Parler à ' : best.map ? 'Consulter ' : 'Examiner ') + best.n; }
+  else H.pr.style.display = 'none';
+  // écrans et voyants : seules leurs cases sont repeintes et renvoyées à la carte graphique
+  // repeintes à tour de rôle, quelques-unes par image, pour ne jamais saccader
+  {
+    const gl = H.gl, A = H.A, n = A.anim.length, per = Math.ceil(n / 6);
+    gl.bindTexture(gl.TEXTURE_2D, H.tex);
+    for (let q = 0; q < per && n; q++) {
+      const r = A.anim[(H.animI = ((H.animI || 0) + 1) % n)];
+      r.fn(A.x, r.x, r.y, r.w, r.h, H.t);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, gl.RGBA, gl.UNSIGNED_BYTE, A.x.getImageData(r.x, r.y, r.w, r.h));
+    }
+  }
+}
+function gcHqUse() {
+  const H = gcHq;
+  if (!H || H.paused || H.dlgOn || H.mapOn || !H.near) return;
+  if (H.near.map) { gcHqMapOpen(); return; }
+  if (H.near.pano) { gcHqPano(true); return; }
+  H.dlgL = (H.near.Lf ? H.near.Lf() : H.near.L).slice();
+  H.dlgOn = true;
+  H.pr.style.display = 'none';
+  gcHqNext();
+}
+function gcHqNext() {
+  const H = gcHq;
+  if (!H) return;
+  if (H.typeT) { window.clearInterval(H.typeT); H.typeT = 0; H.dlg.querySelector('.t').textContent = H.dlgCur; return; }
+  const l = H.dlgL && H.dlgL.shift();
+  if (!l) { H.dlgOn = false; H.dlg.style.display = 'none'; return; }
+  H.dlg.style.display = 'block';
+  const n = H.dlg.querySelector('.n');
+  n.textContent = l[0]; n.style.display = l[0] ? 'inline-block' : 'none';
+  const t = H.dlg.querySelector('.t');
+  H.dlgCur = l[1];
+  let i = 0;
+  t.textContent = '';
+  H.typeT = window.setInterval(() => { i += 2; t.textContent = l[1].slice(0, i); if (i >= l[1].length) { window.clearInterval(H.typeT); H.typeT = 0; } }, 24);
+}
+
+/* ----- fenêtres : un seul ciel et une seule ville derrière toutes les vitres, avec profondeur ----- */
+const GC_HQ_PW = 576, GC_HQ_PH = 84;
+// prépare les cartes de la ville (silhouettes, fenêtres, enseignes) une seule fois
+function gcHqPanInit(H) {
+  const W = 512, HH = GC_HQ_PH, hs = H.A.hs;
+  const mk = (far) => {
+    const C = new Uint8Array(W * HH), R = new Float32Array(W * HH), sd = far ? 11 : 53;
+    let x = 0, n = 0;
+    while (x < W) {
+      const w = Math.min(W - x, Math.floor((far ? 9 : 17) + hs(n * 3.7 + sd) * (far ? 15 : 24)));
+      const tall = hs(n * 5.3 + sd) > 0.62, h = Math.floor(far ? 24 + hs(n * 1.9 + sd) * 22 + (tall ? 14 : 0) : 9 + hs(n * 2.3 + sd) * 20 + (tall ? 20 : 0));
+      const y0 = HH - h, set = (i, j, c) => { if (i >= 0 && i < W && j >= 0 && j < HH) C[j * W + i] = c; };
+      const cut = Math.floor(hs(n * 7.1 + sd) * 4), stp = far ? 2 : 3;
+      for (let i = 0; i < w - (far ? 0 : 1); i++) {
+        const e = Math.min(i, w - 1 - i), top = y0 + (e < cut * 2 ? cut * 3 - Math.floor(e / 2) * 3 : 0);
+        for (let j = Math.max(y0, top); j < HH; j++) {
+          set(x + i, j, i === 0 || j === top ? 2 : i > w * 0.62 ? 3 : 1);
+          if (i > 1 && i < w - 2 && j > top + 2 && (j - y0) % stp === 0 && (far ? i % 2 === 0 : i % 4 < 2)) { set(x + i, j, 4); R[j * W + x + i] = hs((far ? i : Math.floor(i / 4)) * 13.1 + j * 7.7 + n * 3.3 + sd); }
+        }
+      }
+      if (tall) { for (let q = 1; q < (far ? 7 : 10); q++) set(x + (w >> 1), y0 - q, 1); set(x + (w >> 1), y0 - (far ? 7 : 10), 7); }
+      // enseignes au néon sur les tours proches
+      if (!far && h > 24 && hs(n * 9.1) > 0.35) { const c = hs(n * 4.4) > 0.5 ? 5 : 6, ex = x + 4 + Math.floor(hs(n) * (w - 9)); for (let j = 0; j < 12; j++) if (j % 4 !== 3) { set(ex, y0 + 5 + j, c); set(ex + 1, y0 + 5 + j, c); } }
+      x += w; n++;
+    }
+    return { C, R };
+  };
+  H.pan = { far: mk(true), near: mk(false), n: 0, h: -9, t: 0, q: [] };
+}
+function gcHqPanPaint(H, k) {
+  const gl = H.gl, T = gcHqTod, W = 512, PW = GC_HQ_PW, HH = GC_HQ_PH, r = H.A.R['pan_' + k], hs = H.A.hs, im = new ImageData(PW, HH), d = im.data;
+  const hx = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+  const sky = T.sky.map(hx), B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const put = (i, j, c) => { const p = (j * PW + i) * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 158; };
+  if (k === 'sky') {
+    const night = Math.max(0, Math.min(1, (T.lit - 0.55) / 0.35));
+    for (let j = 0; j < HH; j++) for (let i = 0; i < PW; i++) {
+      const u = Math.min(6.99, j / (HH - 12) * 7), b = Math.floor(u), c = sky[Math.min(7, b + (u - b > (B4[(j & 3) * 4 + (i & 3)] + 0.5) / 16 ? 1 : 0))];
+      const s = hs((i % W) * 1.37 + j * 57.3);
+      put(i, j, night > 0 && j < 50 && s > 1 - 0.012 * night ? (s > 1 - 0.003 ? [255, 255, 255] : [150, 156, 214]) : c);
+    }
+  } else if (k === 'cld') {
+    const day = 1 - T.lit, lo = mix(sky[4], [255, 255, 255], 0.12 + 0.38 * day), hi = mix(sky[6], [255, 255, 255], 0.25 + 0.6 * day);
+    const nz = (x, y, p) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, s = (v) => v * v * (3 - 2 * v), g = (a, b) => hs(((a % p) + p) % p * 17.3 + b * 91.7); const a = g(xi, yi), b = g(xi + 1, yi), c = g(xi, yi + 1), e = g(xi + 1, yi + 1); return (a + (b - a) * s(fx)) * (1 - s(fy)) + (c + (e - c) * s(fx)) * s(fy); };
+    for (let j = 4; j < 56; j++) for (let i = 0; i < PW; i++) {
+      const x = i % W, v = nz(x / 32, j / 9, 16) * 0.6 + nz(x / 12.8, j / 4.5 + 9, 40) * 0.4 - Math.abs(j - 26) / 90;
+      const o = nz(x / 32, (j - 3) / 9, 16) * 0.6 + nz(x / 12.8, (j - 3) / 4.5 + 9, 40) * 0.4 - Math.abs(j - 29) / 90;
+      if (v > 0.52 + ((i + j) & 1) * 0.025) put(i, j, o < 0.52 ? hi : lo);
+    }
+  } else {
+    const far = k === 'far', M = H.pan[k], base = hx(far ? T.tf : T.tn), day = 1 - T.lit, edge = mix(base, [T.sun[0] * 255, T.sun[1] * 255, T.sun[2] * 255], far ? 0.2 : 0.38), dk = mix(base, [8, 6, 24], far ? 0.12 : 0.28), gl0 = mix(base, sky[2], 0.35 * day + 0.05);
+    const L = [[106, 240, 255], [255, 112, 216], [255, 224, 122], [255, 240, 200]], bl = Math.floor(H.t * 2.5);
+    for (let j = 0; j < HH; j++) for (let i = 0; i < PW; i++) {
+      const q = j * W + (i % W), c = M.C[q];
+      if (!c) continue;
+      const haze = far ? 0 : 0, u = M.R[q];
+      if (c === 4) put(i, j, u > 1 - (far ? 0.3 : 0.45) * T.lit ? L[Math.floor(u * 97) % 4] : gl0);
+      else if (c === 5) put(i, j, bl % 7 === 3 ? [120, 30, 100] : [255, 80, 200]);
+      else if (c === 6) put(i, j, bl % 9 === 5 ? [20, 90, 110] : [90, 240, 255]);
+      else if (c === 7) put(i, j, bl % 3 ? [90, 20, 34] : [255, 70, 80]);
+      else put(i, j, c === 2 ? edge : c === 3 ? dk : base);
+      if (far && j > HH - 26) { const p = (j * PW + i) * 4, h = (j - HH + 26) / 26 * 0.5; for (let z = 0; z < 3; z++) d[p + z] += (sky[7][z] - d[p + z]) * h; }
+    }
+  }
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, gl.RGBA, gl.UNSIGNED_BYTE, im);
+}
+// met le ciel à jour, une couche par image au plus
+function gcHqPanTick(H) {
+  const p = H.pan, T = gcHqTod;
+  if (p.h < 0) { ['sky', 'cld', 'far', 'near'].forEach((k) => gcHqPanPaint(H, k)); p.h = T.h; p.t = H.t; return; }
+  if (!p.q.length) {
+    if (Math.abs(T.h - p.h) > 0.05) { p.q = ['sky', 'cld', 'far', 'near']; p.h = T.h; p.t = H.t; }
+    else if (H.t - p.t > 0.4) { p.q = ['near', 'far']; p.t = H.t; }
+  }
+  if (p.q.length) gcHqPanPaint(H, p.q.shift());
+}
+// dessine ce qu'on voit par les vitres ; V = opaque, G = lumière (alpha), RF = lumière (image)
+function gcHqWins(H, V, G, RF, TD) {
+  const A = H.A, quad = H.quad, R = A.R, U = 64, cam = H.cx;
+  const mod = (a, b) => ((a % b) + b) % b, N = [0, 0, 1];
+  const day = TD.sunE >= 0, e = day ? TD.sunE : TD.moonE, az = day ? (TD.h - 13) / 7 * 3.2 : (((TD.h + 4) % 24) / 9.5 - 0.5) * 6.4;
+  const sx = cam * 0.97 + az, sy = 1.156 + 0.36 + Math.max(0, e) * 0.52, low = day ? Math.max(0, 1 - TD.sunE / 0.45) : 0;
+  H.sunX = e >= 0 ? sx : -99; H.sunDx = e >= 0 ? -az * 0.2 : 0.3; H.sunDz = 2.55 - 0.75 * Math.max(0, e);
+  const sill = { r: R.wsill }, rev = { r: R['c#2a2c3e'] }, rev2 = { r: R['c#4a4c64'] };
+  H.wins.forEach((w) => {
+    const x0 = w[0] + 0.125, x1 = w[0] + 0.875, y0 = 1.156, y1 = 2.281, zg = w[1] - 0.1, zw = w[1];
+    if (Math.abs(w[0] + 0.5 - cam) > 9 || Math.abs(zw - H.cz) > 12) return;
+    // rectangle coupé aux bords de la vitre ; r = région, taille du rectangle entier (ax..bx, ay..by)
+    const clip = (arr, ax, ay, bx, by, r, dz, em, n) => {
+      const cx0 = Math.max(ax, x0), cx1 = Math.min(bx, x1), cy0 = Math.max(ay, y0), cy1 = Math.min(by, y1);
+      if (cx1 <= cx0 || cy1 <= cy0) return;
+      const fx = r.w / (bx - ax), fy = r.h / (by - ay), z = zg + dz;
+      quad(arr, [cx0, cy0, z], [cx1, cy0, z], [cx1, cy1, z], [cx0, cy1, z], n || N, { r: { x: r.x + (cx0 - ax) * fx, y: r.y + (by - cy1) * fy, w: (cx1 - cx0) * fx, h: (cy1 - cy0) * fy } }, 1, 1, em);
+    };
+    const lay = (k, par, up, dz, scr) => { const r = R['pan_' + k], off = Math.round(mod((x0 - cam * par) * U + (scr || 0) + 256, 512)); quad(V, [x0, y0, zg + dz], [x1, y0, zg + dz], [x1, y1, zg + dz], [x0, y1, zg + dz], N, { r: { x: r.x + off, y: r.y + 12 - up, w: 48, h: 72 } }, 1, 1, 1); };
+    const vy = Math.max(0, Math.min(12, Math.round((H.cz - zw - 2) * 1.6)));
+    lay('sky', 0.97, 6, 0);
+    // l'astre : un seul pour toutes les fenêtres
+    if (e >= 0) { const s = 0.375 / 2 * (1 + low * 0.25); clip(V, sx - s, sy - s, sx + s, sy + s, R[day ? (low > 0.25 ? 'psunl' : 'psun') : 'pmoon'], 0.006, 1); }
+    lay('cld', 0.96, 6, 0.003, H.t * 1.6);
+    lay('far', 0.9, 12 - Math.round(vy * 0.35), 0.009);
+    // voitures volantes, entre les deux rangées de tours
+    for (let k = 0; k < 6; k++) {
+      const dir = k % 2 ? -1 : 1, cx = cam * 0.85 + mod(k * 3.7 + H.t * (0.5 + k * 0.13) * dir, 16) - 8, cy = y0 + 0.36 + ((k * 0.37) % 1) * 0.5, px = 1 / U;
+      clip(V, cx, cy, cx + 3 * px, cy + px * 2, R['c#ffffff'], 0.012, 1);
+      const tx = dir > 0 ? cx - 9 * px : cx + 3 * px; clip(V, tx, cy, tx + 9 * px, cy + px, R[k % 2 ? 'c#ff5aa0' : 'c#ffb060'], 0.012, 1);
+    }
+    lay('near', 0.8, 12 - vy, 0.015);
+    // éblouissement du soleil, par-dessus la ville
+    if (e >= 0) {
+      const g = R.glow, c = day ? TD.sun : [0.4, 0.46, 0.8], q = day ? 0.24 + low * 0.2 : 0.2;
+      clip(G, sx - 1.1, sy - 1.1, sx + 1.1, sy + 1.1, g, 0.018, q, c); clip(G, sx - 0.4, sy - 0.4, sx + 0.4, sy + 0.4, g, 0.019, q * 0.9, c);
+      if (day) { clip(G, sx - 0.95, sy - 0.012, sx + 0.95, sy + 0.012, R.flare, 0.02, 0.5, c); }
+    }
+    // la vitre : reflets en biais qui glissent quand on marche, gouttes de pluie
+    { const r = R.psheen, off = Math.round(mod((x0 - cam * 0.45) * U, 96)); quad(G, [x0, y0, zg + 0.024], [x1, y0, zg + 0.024], [x1, y1, zg + 0.024], [x0, y1, zg + 0.024], [0.75, 0.85, 1.0], { r: { x: r.x + off, y: r.y, w: 48, h: 72 } }, 1, 1, 0.07 + 0.1 * (1 - TD.lit)); }
+    if (TD.rain > 0.02) quad(G, [x0, y0, zg + 0.026], [x1, y0, zg + 0.026], [x1, y1, zg + 0.026], [x0, y1, zg + 0.026], [0.62, 0.72, 1.0], { r: R['prain' + (Math.abs(w[0]) % 2)] }, 1, 1, 0.75);
+    // montants, puis épaisseur du mur et rebord de la fenêtre
+    quad(V, [x0, y0, zg + 0.03], [x1, y0, zg + 0.03], [x1, y1, zg + 0.03], [x0, y1, zg + 0.03], N, { r: R.wfr }, 1, 1, 0);
+    quad(V, [x0, y0, zw], [x1, y0, zw], [x1, y0, zg], [x0, y0, zg], [0, 1, 0], sill, 1, 1, 0);
+    quad(V, [x0, y0, zw], [x0, y0, zg], [x0, y1, zg], [x0, y1, zw], [1, 0, 0], az < 0 ? rev : rev2, 1, 1, 0);
+    quad(V, [x1, y0, zg], [x1, y0, zw], [x1, y1, zw], [x1, y1, zg], [-1, 0, 0], az < 0 ? rev2 : rev, 1, 1, 0);
+    quad(G, [x0, y0 + 0.004, zw], [x1, y0 + 0.004, zw], [x1, y0 + 0.004, zg + 0.03], [x0, y0 + 0.004, zg + 0.03], TD.sun, { r: R['c#ffffff'] }, 1, 1, 0.22 * TD.sk);
+  });
+}
+// textures des vitres : cadre, rebord, soleil, lune, reflets, pluie
+function gcHqWinTex(A, Hc, T0) {
+  const alloc = A.alloc, px = A.px, ep = A.ep, hs = A.hs;
+  ['sky', 'cld', 'far', 'near'].forEach((k) => alloc('pan_' + k, GC_HQ_PW, GC_HQ_PH));
+  ['#ffffff', '#ff5aa0', '#ffb060', '#2a2c3e', '#4a4c64'].forEach((c) => A.solid(c));
+  alloc('wfr', 48, 72, (x, a, b) => {
+    x.clearRect(a, b, 48, 72);
+    px(x, '#1c1d2b', a, b, 48, 2); px(x, '#1c1d2b', a, b + 69, 48, 3); px(x, '#1c1d2b', a, b, 2, 72); px(x, '#1c1d2b', a + 46, b, 2, 72);
+    px(x, '#34364a', a + 22, b, 4, 72); px(x, '#6a6e8c', a + 22, b, 1, 72); px(x, '#1c1d2b', a + 25, b, 1, 72);
+    px(x, '#34364a', a, b + 34, 48, 4); px(x, '#6a6e8c', a, b + 34, 48, 1); px(x, '#1c1d2b', a, b + 37, 48, 1);
+    [[23, 35], [4, 35], [43, 35], [23, 4], [23, 66]].forEach((q) => { px(x, '#9296b4', a + q[0], b + q[1], 1, 1); });
+    px(x, '#50536e', a + 27, b + 45, 2, 6); px(x, '#9296b4', a + 27, b + 45, 1, 5);
+  });
+  alloc('wsill', 48, 8, (x, a, b) => { px(x, '#50536e', a, b, 48, 8); px(x, '#6e728f', a, b + 5, 48, 2); px(x, '#8a8eac', a, b + 7, 48, 1); for (let i = 0; i < 14; i++) px(x, '#3c3f56', a + Math.floor(hs(i * 3) * 46), b + Math.floor(hs(i * 5) * 5), 2, 1); });
+  const disc = (k, f) => alloc(k, 24, 24, (x, a, b) => { x.clearRect(a, b, 24, 24); for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) { const c = f(i - 11.5, j - 11.5, i, j); if (c) ep(x, c, a + i, b + j, 1, 1); } });
+  disc('psun', (u, v, i, j) => { const d = Math.hypot(u, v); return d < 6 ? '#fffbe6' : d < 8 ? '#ffee9c' : d < 9.2 ? '#ffd868' : d < 10.8 && ((i + j) & 1) ? '#ffe9a0' : null; });
+  disc('psunl', (u, v, i, j) => { const d = Math.hypot(u, v); return d < 9.4 ? (v < -3 ? '#fff0b0' : v < 2 ? '#ffd27a' : v < 6 ? '#ffa85a' : '#ff7d58') : d < 11 && ((i + j) & 1) ? '#ff9a5a' : null; });
+  disc('pmoon', (u, v) => { const d = Math.hypot(u, v), s = Math.hypot(u - 4, v + 2); if (d > 8.2) return null; if (s < 7.4) return d > 7.2 ? '#4a5088' : '#30366a'; return Math.hypot(u + 5, v - 1) < 1.6 || Math.hypot(u + 2, v - 6) < 1.2 ? '#b4bce0' : '#eef1ff'; });
+  alloc('flare', 64, 1, (x, a, b) => { x.clearRect(a, b, 64, 1); for (let i = 0; i < 64; i++) { const q = Math.max(0, 1 - Math.abs(i - 31.5) / 32); x.fillStyle = 'rgba(255,255,255,' + (q * q).toFixed(2) + ')'; x.fillRect(a + i, b, 1, 1); } });
+  alloc('psheen', 144, 72, (x, a, b) => { x.clearRect(a, b, 144, 72); for (let j = 0; j < 72; j++) for (let i = 0; i < 144; i++) { const u = (i + Math.floor(j * 0.6)) % 96, q = u > 20 && u < 34 ? 0.9 : u > 38 && u < 42 ? 0.6 : u > 70 && u < 75 ? 0.4 : 0; if (q) { x.fillStyle = 'rgba(255,255,255,' + q + ')'; x.fillRect(a + i, b + j, 1, 1); } } });
+  [0, 1].forEach((n) => alloc('prain' + n, 48, 72, (x, a, b, w, h, t) => {
+    x.clearRect(a, b, 48, 72);
+    const T = gcHqTod, rn = T ? T.rain : 0, dot = (i, j, q, ww, hh) => { x.fillStyle = 'rgba(255,255,255,' + q + ')'; x.fillRect(a + i, b + j, ww || 1, hh || 1); };
+    for (let k = 0; k < Math.round(46 * rn); k++) dot(Math.floor(hs(k * 3.3 + n * 9) * 47), Math.floor(hs(k * 8.1 + n * 5) * 71), hs(k) > 0.7 ? 0.75 : 0.35);
+    // gouttes qui glissent par à-coups en laissant une traînée
+    for (let k = 0; k < Math.round(9 * rn); k++) {
+      const v = 7 + hs(k * 2.7 + n) * 16, p = (t || 0) * v / 92 + hs(k * 6.1 + n * 3), u = p % 1, s = Math.floor(p), y = Math.floor((u + Math.sin(u * 19 + k) * 0.03) * 92) - 10, xx = Math.floor(hs(k * 4.9 + s * 1.7 + n) * 45) + 1;
+      for (let q = 1; q < 13; q++) if (y - q >= 0 && y - q < 72 && q % 4) dot(xx + (Math.floor((y - q) / 9) & 1), y - q, (0.5 - q * 0.035).toFixed(2));
+      if (y >= 0 && y < 70) dot(xx + (Math.floor(y / 9) & 1), y, 1, 1, 2);
+    }
+  }, true));
+}
+
+/* ----- combat : enchaînement de 5 coups (clic gauche) et bouclier à énergie (espace) ----- */
+// k = images, t = durées, ev = image où le coup porte
+const GC_HQ_MV = [
+  { k: ['atk0', 'atk1', 'atk2', 'atk3', 'atk4', 'atk5'], t: [0.04, 0.06, 0.07, 0.07, 0.07, 0.08], ev: 2 },
+  { k: ['cb0', 'cb1', 'cb2', 'cb3'], t: [0.09, 0.08, 0.08, 0.11], ev: 1 },
+  { k: ['cb4', 'cb5', 'cb6'], t: [0.1, 0.07, 0.17], ev: 1 },
+  { k: ['cb7', 'cb8', 'cb8'], t: [0.11, 0.09, 0.12], ev: 1 },
+  { k: ['cb9', 'cb10', 'cb11', 'cb12', 'cb13'], t: [0.06, 0.13, 0.11, 0.13, 0.13], ev: 1 }
+];
+function gcHqFxTex(A) {
+  const alloc = A.alloc;
+  // dôme du bouclier : repeint en direct tant qu'il est levé (gcHqShieldPaint)
+  alloc('shd', 96, 96, (x, a, b) => x.clearRect(a, b, 96, 96));
+  // anneaux de visée au sol
+  const ring = (k, f) => alloc(k, 96, 96, (x, a, b) => {
+    const im = x.createImageData(96, 96), d = im.data;
+    for (let j = 0; j < 96; j++) for (let i = 0; i < 96; i++) { const u = i - 47.5, v = j - 47.5, r = Math.hypot(u, v), g = ((Math.atan2(v, u) / 6.28318 + 1) % 1), q = f(r, g); if (q > 0) { const p = (j * 96 + i) * 4; d[p] = d[p + 1] = d[p + 2] = 255; d[p + 3] = Math.round(q * 255); } }
+    x.putImageData(im, a, b);
+  });
+  ring('tring', (r, g) => { const s = (g * 3) % 1; if (r > 44 && r < 47.4) return s < 0.72 ? 1 : 0; if (r > 41.4 && r < 42.6) return 0.45; if (r > 37 && r < 41) return (g * 72) % 1 < 0.34 ? ((g * 12) % 1 < 0.09 ? 1 : 0.6) : 0; if (r > 33 && r < 36.4) return s > 0.78 && s < 0.94 ? 1 : 0; return 0; });
+  ring('tring2', (r, g) => { const s = (g * 4) % 1; if (r > 43 && r < 47) return s < 0.4 ? 1 : 0; if (r > 38 && r < 39.6) return 0.6; const c = Math.abs(s - 0.7) * r; if (r > 26 && r < 36 && c < (36 - r) * 0.55 && c > (36 - r) * 0.55 - 2.6) return 1; return 0; });
+  // petit drone projecteur
+  alloc('sdr', 12, 10, (x, a, b) => {
+    const px = A.px, ep = A.ep; x.clearRect(a, b, 12, 10);
+    px(x, '#14162a', a + 2, b, 8, 10); px(x, '#14162a', a, b + 3, 12, 4); px(x, '#8a92b4', a + 3, b + 1, 6, 3); px(x, '#d6deee', a + 3, b + 1, 6, 1); px(x, '#4a5078', a + 3, b + 4, 6, 5); px(x, '#8a92b4', a + 1, b + 4, 2, 2); px(x, '#8a92b4', a + 9, b + 4, 2, 2);
+    ep(x, '#8df4ff', a + 4, b + 4, 4, 3); ep(x, '#ffffff', a + 5, b + 5, 2, 1); ep(x, '#ff9a3c', a + 5, b + 8, 2, 1);
+  });
+  ['#8df4ff', '#ff5ad0', '#ffd27a'].forEach((c) => A.solid(c));
+}
+// dôme en panneaux hexagonaux : ils se posent un par un, tournent, sont balayés par un scan et parcourus d'ondes
+function gcHqShieldPaint(H) {
+  const P = H.p;
+  if (!(P.sh > 0) || (H.shT0 != null && Math.abs(H.t - H.shT0) < 0.04 && P.shOn)) return;
+  H.shT0 = H.t;
+  const hs = H.A.hs, r3 = 1.7320508, m = (p, q) => ((p % q) + q) % q;
+  if (!H.shM) { H.shM = []; for (let j = 0; j < 96; j++) for (let i = 0; i < 96; i++) { const nx = (i - 47.5) / 40, ny = (j - 47.5) / 45, r = Math.hypot(nx, ny); if (r <= 1) { const k = r < 0.001 ? 1 : Math.asin(r) / r; H.shM.push([(j * 96 + i) * 4, nx, ny, r, nx * k * 2.1, ny * k * 2.4, (Math.atan2(ny, nx) / 6.28318 + 1) % 1, j, (i + j) & 1]); } } }
+  const im = new ImageData(96, 96), d = im.data, t = H.t, st = P.sht, on = P.shOn, rot = t * 0.3, sc = (t * 0.6) % 1.5 - 0.2, rn = Math.floor(t * 0.9), rp = (t * 0.9 - rn) * 2.4, ox = hs(rn * 3.7) * 1.2 - 0.6, oy = hs(rn * 9.1) * 1.2 - 0.6;
+  const gl0 = hs(Math.floor(t * 9)) > 0.9 ? Math.floor(hs(Math.floor(t * 9) + 5) * 90) : -9;
+  for (const e of H.shM) {
+    const r = e[3], up = 0.5 - e[2] * 0.5, j = e[7], g = e[6];
+    let c = null, q = 0;
+    if (r > 0.945) {   // bord : trois arcs épais qui tournent
+      const s = ((g + t * 0.11) * 3) % 1, sh = on ? Math.min(1, st / 0.2) : P.sh;
+      if (((g + 0.25) % 1) > sh) continue;
+      if (s < 0.6) { c = s < 0.05 || s > 0.55 ? [255, 255, 255] : [130, 240, 255]; q = 1; } else if (r > 0.97) { c = [60, 170, 230]; q = 0.6; }
+    } else if (r > 0.885 && r < 0.925) {   // graduations en sens inverse, avec un repère orange
+      const s = (g - t * 0.07 + 9) % 1; if ((s * 60) % 1 < 0.45) { c = s < 0.1 ? [255, 160, 60] : [70, 190, 240]; q = s < 0.1 ? 1 : 0.55; }
+    } else if (r < 0.87) {
+      const u = e[4] + rot + (Math.abs(j - gl0) < 3 ? 0.12 : 0), v = e[5];
+      const ax = m(u, 1) - 0.5, ay = m(v, r3) - r3 / 2, bx = m(u - 0.5, 1) - 0.5, by = m(v - r3 / 2, r3) - r3 / 2, A0 = ax * ax + ay * ay < bx * bx + by * by, x = A0 ? ax : bx, y = A0 ? ay : by;
+      const p = Math.abs(x), w = Math.abs(y), dd = 0.5 - Math.max(p, p * 0.5 + w * 0.8660254), h = hs(Math.round((u - x) * 2) * 3.1 + Math.round((v - y) * 2) * 7.7);
+      if (on) { const a = (st - 0.04 - up * 0.2 - h * 0.09) / 0.1; if (a <= 0) continue; if (a < 1) { if (dd > (1 - a) * 0.5) { c = [215, 255, 255]; q = 0.95 - a * 0.3; } } }
+      else if (h > P.sh * 1.15) continue;
+      if (!c) {
+        const wave = Math.abs(Math.hypot(e[1] - ox, e[2] - oy) - rp) < 0.09, scan = Math.abs(up - sc) < 0.03, pul = 0.5 + 0.5 * Math.sin(t * 3 + h * 40);
+        if (dd < 0.05) { if (wave) { c = [90, 220, 255]; q = 0.5; } }   // joint entre les panneaux
+        else if (dd < 0.115) { c = wave || scan ? [255, 255, 255] : h > 0.9 ? [255, 165, 70] : [90, 225, 255]; q = wave || scan ? 1 : 0.34 + 0.4 * r * r + 0.2 * pul * (h > 0.6 ? 1 : 0); }
+        else if (scan) { c = [120, 235, 255]; q = 0.5; }
+        else if (h > 0.84 && dd > 0.24) { if (((Math.floor(t * 8) + j) & 3) < 2 && p < 0.2) { c = h > 0.93 ? [255, 150, 60] : [130, 240, 255]; q = 0.55; } }   // données qui défilent
+        else if (j % 3 === 0) { c = [40, 130, 230]; q = 0.14 + 0.2 * r * r + (h > 0.7 ? 0.16 * pul : 0); }
+      }
+      const gg = Math.hypot(e[1] + 0.14, e[2] + 0.12); if (gg > 0.7 && gg < 0.75 && e[1] < -0.2 && e[2] < -0.2) { c = [255, 255, 255]; q = 0.8; }
+    }
+    if (!c) continue;
+    q = Math.ceil(q * 7) / 7; d[e[0]] = c[0] * q; d[e[0] + 1] = c[1] * q; d[e[0] + 2] = c[2] * q; d[e[0] + 3] = 255;
+  }
+  const R = H.A.R.shd; H.gl.texSubImage2D(H.gl.TEXTURE_2D, 0, R.x, R.y, H.gl.RGBA, H.gl.UNSIGNED_BYTE, im);
+}
+function gcHqSfx(kind) {
+  const H = gcHq; if (!H || !H.au) return;
+  try {
+    const c = H.au.ctx, t = c.currentTime;
+    const tone = (ty, f0, f1, d, v, dl) => { const o = c.createOscillator(), g = c.createGain(), t0 = t + (dl || 0); o.type = ty; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + d); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + d + 0.02); };
+    const noise = (f0, f1, d, v, qq, at) => { const n = Math.floor(c.sampleRate * d), bf = c.createBuffer(1, n, c.sampleRate), a = bf.getChannelData(0); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); s.buffer = bf; bp.type = 'bandpass'; bp.Q.value = qq || 1.4; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * (at || 0.25)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(bp); bp.connect(g); g.connect(c.destination); s.start(t); };
+    if (kind === 'swing') { noise(900, 4200, 0.2, 0.16); tone('triangle', 1500, 500, 0.12, 0.025); }
+    else if (kind === 'thrust') { noise(2000, 6500, 0.16, 0.18, 1.8, 0.1); tone('sawtooth', 300, 1400, 0.1, 0.025); }
+    else if (kind === 'shot') { noise(3200, 260, 0.2, 0.32, 0.7, 0.03); tone('square', 1500, 120, 0.13, 0.07); tone('sine', 160, 50, 0.16, 0.14); }
+    else if (kind === 'throw') { noise(700, 2600, 0.3, 0.14); [0, 0.09, 0.18].forEach((d) => tone('triangle', 900, 500, 0.08, 0.03, d)); }
+    else if (kind === 'dash') { noise(500, 5000, 0.24, 0.2, 1, 0.15); }
+    else if (kind === 'kick') { noise(900, 120, 0.25, 0.34, 0.7, 0.04); tone('sine', 180, 42, 0.26, 0.24); tone('square', 320, 80, 0.1, 0.05); }
+    else if (kind === 'catch') { tone('sine', 2300, 2100, 0.4, 0.05); tone('triangle', 3400, 3300, 0.25, 0.025, 0.02); noise(6000, 3000, 0.07, 0.08, 3); }
+    else if (kind === 'hit') { noise(5200, 1800, 0.12, 0.14, 3); tone('square', 1900, 1400, 0.16, 0.02); tone('sine', 3100, 2900, 0.3, 0.03); }
+    else if (kind === 'up') { tone('sawtooth', 90, 620, 0.3, 0.035); for (let i = 0; i < 7; i++) tone('square', 700 + i * 170, 760 + i * 170, 0.035, 0.014, 0.04 + i * 0.035); tone('sine', 520, 1040, 0.4, 0.05, 0.22); }
+    else if (kind === 'down') { tone('sawtooth', 560, 70, 0.26, 0.035); for (let i = 0; i < 5; i++) tone('square', 1500 - i * 220, 1300 - i * 220, 0.03, 0.012, i * 0.03); }
+  } catch (e) { /* sans son */ }
+}
+function gcHqAct(H) { return !H.paused && !H.dlgOn && !H.mapOn && H.wk > 1.35; }
+function gcHqAttack(H, dir) {
+  const P = H.p;
+  if (!gcHqAct(H)) return;
+  if (P.at >= 0) { if (P.at > 0.08) P.atq = dir || (P.fl ? -1 : 1); return; }
+  if (!(P.cbT > 0) || (P.cb === 4 && !H.sw)) P.cb = 0;
+  if (H.sw && P.cb !== 4) P.cb = 4;   // l'épée est en vol : on va la chercher
+  P.at = 0; P.af = 0; P.ath = false; P.atq = 0; P.dsh = 0;
+  if (dir) P.fl = dir < 0;
+  if (P.cb === 4) { if (Math.abs(H.sw.x - P.x) > 0.2) P.fl = H.sw.x < P.x; gcHqSfx('dash'); }
+  P.ak = GC_HQ_MV[P.cb].k[0];
+}
+function gcHqFxAdd(H, x, y, z, vx, vy, vz, life, c, s, g) { if (H.fxp.length < 220) H.fxp.push({ x, y, z, vx, vy, vz, t: 0, l: life, c, s: s || 1, g: g || 0 }); }
+// gerbe d'étincelles quand un coup touche quelque chose
+function gcHqSpark(H, x, y, z, n, big) {
+  const R = Math.random;
+  H.hit = { x, y, z, t: 0, k: big || 1 }; gcHqSfx('hit');
+  for (let i = 0; i < n; i++) { const a = R() * 6.283, v = 1 + R() * 2.8; gcHqFxAdd(H, x, y, z, Math.cos(a) * v, 1 + R() * 2.6, Math.sin(a) * v * 0.5, 0.3 + R() * 0.4, R() < 0.6 ? '#ffd27a' : '#ffffff', R() < 0.25 ? 2 : 1, 8); }
+}
+function gcHqReach(H, len, y) {   // un meuble à portée ?
+  const P = H.p, d = P.fl ? -1 : 1, a = d > 0 ? P.x : P.x - len, b = a + len, q = H.solid.find((s) => b > s[0] && a < s[2] && P.z + 0.5 > s[1] && P.z - 0.5 < s[3]);
+  if (!q) return;
+  H.shk = Math.max(H.shk, 0.22);
+  gcHqSpark(H, Math.max(a, Math.min(b, d > 0 ? Math.max(q[0], P.x) : Math.min(q[2], P.x))) + d * 0.08, y, Math.max(q[1], Math.min(q[3], P.z)) + 0.3, 22);
+}
+function gcHqFight(H, dt) {
+  const P = H.p, act = gcHqAct(H), R = Math.random, C1 = '#8df4ff', C2 = '#ff5ad0', CW = '#ffffff', CO = '#ffd27a', pick = () => R() < 0.25 ? C2 : R() < 0.45 ? CW : C1;
+  if (P.cbT > 0 && !(P.at >= 0) && !H.sw) P.cbT -= dt;
+  P.glw = Math.max(0, P.glw - dt * 4.5);
+  if (P.at >= 0) {
+    const mv = GC_HQ_MV[P.cb], dir = P.fl ? -1 : 1;
+    P.at += dt;
+    // 5e coup : elle fonce sur l'épée avant de frapper
+    if (P.cb === 4 && P.dsh >= 0) {
+      P.dsh += dt; P.at = Math.min(P.at, mv.t[0] - 0.001);
+      const s = H.sw, dx = s ? s.x - dir * 0.75 - P.x : 0, dz = s ? s.z - P.z : 0, L = Math.hypot(dx, dz), st = Math.min(L, 17 * dt);
+      let ok = false;
+      if (L > 0.12) { const ax = dx / L * st, az = dz / L * st; if (gcHqFree(H, P.x + ax, P.z)) { P.x += ax; ok = Math.abs(ax) > 0.004; } if (gcHqFree(H, P.x, P.z + az)) { P.z += az; ok = ok || Math.abs(az) > 0.004; } }
+      P.gt = (P.gt || 0) + dt; if (P.gt > 0.022) { P.gt = 0; H.gho.push({ x: P.x, z: P.z, k: 'cb9', fl: P.fl, t: 0 }); }
+      gcHqFxAdd(H, P.x - dir * 0.3, 0.1 + R() * 1.6, P.z + 0.2, -dir * (1 + R() * 2), 0.3, 0, 0.25 + R() * 0.2, pick(), 1);
+      if (!ok && P.dsh > 0.07 || P.dsh > 0.6) { P.dsh = -1; P.at = mv.t[0]; }
+    }
+    let s = 0, f = 0; while (f < mv.t.length && P.at >= s + mv.t[f]) s += mv.t[f++];
+    P.af = Math.min(mv.t.length - 1, f); P.ak = mv.k[P.af];
+    // petits pas en avant (recul au tir)
+    const sp = P.cb === 0 ? (f >= 1 && f <= 3 ? 2.4 : 0) : P.cb === 1 ? (f === 1 ? 9 : f === 2 ? 3 : 0) : P.cb === 2 ? (f === 1 ? -1.6 : 0) : P.cb === 4 ? (f === 1 ? 3 : 0) : 0;
+    if (sp && gcHqFree(H, P.x + dir * sp * dt, P.z)) P.x += dir * sp * dt;
+    if (P.cb === 1 && f === 1 && R() < dt * 60) H.gho.push({ x: P.x, z: P.z, k: 'cb1', fl: P.fl, t: 0.06 });
+    if (f >= mv.ev && !P.ath) {
+      P.ath = true; P.glw = 1;
+      if (P.cb === 0) {
+        H.shk = 0.12; gcHqSfx('swing');
+        for (let i = 0; i < 18; i++) { const a = -1.2 + R() * 2.4, r = 0.95 + R() * 0.25; gcHqFxAdd(H, P.x + dir * (0.45 + Math.cos(a) * r * 0.75), 0.95 + Math.sin(a) * r * 0.8, P.z + 0.3, dir * (0.8 + R() * 2.4), Math.sin(a) * 1.6 + 0.4, (R() - 0.5) * 0.8, 0.25 + R() * 0.3, pick(), R() < 0.3 ? 2 : 1, 3); }
+        gcHqReach(H, 1.45, 1.12);
+      } else if (P.cb === 1) {
+        H.shk = 0.14; gcHqSfx('thrust');
+        for (let i = 0; i < 20; i++) gcHqFxAdd(H, P.x + dir * (1 + R() * 1.6), 1.75 + (R() - 0.5) * 0.5, P.z + 0.15, dir * (3 + R() * 5), (R() - 0.5) * 1.4, 0, 0.18 + R() * 0.22, pick(), R() < 0.25 ? 2 : 1);
+        gcHqReach(H, 2.3, 1.12);
+      } else if (P.cb === 2) {
+        H.shk = 0.16; gcHqSfx('shot');
+        H.sho.push({ x: P.x + dir * 1.25, z: P.z, d: dir, t: 0 });
+        gcHqFxAdd(H, P.x + dir * 0.7, 2.1, P.z + 0.1, -dir * (0.8 + R()), 2.2, 0.3, 0.7, CO, 2, 9);   // douille
+        for (let i = 0; i < 12; i++) gcHqFxAdd(H, P.x + dir * 1.4, 2.05, P.z + 0.05, dir * (1.5 + R() * 4), (R() - 0.5) * 2.4, 0, 0.12 + R() * 0.18, R() < 0.5 ? CO : CW, 1);
+      } else if (P.cb === 3) {
+        H.shk = 0.08; gcHqSfx('throw');
+        H.sw = { x: P.x + dir * 0.7, z: P.z, d: dir, v: 14, h: 30, t: 0, ph: 0, st: 'out' };
+      } else {
+        H.shk = 0.34; gcHqSfx('kick'); P.glw = 1.6;
+        H.wav = { x: P.x + dir * 1.45, z: P.z, t: 0 };
+        for (let i = 0; i < 30; i++) { const a = -1.4 + R() * 2.8, v = 2 + R() * 4; gcHqFxAdd(H, P.x + dir * 1.3, 1.5, P.z + 0.2, dir * Math.cos(a) * v, Math.sin(a) * v, (R() - 0.5) * 2, 0.2 + R() * 0.35, pick(), R() < 0.35 ? 2 : 1, 4); }
+        for (let i = 0; i < 12; i++) { const a = R() * 6.283; gcHqFxAdd(H, P.x, 0.05, P.z, Math.cos(a) * 2, 0.4, Math.sin(a) * 1.4, 0.35, '#8df4ff', 1); }
+        if (H.sw) { H.sw.st = 'up'; H.sw.t = 0; H.sw.x0 = H.sw.x; H.sw.z0 = H.sw.z; }
+        gcHqReach(H, 1.6, 1.3);
+      }
+    }
+    if (P.cb === 4 && f >= 3 && H.sw) { H.sw = null; gcHqSfx('catch'); P.glw = 0.8; for (let i = 0; i < 12; i++) { const a = R() * 6.283; gcHqFxAdd(H, P.x + dir * 0.6, 2.4, P.z + 0.1, Math.cos(a) * 1.6, Math.sin(a) * 1.6, 0, 0.3, R() < 0.5 ? CW : C1, 1); } }
+    if (f >= mv.t.length) { const q = P.atq; P.at = -1; P.cb = (P.cb + 1) % 5; P.cbT = P.cb ? 0.65 : 0; if (q && act) gcHqAttack(H, q); }
+  }
+  // l'épée lancée : elle part, tourne sur place, puis revient si on ne va pas la chercher
+  const w = H.sw;
+  if (w) {
+    w.t += dt; w.ph += dt * (w.st === 'hover' ? 20 : 30);
+    if (w.st === 'out') {
+      const nx = w.x + w.d * w.v * dt; w.v -= 24 * dt;
+      if (!gcHqFree(H, nx, w.z)) { w.st = 'hover'; w.t = 0; H.shk = Math.max(H.shk, 0.12); gcHqSpark(H, w.x + w.d * 0.45, 1.5, w.z + 0.1, 16); } else { w.x = nx; if (w.v < 0.8) { w.st = 'hover'; w.t = 0; } }
+      gcHqFxAdd(H, w.x, 1.5 + (R() - 0.5) * 0.8, w.z, -w.d * R(), (R() - 0.5), 0, 0.25 + R() * 0.2, pick(), 1);
+    } else if (w.st === 'hover') { if (w.t > 1.2 && !(P.at >= 0)) { w.st = 'back'; w.t = 0; } if (R() < dt * 26) { const a = R() * 6.283; gcHqFxAdd(H, w.x + Math.cos(a) * 0.6, 1.6 + Math.sin(a) * 0.8, w.z, Math.cos(a) * 1.4, Math.sin(a) * 1.4, 0, 0.3, pick(), 1); } }
+    else if (w.st === 'back') { const dx = P.x - w.x, dz = P.z - w.z, L = Math.hypot(dx, dz), st = Math.min(L, (6 + w.t * 22) * dt); if (L < 0.35) { H.sw = null; P.cb = 0; P.cbT = 0; P.glw = 0.5; gcHqSfx('catch'); } else { w.x += dx / L * st; w.z += dz / L * st; } }
+    else { const u = Math.min(1, w.t / 0.24), d = P.fl ? -1 : 1; w.x = w.x0 + (P.x + d * 0.6 - w.x0) * u; w.z = w.z0 + (P.z - w.z0) * u; w.h = 30 + Math.sin(u * Math.PI * 0.75) * 34; }
+  }
+  // balles
+  H.sho.forEach((b) => { b.t += dt; const nx = b.x + b.d * 24 * dt; if (b.t > 0.55) b.end = 1; else if (!gcHqFree(H, nx, b.z)) { b.end = 1; gcHqSpark(H, nx + b.d * 0.3, 2.0, b.z + 0.05, 14, 0.7); } else b.x = nx; });
+  H.sho = H.sho.filter((b) => !b.end);
+  H.gho.forEach((q) => { q.t += dt; }); H.gho = H.gho.filter((q) => q.t < 0.22);
+  if (H.wav) { H.wav.t += dt; if (H.wav.t > 0.35) H.wav = null; }
+  // bouclier : reste levé tant qu'on garde espace enfoncé
+  const want = act && !!H.keys[' '] && !(P.at >= 0);
+  if (want && !P.shOn) { P.shOn = true; P.sht = 0; gcHqSfx('up'); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; gcHqFxAdd(H, P.x + Math.cos(a) * 1.2, 0.05, P.z + Math.sin(a) * 0.9, 0, 2.4 + R() * 3, 0, 0.3 + R() * 0.3, R() < 0.15 ? CO : R() < 0.5 ? CW : C1, 1); } }
+  if (!want && P.shOn) { P.shOn = false; gcHqSfx('down'); for (let i = 0; i < 36; i++) { const a = R() * 6.283, r = 0.6 + R() * 0.8; gcHqFxAdd(H, P.x + Math.cos(a) * r, 1.4 + Math.sin(a) * 1.2, P.z + 0.35, Math.cos(a) * (0.8 + R() * 1.6), Math.sin(a) * 1.2, 0, 0.25 + R() * 0.35, R() < 0.15 ? CO : R() < 0.5 ? CW : C1, R() < 0.5 ? 2 : 1, 2); } }
+  P.sh = Math.max(0, Math.min(1, P.sh + (P.shOn ? dt / 0.24 : -dt / 0.2))); P.sht += dt;
+  if (P.shOn && R() < dt * 16) { const a = R() * 6.283; gcHqFxAdd(H, P.x + Math.cos(a) * 1.25, 0.05, P.z + Math.sin(a) * 0.95, 0, 1.6 + R() * 1.4, 0, 0.5 + R() * 0.4, R() < 0.15 ? CO : C1, 1); }
+  H.fxp.forEach((q) => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= q.g * dt; if (q.y < 0.02) { q.y = 0.02; q.vy *= -0.4; q.vx *= 0.6; } });
+  H.fxp = H.fxp.filter((q) => q.t < q.l);
+  if (H.hit) { H.hit.t += dt; if (H.hit.t > 0.25) H.hit = null; }
+  H.shk = Math.max(0, H.shk - dt * 1.1);
+}
+// lumières du combat, ajoutées à celles de la pièce
+function gcHqFightLights(H) {
+  const P = H.p, L = [], d = P.fl ? -1 : 1;
+  if (P.glw > 0 && H.wk > 1.35) { const k = P.glw, c = P.cb === 2 && P.at >= 0 ? [1.9, 1.2, 0.5] : [0.5, 1.4, 1.8]; L.push({ p: [P.x + d * 1.1, 1.0, P.z + 0.35], r: 3.4, c: c.map((v) => v * k) }); }
+  if (P.sh > 0) { const k = P.sh * (0.3 + 0.05 * Math.sin(H.t * 5)) + Math.max(0, 0.5 - P.sht * 2) * P.sh; L.push({ p: [P.x, 0.9, P.z + 0.5], r: 3.6, c: [0.25 * k, 1.1 * k, 1.6 * k] }); }
+  if (H.sw) L.push({ p: [H.sw.x, 0.9, H.sw.z + 0.3], r: 2.4, c: [0.3, 0.9, 1.2] });
+  if (H.sho[0]) L.push({ p: [H.sho[0].x, 0.9, H.sho[0].z + 0.3], r: 2.2, c: [1.5, 0.9, 0.4] });
+  if (H.hit) { const k = 1 - H.hit.t / 0.25; L.push({ p: [H.hit.x, 0.9, H.hit.z + 0.2], r: 2.4, c: [1.8 * k, 1.2 * k, 0.5 * k] }); }
+  return L.slice(0, 4);
+}
+function gcHqFightDraw(H, G, LG, RF, spr) {
+  const P = H.p, R = H.A.R, quad = H.quad, CP = Math.cos(H.cam.pit), SP = Math.sin(H.cam.pit), PX = GC_HQ_SS / GC_HQ_Q, N3 = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255], WH = R['c#ffffff'], d = P.fl ? -1 : 1;
+  // panneau face à la caméra, centré à la hauteur h (en mètres à l'écran) au-dessus des pieds
+  const at = (x, z, u, v, to) => [x + u, v * CP + to * SP, z - v * SP + to * CP];
+  const face = (arr, x, z, h, w2, h2, to, r, n, em) => { quad(arr, at(x, z, -w2, h - h2, to), at(x, z, w2, h - h2, to), at(x, z, w2, h + h2, to), at(x, z, -w2, h + h2, to), n, { r }, 1, 1, em); };
+  const seg = (x, z, u0, v0, u1, v1, w, to, n, em) => { const L = Math.hypot(u1 - u0, v1 - v0) || 1, a = -(v1 - v0) / L * w, b = (u1 - u0) / L * w; quad(G, at(x, z, u0 - a, v0 - b, to), at(x, z, u1 - a, v1 - b, to), at(x, z, u1 + a, v1 + b, to), at(x, z, u0 + a, v0 + b, to), n, { r: WH }, 1, 1, em); };
+  if (P.sh > 0) {
+    const s = P.sh, br = P.shOn ? 0.85 + 0.06 * Math.sin(H.t * 4) + Math.max(0, 0.5 - P.sht * 1.4) : 0.4 + 0.6 * s, op = P.shOn ? Math.min(1, P.sht / 0.16) : s;
+    face(RF, P.x, P.z, 0.98, 48 * PX, 48 * PX, 0.55, R.shd, [br, br, br], 1);
+    face(G, P.x, P.z, 0.98, 2.1, 2.1, 0.5, R.glow, [0.3, 0.8, 1.0], 0.1 * s);
+    [['tring', 1.5, 0.5, 0.75, [0.35, 0.9, 1.0]], ['tring2', 0.95, -0.9, 0.55, [1.0, 0.62, 0.25]]].forEach((q, i) => { const r = q[1] * (1.35 - 0.35 * op), a = H.t * q[2] + (1 - op) * 2, c = (k) => [P.x + Math.cos(a + k * Math.PI / 2) * r * 1.414, 0.02 + i * 0.003, P.z + 0.05 + Math.sin(a + k * Math.PI / 2) * r * 1.414]; quad(LG, c(0), c(1), c(2), c(3), q[4], { r: R[q[0]] }, 1, 1, q[3] * s); });
+    // trois drones projettent le dôme
+    for (let i = 0; i < 3; i++) {
+      const a = H.t * 1.1 + i * 2.0944, rr = 1.72 * (0.3 + 0.7 * op), dx = Math.cos(a) * rr, dz = 0.2 + Math.sin(a) * 0.7, hp = 27 + Math.sin(H.t * 3 + i * 2) * 3;
+      spr(P.x + dx, P.z + dz, 'sdr', false, 6, 10 + hp, null, 0);
+      const v0 = (hp + 5) * PX - dz * SP, L = Math.hypot(dx / 1.48, (v0 - 0.98) / 1.66) || 1, e = Math.min(1, 1 / L), fl = 0.35 + 0.35 * Math.abs(Math.sin(H.t * 17 + i * 3));
+      if (e < 0.97) { seg(P.x, P.z, dx * 0.96, v0 * 0.96 + 0.04, dx * e, 0.98 + (v0 - 0.98) * e, PX * 0.5, 0.56, [0.55, 0.95, 1.0], fl * s); face(G, P.x + dx * e, P.z, 0.98 + (v0 - 0.98) * e, 0.22, 0.22, 0.57, R.glow, [0.6, 1, 1], 0.7 * s); }
+      face(G, P.x + dx, P.z + dz, (hp + 5) * PX, 0.26, 0.26, 0.4, R.glow, [0.4, 0.9, 1], 0.45 * s);
+    }
+  }
+  // images rémanentes
+  H.gho.forEach((q) => { const k = 0.55 * (1 - q.t / 0.22), r = R[q.k], rr = q.fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } : r; face(RF, q.x + (q.fl ? -8 : 8) * PX, q.z, 32 * PX, 80 * PX, 40 * PX, 0.05, rr, [0.2 * k, 0.75 * k, 1.0 * k], 1); });
+  if (P.glw > 0 && P.at >= 0) face(G, P.x + d * 0.9, P.z, 1.05, 1.5, 1.5, 0.45, R.glow, P.cb === 2 ? [1, 0.7, 0.35] : [0.4, 0.9, 1.0], Math.min(0.55, P.glw * 0.5));
+  // épée en vol, avec son disque de lumière
+  if (H.sw) {
+    const w = H.sw, n = Math.floor(w.ph) & 15, h = w.h * PX;
+    [1, 2, 3].forEach((q) => { const m = R['swd' + ((n - q + 16) & 15)], k = 0.4 - q * 0.1; face(RF, w.x, w.z, h, 28 * PX, 28 * PX, 0.1, m, [0.3 * k, 0.95 * k, 1.1 * k], 1); });
+    spr(w.x, w.z, 'swd' + n, false, 28, 28 + Math.round(w.h), null, 0);
+    face(G, w.x, w.z, h, 1.05, 1.05, 0.2, R.glow, [0.3, 0.85, 1.0], 0.3);
+  }
+  H.sho.forEach((b) => { const h = 37 * PX; face(G, b.x - b.d * 0.65, b.z, h, 0.65, PX * 0.5, 0.1, WH, [1, 0.55, 0.2], 0.55); face(G, b.x - b.d * 0.25, b.z, h, 0.27, PX, 0.12, WH, [1, 0.8, 0.45], 0.9); face(G, b.x, b.z, h, 0.09, PX * 1.5, 0.14, WH, [1, 1, 1], 1); face(G, b.x, b.z, h, 0.5, 0.5, 0.1, R.glow, [1, 0.6, 0.25], 0.6); });
+  // onde de choc du coup de pied
+  if (H.wav) { const u = H.wav.t / 0.35, r = 0.4 + u * 2, c = (k) => [H.wav.x + Math.cos(k * Math.PI / 2 + 0.785) * r * 1.414, 0.03, H.wav.z + 0.05 + Math.sin(k * Math.PI / 2 + 0.785) * r * 1.414]; quad(LG, c(0), c(1), c(2), c(3), [0.6, 1, 1], { r: R.tring }, 1, 1, 1 - u); face(G, H.wav.x, H.wav.z, 1.2, 0.5 + u * 1.6, 0.5 + u * 1.6, 0.4, R.glow, [0.7, 1, 1], 0.8 * (1 - u)); }
+  if (H.hit) { const k = 1 - H.hit.t / 0.25, r = (0.3 + H.hit.t * 3.4) * H.hit.k; quad(G, [H.hit.x - r, H.hit.y - r, H.hit.z], [H.hit.x + r, H.hit.y - r, H.hit.z], [H.hit.x + r, H.hit.y + r, H.hit.z], [H.hit.x - r, H.hit.y + r, H.hit.z], [1, 0.8, 0.45], { r: R.glow }, 1, 1, k); }
+  // cinq points au-dessus de la tête : où on en est dans l'enchaînement
+  if (P.at >= 0 || P.cbT > 0 && P.cb > 0) { const n = P.at >= 0 ? P.cb + 1 : P.cb; for (let i = 0; i < 5; i++) face(G, P.x + (i - 2) * 6 * PX, P.z, 66 * PX, 1.5 * PX, 1.5 * PX, 0.5, WH, i < n ? (i === 4 ? [1, 0.6, 0.2] : [0.5, 1, 1]) : [0.3, 0.4, 0.6], i < n ? 1 : 0.4); }
+  H.fxp.forEach((q) => { const u = 1 - q.t / q.l, s = q.s * PX * 0.5; if (u < 0.35 && Math.floor(q.t * 30) % 2) return; quad(G, [q.x - s, q.y - s, q.z], [q.x + s, q.y - s, q.z], [q.x + s, q.y + s, q.z], [q.x - s, q.y + s, q.z], N3(q.c), { r: WH }, 1, 1, 0.4 + 0.6 * u); });
+}
+
+/* ----- rendu ----- */
+function gcHqDraw(H) {
+  const gl = H.gl, A = H.A, P = GC_HQ_PPU;
+  gl.viewport(0, 0, H.lw, H.lh);
+  const TD = gcHqTod || gcHqTodAt(0);
+  gl.clearColor(TD.bg[0], TD.bg[1], TD.bg[2], 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.disable(gl.CULL_FACE);
+  const wk = H.wk == null ? -1 : H.wk;
+  if (H.cx > 21) gcHqCityDraw(H, TD);
+  const vp = gcHqVP(H, H.cx + (H.shk > 0 ? Math.sin(H.t * 90) * H.shk * 0.35 : 0), H.cz + (H.shk > 0 ? Math.cos(H.t * 71) * H.shk * 0.3 : 0));
+  const LP = new Float32Array(80), LC = new Float32Array(60);
+  // pendant l'apparition : lueur cyan sur le personnage
+  const hi = wk < 0 ? Math.max(0, 1 + wk / 0.6) * 0.5 : wk < 1.1 ? 0.8 + 0.2 * Math.sin(wk * 37) : Math.max(0, 1 - (wk - 1.1) / 0.9);
+  // vingt lampes au plus : les plus proches de la caméra
+  const HL = H.L.map((l) => [Math.hypot(l.p[0] - H.cx, l.p[2] - H.cz) - l.r, l]).sort((a, b) => a[0] - b[0]).slice(0, 15).map((q) => q[1]);
+  const FL = gcHqFightLights(H), LL = FL.concat(hi > 0.01 ? [{ p: [H.p.x, 1.0, H.p.z + 0.25], r: 3.4, c: [0.35 * hi, 1.3 * hi, 1.7 * hi] }].concat(HL) : HL);
+  const nl = Math.min(20, LL.length);
+  for (let i = 0; i < nl; i++) {
+    const l = LL[i];
+    let k = l.win ? 1 : H.L.indexOf(l) >= 0 ? TD.neon : 1;
+    if (l.win) { LP.set([l.p[0], l.p[1], l.p[2], l.r], i * 4); LC.set([TD.win[0] * 1.6, TD.win[1] * 1.6, TD.win[2] * 1.6], i * 3); l.k = 1; continue; }
+    if (l.f) { const s = Math.sin(H.t * 23 + i) + Math.sin(H.t * 7.3 + i * 3); k *= s > 1.6 ? 0.35 : 0.95 + Math.sin(H.t * 3 + i) * 0.05; }
+    LP.set([l.p[0], l.p[1], l.p[2], l.r], i * 4); LC.set([l.c[0] * k * 1.6, l.c[1] * k * 1.6, l.c[2] * k * 1.6], i * 3);
+    l.k = k;
+  }
+  const use = (pi, pg, amb, bump, spec) => {
+    const U = H.U[pi];
+    gl.useProgram(pg);
+    gl.uniform1i(U.uT, 0);
+    gl.uniformMatrix4fv(U.uVP, false, vp);
+    if (pi === 0 || pi === 3) {
+      gl.uniform3f(U.uAmb, amb[0], amb[1], amb[2]);
+      gl.uniform1i(U.uNL, nl); gl.uniform4fv(U.uLP, LP); gl.uniform3fv(U.uLC, LC);
+      gl.uniform1f(U.uTx, 1 / GC_HQ_AS); gl.uniform1f(U.uBump, bump); gl.uniform1f(U.uSpec, spec);
+    }
+  };
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, H.tex);
+  gcHqPanTick(H);
+  gcHqShieldPaint(H);
+  // décor fixe, avec relief et reflets
+  use(0, H.pg, TD.amb.map((v, i) => v * (1 + (H.out || 0) * [0.55, 0.6, 0.75][i] * (TD.amb[0] < 0.6 ? 1 : 0.1))), 2.0, 0.5);
+  gl.bindBuffer(gl.ARRAY_BUFFER, H.vb); gcHqAttr(H);
+  gl.drawArrays(gl.TRIANGLES, 0, H.nv);
+  if (H.out > 0.01 && H.twk > 0.01) {
+    const k = Math.min(1, H.out * 1.15) * H.twk, m2 = new Float32Array(vp); for (let i = 4; i < 8; i++) m2[i] *= k;
+    if (H.cuse) { H.cuse(H.cp.c); gl.uniformMatrix4fv(H.cp.c.U.uVP, false, m2); gl.uniform1f(H.cp.c.U.uPx, H.lh / 2 / H.cam.th); gl.bindBuffer(gl.ARRAY_BUFFER, H.twb); gcHqAttr(H); gl.drawArrays(gl.TRIANGLES, 0, H.ntw); gl.useProgram(H.pg); }
+  }
+  // ombres de contact (posées au sol, par-dessus)
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  use(2, H.pgS);
+  gl.bindBuffer(gl.ARRAY_BUFFER, H.sb); gcHqAttr(H);
+  gl.drawArrays(gl.TRIANGLES, 0, H.nsh);
+  if (H.cx > 21) gcHqWetFloor(H, vp, TD);
+  gl.enable(gl.BLEND);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+  // éléments mobiles
+  const V = [], S = [], G = [], quad = H.quad;
+  // ax = colonne des pieds dans l'image, foot = ligne des pieds
+  const SV = [], RF = [], LG = [];
+  // lumières qui projettent des ombres : lampes, néons et fenêtres, avec leur force réelle ce soir
+  const SL = [];
+  for (let i = 0; i < nl; i++) { const st = (LC[i * 3] + LC[i * 3 + 1] + LC[i * 3 + 2]) / 3; if (st > 0.05) SL.push([LP[i * 4], LP[i * 4 + 1], LP[i * 4 + 2], LP[i * 4 + 3], st]); }
+  const PXW = GC_HQ_SS / GC_HQ_Q;
+  const shade = (x, z, r, fl, ax, foot, vis) => {
+    const best = SL.map((l) => { const dx = x - l[0], dz = z - l[2], dxz = Math.hypot(dx, dz), d = Math.hypot(dxz, l[1] - 0.9), at = Math.max(0, 1 - d / l[3]); return { w: l[4] * at * at, dx, dz, dxz, hy: l[1] }; })
+      .filter((q) => q.w > 0.015 && q.dxz > 0.12).sort((p, q) => q.w - p.w).slice(0, 2);
+    const reg = fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: foot } : { x: r.x, y: r.y, w: r.w, h: foot };
+    const aL = (fl ? r.w - ax : ax) * PXW, aR = (r.w - (fl ? r.w - ax : ax)) * PXW;
+    best.forEach((q, qi) => {
+      const ux = q.dx / q.dxz, uz = q.dz / q.dxz, hc = 1.55, hl = Math.max(hc + 0.3, q.hy);
+      const len = Math.min(2.6, Math.max(0.6, hc * q.dxz / (hl - hc)));
+      const al = Math.min(0.62, 0.1 + q.w * 0.7) * vis * (qi ? 0.7 : 1);
+      if (al < 0.02) return;
+      const vx = uz <= 0 ? uz : -uz, vz = uz <= 0 ? -ux : ux, y = 0.007 + qi * 0.001;
+      const p0 = [x - vx * aL, y, z - vz * aL], p1 = [x + vx * aR, y, z + vz * aR];
+      const p2 = [p1[0] + ux * len, y, p1[2] + uz * len], p3 = [p0[0] + ux * len, y, p0[2] + uz * len];
+      quad(S, p0, p1, p2, p3, [0, 1, 0], { r: reg }, 1, 1, 0, [al, al, al * 0.35, al * 0.35]);
+    });
+  };
+  const mirror = (x, z, r, fl, ax, foot, vis) => {
+    if (vis <= 0) return;
+    const aa = fl ? r.w - ax : ax;
+    H.wins.forEach((w) => {
+      const d = z - w[1];
+      if (d < 0.2 || d > 5.5) return;
+      const sr = 1.02 / foot / (1 + d * 0.08), xl = x - aa * sr, xr = x + (r.w - aa) * sr, yb = 1.19, yt = yb + foot * sr;
+      const gx0 = w[0] + 0.125, gx1 = w[0] + 0.875, gy1 = 2.27;
+      const cxl = Math.max(xl, gx0), cxr = Math.min(xr, gx1), cyt = Math.min(yt, gy1);
+      if (cxr <= cxl || cyt <= yb) return;
+      const u0 = (cxl - xl) / (xr - xl), u1 = (cxr - xl) / (xr - xl), v0 = (yt - cyt) / (yt - yb);
+      const reg = { x: fl ? r.x + r.w * (1 - u0) : r.x + r.w * u0, y: r.y + v0 * foot, w: (fl ? -1 : 1) * (u1 - u0) * r.w, h: (1 - v0) * foot };
+      const al = 0.6 * Math.max(0, 1 - d / 5.5) * (0.5 + 0.5 * (TD.lit == null ? 1 : TD.lit)) * vis, zg = w[1] - 0.074;
+      quad(RF, [cxl, yb, zg], [cxr, yb, zg], [cxr, cyt, zg], [cxl, cyt, zg], [0.62 * al, 0.7 * al, 0.9 * al], { r: reg }, 1, 1, 1);
+    });
+  };
+  const spr = (x, z, key, fl, ax, foot, rv, vis, sk) => {
+    let r = A.R[key]; if (!r) return;
+    if (rv != null && rv < 1) { if (rv <= 0) return; const vh = Math.max(1, Math.round(r.h * rv)); r = { x: r.x, y: r.y + r.h - vh, w: r.w, h: vh }; foot = foot - (A.R[key].h - vh); }
+    // profondeur d'un panneau vertical posé juste devant les pieds : un mur derrière ne coupe plus le personnage
+    const pf = gcHqProj(H, vp, x, 0, z); if (pf[3] < 1.5) return; const zp = z + 0.28, pA = gcHqProj(H, vp, x, 0, zp), pB = gcHqProj(H, vp, x, 2.5, zp);
+    const dAt = (sy) => pA[2] + (sy - pA[1]) * (pB[2] - pA[2]) / (pB[1] - pA[1]);
+    const k = GC_HQ_SS * (H.rk || 1), a = (fl ? r.w - ax : ax) * k;
+    const px0 = Math.round(pf[0]) - a, py0 = Math.round(pf[1]) - (r.h - foot) * k;
+    const nx = (q) => q / H.lw * 2 - 1, ny = (q) => q / H.lh * 2 - 1, d0 = dAt(py0), d1 = dAt(py0 + r.h * k);
+    const rr = fl ? { r: { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } } : { r };
+    const hw = r.h * k / (GC_HQ_Q * (H.rk || 1));
+    quad(SV, [nx(px0), ny(py0), d0], [nx(px0 + r.w * k), ny(py0), d0], [nx(px0 + r.w * k), ny(py0 + r.h * k), d1], [nx(px0), ny(py0 + r.h * k), d1], [x, hw * 0.2, z + 0.3], rr, 1, 1, 0);
+    // la position du monde (pour la lumière) passe par la normale : bas et haut du personnage
+    const L = SV.length, st = GC_HQ_VS;
+    [0, 1, 3].forEach((i) => { SV[L - (6 - i) * st + 4] = 0.1; });
+    [2, 4, 5].forEach((i) => { SV[L - (6 - i) * st + 4] = hw; });
+    quad(S, [x - 0.36, 0.006, z + 0.16], [x + 0.36, 0.006, z + 0.16], [x + 0.36, 0.006, z - 0.2], [x - 0.36, 0.006, z - 0.2], [0, 1, 0], { r: A.R.shadow }, 1, 1, 0);
+    { const sr = A.R[sk || key], sa = sk ? 36 : ax, sf = sk ? 60 : foot; shade(x, z, sr, fl, sa, sf, vis == null ? 1 : vis);
+    mirror(x, z, sr, fl, sa, sf, vis == null ? 1 : vis); }
+  };
+  const Pp = H.p;
+  // le vrai personnage n'apparaît qu'à la fin de l'hologramme, en clignotant un instant
+  if (wk >= 1.3 || (wk >= 1.02 && Math.random() > 0.45)) {
+    if (Pp.at >= 0) spr(Pp.x, Pp.z, Pp.ak, Pp.fl, 72, 72, null, null, H.sw ? 'mns0' : 'maid0');
+    else if (Pp.shOn && !Pp.mv && !H.sw) spr(Pp.x, Pp.z, 'atk1', Pp.fl, 72, 72, null, null, 'maid0');
+    else spr(Pp.x, Pp.z, (H.sw ? 'mns' : 'maid') + (Pp.mv ? 4 + Pp.fr : Pp.it), Pp.fl, 36, 60);
+  }
+  { const nt = H.t % 4.1; spr(H.npc.x, H.npc.z, 'var' + (nt > 3.95 ? 5 : Math.floor(H.t * 3.2) % 5), H.npc.fl, 36, 60); }
+  if (H.cx > 21 && H.vis < 0.4) quad(V, [-40, -0.4, 40], [30.7, -0.4, 40], [30.7, -0.4, -12], [-40, -0.4, -12], [0, 1, 0], { r: A.R['c#05060c'] }, 1, 1, 1);
+  gcHqWins(H, V, G, RF, TD);
+  gcHqBalcony(H, G, RF, LG, TD);
+  gcHqWardDraw(H, V, G, LG, spr);
+  gcHqFightDraw(H, G, LG, RF, spr);
+  // rayons de soleil : de la vitre jusqu'à la tache de lumière au sol, à l'opposé du soleil
+  const br = { r: A.R.beam }, spt = { r: A.R.sunp }, SUN = TD.sun;
+  const sw = 0.5 + 0.08 * Math.sin(H.t * 0.6);
+  H.wins.forEach((w) => {
+    const x0 = w[0] + 0.125, x1 = w[0] + 0.875, z = w[1] + 0.01, dx = H.sunDx, dz = H.sunDz, k = Math.abs(H.sunX - w[0] - 0.5) < 0.6 ? 1.5 : 1;
+    quad(LG, [x0 + dx * 0.45, 0.012, z + dz * 0.45 + 0.35], [x1 + dx * 0.45, 0.012, z + dz * 0.45 + 0.35], [x1 + dx, 0.012, z + dz], [x0 + dx, 0.012, z + dz], SUN, spt, 1, 1, 0.36 * k * sw * TD.sk);
+    quad(G, [x0 + dx, 0.02, z + dz], [x1 + dx, 0.02, z + dz], [x1, 2.28, z], [x0, 2.28, z], SUN, br, 1, 1, 0.085 * k * sw * TD.sk);
+  });
+  // halos des lumières
+  const gr = { r: A.R.glow }, wr = { r: A.R['c#ffffff'] };
+  // tour d'Halcyon en hologramme au-dessus de la borne : elle tourne, grésille et laisse voir à travers
+  {
+    const fk = Math.random() < 0.06 ? 0.35 : 0.85 + 0.15 * Math.sin(H.t * 9), HC = [0.32, 0.95, 1.0];
+    // le panneau est incliné face à la caméra plongeante, pour que la tour garde ses proportions
+    const x0 = 24.36, x1 = 25.64, y0 = 0.92, z = 8.55, L = 3.2, CP = Math.cos(GC_HQ_PITCH), SP = Math.sin(GC_HQ_PITCH), y1 = y0 + L * CP, z1 = z - L * SP;
+    quad(G, [x0, y0, z], [x1, y0, z], [x1, y1, z1], [x0, y1, z1], HC, { r: A.R.holotower }, 1, 1, fk);
+    // halo autour de la maquette et étincelles qui montent
+    { const e = 0.6, yb = y0 - e * CP * 0.4, zb = z + e * SP * 0.4, yt = y1 + e * CP, zt = z1 - e * SP; quad(G, [x0 - 0.55, yb, zb + 0.02], [x1 + 0.55, yb, zb + 0.02], [x1 + 0.55, yt, zt + 0.02], [x0 - 0.55, yt, zt + 0.02], HC, gr, 1, 1, 0.14 * fk); }
+    for (let i = 0; i < 16; i++) { const u = (H.t * 0.3 + i / 16 + Math.sin(i * 7.1) * 0.05) % 1, fx2 = x0 + 0.12 + ((i * 0.618) % 1) * (x1 - x0 - 0.24) + Math.sin(H.t * 2 + i) * 0.04; const py = y0 + (y1 - y0) * u, pz = z + (z1 - z) * u + 0.03, s3 = 2 / 64; quad(G, [fx2, py, pz], [fx2 + s3, py, pz], [fx2 + s3, py + s3, pz], [fx2, py + s3, pz], i % 4 ? [0.5, 1.0, 1.0] : [1.0, 0.7, 0.3], wr, 1, 1, 0.9 * Math.sin(u * Math.PI)); }
+    // faisceau du projecteur
+    quad(G, [24.88, 0.82, 8.5], [25.12, 0.82, 8.5], [x1 - 0.1, y0 + 0.1, z - 0.1], [x0 + 0.1, y0 + 0.1, z - 0.1], HC, wr, 1, 1, 0.06 * fk);
+    // repère orange : l'aile médicale, là où tu te trouves
+    const f = (5 + GC_HQ_MED * 120 * 0.86) / 120, my = y0 + (y1 - y0) * f, mz = z + (z1 - z) * f + 0.02, mx = x0 + 0.05, s = 0.09, on = Math.floor(H.t * 3) % 2 ? 1 : 0.45;
+    quad(G, [mx - s, my - s, mz], [mx + s, my - s, mz], [mx + s, my + s, mz], [mx - s, my + s, mz], [1.0, 0.55, 0.15], gr, 1, 1, on);
+  }
+  H.L.forEach((l) => {
+    if (!l.g) return;
+    const s = 0.6 * (l.k || 1);
+    quad(G, [l.p[0] - s, l.p[1] - s, l.p[2]], [l.p[0] + s, l.p[1] - s, l.p[2]], [l.p[0] + s, l.p[1] + s, l.p[2]], [l.p[0] - s, l.p[1] + s, l.p[2]], [l.c[0], l.c[1], l.c[2]], gr, 1, 1, 0.5 * (l.k || 1));
+  });
+  // vapeur qui s'échappe des bouches d'aération
+  [[17.5, 5.5], [26.5, 3.5], [20.5, 9.5]].forEach((v, vi) => {
+    for (let i = 0; i < 10; i++) {
+      const u = (H.t * 0.2 + i / 10 + vi * 0.37) % 1, y = 0.06 + u * 1.9, s = 0.08 + u * 0.42;
+      const xx = v[0] + Math.sin(H.t * 0.7 + i * 2.3 + u * 4) * 0.16 * u + 0.3 * u, zz = v[1] - 0.1 * u;
+      quad(G, [xx - s, y - s * 0.7, zz], [xx + s, y - s * 0.7, zz], [xx + s, y + s * 0.7, zz], [xx - s, y + s * 0.7, zz], [0.42, 0.46, 0.56], gr, 1, 1, Math.sin(u * Math.PI) * 0.1);
+    }
+  });
+  // poussière dans la lumière
+  for (let i = 0; i < 48; i++) {
+    const w = H.wins[i % H.wins.length], ph = H.t * 0.12 + i * 1.7, u = (ph * 0.25 + i * 0.37) % 1;
+    const x = w[0] + 0.2 + ((i * 0.618) % 1) * 0.6 + H.sunDx * u + Math.sin(ph * 1.3 + i) * 0.12, y = 2.2 * (1 - u), z = w[1] + 0.05 + H.sunDz * u;
+    const l = { c: i % 4 ? TD.sun : [1.0, 0.4, 0.9] };
+    const sx = Math.round(x * P) / P, sy = Math.round(y * P) / P, s = 1 / P;
+    quad(G, [sx, sy, z], [sx + s, sy, z], [sx + s, sy + s, z], [sx, sy + s, z], [l.c[0], l.c[1], l.c[2]], wr, 1, 1, 0.55 * Math.sin(u * Math.PI));
+  }
+  const draw = (arr, pi, pg, blend, amb) => {
+    if (!arr.length) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, H.db);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.DYNAMIC_DRAW);
+    use(pi, pg, amb || TD.spr, 0, 0.1);
+    gcHqAttr(H);
+    if (blend) { gl.enable(gl.BLEND); gl.depthMask(false); if (blend === 'add') gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+    gl.drawArrays(gl.TRIANGLES, 0, arr.length / GC_HQ_VS);
+    if (blend) { gl.disable(gl.BLEND); gl.depthMask(true); }
+  };
+  draw(LG, 1, H.pgG, 'add');
+  draw(S, 2, H.pgS, 'alpha');
+  draw(V, 0, H.pg, null);
+  draw(SV, 3, H.pgP, null);
+  draw(RF, 4, H.pgR, 'add');
+  draw(G, 1, H.pgG, 'add');
+  gcHqHolo(H, vp, wk);
+  if (H.mapOn) gcHqMapDraw(H);
+}
+
+
+/* ----- ambiance sonore : ronronnement des machines et bips lointains ----- */
+/* ----- apparition en hologramme : particules qui convergent, silhouette cyan qui grésille ----- */
+function gcHqHolo(H, vp, wk) {
+  const c = H.hc;
+  if (!c) return;
+  if (wk > 2.2) { c.remove(); H.hc = null; return; }
+  const RS = H.rk || 1, CW = Math.round(H.lw / RS), CH = Math.round(H.lh / RS);
+  if (c.width !== CW || c.height !== CH) { c.width = CW; c.height = CH; }
+  const x = c.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  x.clearRect(0, 0, c.width, c.height);
+  if (wk < -0.3 || !gcHqMaidImg) return;
+  const P = H.p, k = GC_HQ_SS, S = GC_HQ_MW, fr = P.mv ? 4 + P.fr : P.it;
+  // silhouettes teintées en cyan, une par image
+  if (!H.htint) H.htint = {};
+  let tn = H.htint[fr];
+  if (!tn) {
+    // corps bleu-vert, bord clair, contour sombre à l'extérieur : lisible même devant la capsule
+    const T = S + 2; tn = document.createElement('canvas'); tn.width = T; tn.height = T;
+    const g = tn.getContext('2d'); g.drawImage(gcHqMaidImg, fr * S, 0, S, S, 1, 1, S, S);
+    const id = g.getImageData(0, 0, T, T), d = id.data, op = (i, j) => i >= 0 && j >= 0 && i < T && j < T && d[(j * T + i) * 4 + 3] > 0;
+    const M = []; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) M.push(op(i, j));
+    const m = (i, j) => i >= 0 && j >= 0 && i < T && j < T && M[j * T + i];
+    for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
+      const p = (j * T + i) * 4;
+      if (m(i, j)) {
+        const edge = !m(i - 1, j) || !m(i + 1, j) || !m(i, j - 1) || !m(i, j + 1), l = (d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11) / 255;
+        if (edge) { d[p] = 200; d[p + 1] = 255; d[p + 2] = 255; } else { d[p] = 14 + l * 70; d[p + 1] = 96 + l * 120; d[p + 2] = 130 + l * 110; }
+        d[p + 3] = 255;
+      } else if (m(i - 1, j) || m(i + 1, j) || m(i, j - 1) || m(i, j + 1)) { d[p] = 2; d[p + 1] = 20; d[p + 2] = 28; d[p + 3] = 230; }
+    }
+    g.putImageData(id, 0, 0);
+    H.htint[fr] = tn;
+  }
+  // points d'arrivée des particules : pixels pleins de la silhouette
+  if (!H.hp) {
+    const g = document.createElement('canvas').getContext('2d'); g.canvas.width = S; g.canvas.height = S;
+    g.drawImage(gcHqMaidImg, 0, 0, S, S, 0, 0, S, S);
+    const d = g.getImageData(0, 0, S, S).data, pts = [];
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) if (d[(j * S + i) * 4 + 3] > 0) pts.push([i, j]);
+    H.hp = [];
+    for (let n = 0; n < 110; n++) {
+      const t = pts[Math.floor(Math.random() * pts.length)], a = Math.random() * 6.283, r = 34 + Math.random() * 60;
+      H.hp.push({ tx: t[0], ty: t[1], ox: Math.cos(a) * r, oy: Math.sin(a) * r * 0.75 + 18, d: Math.random() * 0.45 - 0.25, s: Math.random() < 0.3 ? 2 : 1, c: Math.random() < 0.25 ? '#ffffff' : Math.random() < 0.5 ? '#7ff6ff' : '#3cf0ff', bx: (Math.random() - 0.5) * 2, by: -0.4 - Math.random() * 1.2 });
+    }
+  }
+  const pf = gcHqProj(H, vp, P.x, 0, P.z), ax = 36, foot = 60;
+  const fx = Math.round(pf[0] / RS), fy = CH - Math.round(pf[1] / RS);
+  const ox = fx - (P.fl ? S - ax : ax) * k, oy = fy + (S - foot) * k - S * k;
+  const at = (sx, sy) => [ox + (P.fl ? S - 1 - sx : sx) * k, oy + sy * k];
+  const px = (col, a, b, w, h, al) => { x.globalAlpha = al; x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), w, h); };
+  // anneaux au sol qui s'élargissent
+  for (let q = 0; q < 2; q++) {
+    const tt = wk + 0.3 - q * 0.45; if (tt < 0 || tt > 1.6) continue;
+    const rx = 10 + tt * 26, ry = rx * 0.36, al = Math.max(0, 1 - tt / 1.6) * 0.9;
+    for (let i = 0; i < 72; i++) { const a = i / 72 * 6.283; px(i % 6 ? '#3cf0ff' : '#ffffff', fx + Math.cos(a) * rx, fy + Math.sin(a) * ry, 1, 1, al); }
+  }
+  // silhouette en lignes de balayage, avec décrochages horizontaux
+  const ha = wk < 0.3 ? 0 : wk < 1.0 ? Math.min(1, (wk - 0.3) / 0.25) : Math.max(0, 1 - (wk - 1.0) / 0.45);
+  if (ha > 0.01) {
+    const fl = Math.random() < 0.14 ? 0.35 : 1, sc = Math.floor(wk * 40);
+    x.save();
+    if (P.fl) { x.translate(ox * 2 + S * k, 0); x.scale(-1, 1); }
+    for (let r = 0; r < S + 2; r++) {
+      if ((r + sc) % 4 === 0) continue;
+      const j = Math.random() < 0.05 ? Math.round((Math.random() - 0.5) * 6) * k : 0;
+      x.globalAlpha = ha * fl * ((r + sc) % 4 === 1 ? 1 : 0.8);
+      x.drawImage(tn, 0, r, S + 2, 1, ox - k + j, oy + (r - 1) * k, (S + 2) * k, k);
+    }
+    x.restore();
+    // ligne de scan qui descend
+    if (wk < 1.05) { const yy = oy + Math.min(1, (wk - 0.3) / 0.7) * S * k; px('#3cf0ff', ox + 8, yy - 4, (S - 16) * k * 0.5 + 40, 4, 0.25 * ha); px('#ffffff', ox + 8, yy, (S - 16) * k * 0.5 + 40, 1, 0.9 * ha); }
+  }
+  // particules : elles convergent vers la silhouette, puis s'envolent en scintillant
+  H.hp.forEach((p) => {
+    const t = (wk - p.d) / 0.85; if (t < 0) return;
+    const e = 1 - Math.pow(1 - Math.min(1, t), 3), tg = at(p.tx, p.ty);
+    let X = tg[0] + p.ox * (1 - e), Y = tg[1] + p.oy * (1 - e), al = Math.min(1, t * 3);
+    if (wk > 1.05) { const u = wk - 1.05; X += p.bx * u * 40; Y += p.by * u * 46; al *= Math.max(0, 1 - u / 0.9); }
+    if (Math.random() < 0.12) al *= 0.3;
+    px(p.c, X, Y, p.s, p.s, al);
+  });
+  x.globalAlpha = 1;
+}
+/* ----- grande carte holographique du bâtiment (borne du hall) ----- */
+function gcHqMapOpen() {
+  const H = gcHq;
+  if (!H || H.mapOn) return;
+  H.mapOn = true;
+  H.pr.style.display = 'none';
+  const el = document.createElement('div');
+  el.className = 'hq-map';
+  el.innerHTML = '<div class="w"><canvas width="400" height="250"></canvas></div><div class="k">F / Échap : fermer</div>';
+  el.onclick = () => gcHqMapClose();
+  H.ov.appendChild(el);
+  H.mapEl = el; H.mapT0 = performance.now();
+  try { if (H.au) { const c = H.au.ctx, t0 = c.currentTime; [660, 990, 1320].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + i * 0.05); g.gain.exponentialRampToValueAtTime(0.03, t0 + i * 0.05 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.05 + 0.3); o.connect(g); g.connect(c.destination); o.start(t0 + i * 0.05); o.stop(t0 + i * 0.05 + 0.35); }); } } catch (e) { /* sans son */ }
+}
+function gcHqMapClose() {
+  const H = gcHq;
+  if (!H || !H.mapOn) return;
+  H.mapOn = false;
+  const el = H.mapEl; H.mapEl = null;
+  if (el) { el.classList.add('off'); window.setTimeout(() => el.remove(), 260); }
+}
+// texte pixel net : rendu puis seuillé (mis en cache)
+const GC_HQ_TXC = {};
+function gcHqPxTxt(x, s, px, py, col, sz, mid) {
+  const key = s + '|' + col + '|' + sz;
+  let c = GC_HQ_TXC[key];
+  if (!c) {
+    c = document.createElement('canvas'); const g = c.getContext('2d');
+    g.font = '600 ' + sz + 'px "Pixelify Sans", monospace';
+    c.width = Math.ceil(g.measureText(s).width) + 4; c.height = sz + 6;
+    g.font = '600 ' + sz + 'px "Pixelify Sans", monospace'; g.fillStyle = col; g.textBaseline = 'top'; g.fillText(s, 2, 2);
+    const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+    for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 70 ? 255 : 0;
+    g.putImageData(id, 0, 0);
+    GC_HQ_TXC[key] = c;
+  }
+  x.drawImage(c, Math.round(mid ? px - c.width / 2 : px), Math.round(py));
+  return c.width;
+}
+function gcHqMapDraw(H) {
+  const el = H.mapEl; if (!el) return;
+  const cv = el.querySelector('canvas'), x = cv.getContext('2d'), W = cv.width, Hh = cv.height, t = (performance.now() - H.mapT0) / 1000;
+  x.imageSmoothingEnabled = false;
+  x.clearRect(0, 0, W, Hh);
+  const TX = [], T = (...q) => TX.push(q);
+  const R = (c, a, b, w, h, al) => { x.globalAlpha = al == null ? 1 : al; x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); x.globalAlpha = 1; };
+  R('#021018', 0, 0, W, Hh, 0.84);
+  for (let i = 0; i < W; i += 10) R('#0a3a4a', i, 0, 1, Hh, 0.45);
+  for (let j = 0; j < Hh; j += 10) R('#0a3a4a', 0, j, W, 1, 0.45);
+  T('TOUR HALCYON', 12, 6, '#7ff6ff', 15);
+  T('QG · SECTEUR CENTRAL · 112 NIVEAUX', 12, 23, '#ffb36a', 10);
+  const TD = gcHqTod; if (TD) { const hh = Math.floor(TD.h), mm = Math.floor((TD.h - hh) * 60); T(String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'), W - 50, 6, '#d8eef4', 15); }
+  // la tour, qui s'imprime de bas en haut puis tourne
+  const bw = 120, bh = 204, ox = 66, oy = 28, rev = Math.min(1, t / 0.6);
+  const B = gcHqTowerBuf(bw, bh, t * 0.45 + 0.6, t, true);
+  if (!H.mapBuf) { H.mapBuf = document.createElement('canvas'); H.mapBuf.width = bw; H.mapBuf.height = bh; }
+  const g = H.mapBuf.getContext('2d'), im = g.createImageData(bw, bh), d = im.data;
+  const COL = [[127, 246, 255], [255, 154, 60], [255, 74, 74], [255, 255, 255]];
+  for (let i = 0; i < bw * bh; i++) {
+    const v = B.I[i]; if (v <= 0) continue;
+    if (Math.floor(i / bw) < bh * (1 - rev)) continue;
+    const c = COL[B.K[i]], k = B.K[i] ? 1 : 0.35 + 0.65 * v;
+    d[i * 4] = c[0] * k; d[i * 4 + 1] = c[1] * k; d[i * 4 + 2] = c[2] * k; d[i * 4 + 3] = Math.min(255, 80 + v * 200);
+  }
+  g.putImageData(im, 0, 0);
+  x.drawImage(H.mapBuf, ox, oy);
+  // étiquettes reliées à la tour
+  if (rev >= 1) {
+    const lab = (y, s1, s2, c) => {
+      const sy = Math.round(oy + bh * 0.9 - y * bh * 0.86), sx = ox + bw / 2 + 0.25 * bh * 0.86, lx = ox + bw + 16;
+      R(c, sx, sy, lx - sx - 4, 1, 0.7); R(c, sx - 1, sy - 1, 3, 3);
+      T(s1, lx, sy - 8, c, 11); if (s2) T(s2, lx, sy + 5, '#8ac6d6', 9);
+    };
+    lab(0.95, 'SOMMET · NIVEAUX 105 à 112', 'conseil d’Halcyon · accès interdit', '#7ff6ff');
+    lab(0.71, 'NIVEAUX 80 à 104', 'recherche', '#7ff6ff');
+    lab(0.36, 'NIVEAUX 10 à 79', 'opérations · quartiers des agents', '#7ff6ff');
+    lab(GC_HQ_MED, 'NIVEAU 3 · AILE MÉDICALE', Math.floor(t * 2) % 2 ? '◆ VOUS ÊTES ICI' : '', '#ffb36a');
+    lab(-0.06, 'SOCLE · PUITS 9', 'accès aux Profondeurs · scellé', '#ff5a5a');
+  }
+  for (let j = 0; j < Hh; j += 2) R('#000000', 0, j, W, 1, 0.14);
+  if (Math.random() < 0.05) { const y = Math.random() * Hh; x.drawImage(cv, 0, y, W, 6, (Math.random() - 0.5) * 8, y, W, 6); }
+  TX.forEach((q) => gcHqPxTxt(x, ...q));
+}
+function gcHqAudio(on) {
+  const H = gcHq;
+  if (!H) return;
+  if (!on) { if (H.au) { try { H.au.ctx.close(); } catch (e) { /* rien */ } H.au = null; } return; }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const g = ctx.createGain(); g.gain.value = 0.018; g.connect(ctx.destination);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(g);
+    [220, 277.2, 329.6].forEach((fq, i) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = fq; const og = ctx.createGain(); og.gain.value = 0.5; const lf = ctx.createOscillator(); lf.frequency.value = 0.07 + i * 0.03; const lg = ctx.createGain(); lg.gain.value = 0.4; lf.connect(lg); lg.connect(og.gain); o.connect(og); og.connect(lp); o.start(); lf.start(); });
+    const beep = () => {
+      if (!gcHq || gcHq.au !== au) return;
+      [[880, 0], [1318.5, 0.16]].forEach((q) => {
+        const o = ctx.createOscillator(), bg = ctx.createGain(), t0 = ctx.currentTime + q[1];
+        o.type = 'sine'; o.frequency.value = q[0];
+        bg.gain.setValueAtTime(0.0001, t0); bg.gain.exponentialRampToValueAtTime(0.02, t0 + 0.02); bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+        o.connect(bg); bg.connect(ctx.destination); o.start(t0); o.stop(t0 + 0.95);
+      });
+      window.setTimeout(beep, 9000 + Math.random() * 9000);
+    };
+    const au = { ctx };
+    { const L = ctx.sampleRate * 3, nb = ctx.createBuffer(1, L, ctx.sampleRate), d = nb.getChannelData(0); let v = 0; for (let i = 0; i < L; i++) { v = v * 0.985 + (Math.random() * 2 - 1) * 0.06; d[i] = v; } const sr = ctx.createBufferSource(); sr.buffer = nb; sr.loop = true; const bf = ctx.createBiquadFilter(); bf.type = 'lowpass'; bf.frequency.value = 620; au.lp = ctx.createGain(); au.lp.gain.value = 0; sr.connect(bf); bf.connect(au.lp); au.lp.connect(ctx.destination); sr.start(); }
+    H.au = au;
+    window.setTimeout(beep, 2000);
+  } catch (e) { /* sans son */ }
+}
