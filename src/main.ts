@@ -13850,7 +13850,7 @@ function gcDjTiTitleHtml(): string {
       ${isAki() ? `<button type="button" style="--i:4" onclick="gcDjCwOpen('adm')"><b>⚙ ÉDITION</b><small>Musiques · mondes</small></button>` : ''}
       <button type="button" style="--i:4" onclick="gcDjTiClose('quit')"><b>QUITTER</b><small>Retour au portail</small></button>
     </nav>
-    <div class="dj-ti-foot l">v395 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
+    <div class="dj-ti-foot l">v396 · DONJON</div><div class="dj-ti-foot r">OXIRI — LE PRIX DE L’AUBE</div>`;
 }
 // salon : on arrive au camp avec la fenêtre du salon ouverte
 function gcDjTiSalon(): void {
@@ -50166,8 +50166,8 @@ function gcHqSelHtml() {
     <h2>QUI A ÉTÉ RETROUVÉ ?</h2>
     <p>Une silhouette sans nom, remontée des Profondeurs par une équipe d’Halcyon. Elle ne se souvient de rien.</p>
     <div class="row">
-      <button type="button" class="card${gcHqSex === 'm' ? ' on' : ''}" onclick="gcHqSex='m';try{localStorage.setItem('hqSex','m')}catch(e){};gcHqSelHtml()"><canvas data-s="m" width="64" height="64"></canvas><b>LUI</b><span>Le rescapé</span></button>
-      <button type="button" class="card${gcHqSex === 'f' ? ' on' : ''}" onclick="gcHqSex='f';try{localStorage.setItem('hqSex','f')}catch(e){};gcHqSelHtml()"><canvas data-s="f" width="64" height="64"></canvas><b>ELLE</b><span>La rescapée</span></button>
+      <button type="button" class="card${gcHqSex === 'm' ? ' on' : ''}" onclick="gcHqSex='m';try{localStorage.setItem('hqSex','m')}catch(e){};gcHqSelHtml()"><canvas data-s="m" width="96" height="96"></canvas><b>LUI</b><span>Le rescapé</span></button>
+      <button type="button" class="card${gcHqSex === 'f' ? ' on' : ''}" onclick="gcHqSex='f';try{localStorage.setItem('hqSex','f')}catch(e){};gcHqSelHtml()"><canvas data-s="f" width="96" height="96"></canvas><b>ELLE</b><span>La rescapée</span></button>
     </div>
     <button type="button" class="go" onclick="gcHqIntro()">SE RÉVEILLER</button>
     <button type="button" class="back" style="color:#8fb0ba;border:1px solid #21455a;padding:5px 12px" data-hqgfx onclick="gcHqGfxSet()">${gcHqGfxTxt()}</button>
@@ -50175,8 +50175,8 @@ function gcHqSelHtml() {
   gcHqChars(() => el.querySelectorAll('canvas').forEach((c) => {
     const x = c.getContext('2d');
     x.imageSmoothingEnabled = false;
-    x.clearRect(0, 0, 64, 64);
-    gcHqMaidDraw(x, 0, 0, 0, false);
+    x.clearRect(0, 0, 96, 96);
+    gcHqMaidDraw(x, -16, -29, 'hi0', false);
   }));
 }
 function gcHqIntro() {
@@ -50206,32 +50206,34 @@ function gcHqClose(silent) {
 const GC_HQ_CW = 40, GC_HQ_CH = 60;
 const GC_HQ_SKR = { m: 0, f: 1, off: 2 };
 const GC_HQ_NF = 10, GC_HQ_MW = 64;
-let gcHqChImg = null, gcHqMaidImg = null, gcHqNpcImg = null, gcHqAtkImg = null, gcHqCmbImg = null;
+// héroïne : cadre de 128 px (pieds en 64, 124), dessinée à 2/3 ; clé -> x, y, l, h, appui x, appui y
+const GC_HQ_HS = 2 / 3, GC_HQ_HB = 128;
+const GC_HQ_HF = {"hi0":[711,0,47,94,26,93],"hi1":[759,0,47,94,26,93],"hi2":[807,0,46,94,26,93],"hi3":[854,0,44,94,26,93],"hi4":[899,0,44,94,26,93],"hi5":[944,0,45,94,26,93],"hi6":[990,0,45,94,26,93],"hi7":[1036,0,47,94,26,93],"hw0":[1084,0,62,94,39,93],"hw1":[1147,0,60,94,39,93],"hw2":[1208,0,57,94,39,93],"hw3":[1266,0,55,94,39,93],"hw4":[1322,0,55,94,39,93],"hw5":[1378,0,62,94,39,93],"hw6":[1441,0,67,94,39,93],"hw7":[1936,0,61,93,39,93],"hw8":[0,139,56,93,39,93],"hw9":[57,139,56,93,39,93],"hw10":[114,139,59,93,39,93],"hw11":[174,139,62,93,39,93],"hr0":[1284,418,83,88,47,87],"hr1":[0,597,85,83,49,87],"hr2":[247,509,88,86,52,87],"hr3":[1744,418,89,87,53,86],"hr4":[336,509,80,86,55,85],"hr5":[417,509,76,86,52,85],"hr6":[1834,418,75,87,49,86],"hr7":[1368,418,77,88,49,87],"hr8":[494,509,76,86,48,87],"hr9":[1345,509,78,85,49,87],"hr10":[1910,418,80,87,51,87],"hr11":[1424,509,78,85,52,85],"hr12":[1503,509,76,85,52,85],"hr13":[1580,509,78,85,51,85],"hr14":[571,509,84,86,50,86],"hr15":[656,509,84,86,49,86],"ei0":[237,139,69,93,48,92],"ei1":[307,139,69,93,48,92],"ei2":[377,139,68,93,47,92],"ei3":[983,233,69,92,48,91],"ei4":[1053,233,67,92,48,91],"ei5":[1121,233,65,92,48,91],"ei6":[446,139,65,93,48,92],"ei7":[512,139,66,93,48,92],"ew0":[1509,0,72,94,49,93],"ew1":[1582,0,70,94,49,93],"ew2":[1653,0,67,94,49,93],"ew3":[506,0,65,95,49,94],"ew4":[572,0,65,95,49,94],"ew5":[638,0,72,95,49,94],"ew6":[1721,0,77,94,49,93],"ew7":[579,139,71,93,49,93],"ew8":[651,139,66,93,49,93],"ew9":[1799,0,66,94,49,94],"ew10":[1866,0,69,94,49,94],"ew11":[718,139,72,93,49,93],"er0":[1446,418,83,88,47,87],"er1":[86,597,85,83,49,87],"er2":[741,509,88,86,52,87],"er3":[0,509,89,87,53,86],"er4":[830,509,80,86,55,85],"er5":[911,509,76,86,52,85],"er6":[90,509,75,87,49,86],"er7":[1530,418,77,88,49,87],"er8":[988,509,76,86,48,87],"er9":[1659,509,78,85,49,87],"er10":[166,509,80,87,51,87],"er11":[1738,509,78,85,52,85],"er12":[1817,509,76,85,52,85],"er13":[1894,509,78,85,51,85],"er14":[1065,509,84,86,50,86],"er15":[1150,509,84,86,49,86],"a0_0":[791,139,76,93,45,92],"a0_1":[868,139,84,93,54,92],"a0_2":[953,139,87,93,58,92],"a0_3":[1367,233,132,90,46,89],"a0_4":[1500,233,125,90,34,89],"a0_5":[1626,233,131,90,36,89],"a0_6":[1758,233,134,90,36,89],"a0_7":[1893,233,115,90,33,89],"a0_8":[0,327,115,90,34,89],"a0_9":[1041,139,103,93,39,92],"a1_0":[1145,139,90,93,41,92],"a1_1":[1236,139,79,93,43,92],"a1_2":[1316,139,79,93,46,92],"a1_3":[116,327,158,90,31,89],"a1_4":[275,327,164,90,32,89],"a1_5":[440,327,164,90,32,89],"a1_6":[605,327,115,90,29,89],"a1_7":[721,327,115,90,32,89],"a1_8":[1396,139,103,93,39,92],"a2_0":[1500,139,77,93,44,92],"a2_1":[837,327,91,90,44,89],"a2_2":[929,327,115,90,44,89],"a2_3":[1045,327,106,90,47,89],"a2_4":[1152,327,96,90,48,89],"a2_5":[1249,327,96,90,47,89],"a2_6":[1346,327,97,90,46,89],"a2_7":[1444,327,98,90,45,89],"a3_0":[1578,139,76,93,47,92],"a3_1":[1655,139,68,93,37,92],"a3_2":[1543,327,95,90,42,89],"a3_3":[1639,327,116,90,39,89],"a3_4":[306,0,116,128,36,127],"a3_5":[0,0,116,138,34,137],"a3_6":[117,0,114,138,37,137],"a3_7":[232,0,73,135,37,134],"a3_8":[423,0,82,127,33,126],"a3_9":[1724,139,97,93,39,92],"a4_0":[1235,509,109,86,74,86],"a4_1":[1756,327,231,90,106,89],"a4_2":[0,418,212,90,82,89],"a4_3":[213,418,119,90,36,89],"a4_4":[333,418,119,90,37,89],"a4_5":[453,418,115,90,33,89],"a4_6":[569,418,115,90,34,89],"a4_7":[685,418,115,90,35,89],"a4_8":[1822,139,103,93,40,92],"a4_9":[1926,139,102,93,41,92],"grd0":[0,233,101,93,41,92],"grd1":[102,233,100,93,41,92],"grd2":[203,233,100,93,41,92],"grd3":[304,233,102,93,41,92],"k0":[407,233,102,93,41,92],"k1":[510,233,102,93,41,92],"k2":[613,233,102,93,41,92],"k3":[716,233,102,93,41,92],"kw0":[819,233,76,93,44,92],"kw1":[896,233,86,93,54,92],"kd0":[801,418,116,90,38,89],"kd1":[918,418,119,90,41,89],"dm0":[1608,418,67,88,45,87],"dm1":[1160,418,61,89,39,88],"dm2":[1038,418,60,90,34,89],"dm3":[1187,233,59,91,31,90],"dm4":[1247,233,59,91,29,90],"dm5":[1307,233,59,91,27,90],"dm6":[1099,418,60,90,25,89],"dm7":[1222,418,61,89,21,88],"dm8":[1676,418,67,88,21,87],"rg00":[805,597,24,9,12,8],"rg01":[645,597,24,28,12,27],"rg02":[172,597,27,35,13,34],"rg03":[611,597,33,30,16,29],"rg04":[730,597,40,17,20,16],"rg05":[855,597,46,7,23,6],"rg10":[830,597,24,9,13,8],"rg11":[704,597,25,25,13,24],"rg12":[200,597,31,33,16,32],"rg13":[670,597,33,27,16,26],"rg14":[771,597,33,17,13,16],"rg15":[902,597,38,7,14,6],"rh0":[422,597,99,31,78,30],"rh1":[232,597,91,33,71,32],"rh2":[324,597,97,33,75,32],"rh3":[522,597,88,31,68,30]};
+// image à montrer : h = épée à la hanche, e = épée d'énergie en main, n = épée lancée
+function gcHqHk(H) { const P = H.p; return (P.drw > 0 ? 'e' : 'h') + (P.mv ? (P.run ? 'r' + (P.fr & 15) : 'w' + P.fr % 12) : 'i' + P.it); }
+let gcHqChImg = null, gcHqMaidImg = null, gcHqNpcImg = null;
 // charge la feuille des PNJ et celle du personnage principal (Battle maid), puis rappelle cb
 function gcHqChars(cb) {
   const ok = (im) => im && im.complete && im.naturalWidth;
   if (!gcHqChImg) { gcHqChImg = new Image(); gcHqChImg.src = 'assets/hq/chars.png?v=394b'; }
-  if (!gcHqMaidImg) { gcHqMaidImg = new Image(); gcHqMaidImg.src = 'assets/hq/maid.png?v=394b'; }
+  if (!gcHqMaidImg) { gcHqMaidImg = new Image(); gcHqMaidImg.src = 'assets/hq/hero.png?v=396d'; }
   if (!gcHqNpcImg) { gcHqNpcImg = new Image(); gcHqNpcImg.src = 'assets/hq/npc.png?v=394c'; }
-  if (!gcHqCmbImg) { gcHqCmbImg = new Image(); gcHqCmbImg.src = 'assets/hq/cmb.png?v=394e'; }
-  if (!gcHqAtkImg) { gcHqAtkImg = new Image(); gcHqAtkImg.src = 'assets/hq/atk.png?v=394d'; }
-  const chk = () => { if (ok(gcHqChImg) && ok(gcHqMaidImg) && ok(gcHqNpcImg) && ok(gcHqAtkImg) && ok(gcHqCmbImg)) { cb(gcHqChImg); return true; } return false; };
+  const chk = () => { if (ok(gcHqChImg) && ok(gcHqMaidImg) && ok(gcHqNpcImg)) { cb(gcHqChImg); return true; } return false; };
   if (chk()) return;
   let done = false;
   const go = () => { if (!done && chk()) done = true; };
   gcHqChImg.addEventListener('load', go, { once: true });
   gcHqMaidImg.addEventListener('load', go, { once: true });
   gcHqNpcImg.addEventListener('load', go, { once: true });
-  gcHqAtkImg.addEventListener('load', go, { once: true });
-  gcHqCmbImg.addEventListener('load', go, { once: true });
 }
 // personnage principal : 4 images de repos puis 6 de course, de profil vers la droite (64 × 64)
 function gcHqMaidDraw(x, ox, oy, f, flip) {
   const im = gcHqMaidImg;
   if (!im || !im.naturalWidth) return;
+  const q = GC_HQ_HF[f] || GC_HQ_HF.hi0;
   x.save();
-  if (flip) { x.translate(ox + GC_HQ_MW, oy); x.scale(-1, 1); x.drawImage(im, f * GC_HQ_MW, 0, GC_HQ_MW, GC_HQ_MW, 0, 0, GC_HQ_MW, GC_HQ_MW); }
-  else x.drawImage(im, f * GC_HQ_MW, 0, GC_HQ_MW, GC_HQ_MW, ox, oy, GC_HQ_MW, GC_HQ_MW);
+  if (flip) { x.translate(ox + GC_HQ_HB, oy); x.scale(-1, 1); } else x.translate(ox, oy);
+  x.drawImage(im, q[0], q[1], q[2], q[3], 64 - q[4], 124 - q[5], q[2], q[3]);
   x.restore();
 }
 // dessine un personnage (sk, direction 0 face / 1 dos / 2 profil, image 0..5) sur un canvas 2D
@@ -50676,15 +50678,7 @@ function gcHqAtlas(H) {
   Object.keys(GC_HQ_SKR).forEach((sk) => { for (let d = 0; d < 3; d++) for (let f = 0; f < GC_HQ_NF; f++) A.R['s_' + sk + d + f] = { x: cr.x + (d * GC_HQ_NF + f) * GC_HQ_CW, y: cr.y + GC_HQ_SKR[sk] * GC_HQ_CH, w: GC_HQ_CW, h: GC_HQ_CH }; });
   const mi = gcHqMaidImg;
   const mr = alloc('maid', mi.naturalWidth, mi.naturalHeight, (x, a, b) => x.drawImage(mi, a, b));
-  for (let f = 0; f < 10; f++) A.R['maid' + f] = { x: mr.x + f * GC_HQ_MW, y: mr.y, w: GC_HQ_MW, h: GC_HQ_MW };
-  // coup d'épée : 6 images de 160 × 80 (pieds en 72, 72)
-  const ai = gcHqAtkImg, ar = alloc('atk', ai.naturalWidth, ai.naturalHeight, (x, a, b) => x.drawImage(ai, a, b));
-  for (let f = 0; f < 6; f++) A.R['atk' + f] = { x: ar.x + f * 160, y: ar.y, w: 160, h: 80 };
-  // suite de l'enchaînement (14 images), personnage sans son épée, épée qui tourne
-  const bi = gcHqCmbImg, bc = alloc('cmb', bi.naturalWidth, bi.naturalHeight, (x, a, b) => x.drawImage(bi, a, b));
-  for (let f = 0; f < 14; f++) A.R['cb' + f] = { x: bc.x + (f % 8) * 160, y: bc.y + (f >> 3) * 80, w: 160, h: 80 };
-  for (let f = 0; f < 10; f++) A.R['mns' + f] = { x: bc.x + f * 64, y: bc.y + 160, w: 64, h: 64 };
-  for (let f = 0; f < 16; f++) A.R['swd' + f] = { x: bc.x + f * 56, y: bc.y + 224, w: 56, h: 56 };
+  Object.keys(GC_HQ_HF).forEach((k) => { const q = GC_HQ_HF[k]; A.R[k] = { x: mr.x + q[0], y: mr.y + q[1], w: q[2], h: q[3], ax: q[4], ft: q[5], s: GC_HQ_HS }; });
   // PNJ au même format que le personnage principal : 6 images de repos (la dernière cligne des yeux)
   const ni = gcHqNpcImg, nr = alloc('npc', ni.naturalWidth, ni.naturalHeight, (x, a, b) => x.drawImage(ni, a, b));
   for (let f = 0; f < 6; f++) A.R['var' + f] = { x: nr.x + f * GC_HQ_MW, y: nr.y, w: GC_HQ_MW, h: GC_HQ_MW };
@@ -52463,8 +52457,9 @@ function gcHqLobRender(H, TD, day, sky) {
   const E = [], V = [], G = [], LG = [], RF = [], L = [], HL = [], P = H.p, PX = GC_HQ_SS / GC_HQ_Q, W = T.w, gw = T.glow;
   gcHqLobSigns(H, E);
   const F4 = (o, x0, x1, y0, y1, z, r, c, em) => quad(o, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], c, { r }, 1, 1, em), FL = (o, x, z, a, d, y, r, c, em) => quad(o, [x - a, y, z + d], [x + a, y, z + d], [x + a, y, z - d], [x - a, y, z - d], c, { r }, 1, 1, em);
-  const spr = (x, z, key, fl, ax, foot) => { const r = R[key]; if (!r) return; const a = (fl ? r.w - ax : ax) * PX, y0 = -(r.h - foot) * PX + 0.03 + (P.y || 0); quad(V, [x - a, y0, z], [x - a + r.w * PX, y0, z], [x - a + r.w * PX, y0 + r.h * PX, z], [x - a, y0 + r.h * PX, z], [0, 0, 1], { r: fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } : r }, 1, 1, 0); };
-  if (H.lbT > 0.05) { if (P.at >= 0) spr(P.x, P.z, P.ak, P.fl, 72, 72); else if (P.shOn && !P.mv && !H.sw) spr(P.x, P.z, 'atk1', P.fl, 72, 72); else spr(P.x, P.z, (H.sw ? 'mns' : 'maid') + (P.mv ? 4 + P.fr : P.it), P.fl, 36, 60); }
+  const spr = (x, z, key, fl, ax, foot) => { const r = R[key]; if (!r) return; const PX = GC_HQ_SS / GC_HQ_Q * (r.s || 1); if (r.s && ax == null) { ax = r.ax; foot = r.ft; } const a = (fl ? r.w - ax : ax) * PX, y0 = -(r.h - foot) * PX + 0.03 + (P.y || 0); quad(V, [x - a, y0, z], [x - a + r.w * PX, y0, z], [x - a + r.w * PX, y0 + r.h * PX, z], [x - a, y0 + r.h * PX, z], [0, 0, 1], { r: fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } : r }, 1, 1, 0); };
+  if (H.lbT > 0.05) { spr(P.x, P.z, P.at >= 0 ? P.ak : P.shOn && !P.mv ? 'grd' + (P.it & 3) : gcHqHk(H), P.fl); }
+  if (H.zone !== 'acc' || H.lbT > 0.05) gcHqDumDraw(H, spr);
   gcHqFightDraw(H, G, LG, RF, spr);
   // plan de la ville : anneau, faisceau du socle, poussières, circulation et noms
   const gk = Math.max(0, Math.min(1, (Math.hypot(C.e[0], C.e[1] - B.gl[1], C.e[2] - B.gl[2]) - 4) / 4)), NL = []; H.nmB = [];
@@ -52545,7 +52540,7 @@ function gcHqLiftGo(i) {
   step();
 }
 function gcHqZone(H, to) {
-  const P = H.p; H.sw = null; H.sho = []; H.gho = []; H.fxp = []; H.wav = null; P.at = -1; P.sh = 0; P.shOn = false; P.fl = false; H.ssN = 0; H.ssA = 16;
+  const P = H.p; H.rgs = []; H.cln = []; H.dmg = []; H.thr = false; H.sho = []; H.gho = []; H.fxp = []; H.wav = null; P.at = -1; P.sh = 0; P.shOn = false; P.fl = false; H.ssN = 0; H.ssA = 16;
   // le plan de l'aile médicale est gardé dès qu'on la quitte, quel que soit le chemin
   if (!H.zone && to !== 'hq') H.hq0 = { M: H.M, solid: H.solid, poi: H.poi, npc: H.npc };
   if (to === 'acc') {
@@ -52770,8 +52765,9 @@ function gcHqSsRender(H) {
   F4(E, -0.82, 1.42, 3.66, 4.24, 1.12, T.sred, w3, 1); quad(E, [-6.8, 0.84, 25.22], [-5.85, 0.84, 25.22], [-5.85, 1.28, 24.71], [-6.8, 1.28, 24.71], w3, { r: T.scon }, 1, 1, 1.1);
   const DL = (x, z0, z1, y0, y1, r) => quad(D, [x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0], [-1, 0, 0], { r }, 1, 1, 0);
   DL(4.59, 16.0, 18.4, 1.3, 2.55, { x: T.ssec.x, y: T.ssec.y, w: T.ssec.w, h: T.ssec.h }); F4(D, 4.0, 4.4, 2.2, 2.6, 10.84, T.sdan, w3, 0); F4(D, -5.22, -4.78, 1.0, 1.44, 13.44, T.sdan, w3, 0); quad(D, [-7.28, 1.6, 23.4], [-7.28, 1.6, 20.8], [-7.28, 2.1, 20.8], [-7.28, 2.1, 23.4], w3, { r: T.sniv }, 1, 1, 0); F4(D, 0.75, 2.25, 0.82, 1.12, 0.585, T.sniv, w3, 0);
-  const spr = (x, z, key, fl, ax, foot) => { const r = R[key]; if (!r) return; const a = (fl ? r.w - ax : ax) * PX, y0 = -(r.h - foot) * PX + 0.03 + (P.y || 0); quad(V, [x - a, y0, z], [x - a + r.w * PX, y0, z], [x - a + r.w * PX, y0 + r.h * PX, z], [x - a, y0 + r.h * PX, z], [0, 0, 1], { r: fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } : r }, 1, 1, 0); };
-  if (P.at >= 0) spr(P.x, P.z, P.ak, P.fl, 72, 72); else if (P.shOn && !P.mv && !H.sw) spr(P.x, P.z, 'atk1', P.fl, 72, 72); else spr(P.x, P.z, (H.sw ? 'mns' : 'maid') + (P.mv ? 4 + P.fr : P.it), P.fl, 36, 60);
+  const spr = (x, z, key, fl, ax, foot) => { const r = R[key]; if (!r) return; const PX = GC_HQ_SS / GC_HQ_Q * (r.s || 1); if (r.s && ax == null) { ax = r.ax; foot = r.ft; } const a = (fl ? r.w - ax : ax) * PX, y0 = -(r.h - foot) * PX + 0.03 + (P.y || 0); quad(V, [x - a, y0, z], [x - a + r.w * PX, y0, z], [x - a + r.w * PX, y0 + r.h * PX, z], [x - a, y0 + r.h * PX, z], [0, 0, 1], { r: fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } : r }, 1, 1, 0); };
+  spr(P.x, P.z, P.at >= 0 ? P.ak : P.shOn && !P.mv ? 'grd' + (P.it & 3) : gcHqHk(H), P.fl);
+  if (H.zone !== 'acc' || H.lbT > 0.05) gcHqDumDraw(H, spr);
   gcHqFightDraw(H, G, LG, RF, spr);
   // halos
   const hl = (x, y, z, r, c, e) => F4(L, x - r, x + r, y - r, y + r, z, gw, c, e);
@@ -52813,10 +52809,11 @@ function gcHqSsRender(H) {
 function gcHqZoneShadow(H, vp, _, b) {
   const gl = H.gl, P = H.p, y = Math.round((P.y || 0) / 0.32) * 0.32 + 0.02, sh = [], q = H.quad; if ((P.y || 0) < -0.05) return;
   for (const e of H.zone === 'ss1' ? [[0.5, 0.24], [0.8, 0.5], [0.8, 0.5]] : [[0.5, 0.22]]) q(sh, [P.x - e[0], y, P.z + e[1]], [P.x + e[0], y, P.z + e[1]], [P.x + e[0], y, P.z - e[1]], [P.x - e[0], y, P.z - e[1]], [0, 1, 0], { r: H.ct.R.glow }, 1, 1, 0, [1, 1, 1, 1]);
+  gcHqDums(H).forEach((d) => { for (let i = 0; i < 2; i++) q(sh, [d.x - 0.7, 0.02, d.z + 0.34], [d.x + 0.7, 0.02, d.z + 0.34], [d.x + 0.7, 0.02, d.z - 0.34], [d.x - 0.7, 0.02, d.z - 0.34], [0, 1, 0], { r: H.ct.R.glow }, 1, 1, 0, [1, 1, 1, 1]); });
   gl.useProgram(H.pgS); gl.uniform1i(H.U[2].uT, 0); gl.uniformMatrix4fv(H.U[2].uVP, false, vp); gl.bindTexture(gl.TEXTURE_2D, H.ctx2); gl.bindBuffer(gl.ARRAY_BUFFER, b.d3 || (b.d3 = gl.createBuffer())); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sh), gl.DYNAMIC_DRAW); gcHqAttr(H); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, sh.length / GC_HQ_VS);
   // silhouette portée au sol, à l'opposé des deux lampes les plus fortes
   if (H.zone === 'ss1' && (P.y || 0) < 0.02) {
-    const sk = (H.sw ? 'mns' : 'maid') + (P.at >= 0 || P.shOn ? 0 : P.mv ? 4 + P.fr : P.it), r = H.A.R[sk], ft = 60, u = GC_HQ_SS / GC_HQ_Q, c = [], ax = P.fl ? r.w - 36 : 36;
+    const sk = P.at >= 0 || P.shOn ? 'ei0' : gcHqHk(H), r = H.A.R[sk], ft = r.ft, u = GC_HQ_SS / GC_HQ_Q * r.s, c = [], ax = P.fl ? r.w - r.ax : r.ax;
     _.map((e) => { const l = e[1], dx = P.x - l[0], dz = P.z - l[2], h = Math.hypot(dx, dz), a = Math.max(0, 1 - Math.hypot(h, l[1] - 0.9) / l[3]); return { w: (l[4] + l[5] + l[6]) / 3 * l[7] * a * a, dx, dz, h, y: l[1] }; }).filter((e) => e.w > 0.02 && e.h > 0.15).sort((a, b) => b.w - a.w).slice(0, 2).forEach((e, i) => {
       const ux = e.dx / e.h, uz = e.dz / e.h, L = Math.min(2.8, Math.max(1.3, 1.55 * e.h / (Math.max(1.9, e.y) - 1.5))), al = Math.min(0.85, 0.5 + e.w * 1.2) * (i ? 0.65 : 1), vx = uz <= 0 ? uz : -uz, vz = uz <= 0 ? -ux : ux, aL = ax * u, aR = (r.w - ax) * u, yy = 0.012 + i * 0.002, a = [P.x - vx * aL, yy, P.z - vz * aL], d = [P.x + vx * aR, yy, P.z + vz * aR];
       q(c, a, d, [d[0] + ux * L, yy, d[2] + uz * L], [a[0] + ux * L, yy, a[2] + uz * L], [0, 1, 0], { r: P.fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: ft } : { x: r.x, y: r.y, w: r.w, h: ft } }, 1, 1, 0, [al, al, al * 0.5, al * 0.5]);
@@ -53016,6 +53013,7 @@ function gcHqVP(H, tx, tz, zn, zf) {
   const Pm = [1 / (th * asp), 0, 0, 0, 0, 1 / th, 0, 0, 0, 0, -(fa + n) / (fa - n), -1, 0, 0, -2 * fa * n / (fa - n), 0];
   const m = new Float32Array(16);
   for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) { let w = 0; for (let k = 0; k < 4; k++) w += Pm[k * 4 + rr] * V[c * 4 + k]; m[c * 4 + rr] = w; }
+  if (!zf) H.vpL = m;
   return m;
 }
 // projette un point du monde à l'écran basse résolution (pixels) et donne sa profondeur
@@ -53058,8 +53056,8 @@ function gcHqStart2(H) {
   gcHqTod = gcHqTodAt(H.hour);
   H.ov.insertAdjacentHTML('beforeend', '<div class="hq-time"><b></b><span></span></div>');
   H.tm = H.ov.querySelector('.hq-time'); H.vig = H.ov.querySelector('.hq-vig');
-  H.p = { x: 2.7, z: 2.75, d: 0, fl: false, fr: 0, ft: 0, mv: false, run: false, it: 0, ift: 0, at: -1, af: 0, ak: 'atk0', atq: 0, ath: false, cb: 0, cbT: 0, dsh: 0, glw: 0, sh: 0, shOn: false, sht: 0 };
-  H.fxp = []; H.shk = 0; H.hit = null; H.sw = null; H.sho = []; H.gho = []; H.wav = null; gcHqPanInit(H);
+  H.p = { x: 2.7, z: 2.75, d: 0, fl: false, fr: 0, ft: 0, mv: false, run: false, it: 0, ift: 0, at: -1, af: 0, ak: 'a0_0', atq: 0, ath: false, cb: 0, cbT: 0, dsh: 0, glw: 0, sh: 0, shOn: false, sht: 0 };
+  H.fxp = []; H.shk = 0; H.hit = null; H.rgs = []; H.cln = []; H.dmg = []; H.sho = []; H.gho = []; H.wav = null; gcHqPanInit(H);
   H.npc = { x: 27.2, z: 6.6, d: 0, fl: true };
   H.cx = H.p.x; H.cz = H.p.z;
   H.t = 0; H.last = performance.now(); H.animT = 0; H.room = '';
@@ -53096,6 +53094,7 @@ function gcHqStart2(H) {
     H.last = now;
     gcHqTick(H, dt);
     gcHqDraw(H);
+    gcHqDmgDraw(H);
     H.raf = requestAnimationFrame(loop);
   };
   H.raf = requestAnimationFrame(loop);
@@ -53108,15 +53107,36 @@ function gcHqPause(on) {
   const el = H.ov.querySelector('.hq-pause');
   if (el) el.style.display = on ? 'flex' : 'none';
 }
+const GC_HQ_RX = 0.8, GC_HQ_RZ = 0.44;   // emprise au sol d'un corps (ellipse)
 function gcHqFree(H, x, z) {
-  const r = 0.42, M = H.M;
+  if (!H.thr) for (const q of gcHqDums(H)) if (Math.hypot((x - q.x) / GC_HQ_RX, (z - q.z) / GC_HQ_RZ) < 1) return false;
+  const r = 0.36, M = H.M;
   for (const q of [[x - r, z - 0.15], [x + r, z - 0.15], [x - r, z + 0.34], [x + r, z + 0.34]]) {
     const cx = Math.floor(q[0]), cz = Math.floor(q[1]);
     if (cx < -M.X0 || cz < 0 || cx >= M.W - M.X0 || cz >= M.D || !M.F[cz * M.W + cx + M.X0]) return false;
   }
   for (const b of H.solid) if (x + r > b[0] && x - r < b[2] && z + 0.3 > b[1] && z - 0.15 < b[3]) return false;
-  if (Math.abs(x - H.npc.x) < 0.8 && Math.abs(z - H.npc.z) < 0.35) return false;
+  if (Math.hypot((x - H.npc.x) / GC_HQ_RX, (z - H.npc.z) / GC_HQ_RZ) < 1) return false;
   return true;
+}
+// un pas : tout droit si c'est libre, sinon elle contourne les corps ronds, longe les murs et glisse sur les coins
+function gcHqWalk(H, wx, wz, sp) {
+  const P = H.p, x = P.x + wx, z = P.z + wz, set = (a, b) => { if (!gcHqFree(H, a, b)) return false; P.x = a; P.z = b; return true; };
+  if (set(x, z)) return;
+  for (const q of gcHqDums(H).concat([H.npc])) {
+    const u = (x - q.x) / GC_HQ_RX, v = (z - q.z) / GC_HQ_RZ, d = Math.hypot(u, v); if (d >= 1) continue;
+    // pile en face : on part du côté le plus proche
+    const a = d < 1e-3 ? 0 : Math.atan2(v, u) , side = Math.abs(wx) > Math.abs(wz) ? (v >= 0 ? 1 : -1) * (u < 0 ? -1 : 1) : (u >= 0 ? -1 : 1) * (v < 0 ? -1 : 1), k = a + side * sp / 0.62 * 0.8;
+    if (set(q.x + Math.cos(k) * GC_HQ_RX * 1.002, q.z + Math.sin(k) * GC_HQ_RZ * 1.002)) return;
+    if (set(q.x + Math.cos(a) * GC_HQ_RX * 1.002, q.z + Math.sin(a) * GC_HQ_RZ * 1.002)) return;
+  }
+  const a = !!wx && set(P.x + wx, P.z), b = !!wz && set(P.x, P.z + wz);
+  if (a || b) return;
+  // coin de meuble ou de porte : petit décalage de côté si le passage est tout proche
+  for (let n = 0.06; n <= 0.36; n += 0.06) for (const s of [1, -1]) {
+    if (wx && !wz && gcHqFree(H, P.x + wx * 3, P.z + s * n) && set(P.x, P.z + s * Math.min(n, sp * 0.8))) return;
+    if (wz && !wx && gcHqFree(H, P.x + s * n, P.z + wz * 3) && set(P.x + s * Math.min(n, sp * 0.8), P.z)) return;
+  }
 }
 function gcHqTick(H, dt) {
   H.t += dt;
@@ -53150,13 +53170,12 @@ function gcHqTick(H, dt) {
   if (P.mv) {
     const L = Math.hypot(mx, my), sp = (P.run ? 5.4 : P.shOn ? 1.7 : 2.9) * dt;
     const wx = mx / L * sp, wz = my / L * sp;
-    if (gcHqFree(H, P.x + wx, P.z)) P.x += wx;
-    if (gcHqFree(H, P.x, P.z + wz)) P.z += wz;
+    gcHqWalk(H, wx, wz, sp);
     if (mx) P.fl = mx < 0;
     P.d = mx ? 2 : my < 0 ? 1 : 0;
-    P.ft += dt; if (P.ft > (P.run ? 0.068 : P.shOn ? 0.17 : 0.115)) { P.ft = 0; P.fr = (P.fr + 1) % 6; }
+    P.ft += dt; if (P.ft > (P.run ? 0.047 : P.shOn ? 0.085 : 0.05)) { P.ft = 0; P.fr = (P.fr + 1) % (P.run ? 16 : 12); }
   } else { P.fr = 0; P.ft = 0; }
-  P.ift += dt; if (P.ift > 0.17) { P.ift = 0; P.it = (P.it + 1) & 3; }
+  P.ift += dt; if (P.ift > 0.125) { P.ift = 0; P.it = (P.it + 1) & 7; }
   // l'agente se tourne vers le joueur quand il approche
   const N = H.npc, dx = P.x - N.x, dz = P.z - N.z;
   if (Math.hypot(dx, dz) < 3.2 && Math.abs(dx) > 0.25) N.fl = dx < 0;
@@ -53371,12 +53390,14 @@ function gcHqWinTex(A, Hc, T0) {
 
 /* ----- combat : enchaînement de 5 coups (clic gauche) et bouclier à énergie (espace) ----- */
 // k = images, t = durées, ev = image où le coup porte
+// images affichées par coup : nombre, durée de chacune
+const GC_HQ_AN = [[10, 0.039], [9, 0.04], [8, 0.0425], [10, 0.04], [10, 0.04]];
 const GC_HQ_MV = [
   { k: ['atk0', 'atk1', 'atk2', 'atk3', 'atk4', 'atk5'], t: [0.04, 0.06, 0.07, 0.07, 0.07, 0.08], ev: 2 },
   { k: ['cb0', 'cb1', 'cb2', 'cb3'], t: [0.09, 0.08, 0.08, 0.11], ev: 1 },
   { k: ['cb4', 'cb5', 'cb6'], t: [0.1, 0.07, 0.17], ev: 1 },
-  { k: ['cb7', 'cb8', 'cb8'], t: [0.11, 0.09, 0.12], ev: 1 },
-  { k: ['cb9', 'cb10', 'cb11', 'cb12', 'cb13'], t: [0.06, 0.13, 0.11, 0.13, 0.13], ev: 1 }
+  { k: ['cb7', 'cb8', 'cb8'], t: [0.08, 0.04, 0.28], ev: 1 },
+  { k: ['cb9', 'cb10', 'cb11', 'cb12', 'cb13'], t: [0.04, 0.04, 0.32], ev: 2 }
 ];
 function gcHqFxTex(A) {
   const alloc = A.alloc;
@@ -53446,6 +53467,7 @@ function gcHqSfx(kind) {
     if (kind === 'swing') { noise(900, 4200, 0.2, 0.16); tone('triangle', 1500, 500, 0.12, 0.025); }
     else if (kind === 'thrust') { noise(2000, 6500, 0.16, 0.18, 1.8, 0.1); tone('sawtooth', 300, 1400, 0.1, 0.025); }
     else if (kind === 'shot') { noise(3200, 260, 0.2, 0.32, 0.7, 0.03); tone('square', 1500, 120, 0.13, 0.07); tone('sine', 160, 50, 0.16, 0.14); }
+    else if (kind === 'scrape') { noise(420, 1500, 0.5, 0.3, 0.6, 0.06); noise(4200, 1400, 0.42, 0.12, 2.2, 0.1); tone('sawtooth', 130, 46, 0.45, 0.07); tone('sine', 90, 38, 0.5, 0.2); }
     else if (kind === 'throw') { noise(700, 2600, 0.3, 0.14); [0, 0.09, 0.18].forEach((d) => tone('triangle', 900, 500, 0.08, 0.03, d)); }
     else if (kind === 'dash') { noise(500, 5000, 0.24, 0.2, 1, 0.15); }
     else if (kind === 'kick') { noise(900, 120, 0.25, 0.34, 0.7, 0.04); tone('sine', 180, 42, 0.26, 0.24); tone('square', 320, 80, 0.1, 0.05); }
@@ -53456,16 +53478,23 @@ function gcHqSfx(kind) {
   } catch (e) { /* sans son */ }
 }
 function gcHqAct(H) { return !H.paused && !H.dlgOn && !H.mapOn && H.wk > 1.35; }
+// cible devant elle : la plus proche, en comptant la profondeur (écrasée par la caméra basse de l'accueil et du sous-sol)
+function gcHqLock(H, dir, far) {
+  const P = H.p, mz = H.zone ? 2.1 : 1.45; let b = null, bd = 1e9;
+  gcHqDums(H).forEach((q) => { const dx = (q.x - P.x) * dir, dz = Math.abs(q.z - P.z); if (dx < -0.45 || dx > far || dz > mz) return; const d = dx + dz * 0.8; if (d < bd) { bd = d; b = q; } });
+  return b;
+}
+const GC_HQ_LKX = 1.2;   // distance où la lame touche sans que les corps se mélangent
 function gcHqAttack(H, dir) {
   const P = H.p;
   if (!gcHqAct(H)) return;
   if (P.at >= 0) { if (P.at > 0.08) P.atq = dir || (P.fl ? -1 : 1); return; }
-  if (!(P.cbT > 0) || (P.cb === 4 && !H.sw)) P.cb = 0;
-  if (H.sw && P.cb !== 4) P.cb = 4;   // l'épée est en vol : on va la chercher
-  P.at = 0; P.af = 0; P.ath = false; P.atq = 0; P.dsh = 0;
+  if (!(P.cbT > 0)) P.cb = 0;
+  P.at = 0; P.af = 0; P.ath = false; P.rgd = false; P.atq = 0; P.dsh = 0;
   if (dir) P.fl = dir < 0;
-  if (P.cb === 4) { if (Math.abs(H.sw.x - P.x) > 0.2) P.fl = H.sw.x < P.x; gcHqSfx('dash'); }
-  P.ak = GC_HQ_MV[P.cb].k[0];
+  P.lk = gcHqLock(H, P.fl ? -1 : 1, [2.6, 3.2, 9, 2.8, 6][P.cb]); P.lkT = 0;
+  if (P.cb === 4) gcHqSfx('dash');
+  P.ak = 'a' + P.cb + '_0';
 }
 function gcHqFxAdd(H, x, y, z, vx, vy, vz, life, c, s, g) { if (H.fxp.length < 220) H.fxp.push({ x, y, z, vx, vy, vz, t: 0, l: life, c, s: s || 1, g: g || 0 }); }
 // gerbe d'étincelles quand un coup touche quelque chose
@@ -53480,73 +53509,174 @@ function gcHqReach(H, len, y) {   // un meuble à portée ?
   H.shk = Math.max(H.shk, 0.22);
   gcHqSpark(H, Math.max(a, Math.min(b, d > 0 ? Math.max(q[0], P.x) : Math.min(q[2], P.x))) + d * 0.08, y, Math.max(q[1], Math.min(q[3], P.z)) + 0.3, 22);
 }
+// mannequins d'entraînement, un par zone : x, z
+const GC_HQ_DUM = { hq: [[1.2, 10.75]], acc: [[-5.0, 30.8]], ss1: [[-1.2, 30.2]] };
+function gcHqDums(H) { const k = H.zone || 'hq'; if (!H.dums) H.dums = {}; return H.dums[k] || (H.dums[k] = (GC_HQ_DUM[k] || []).map((q) => ({ x: q[0], z: q[1], a: 0, v: 0, fl: 0, tot: 0, n: 0, t0: 0, tl: -9 }))); }
+// blesse tout ce qui se trouve entre x0 et x1, à la profondeur z ; hs = déjà touchés par ce même coup
+function gcHqHurt(H, x0, x1, z, dmg, dir, col, hs, dz) {
+  const a = Math.min(x0, x1) - 0.35, b = Math.max(x0, x1) + 0.35; let n = 0;
+  gcHqDums(H).forEach((q) => {
+    if (q.x < a || q.x > b || Math.abs(q.z - z) > (dz || (H.zone ? 1.5 : 1.05)) || (hs && hs.has(q))) return;
+    if (hs) hs.add(q); n++;
+    const d = Math.round(dmg * (0.92 + Math.random() * 0.16));
+    if (H.t - q.tl > 3) { q.tot = 0; q.n = 0; q.t0 = H.t; }
+    q.tot += d; q.n++; q.tl = H.t; q.fl = 0.1; q.v += dir * Math.min(16, 6 + dmg * 0.1);
+    // un chiffre à gauche, le suivant à droite, décalés en hauteur : ils restent lisibles
+    const sd = q.n & 1 ? 1 : -1;
+    H.dmg.push({ x: q.x + sd * (0.2 + Math.random() * 0.15), z: q.z, u: 2.2 + (q.n % 3) * 0.24, vx: sd * (0.9 + Math.random() * 0.5), t: 0, s: String(d), c: col, k: dmg > 75 ? 2 : 1 });
+    if (H.dmg.length > 24) H.dmg.shift();
+    H.shk = Math.max(H.shk, 0.12 + dmg * 0.0014);
+    gcHqSpark(H, q.x - dir * 0.25, 1.15, q.z + 0.3, 14, 0.8);
+  });
+  return n;
+}
+function gcHqDumTick(H, dt) {
+  gcHqDums(H).forEach((q) => { for (let i = 0; i < 2; i++) { q.v += (-190 * q.a - 7.5 * q.v) * dt / 2; q.a = Math.max(-1.15, Math.min(1.15, q.a + q.v * dt / 2)); } q.fl = Math.max(0, q.fl - dt); });
+  H.dmg.forEach((q) => { q.t += dt; q.x += q.vx * dt * Math.max(0, 1 - q.t * 1.6); q.u += dt * Math.max(0.12, 2.6 - q.t * 7); });
+  H.dmg = H.dmg.filter((q) => q.t < 1);
+}
+function gcHqDumDraw(H, spr) {
+  const P = H.p, y = P.y; P.y = 0;
+  gcHqDums(H).forEach((q) => { const i = q.a < -0.72 ? 0 : q.a < -0.4 ? 1 : q.a < -0.18 ? 2 : q.a < -0.05 ? 3 : q.a < 0.05 ? 4 : q.a < 0.18 ? 5 : q.a < 0.4 ? 6 : q.a < 0.72 ? 7 : 8; spr(q.x, q.z, 'dm' + i, false); });
+  // rayon au ras du sol et ses éclats, clones : de la lumière, donc ni ombre ni reflet
+  H.nsh = true;
+  H.rgs.forEach((g) => { g.p.forEach((e) => { const f = Math.floor((g.t - e.t) / 0.055); if (f >= 0 && f < 6) spr(e.x, e.z, 'rg' + e.v + f, e.f); }); if (!g.end) spr(g.x, g.z + 0.03, 'rh' + (Math.floor(g.t * 26) & 3), g.d < 0); });
+  H.cln.forEach((c) => {
+    if (c.st === 'wait') { if (c.t < 0.22 && Math.floor(c.t * 40) % 3 === 0) return; const l = GC_HQ_CLT - c.t; spr(c.x, c.z, l < 0.13 ? 'kw1' : l < 0.3 ? 'kw0' : 'k' + (Math.floor(c.t * 7) & 3), c.fl); }
+    else spr(c.x, c.z, 'kd' + (Math.floor(c.t * 24) & 1), c.fl);
+  });
+  H.nsh = false;
+  P.y = y;
+}
+// chiffres de dégâts et total du mannequin : calque net au-dessus de l'image, en pixels carrés
+function gcHqDmgDraw(H) {
+  if (!H.dc) { H.ov.querySelector('canvas.hq-holo').insertAdjacentHTML('afterend', '<canvas class="hq-holo hq-dmg"></canvas>'); H.dc = H.ov.querySelector('canvas.hq-dmg'); }
+  const c = H.dc, L = gcHqDums(H).filter((q) => q.n && H.t - q.tl < 3.4);
+  if (!H.dmg.length && !L.length || !H.vpL) { if (H.dcOn) { c.width = c.width; H.dcOn = false; } return; }
+  H.dcOn = true;
+  const w = Math.max(320, Math.round(innerWidth)), h = Math.max(200, Math.round(innerHeight)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else c.getContext('2d').clearRect(0, 0, w, h);
+  const x = c.getContext('2d'), CP = Math.cos(H.cam.pit), SP = Math.sin(H.cam.pit), K = Math.max(2, Math.round(h / 330));
+  const at = (X, Z, u) => { const p = gcHqProj(H, H.vpL, X, u * CP, Z - u * SP); return p[3] < 0.5 ? null : [p[0] / H.lw * w, h - p[1] / H.lh * h]; };
+  const G = (ch) => GC_DJ_PXS[ch] || GC_DJ_PXS[' '], tw = (s) => s.split('').reduce((n, ch) => n + G(ch)[0].length + 1, -1);
+  const txt = (s, cx, cy, k, col, al, ol) => {
+    let u = Math.round(cx - tw(s) * k / 2); const y0 = Math.round(cy), R = []; s.split('').forEach((ch) => { const g = G(ch); for (let r = 0; r < 7; r++) for (let q = 0; q < g[r].length; q++) if (g[r][q] === '#') R.push([u + q * k, y0 + r * k, r]); u += (g[0].length + 1) * k; });
+    x.globalAlpha = al; if (ol) { x.fillStyle = '#0a0b16'; R.forEach((q) => x.fillRect(q[0] - k, q[1] - k, 3 * k, 3 * k + (ol > 1 ? k : 0))); }
+    R.forEach((q) => { x.fillStyle = q[2] < 2 && ol ? '#ffffff' : col; x.fillRect(q[0], q[1], k, k); });
+  };
+  L.forEach((q) => {
+    const p = at(q.x, q.z, 3.75); if (!p) return; const age = H.t - q.tl, al = Math.min(1, (3.4 - age) / 0.5), a = q.tot + '', b = q.n + (q.n > 1 ? ' COUPS' : ' COUP') + '   ' + Math.round(q.tot / Math.max(1, q.tl - q.t0)) + ' PAR SEC', k = Math.max(1, K - 1), W = Math.max(tw(a) * K * 2, tw(b) * k) + 10 * k, y = p[1] - 14 * K;
+    x.globalAlpha = 0.8 * al; x.fillStyle = '#0a1018'; x.fillRect(Math.round(p[0] - W / 2), Math.round(y - 5 * k), Math.round(W), 14 * K + 9 * k + 12 * k); x.globalAlpha = al; x.fillStyle = '#ff9a3c'; x.fillRect(Math.round(p[0] - W / 2), Math.round(y - 5 * k), Math.round(W), k);
+    txt(a, p[0], y, K * 2, '#ffd27a', al, 0); txt(b, p[0], y + 14 * K + 5 * k, k, '#a9c6d6', al, 0);
+  });
+  H.dmg.forEach((q) => { const p = at(q.x, q.z, q.u); if (!p) return; const pop = q.t < 0.05 ? 1 : 0; txt(q.s, p[0], p[1], K + q.k - 1 + pop, q.c, q.t > 0.75 ? Math.max(0, 1 - (q.t - 0.75) * 4) : 1, 2); });
+  x.globalAlpha = 1;
+}
+const GC_HQ_CLT = 2;   // attente du clone avant qu'il ne fonce (secondes)
 function gcHqFight(H, dt) {
+  // l'épée d'énergie s'allume dès qu'on se bat ou qu'on se protège, puis se range à la hanche
+  { const Q = H.p, on = Q.at >= 0 || Q.shOn, d = Q.fl ? -1 : 1, was = Q.drw > 0, hx = Q.x - d * 0.36, sp = (n, v) => { for (let i = 0; i < n; i++) { const u = Math.random() * 1.1, a = Math.random() * 6.283; gcHqFxAdd(H, hx - d * u * 0.8, 1.45 - u * 0.85, Q.z + 0.1, Math.cos(a) * v, Math.sin(a) * v + 0.5, 0, 0.18 + Math.random() * 0.3, Math.random() < 0.4 ? '#ffffff' : Math.random() < 0.6 ? '#b9f3f5' : '#5cc8e8', 1); } };
+    if (on) { Q.drw = 5; if (!was) sp(18, 1.5); } else if (was) { Q.drw -= dt; if (Q.drw <= 0) sp(14, 0.6); } }
   const P = H.p, act = gcHqAct(H), R = Math.random, C1 = '#8df4ff', C2 = '#ff5ad0', CW = '#ffffff', CO = '#ffd27a', pick = () => R() < 0.25 ? C2 : R() < 0.45 ? CW : C1;
-  if (P.cbT > 0 && !(P.at >= 0) && !H.sw) P.cbT -= dt;
+  if (P.cbT > 0 && !(P.at >= 0)) P.cbT -= dt;
+  gcHqDumTick(H, dt);
   P.glw = Math.max(0, P.glw - dt * 4.5);
   if (P.at >= 0) {
     const mv = GC_HQ_MV[P.cb], dir = P.fl ? -1 : 1;
     P.at += dt;
-    // 5e coup : elle fonce sur l'épée avant de frapper
-    if (P.cb === 4 && P.dsh >= 0) {
-      P.dsh += dt; P.at = Math.min(P.at, mv.t[0] - 0.001);
-      const s = H.sw, dx = s ? s.x - dir * 0.75 - P.x : 0, dz = s ? s.z - P.z : 0, L = Math.hypot(dx, dz), st = Math.min(L, 17 * dt);
-      let ok = false;
-      if (L > 0.12) { const ax = dx / L * st, az = dz / L * st; if (gcHqFree(H, P.x + ax, P.z)) { P.x += ax; ok = Math.abs(ax) > 0.004; } if (gcHqFree(H, P.x, P.z + az)) { P.z += az; ok = ok || Math.abs(az) > 0.004; } }
-      P.gt = (P.gt || 0) + dt; if (P.gt > 0.022) { P.gt = 0; H.gho.push({ x: P.x, z: P.z, k: 'cb9', fl: P.fl, t: 0 }); }
-      gcHqFxAdd(H, P.x - dir * 0.3, 0.1 + R() * 1.6, P.z + 0.2, -dir * (1 + R() * 2), 0.3, 0, 0.25 + R() * 0.2, pick(), 1);
-      if (!ok && P.dsh > 0.07 || P.dsh > 0.6) { P.dsh = -1; P.at = mv.t[0]; }
+    // 5e coup : elle fonce droit devant, à travers la cible, et laisse un clone sur place
+    if (P.cb === 4 && P.dsh >= 0 && P.at >= mv.t[0]) {
+      if (P.dsh === 0) {
+        P.dx0 = P.x; P.dhs = new Set(); P.glw = 1.2; H.cln.push({ x: P.x, z: P.z, fl: P.fl, t: 0, st: 'wait' }); if (H.cln.length > 3) H.cln.shift();
+        for (let i = 0; i < 26; i++) { const a = R() * 6.283, h = R() * 1.9; gcHqFxAdd(H, P.x + (R() - 0.5) * 0.7, h, P.z + 0.1, Math.cos(a) * 1.4, Math.sin(a) * 1.4, 0, 0.25 + R() * 0.3, pick(), R() < 0.3 ? 2 : 1); }
+      }
+      P.dsh += dt; P.at = Math.min(P.at, mv.t[0] + mv.t[1] - 0.001);
+      H.thr = true; let left = 19 * dt, stop = false; const xa = P.x;
+      while (left > 0 && !stop) { const q = Math.min(0.15, left); left -= q; if (gcHqFree(H, P.x + dir * q, P.z)) P.x += dir * q; else stop = true; }
+      gcHqHurt(H, xa, P.x + dir * 1.2, P.z, 86, dir, '#ffb04a', P.dhs);
+      P.gt = (P.gt || 0) + dt; if (P.gt > 0.022) { P.gt = 0; H.gho.push({ x: P.x, z: P.z, k: 'a4_3', fl: P.fl, t: 0 }); }
+      for (let i = 0; i < 2; i++) gcHqFxAdd(H, P.x - dir * 0.3, 0.1 + R() * 1.6, P.z + 0.2, -dir * (1 + R() * 3), 0.3, 0, 0.25 + R() * 0.2, pick(), 1);
+      const L = Math.abs(P.x - P.dx0);
+      // H.thr reste vrai jusqu'au bout : sinon, prise dans la cible, elle serait repoussée en arrière
+      H.thr = false; const fr = gcHqFree(H, P.x, P.z); H.thr = true;
+      if (stop || (L >= 5 && fr) || L > 6.5 || P.dsh > 0.6) { H.thr = false; P.dsh = -1; P.at = mv.t[0] + mv.t[1]; }
+    }
+    // elle se place : même ligne que la cible, un peu devant, et à portée de lame
+    if (P.lk && P.lkT < 0.2) {
+      P.lkT += dt; const q = P.lk, st = 11 * dt, mz = q.z + 0.05 - P.z, az = Math.sign(mz) * Math.min(Math.abs(mz), st), t0 = H.thr; if (P.cb === 4) H.thr = true;
+      if (az && gcHqFree(H, P.x, P.z + az)) P.z += az;
+      H.thr = t0;
+      if (P.cb !== 4) { const gap = (q.x - P.x) * dir, w = P.cb === 2 ? Math.max(gap, GC_HQ_LKX) : P.cb === 1 ? Math.max(GC_HQ_LKX, Math.min(gap, 1.7)) : GC_HQ_LKX, mx = (gap - w) * dir, ax = Math.sign(mx) * Math.min(Math.abs(mx), st); if (ax && gcHqFree(H, P.x + ax, P.z)) P.x += ax; }
     }
     let s = 0, f = 0; while (f < mv.t.length && P.at >= s + mv.t[f]) s += mv.t[f++];
-    P.af = Math.min(mv.t.length - 1, f); P.ak = mv.k[P.af];
+    P.af = Math.min(mv.t.length - 1, f); { const q = GC_HQ_AN[P.cb]; P.ak = 'a' + P.cb + '_' + Math.min(q[0] - 1, Math.floor(P.at / q[1])); }
     // petits pas en avant (recul au tir)
-    const sp = P.cb === 0 ? (f >= 1 && f <= 3 ? 2.4 : 0) : P.cb === 1 ? (f === 1 ? 9 : f === 2 ? 3 : 0) : P.cb === 2 ? (f === 1 ? -1.6 : 0) : P.cb === 4 ? (f === 1 ? 3 : 0) : 0;
-    if (sp && gcHqFree(H, P.x + dir * sp * dt, P.z)) P.x += dir * sp * dt;
-    if (P.cb === 1 && f === 1 && R() < dt * 60) H.gho.push({ x: P.x, z: P.z, k: 'cb1', fl: P.fl, t: 0.06 });
+    const sp = P.cb === 0 ? (f >= 1 && f <= 3 ? 2.4 : 0) : P.cb === 1 ? (f === 1 ? 9 : f === 2 ? 3 : 0) : P.cb === 2 ? (f === 1 ? -1.6 : 0) : P.cb === 4 ? (P.at < 0.2 ? 2.4 : 0) : 0;
+    const nr = P.lk && P.cb !== 4 && (P.lk.x - P.x) * dir > 0 && (P.lk.x - P.x) * dir < GC_HQ_LKX + 0.02;
+    if (sp && !(nr && sp > 0) && gcHqFree(H, P.x + dir * sp * dt, P.z)) P.x += dir * sp * dt;
+    if (P.cb === 1 && f === 1 && R() < dt * 60) H.gho.push({ x: P.x, z: P.z, k: 'a1_3', fl: P.fl, t: 0.06 });
     if (f >= mv.ev && !P.ath) {
       P.ath = true; P.glw = 1;
       if (P.cb === 0) {
         H.shk = 0.12; gcHqSfx('swing');
         for (let i = 0; i < 18; i++) { const a = -1.2 + R() * 2.4, r = 0.95 + R() * 0.25; gcHqFxAdd(H, P.x + dir * (0.45 + Math.cos(a) * r * 0.75), 0.95 + Math.sin(a) * r * 0.8, P.z + 0.3, dir * (0.8 + R() * 2.4), Math.sin(a) * 1.6 + 0.4, (R() - 0.5) * 0.8, 0.25 + R() * 0.3, pick(), R() < 0.3 ? 2 : 1, 3); }
-        gcHqReach(H, 1.45, 1.12);
+        if (!gcHqHurt(H, P.x, P.x + dir * 1.6, P.z, 42, dir, '#8df4ff')) gcHqReach(H, 1.45, 1.12);
       } else if (P.cb === 1) {
         H.shk = 0.14; gcHqSfx('thrust');
         for (let i = 0; i < 20; i++) gcHqFxAdd(H, P.x + dir * (1 + R() * 1.6), 1.75 + (R() - 0.5) * 0.5, P.z + 0.15, dir * (3 + R() * 5), (R() - 0.5) * 1.4, 0, 0.18 + R() * 0.22, pick(), R() < 0.25 ? 2 : 1);
-        gcHqReach(H, 2.3, 1.12);
+        if (!gcHqHurt(H, P.x, P.x + dir * 2.4, P.z, 58, dir, '#8df4ff')) gcHqReach(H, 2.3, 1.12);
       } else if (P.cb === 2) {
         H.shk = 0.16; gcHqSfx('shot');
         H.sho.push({ x: P.x + dir * 1.25, z: P.z, d: dir, t: 0 });
         gcHqFxAdd(H, P.x + dir * 0.7, 2.1, P.z + 0.1, -dir * (0.8 + R()), 2.2, 0.3, 0.7, CO, 2, 9);   // douille
-        for (let i = 0; i < 12; i++) gcHqFxAdd(H, P.x + dir * 1.4, 2.05, P.z + 0.05, dir * (1.5 + R() * 4), (R() - 0.5) * 2.4, 0, 0.12 + R() * 0.18, R() < 0.5 ? CO : CW, 1);
+        for (let i = 0; i < 12; i++) gcHqFxAdd(H, P.x + dir * 1.4, 2.6, P.z + 0.05, dir * (1.5 + R() * 4), (R() - 0.5) * 2.4, 0, 0.12 + R() * 0.18, R() < 0.5 ? CO : CW, 1);
       } else if (P.cb === 3) {
-        H.shk = 0.08; gcHqSfx('throw');
-        H.sw = { x: P.x + dir * 0.7, z: P.z, d: dir, v: 14, h: 30, t: 0, ph: 0, st: 'out' };
+        // coup montant : la lame racle le sol devant elle puis remonte au-dessus de sa tête
+        H.shk = 0.18; gcHqSfx('swing'); P.glw = 1.3;
+        for (let i = 0; i < 28; i++) { const a = R() * 2.6, r = 1.35 + R() * 0.3; gcHqFxAdd(H, P.x + dir * Math.sin(a) * r, Math.max(0.05, 1.15 - Math.cos(a) * r), P.z + 0.2, dir * Math.cos(a) * 3.2, Math.sin(a) * 3.2 + 0.6, 0, 0.2 + R() * 0.3, i % 4 ? pick() : CO, R() < 0.3 ? 2 : 1, 3); }
+        if (!gcHqHurt(H, P.x - dir * 0.2, P.x + dir * 1.9, P.z, 64, dir, '#8df4ff')) gcHqReach(H, 1.6, 1.12);
       } else {
-        H.shk = 0.34; gcHqSfx('kick'); P.glw = 1.6;
-        H.wav = { x: P.x + dir * 1.45, z: P.z, t: 0 };
-        for (let i = 0; i < 30; i++) { const a = -1.4 + R() * 2.8, v = 2 + R() * 4; gcHqFxAdd(H, P.x + dir * 1.3, 1.5, P.z + 0.2, dir * Math.cos(a) * v, Math.sin(a) * v, (R() - 0.5) * 2, 0.2 + R() * 0.35, pick(), R() < 0.35 ? 2 : 1, 4); }
-        for (let i = 0; i < 12; i++) { const a = R() * 6.283; gcHqFxAdd(H, P.x, 0.05, P.z, Math.cos(a) * 2, 0.4, Math.sin(a) * 1.4, 0.35, '#8df4ff', 1); }
-        if (H.sw) { H.sw.st = 'up'; H.sw.t = 0; H.sw.x0 = H.sw.x; H.sw.z0 = H.sw.z; }
-        gcHqReach(H, 1.6, 1.3);
+        // fin de la ruée : elle freine
+        H.shk = 0.22; gcHqSfx('swing'); P.glw = 1.2;
+        for (let i = 0; i < 22; i++) gcHqFxAdd(H, P.x + dir * (0.2 + R() * 1.4), 0.05 + R() * 0.2, P.z + 0.1, dir * (1 + R() * 4), 0.6 + R() * 1.6, (R() - 0.5), 0.2 + R() * 0.3, pick(), R() < 0.3 ? 2 : 1, 6);
       }
     }
-    if (P.cb === 4 && f >= 3 && H.sw) { H.sw = null; gcHqSfx('catch'); P.glw = 0.8; for (let i = 0; i < 12; i++) { const a = R() * 6.283; gcHqFxAdd(H, P.x + dir * 0.6, 2.4, P.z + 0.1, Math.cos(a) * 1.6, Math.sin(a) * 1.6, 0, 0.3, R() < 0.5 ? CW : C1, 1); } }
+    // la lame touche le sol : le rayon part en le raclant
+    if (P.cb === 3 && f >= 2 && !P.rgd) { P.rgd = true; H.shk = Math.max(H.shk, 0.3); gcHqSfx('scrape'); H.wav = { x: P.x + dir * 0.9, z: P.z, t: 0 }; H.rgs.push({ x: P.x + dir * 0.9, x0: P.x + dir * 0.9, z: P.z, d: dir, t: 0, v: 15, lx: P.x + dir * 0.9, p: [], hs: new Set() }); }
     if (f >= mv.t.length) { const q = P.atq; P.at = -1; P.cb = (P.cb + 1) % 5; P.cbT = P.cb ? 0.65 : 0; if (q && act) gcHqAttack(H, q); }
   }
-  // l'épée lancée : elle part, tourne sur place, puis revient si on ne va pas la chercher
-  const w = H.sw;
-  if (w) {
-    w.t += dt; w.ph += dt * (w.st === 'hover' ? 20 : 30);
-    if (w.st === 'out') {
-      const nx = w.x + w.d * w.v * dt; w.v -= 24 * dt;
-      if (!gcHqFree(H, nx, w.z)) { w.st = 'hover'; w.t = 0; H.shk = Math.max(H.shk, 0.12); gcHqSpark(H, w.x + w.d * 0.45, 1.5, w.z + 0.1, 16); } else { w.x = nx; if (w.v < 0.8) { w.st = 'hover'; w.t = 0; } }
-      gcHqFxAdd(H, w.x, 1.5 + (R() - 0.5) * 0.8, w.z, -w.d * R(), (R() - 0.5), 0, 0.25 + R() * 0.2, pick(), 1);
-    } else if (w.st === 'hover') { if (w.t > 1.2 && !(P.at >= 0)) { w.st = 'back'; w.t = 0; } if (R() < dt * 26) { const a = R() * 6.283; gcHqFxAdd(H, w.x + Math.cos(a) * 0.6, 1.6 + Math.sin(a) * 0.8, w.z, Math.cos(a) * 1.4, Math.sin(a) * 1.4, 0, 0.3, pick(), 1); } }
-    else if (w.st === 'back') { const dx = P.x - w.x, dz = P.z - w.z, L = Math.hypot(dx, dz), st = Math.min(L, (6 + w.t * 22) * dt); if (L < 0.35) { H.sw = null; P.cb = 0; P.cbT = 0; P.glw = 0.5; gcHqSfx('catch'); } else { w.x += dx / L * st; w.z += dz / L * st; } }
-    else { const u = Math.min(1, w.t / 0.24), d = P.fl ? -1 : 1; w.x = w.x0 + (P.x + d * 0.6 - w.x0) * u; w.z = w.z0 + (P.z - w.z0) * u; w.h = 30 + Math.sin(u * Math.PI * 0.75) * 34; }
-  }
+  // rayon d'énergie au ras du sol
+  H.rgs.forEach((g) => {
+    g.t += dt;
+    if (!g.end) {
+      const st = g.v * dt, xa = g.x; g.v = Math.max(6, g.v - 12 * dt); const th = H.thr; H.thr = true; const ok = gcHqFree(H, g.x + g.d * st, g.z); H.thr = th;
+      if (ok) g.x += g.d * st;
+      if (!ok || Math.abs(g.x - g.x0) > 6.4) { g.end = g.t; g.p.push({ x: g.x + g.d * 0.15, z: g.z, t: g.t, v: 1, f: g.d < 0 }); if (!ok) gcHqSpark(H, g.x + g.d * 0.4, 0.4, g.z + 0.1, 18); }
+      while (Math.abs(g.x - g.lx) > 0.42) { g.lx += g.d * 0.42; g.p.push({ x: g.lx - g.d * 0.35, z: g.z + (R() - 0.5) * 0.16, t: g.t + 0.02, v: g.p.length & 1, f: R() < 0.5 }); }
+      gcHqHurt(H, xa, g.x + g.d * 0.4, g.z, 70, g.d, '#6fd8ff', g.hs);
+      for (let i = 0; i < 3; i++) gcHqFxAdd(H, g.x + g.d * 0.3, 0.05, g.z + (R() - 0.5) * 0.4, -g.d * (0.5 + R() * 3.5), 1.4 + R() * 3, (R() - 0.5) * 1.6, 0.25 + R() * 0.35, R() < 0.35 ? CO : R() < 0.5 ? CW : C1, R() < 0.3 ? 2 : 1, 9);
+      H.shk = Math.max(H.shk, 0.1);
+    }
+  });
+  H.rgs = H.rgs.filter((g) => !g.end || g.t - g.end < 0.8);
+  // clones : ils attendent, arment leur coup, puis foncent vers elle en traversant tout
+  H.cln.forEach((c) => {
+    c.t += dt;
+    if (c.st === 'wait') {
+      if (R() < dt * 14) gcHqFxAdd(H, c.x + (R() - 0.5) * 0.8, 0.1 + R() * 1.8, c.z + 0.1, 0, 0.8 + R(), 0, 0.4, R() < 0.4 ? CW : C1, 1);
+      if (c.t > GC_HQ_CLT - 0.3 && Math.abs(P.x - c.x) > 0.6) c.fl = P.x < c.x;
+      if (c.t >= GC_HQ_CLT) { const near = Math.hypot(P.x - c.x, P.z - c.z) < 1.2; c.st = 'go'; c.t = 0; c.hs = new Set(); c.tx = near ? c.x + (c.fl ? -5 : 5) : null; c.tz = c.z; gcHqSfx('dash'); }
+      return;
+    }
+    const hx = c.tx == null, tx = hx ? P.x : c.tx, tz = hx ? P.z : c.tz, dx = tx - c.x, dz = tz - c.z, L = Math.hypot(dx, dz) || 1e-3, st = Math.min(L, 21 * dt), d = Math.abs(dx) > 0.05 ? Math.sign(dx) : c.fl ? -1 : 1, xa = c.x;
+    c.x += dx / L * st; c.z += dz / L * st; c.fl = d < 0;
+    gcHqHurt(H, xa, c.x + d * 0.8, c.z, 110, d, '#ff7ae0', c.hs);
+    H.gho.push({ x: c.x, z: c.z, k: 'kd0', fl: c.fl, t: 0.08 }); if (H.gho.length > 40) H.gho.shift();
+    for (let i = 0; i < 2; i++) gcHqFxAdd(H, c.x - d * 0.3, 0.1 + R() * 1.7, c.z + 0.1, -d * (1 + R() * 3), 0.2, 0, 0.2 + R() * 0.25, pick(), R() < 0.2 ? 2 : 1);
+    if (L - st < 0.45 || c.t > 1.4) { c.end = 1; if (hx) { P.glw = Math.max(P.glw, 0.8); gcHqSfx('catch'); } for (let i = 0; i < 28; i++) { const a = R() * 6.283; gcHqFxAdd(H, c.x + (R() - 0.5) * 0.5, 0.2 + R() * 1.7, c.z + 0.15, Math.cos(a) * 1.8, Math.sin(a) * 1.8, 0, 0.25 + R() * 0.35, pick(), R() < 0.35 ? 2 : 1); } }
+  });
+  H.cln = H.cln.filter((c) => !c.end);
   // balles
-  H.sho.forEach((b) => { b.t += dt; const nx = b.x + b.d * 24 * dt; if (b.t > 0.55) b.end = 1; else if (!gcHqFree(H, nx, b.z)) { b.end = 1; gcHqSpark(H, nx + b.d * 0.3, 2.0, b.z + 0.05, 14, 0.7); } else b.x = nx; });
+  H.sho.forEach((b) => { b.t += dt; const nx = b.x + b.d * 24 * dt; if (b.t > 0.55 || gcHqHurt(H, b.x - b.d * 0.5, nx, b.z, 36, b.d, '#ffd27a')) b.end = 1; else if (!gcHqFree(H, nx, b.z)) { b.end = 1; gcHqSpark(H, nx + b.d * 0.3, 2.55, b.z + 0.05, 14, 0.7); } else b.x = nx; });
   H.sho = H.sho.filter((b) => !b.end);
   H.gho.forEach((q) => { q.t += dt; }); H.gho = H.gho.filter((q) => q.t < 0.22);
   if (H.wav) { H.wav.t += dt; if (H.wav.t > 0.35) H.wav = null; }
@@ -53566,7 +53696,8 @@ function gcHqFightLights(H) {
   const P = H.p, L = [], d = P.fl ? -1 : 1;
   if (P.glw > 0 && H.wk > 1.35) { const k = P.glw, c = P.cb === 2 && P.at >= 0 ? [1.9, 1.2, 0.5] : [0.5, 1.4, 1.8]; L.push({ p: [P.x + d * 1.1, 1.0, P.z + 0.35], r: 3.4, c: c.map((v) => v * k) }); }
   if (P.sh > 0) { const k = P.sh * (0.3 + 0.05 * Math.sin(H.t * 5)) + Math.max(0, 0.5 - P.sht * 2) * P.sh; L.push({ p: [P.x, 0.9, P.z + 0.5], r: 3.6, c: [0.25 * k, 1.1 * k, 1.6 * k] }); }
-  if (H.sw) L.push({ p: [H.sw.x, 0.9, H.sw.z + 0.3], r: 2.4, c: [0.3, 0.9, 1.2] });
+  H.rgs.forEach((g) => { const k = g.end ? Math.max(0, 1 - (g.t - g.end) * 2.5) : 1; if (k > 0) L.push({ p: [g.x - g.d * 0.4, 0.6, g.z + 0.35], r: 3.6, c: [0.5 * k, 1.5 * k, 2.0 * k] }); });
+  { const c = H.cln.find((q) => q.st === 'go') || H.cln[0]; if (c) L.push({ p: [c.x, 0.9, c.z + 0.35], r: 2.4, c: c.st === 'go' ? [0.7, 1.2, 1.7] : [0.2, 0.6, 0.85] }); }
   if (H.sho[0]) L.push({ p: [H.sho[0].x, 0.9, H.sho[0].z + 0.3], r: 2.2, c: [1.5, 0.9, 0.4] });
   if (H.hit) { const k = 1 - H.hit.t / 0.25; L.push({ p: [H.hit.x, 0.9, H.hit.z + 0.2], r: 2.4, c: [1.8 * k, 1.2 * k, 0.5 * k] }); }
   return L.slice(0, 4);
@@ -53592,21 +53723,30 @@ function gcHqFightDraw(H, G, LG, RF, spr) {
     }
   }
   // images rémanentes
-  H.gho.forEach((q) => { const k = 0.55 * (1 - q.t / 0.22), r = R[q.k], rr = q.fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } : r; face(RF, q.x + (q.fl ? -8 : 8) * PX, q.z, 32 * PX, 80 * PX, 40 * PX, 0.05, rr, [0.2 * k, 0.75 * k, 1.0 * k], 1); });
+  H.gho.forEach((q) => { const k = 0.55 * (1 - q.t / 0.22), r = R[q.k], U = PX * r.s, rr = q.fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } : r; face(RF, q.x + (q.fl ? -1 : 1) * (r.w / 2 - r.ax) * U, q.z, (r.ft - r.h / 2) * U, r.w / 2 * U, r.h / 2 * U, 0.05, rr, [0.2 * k, 0.75 * k, 1.0 * k], 1); });
   if (P.glw > 0 && P.at >= 0) face(G, P.x + d * 0.9, P.z, 1.05, 1.5, 1.5, 0.45, R.glow, P.cb === 2 ? [1, 0.7, 0.35] : [0.4, 0.9, 1.0], Math.min(0.55, P.glw * 0.5));
-  // épée en vol, avec son disque de lumière
-  if (H.sw) {
-    const w = H.sw, n = Math.floor(w.ph) & 15, h = w.h * PX;
-    [1, 2, 3].forEach((q) => { const m = R['swd' + ((n - q + 16) & 15)], k = 0.4 - q * 0.1; face(RF, w.x, w.z, h, 28 * PX, 28 * PX, 0.1, m, [0.3 * k, 0.95 * k, 1.1 * k], 1); });
-    spr(w.x, w.z, 'swd' + n, false, 28, 28 + Math.round(w.h), null, 0);
-    face(G, w.x, w.z, h, 1.05, 1.05, 0.2, R.glow, [0.3, 0.85, 1.0], 0.3);
-  }
-  H.sho.forEach((b) => { const h = 37 * PX; face(G, b.x - b.d * 0.65, b.z, h, 0.65, PX * 0.5, 0.1, WH, [1, 0.55, 0.2], 0.55); face(G, b.x - b.d * 0.25, b.z, h, 0.27, PX, 0.12, WH, [1, 0.8, 0.45], 0.9); face(G, b.x, b.z, h, 0.09, PX * 1.5, 0.14, WH, [1, 1, 1], 1); face(G, b.x, b.z, h, 0.5, 0.5, 0.1, R.glow, [1, 0.6, 0.25], 0.6); });
-  // onde de choc du coup de pied
-  if (H.wav) { const u = H.wav.t / 0.35, r = 0.4 + u * 2, c = (k) => [H.wav.x + Math.cos(k * Math.PI / 2 + 0.785) * r * 1.414, 0.03, H.wav.z + 0.05 + Math.sin(k * Math.PI / 2 + 0.785) * r * 1.414]; quad(LG, c(0), c(1), c(2), c(3), [0.6, 1, 1], { r: R.tring }, 1, 1, 1 - u); face(G, H.wav.x, H.wav.z, 1.2, 0.5 + u * 1.6, 0.5 + u * 1.6, 0.4, R.glow, [0.7, 1, 1], 0.8 * (1 - u)); }
+  // sillon lumineux creusé par le rayon : halo, bord bleu, cœur blanc qui refroidit de l'arrière vers l'avant
+  H.rgs.forEach((g) => {
+    const L = Math.abs(g.x - g.x0), n = Math.max(1, Math.ceil(L / 0.22)), fd = g.end ? Math.max(0, 1 - (g.t - g.end) / 0.8) : 1, hs = H.A.hs;
+    const fl = (a, b, w, y, c, em, j) => quad(LG, [a, y, g.z + 0.06 + j + w], [b, y, g.z + 0.06 + j + w], [b, y, g.z + 0.06 + j - w], [a, y, g.z + 0.06 + j - w], c, { r: WH }, 1, 1, em);
+    for (let i = 0; i < n; i++) {
+      const u = (i + 1) / n, a = g.x0 + g.d * L * i / n, b = g.x0 + g.d * L * (i + 1) / n, h = Math.max(0, Math.min(1, fd * 1.5 - (1 - u) * 0.75)), j = (hs(i * 3.7) - 0.5) * 0.07; if (h <= 0.02) continue;
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      fl(lo, hi, 0.3 + 0.08 * hs(i), 0.012, [0.12, 0.45, 0.75], 0.3 * h, j); fl(lo, hi, 0.13, 0.015, [0.3, 0.85, 1.0], 0.75 * h, j); if (h > 0.45) fl(lo, hi, 0.055, 0.018, [1, 1, 1], h, j);
+    }
+    if (!g.end) face(G, g.x, g.z, 0.5, 1.5, 0.9, 0.3, R.glow, [0.4, 0.9, 1.0], 0.5);
+  });
+  H.sho.forEach((b) => { const h = 48.7 * PX; face(G, b.x - b.d * 0.65, b.z, h, 0.65, PX * 0.5, 0.1, WH, [1, 0.55, 0.2], 0.55); face(G, b.x - b.d * 0.25, b.z, h, 0.27, PX, 0.12, WH, [1, 0.8, 0.45], 0.9); face(G, b.x, b.z, h, 0.09, PX * 1.5, 0.14, WH, [1, 1, 1], 1); face(G, b.x, b.z, h, 0.5, 0.5, 0.1, R.glow, [1, 0.6, 0.25], 0.6); });
+  // anneau au sol au départ du rayon
+  if (H.wav) { const u = H.wav.t / 0.35, r = 0.4 + u * 2, c = (k) => [H.wav.x + Math.cos(k * Math.PI / 2 + 0.785) * r * 1.414, 0.03, H.wav.z + 0.05 + Math.sin(k * Math.PI / 2 + 0.785) * r * 1.414]; quad(LG, c(0), c(1), c(2), c(3), [0.6, 1, 1], { r: R.tring }, 1, 1, 1 - u); face(G, H.wav.x, H.wav.z, 0.4, 0.5 + u * 1.4, 0.3 + u * 0.6, 0.4, R.glow, [0.7, 1, 1], 0.7 * (1 - u)); }
+  // repère au sol : cette cible sera touchée si on frappe maintenant
+  { const q = gcHqLock(H, 1, 2.6), q2 = gcHqLock(H, -1, 2.6), k = q || q2; if (k && !(P.at >= 0)) { const a = H.t * 0.8, c = (i) => [k.x + Math.cos(a + i * Math.PI / 2) * 1.02, 0.02, k.z + 0.04 + Math.sin(a + i * Math.PI / 2) * 1.02]; quad(LG, c(0), c(1), c(2), c(3), [1, 0.62, 0.25], { r: R.tring2 }, 1, 1, 0.55); } }
+  // éclair blanc sur le mannequin touché
+  gcHqDums(H).forEach((q) => { if (q.fl > 0) face(G, q.x, q.z, 1.25, 0.9, 1.1, 0.35, R.glow, [1, 0.95, 0.85], 0.8 * q.fl / 0.1); });
+  H.cln.forEach((c) => face(G, c.x, c.z, 1.05, 1.2, 1.4, -0.1, R.glow, [0.2, 0.7, 1.0], c.st === 'go' ? 0.4 : 0.16 + 0.05 * Math.sin(H.t * 6)));
   if (H.hit) { const k = 1 - H.hit.t / 0.25, r = (0.3 + H.hit.t * 3.4) * H.hit.k; quad(G, [H.hit.x - r, H.hit.y - r, H.hit.z], [H.hit.x + r, H.hit.y - r, H.hit.z], [H.hit.x + r, H.hit.y + r, H.hit.z], [H.hit.x - r, H.hit.y + r, H.hit.z], [1, 0.8, 0.45], { r: R.glow }, 1, 1, k); }
   // cinq points au-dessus de la tête : où on en est dans l'enchaînement
-  if (P.at >= 0 || P.cbT > 0 && P.cb > 0) { const n = P.at >= 0 ? P.cb + 1 : P.cb; for (let i = 0; i < 5; i++) face(G, P.x + (i - 2) * 6 * PX, P.z, 66 * PX, 1.5 * PX, 1.5 * PX, 0.5, WH, i < n ? (i === 4 ? [1, 0.6, 0.2] : [0.5, 1, 1]) : [0.3, 0.4, 0.6], i < n ? 1 : 0.4); }
+  if (P.at >= 0 || P.cbT > 0 && P.cb > 0) { const n = P.at >= 0 ? P.cb + 1 : P.cb; for (let i = 0; i < 5; i++) face(G, P.x + (i - 2) * 6 * PX, P.z, 71 * PX, 1.5 * PX, 1.5 * PX, 0.5, WH, i < n ? (i === 4 ? [1, 0.6, 0.2] : [0.5, 1, 1]) : [0.3, 0.4, 0.6], i < n ? 1 : 0.4); }
   H.fxp.forEach((q) => { const u = 1 - q.t / q.l, s = q.s * PX * 0.5; if (u < 0.35 && Math.floor(q.t * 30) % 2) return; quad(G, [q.x - s, q.y - s, q.z], [q.x + s, q.y - s, q.z], [q.x + s, q.y + s, q.z], [q.x - s, q.y + s, q.z], N3(q.c), { r: WH }, 1, 1, 0.4 + 0.6 * u); });
 }
 
@@ -53681,7 +53821,7 @@ function gcHqDraw(H) {
     const best = SL.map((l) => { const dx = x - l[0], dz = z - l[2], dxz = Math.hypot(dx, dz), d = Math.hypot(dxz, l[1] - 0.9), at = Math.max(0, 1 - d / l[3]); return { w: l[4] * at * at, dx, dz, dxz, hy: l[1] }; })
       .filter((q) => q.w > 0.015 && q.dxz > 0.12).sort((p, q) => q.w - p.w).slice(0, 2);
     const reg = fl ? { x: r.x + r.w, y: r.y, w: -r.w, h: foot } : { x: r.x, y: r.y, w: r.w, h: foot };
-    const aL = (fl ? r.w - ax : ax) * PXW, aR = (r.w - (fl ? r.w - ax : ax)) * PXW;
+    const aL = (fl ? r.w - ax : ax) * PXW * (r.s || 1), aR = (r.w - (fl ? r.w - ax : ax)) * PXW * (r.s || 1);
     best.forEach((q, qi) => {
       const ux = q.dx / q.dxz, uz = q.dz / q.dxz, hc = 1.55, hl = Math.max(hc + 0.3, q.hy);
       const len = Math.min(2.6, Math.max(0.6, hc * q.dxz / (hl - hc)));
@@ -53710,12 +53850,12 @@ function gcHqDraw(H) {
     });
   };
   const spr = (x, z, key, fl, ax, foot, rv, vis, sk) => {
-    let r = A.R[key]; if (!r) return;
+    let r = A.R[key]; if (!r) return; const s0 = r.s || 1; if (r.s && ax == null) { ax = r.ax; foot = r.ft; }
     if (rv != null && rv < 1) { if (rv <= 0) return; const vh = Math.max(1, Math.round(r.h * rv)); r = { x: r.x, y: r.y + r.h - vh, w: r.w, h: vh }; foot = foot - (A.R[key].h - vh); }
     // profondeur d'un panneau vertical posé juste devant les pieds : un mur derrière ne coupe plus le personnage
     const pf = gcHqProj(H, vp, x, 0, z); if (pf[3] < 1.5) return; const zp = z + 0.28, pA = gcHqProj(H, vp, x, 0, zp), pB = gcHqProj(H, vp, x, 2.5, zp);
     const dAt = (sy) => pA[2] + (sy - pA[1]) * (pB[2] - pA[2]) / (pB[1] - pA[1]);
-    const k = GC_HQ_SS * (H.rk || 1), a = (fl ? r.w - ax : ax) * k;
+    const k = GC_HQ_SS * (H.rk || 1) * s0, a = (fl ? r.w - ax : ax) * k;
     const px0 = Math.round(pf[0]) - a, py0 = Math.round(pf[1]) - (r.h - foot) * k;
     const nx = (q) => q / H.lw * 2 - 1, ny = (q) => q / H.lh * 2 - 1, d0 = dAt(py0), d1 = dAt(py0 + r.h * k);
     const rr = fl ? { r: { x: r.x + r.w, y: r.y, w: -r.w, h: r.h } } : { r };
@@ -53725,22 +53865,24 @@ function gcHqDraw(H) {
     const L = SV.length, st = GC_HQ_VS;
     [0, 1, 3].forEach((i) => { SV[L - (6 - i) * st + 4] = 0.1; });
     [2, 4, 5].forEach((i) => { SV[L - (6 - i) * st + 4] = hw; });
+    if (H.nsh) return;
     quad(S, [x - 0.46, 0.006, z + 0.2], [x + 0.46, 0.006, z + 0.2], [x + 0.46, 0.006, z - 0.24], [x - 0.46, 0.006, z - 0.24], [0, 1, 0], { r: A.R.shadow }, 1, 1, 0);
-    { const sr = A.R[sk || key], sa = sk ? 36 : ax, sf = sk ? 60 : foot; shade(x, z, sr, fl, sa, sf, vis == null ? 1 : vis);
+    { const sr = A.R[sk || key], sa = sk ? sr.ax || 36 : ax, sf = sk ? sr.ft || 60 : foot; shade(x, z, sr, fl, sa, sf, vis == null ? 1 : vis);
     mirror(x, z, sr, fl, sa, sf, vis == null ? 1 : vis); }
   };
   const Pp = H.p;
   // le vrai personnage n'apparaît qu'à la fin de l'hologramme, en clignotant un instant
   if (wk >= 1.3 || (wk >= 1.02 && Math.random() > 0.45)) {
-    if (Pp.at >= 0) spr(Pp.x, Pp.z, Pp.ak, Pp.fl, 72, 72, null, null, H.sw ? 'mns0' : 'maid0');
-    else if (Pp.shOn && !Pp.mv && !H.sw) spr(Pp.x, Pp.z, 'atk1', Pp.fl, 72, 72, null, null, 'maid0');
-    else spr(Pp.x, Pp.z, (H.sw ? 'mns' : 'maid') + (Pp.mv ? 4 + Pp.fr : Pp.it), Pp.fl, 36, 60);
+    if (Pp.at >= 0) spr(Pp.x, Pp.z, Pp.ak, Pp.fl, null, null, null, null, 'ei0');
+    else if (Pp.shOn && !Pp.mv) spr(Pp.x, Pp.z, 'grd' + (Pp.it & 3), Pp.fl, null, null, null, null, 'ei0');
+    else spr(Pp.x, Pp.z, gcHqHk(H), Pp.fl);
   }
   { const nt = H.t % 4.1; spr(H.npc.x, H.npc.z, 'var' + (nt > 3.95 ? 5 : Math.floor(H.t * 3.2) % 5), H.npc.fl, 36, 60); }
   if (H.cx > 21 && H.vis < 0.4) quad(V, [-40, -0.4, 40], [30.7, -0.4, 40], [30.7, -0.4, -12], [-40, -0.4, -12], [0, 1, 0], { r: A.R['c#05060c'] }, 1, 1, 1);
   gcHqWins(H, V, G, RF, TD);
   gcHqBalcony(H, G, RF, LG, TD);
   gcHqWardDraw(H, V, G, LG, spr); gcHqLiftHq(H, V, G);
+  if (H.zone !== 'acc' || H.lbT > 0.05) gcHqDumDraw(H, spr);
   gcHqFightDraw(H, G, LG, RF, spr);
   // rayons de soleil : de la vitre jusqu'à la tache de lumière au sol, à l'opposé du soleil
   const br = { r: A.R.beam }, spt = { r: A.R.sunp }, SUN = TD.sun;
@@ -53821,14 +53963,14 @@ function gcHqHolo(H, vp, wk) {
   x.imageSmoothingEnabled = false;
   x.clearRect(0, 0, c.width, c.height);
   if (wk < -0.3 || !gcHqMaidImg) return;
-  const P = H.p, k = GC_HQ_SS, S = GC_HQ_MW, fr = P.mv ? 4 + P.fr : P.it;
+  const P = H.p, k = GC_HQ_SS * GC_HQ_HS, S = GC_HQ_HB, fr = gcHqHk(H);
   // silhouettes teintées en cyan, une par image
   if (!H.htint) H.htint = {};
   let tn = H.htint[fr];
   if (!tn) {
     // corps bleu-vert, bord clair, contour sombre à l'extérieur : lisible même devant la capsule
     const T = S + 2; tn = document.createElement('canvas'); tn.width = T; tn.height = T;
-    const g = tn.getContext('2d'); g.drawImage(gcHqMaidImg, fr * S, 0, S, S, 1, 1, S, S);
+    const g = tn.getContext('2d'); gcHqMaidDraw(g, 1, 1, fr, false);
     const id = g.getImageData(0, 0, T, T), d = id.data, op = (i, j) => i >= 0 && j >= 0 && i < T && j < T && d[(j * T + i) * 4 + 3] > 0;
     const M = []; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) M.push(op(i, j));
     const m = (i, j) => i >= 0 && j >= 0 && i < T && j < T && M[j * T + i];
@@ -53846,7 +53988,7 @@ function gcHqHolo(H, vp, wk) {
   // points d'arrivée des particules : pixels pleins de la silhouette
   if (!H.hp) {
     const g = document.createElement('canvas').getContext('2d'); g.canvas.width = S; g.canvas.height = S;
-    g.drawImage(gcHqMaidImg, 0, 0, S, S, 0, 0, S, S);
+    gcHqMaidDraw(g, 0, 0, 'hi0', false);
     const d = g.getImageData(0, 0, S, S).data, pts = [];
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) if (d[(j * S + i) * 4 + 3] > 0) pts.push([i, j]);
     H.hp = [];
@@ -53855,7 +53997,7 @@ function gcHqHolo(H, vp, wk) {
       H.hp.push({ tx: t[0], ty: t[1], ox: Math.cos(a) * r, oy: Math.sin(a) * r * 0.75 + 18, d: Math.random() * 0.45 - 0.25, s: Math.random() < 0.3 ? 2 : 1, c: Math.random() < 0.25 ? '#ffffff' : Math.random() < 0.5 ? '#7ff6ff' : '#3cf0ff', bx: (Math.random() - 0.5) * 2, by: -0.4 - Math.random() * 1.2 });
     }
   }
-  const pf = gcHqProj(H, vp, P.x, 0, P.z), ax = 36, foot = 60;
+  const pf = gcHqProj(H, vp, P.x, 0, P.z), ax = 64, foot = 124;
   const fx = Math.round(pf[0] / RS), fy = CH - Math.round(pf[1] / RS);
   const ox = fx - (P.fl ? S - ax : ax) * k, oy = fy + (S - foot) * k - S * k;
   const at = (sx, sy) => [ox + (P.fl ? S - 1 - sx : sx) * k, oy + sy * k];
